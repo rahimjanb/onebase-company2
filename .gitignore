@@ -1,0 +1,35 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.DS_Store
+Thumbs.db
+
+# Дампы базы (персональные данные и зашифрованные ключи)
+*.dump
+
+# Python (deploy/dr — Disaster Recovery)
+__pycache__/
+
+# Наборы резервных копий и ключи восстановления — никогда в git
+onebase-backup-*/
+*recovery-key*.txt
+

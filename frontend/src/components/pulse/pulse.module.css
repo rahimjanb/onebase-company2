@@ -1,0 +1,157 @@
+/*
+ * «Пульс компании»: цвета уровней и анимации. Светлая тема — тексты уровней темнее заливок (контраст AA на светлом фоне карточек);
+ * тёмная и стеклянная OneBase — токены темы (они уже подобраны под тёмный фон). --pulse-prev — «прошлое» значение на инфографике.
+ */
+.root {
+  --pulse-critical: #c8323f;
+  --pulse-critical-fill: #dc3545;
+  --pulse-critical-soft: #fdedef;
+  --pulse-warning: #a85a00;
+  --pulse-warning-fill: #e8890c;
+  --pulse-warning-soft: #fff4e3;
+  --pulse-good: #0b7f41;
+  --pulse-good-fill: #12a150;
+  --pulse-good-soft: #e9f7ef;
+  --pulse-info: #2557d6;
+  --pulse-info-fill: #2f6bff;
+  --pulse-info-soft: #edf2ff;
+  --pulse-prev: rgb(14 19 34 / 0.13);
+  --pulse-badge: rgb(14 19 34 / 0.74);
+  --pulse-plan-from: #6d4ad8;
+  --pulse-plan-to: #3b6cf6;
+}
+
+:global(:root[data-theme="dark"]) .root,
+:global(:root[data-brand="onebase"]:not([data-theme="light"])) .root {
+  --pulse-critical: var(--color-bad);
+  --pulse-critical-fill: var(--color-bad);
+  --pulse-critical-soft: var(--color-bad-soft);
+  --pulse-warning: var(--color-warn);
+  --pulse-warning-fill: var(--color-warn);
+  --pulse-warning-soft: var(--color-warn-soft);
+  --pulse-good: var(--color-ok);
+  --pulse-good-fill: var(--color-ok);
+  --pulse-good-soft: var(--color-ok-soft);
+  --pulse-info: var(--color-accent-strong);
+  --pulse-info-fill: var(--color-accent-bright);
+  --pulse-info-soft: var(--color-accent-soft);
+  --pulse-prev: rgb(255 255 255 / 0.16);
+  --pulse-badge: rgb(5 12 28 / 0.72);
+  --pulse-plan-from: #5b3fd1;
+  --pulse-plan-to: #2448d8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .root {
+    --pulse-critical: var(--color-bad);
+    --pulse-critical-fill: var(--color-bad);
+    --pulse-critical-soft: var(--color-bad-soft);
+    --pulse-warning: var(--color-warn);
+    --pulse-warning-fill: var(--color-warn);
+    --pulse-warning-soft: var(--color-warn-soft);
+    --pulse-good: var(--color-ok);
+    --pulse-good-fill: var(--color-ok);
+    --pulse-good-soft: var(--color-ok-soft);
+    --pulse-info: var(--color-accent-strong);
+    --pulse-info-fill: var(--color-accent-bright);
+    --pulse-info-soft: var(--color-accent-soft);
+    --pulse-prev: rgb(255 255 255 / 0.16);
+    --pulse-badge: rgb(5 12 28 / 0.72);
+    --pulse-plan-from: #5b3fd1;
+    --pulse-plan-to: #2448d8;
+  }
+}
+
+/* Столбики и полосы растут при первом показе (кроме «уменьшить движение»). */
+.growY {
+  transform-origin: bottom;
+  animation: pulse-grow-y 400ms ease-out both;
+}
+
+.growX {
+  transform-origin: left;
+  animation: pulse-grow-x 400ms ease-out both;
+}
+
+@keyframes pulse-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes pulse-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Подсветка события, к которому перешли из карусели: рамка 2 секунды. */
+.highlight {
+  animation: pulse-highlight 2s ease-out;
+}
+
+@keyframes pulse-highlight {
+  0%,
+  70% {
+    box-shadow: 0 0 0 3px var(--color-accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* Карусель сайдбара: «в эфире» — мягко пульсирующая точка; сегмент прогресса заполняется за время слайда. */
+.live {
+  animation: pulse-live 2s ease-in-out infinite;
+}
+
+@keyframes pulse-live {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.6);
+    opacity: 0.35;
+  }
+}
+
+.progress {
+  transform-origin: left;
+  animation: pulse-progress var(--pulse-slide, 3s) linear both;
+}
+
+.paused {
+  animation-play-state: paused;
+}
+
+@keyframes pulse-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.slideIn {
+  animation: pulse-slide-in 300ms ease-out both;
+}
+
+@keyframes pulse-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .growY,
+  .growX,
+  .slideIn,
+  .live,
+  .highlight {
+    animation: none;
+  }
+}

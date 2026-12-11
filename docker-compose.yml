@@ -1,0 +1,179 @@
+name: onebase
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant@sha256:12364fe851b9f17356fc88189fc06d1b521262e04659ec7345975b00c9246a10 # v1.19.1
+    restart: unless-stopped
+    volumes:
+      - qdrant-data:/qdrant/storage
+    ports:
+      - "127.0.0.1:6333:6333" # REST
+      - "127.0.0.1:6334:6334" # gRPC
+
+  minio:
+    # Официальные образы minio/minio больше не публикуются; pgsty/minio — поддерживаемый форк community-версии.
+    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372 # RELEASE.2026-08-04T00-00-00Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+    ports:
+      - "127.0.0.1:9000:9000" # S3 API
+      - "127.0.0.1:9001:9001" # консоль
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      TZ: Asia/Tashkent # «сегодня» и текущий месяц продаж — по Ташкенту
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Minio__Endpoint: minio:9000
+      Minio__AccessKey: ${MINIO_ROOT_USER}
+      Minio__SecretKey: ${MINIO_ROOT_PASSWORD}
+      Minio__Bucket: ${MINIO_BUCKET}
+      # «Файлы отделов»: домен подключения папок к Windows (WebDAV). Пусто — подключение не настроено (сайт с файлами работает).
+      # В Cloudflare Tunnel: этот домен → http://nginx:82.
+      Files__PublicDomain: ${FILE_STORAGE_DOMAIN:-}
+      Qdrant__Host: qdrant
+      Qdrant__Port: 6334
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD}
+      Llm__Provider: ${LLM_PROVIDER}
+      Llm__ApiKey: ${LLM_API_KEY}
+      Llm__Model: ${LLM_MODEL}
+      Llm__EmbeddingModel: ${EMBEDDING_MODEL}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # AI Data Manager: модель Claude (пусто — claude-opus-5-5 из appsettings).
+      DATA_MANAGER_MODEL: ${DATA_MANAGER_MODEL:-}
+      LINKO_BASE_URL: ${LINKO_BASE_URL}
+      LINKO_TOKEN: ${LINKO_TOKEN}
+      LINKO_PLAN_TOKEN: ${LINKO_PLAN_TOKEN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      minio:
+        condition: service_started
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      TZ: Asia/Tashkent
+    depends_on:
+      - api
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    # Шаблон: при старте nginx подставляет PUBLIC_HOST (публичный домен) и пишет conf.d/default.conf.
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+    # Снаружи сайт открывается через Cloudflare Tunnel (cloudflared → nginx по сети docker), порт наружу не нужен.
+    # 127.0.0.1:8080 — для проверки на самом сервере: curl http://127.0.0.1:8080/health
+    ports:
+      - "${NGINX_BIND:-127.0.0.1:8080}:80"
+    depends_on:
+      - api
+      - web
+
+  # Служба интеграции 1С:Бухгалтерия → OneBase: читает 1С (только GET) и пишет пакеты во внутренний API (api:8080/api/internal/onec).
+  # Не запускается без явного включения: профиль «onec» (COMPOSE_PROFILES=onec или docker compose --profile onec up -d onec-worker).
+  # Пароль 1С — только здесь (переменные ONEC_*), в OneBase не передаётся. Порт наружу не публикуется.
+  onec-worker:
+    build:
+      context: ./backend
+      dockerfile: src/OneBase.Finance.Integration.Worker/Dockerfile
+    restart: unless-stopped
+    profiles: ["onec"]
+    environment:
+      TZ: Asia/Tashkent
+      DOTNET_ENVIRONMENT: Production
+      OneC__Enabled: ${ONEC_ENABLED:-false}
+      OneC__Provider: ${ONEC_PROVIDER:-http}
+      OneC__AllowMockInProduction: ${ONEC_ALLOW_MOCK:-false}
+      OneC__BaseUrl: ${ONEC_BASE_URL:-}
+      OneC__Username: ${ONEC_USERNAME:-}
+      OneC__Password: ${ONEC_PASSWORD:-}
+      OneC__Token: ${ONEC_TOKEN:-}
+      OneC__ApiSecret: ${ONEC_API_SECRET:-}
+      Integration__ChangeTracking: ${ONEC_CHANGE_TRACKING:-auto}
+      OneC__TimeoutSeconds: ${ONEC_TIMEOUT_SECONDS:-60}
+      OneC__CaCertificatePath: ${ONEC_CA_CERT_PATH:-}
+      OneBase__InternalApiUrl: http://api:8080
+      OneBase__IntegrationToken: ${ONEC_INTEGRATION_TOKEN:-}
+      Integration__IntervalMinutes: ${ONEC_INTERVAL_MINUTES:-30}
+      Integration__BatchSize: ${ONEC_BATCH_SIZE:-500}
+      Integration__WorkerId: onec-worker
+    volumes:
+      # Сертификат 1С (внутренний ЦС), если он не из публичного центра: deploy/onec/onec-ca.crt → ONEC_CA_CERT_PATH=/etc/onebase/onec/onec-ca.crt
+      - ./deploy/onec:/etc/onebase/onec:ro
+    healthcheck:
+      test: ["CMD", "dotnet", "OneBase.Finance.Integration.Worker.dll", "health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      - api
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - nginx
+    profiles: ["tunnel"] # включается COMPOSE_PROFILES=tunnel в .env
+
+volumes:
+  postgres-data:
+  redis-data:
+  qdrant-data:
+  minio-data:
