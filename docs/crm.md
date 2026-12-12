@@ -4,6 +4,8 @@
 в схеме `crm` (миграции `Company2_Crm` и `Company2_CrmSales`), API — `api/crm/*` (`CrmController`, `CrmSalesController`), логика —
 `OneBase.Application/Crm/CrmService*.cs` и `CrmLedger.cs`.
 
+Поставки оборудования по сделкам (ВЭД) и партии сырья — в [trade.md](trade.md).
+
 ## Права
 
 | Право | Что даёт |

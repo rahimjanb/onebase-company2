@@ -6,7 +6,8 @@ namespace OneBase.Infrastructure.Persistence;
 /// <summary>
 /// Схема "crm": клиенты, контакты, оборудование у клиентов, сделки и их графики платежей, история работы с клиентами, справочники CRM,
 /// журнал продаж (отгрузки и оплаты клиентов), запросы на расходники, настройки товаров склада и пересчёты склада, сервисные заявки с выездами
-/// и запчастями (номера — из последовательности crm."ServiceTicketNumbers").
+/// и запчастями (номера — из последовательности crm."ServiceTicketNumbers"), поставки по сделкам с затратами, партии сырья с фурами (номера —
+/// crm."LotNumbers"; продажи партии — отгрузки журнала продаж с LotId).
 /// Имена ключей и индексов — явные, с префиксом Crm: в других схемах есть одноимённые таблицы.
 /// </summary>
 internal static class CrmModel
@@ -160,6 +161,8 @@ internal static class CrmModel
             e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSales_Dictionary_DirectionId");
             e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSales_Users_ManagerId");
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSales_Users_CreatedById");
+            e.HasIndex(x => x.LotId).HasDatabaseName("IX_CrmSales_LotId");
+            e.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSales_Lots_LotId");
         });
 
         b.Entity<CrmReceipt>(e =>
@@ -296,6 +299,80 @@ internal static class CrmModel
             e.Property(x => x.Price).HasPrecision(18, 2);
             e.Property(x => x.Amount).HasPrecision(18, 2);
             e.HasIndex(x => x.TicketId).HasDatabaseName("IX_CrmServiceParts_TicketId");
+        });
+
+        // ---------- ВЭД и партии ----------
+        b.Entity<CrmShipment>(e =>
+        {
+            e.ToTable("Shipments", Schema, t => t.HasCheckConstraint("CK_CrmShipments_InvoiceAmount", "\"InvoiceAmount\" IS NULL OR \"InvoiceAmount\" >= 0"));
+            e.HasKey(x => x.Id).HasName("PK_CrmShipments");
+            e.Property(x => x.Title).HasMaxLength(300);
+            e.Property(x => x.InvoiceNumber).HasMaxLength(100);
+            e.Property(x => x.InvoiceAmount).HasPrecision(18, 2);
+            e.Property(x => x.InvoiceCurrency).HasMaxLength(3);
+            e.Property(x => x.Incoterms).HasMaxLength(16);
+            e.Property(x => x.Carrier).HasMaxLength(200);
+            e.Property(x => x.TrackingNumber).HasMaxLength(100);
+            e.Property(x => x.CustomsDeclaration).HasMaxLength(100);
+            e.Property(x => x.Notes).HasMaxLength(4000);
+            e.HasIndex(x => x.DealId).HasDatabaseName("IX_CrmShipments_DealId");
+            e.HasIndex(x => new { x.Cancelled, x.DeliveredOn }).HasDatabaseName("IX_CrmShipments_Cancelled_DeliveredOn");
+            e.HasOne(x => x.Deal).WithMany().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmShipments_Deals_DealId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmShipments_Users_CreatedById");
+            e.HasMany(x => x.Costs).WithOne(x => x.Shipment).HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_CrmShipmentCosts_Shipments_ShipmentId");
+        });
+
+        b.Entity<CrmShipmentCost>(e =>
+        {
+            e.ToTable("ShipmentCosts", Schema, t => t.HasCheckConstraint("CK_CrmShipmentCosts_Amount", "\"Amount\" > 0"));
+            e.HasKey(x => x.Id).HasName("PK_CrmShipmentCosts");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasIndex(x => x.ShipmentId).HasDatabaseName("IX_CrmShipmentCosts_ShipmentId");
+        });
+
+        b.HasSequence<int>("LotNumbers", Schema);
+        b.Entity<CrmLot>(e =>
+        {
+            e.ToTable("Lots", Schema, t =>
+            {
+                t.HasCheckConstraint("CK_CrmLots_PricePerKg", "\"PricePerKg\" > 0");
+                t.HasCheckConstraint("CK_CrmLots_ContractKg", "\"ContractKg\" > 0");
+                t.HasCheckConstraint("CK_CrmLots_ExchangeRate", "\"ExchangeRate\" IS NULL OR \"ExchangeRate\" > 0");
+            });
+            e.HasKey(x => x.Id).HasName("PK_CrmLots");
+            e.Property(x => x.Number).HasDefaultValueSql("nextval('crm.\"LotNumbers\"')");
+            e.HasIndex(x => x.Number).IsUnique().HasDatabaseName("UX_CrmLots_Number");
+            e.Property(x => x.Product).HasMaxLength(200);
+            e.Property(x => x.Supplier).HasMaxLength(200);
+            e.Property(x => x.Country).HasMaxLength(100);
+            e.Property(x => x.ContractNumber).HasMaxLength(100);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.PricePerKg).HasPrecision(18, 4);
+            e.Property(x => x.ExchangeRate).HasPrecision(18, 4);
+            e.Property(x => x.ContractKg).HasPrecision(18, 3);
+            e.Property(x => x.Notes).HasMaxLength(4000);
+            e.HasIndex(x => new { x.Closed, x.OrderedOn }).HasDatabaseName("IX_CrmLots_Closed_OrderedOn");
+            e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmLots_Dictionary_DirectionId");
+            e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmLots_Users_ManagerId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmLots_Users_CreatedById");
+            e.HasMany(x => x.Trucks).WithOne(x => x.Lot).HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmLotTrucks_Lots_LotId");
+        });
+
+        b.Entity<CrmLotTruck>(e =>
+        {
+            e.ToTable("LotTrucks", Schema, t => t.HasCheckConstraint("CK_CrmLotTrucks_Amounts", "\"Kg\" > 0 AND \"Freight\" >= 0 AND \"Customs\" >= 0 AND \"OtherCosts\" >= 0"));
+            e.HasKey(x => x.Id).HasName("PK_CrmLotTrucks");
+            e.Property(x => x.Plate).HasMaxLength(32);
+            e.Property(x => x.Kg).HasPrecision(18, 3);
+            e.Property(x => x.Freight).HasPrecision(18, 2);
+            e.Property(x => x.Customs).HasPrecision(18, 2);
+            e.Property(x => x.OtherCosts).HasPrecision(18, 2);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasIndex(x => x.LotId).HasDatabaseName("IX_CrmLotTrucks_LotId");
         });
     }
 }

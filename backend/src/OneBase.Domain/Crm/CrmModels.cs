@@ -316,6 +316,10 @@ public class CrmSale : Entity
 
     public string? Notes { get; set; }
 
+    /// <summary>Партия сырья, из которой продано (кг); null — обычная отгрузка.</summary>
+    public Guid? LotId { get; set; }
+    public CrmLot? Lot { get; set; }
+
     public Guid? CreatedById { get; set; }
     public User? CreatedBy { get; set; }
 }

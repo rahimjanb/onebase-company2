@@ -96,6 +96,8 @@ const titles: Record<string, string> = {
   "/crm/sales": "Продажи расходников",
   "/crm/debts": "Долги клиентов",
   "/crm/requests": "Запросы на расходники",
+  "/crm/shipments": "ВЭД: поставки оборудования",
+  "/crm/lots": "Партии сырья",
   "/crm/settings": "Настройки CRM",
   "/goods": "Товары",
   "/goods/plan": "План закупок",
@@ -665,7 +667,7 @@ function PageSkeleton({ pathname }: { pathname: string }) {
   if (pathname === "/procurement") return <ProcurementOverviewSkeleton pathname={pathname} />;
   const list =
     pathname.startsWith("/tasks/") || pathname.startsWith("/settings/") || pathname.startsWith("/campaigns") || pathname.startsWith("/requests/") || pathname.startsWith("/procurement") || pathname.startsWith("/production") ||
-    pathname === "/crm/clients" || pathname === "/crm/equipment" || pathname === "/crm/activities" || pathname === "/crm/debts" || pathname === "/crm/requests" ||
+    pathname === "/crm/clients" || pathname === "/crm/equipment" || pathname === "/crm/activities" || pathname === "/crm/debts" || pathname === "/crm/requests" || pathname === "/crm/shipments" || pathname === "/crm/lots" ||
     pathname === "/goods" || pathname === "/goods/counts" || pathname === "/service" || pathname === "/service/plan";
   return (
     <Busy>

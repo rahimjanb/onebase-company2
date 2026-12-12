@@ -49,6 +49,8 @@ import {
   Landmark,
   Target,
   Banknote,
+  Ship,
+  Boxes,
   type LucideIcon,
 } from "lucide-react";
 import { activeSalesTab, salesTabs } from "@/components/sales/tabs";
@@ -235,6 +237,8 @@ export const crmTabs: SectionTab[] = [
   { key: "sales", label: "Продажи", href: "/crm/sales", icon: Receipt, description: "отгрузки расходников, оплаты, сводка, сверка с 1С" },
   { key: "debts", label: "Долги", href: "/crm/debts", icon: Wallet, description: "долги клиентов и просрочка оплаты" },
   { key: "requests", label: "Запросы", href: "/crm/requests", icon: Inbox, description: "запросы клиентов на расходники" },
+  { key: "shipments", label: "ВЭД", href: "/crm/shipments", icon: Ship, description: "поставки оборудования: завод, путь, таможня, доставка, затраты" },
+  { key: "lots", label: "Партии сырья", short: "Партии", href: "/crm/lots", icon: Boxes, description: "партии сырья: фуры, остаток, себестоимость кг, продажи и долги" },
   { key: "activities", label: "Шаги", href: "/crm/activities", icon: ListChecks, description: "следующие шаги и история контактов" },
   { key: "equipment", label: "Оборудование", href: "/crm/equipment", icon: Factory, description: "оборудование у клиентов: гарантия, обслуживание" },
   { key: "settings", label: "Настройки", href: "/crm/settings", icon: SlidersHorizontal, permission: "crm.manage", description: "справочники CRM", rare: true },

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Archive, ArchiveRestore, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Plus, Ship, Star, Trash2 } from "lucide-react";
 import { useT } from "@/i18n/client";
 import {
   clientHref,
@@ -235,6 +235,9 @@ export function DealCardView({ deal, form }: { deal: DealCard; form: FormData })
           {deal.client.name}
         </Link>
         <div className="ml-auto flex flex-wrap gap-2">
+          <Link href={`/crm/shipments?deal=${deal.id}&stage=all`} className={secondary}>
+            <Ship className="size-4" aria-hidden /> {t("Поставки по сделке")}
+          </Link>
           <button type="button" onClick={() => setActivity("new")} className={secondary}>
             <Plus className="size-4" aria-hidden /> {t("Записать контакт")}
           </button>
