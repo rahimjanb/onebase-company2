@@ -34,7 +34,7 @@ public static class AppModules
         new(Production, "Производство: задания на выпуск, рецептуры",
             [Permissions.ProductionRead, Permissions.ProductionManage, Permissions.ProductionRecipes, Permissions.ProductionOperate],
             ["/api/production"], ["/production"]),
-        new(Quality, "Лаборатория качества сырья", [Permissions.QualityCheck], ["/api/quality"], []),
+        new(Quality, "Лаборатория качества сырья", [Permissions.QualityCheck], ["/api/quality"], ["/production/quality"]),
         new(Twin, "Цифровой двойник", [], ["/api/twin"], ["/twin"]),
     ];
 

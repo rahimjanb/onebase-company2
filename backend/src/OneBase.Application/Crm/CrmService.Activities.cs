@@ -67,7 +67,7 @@ public sealed partial class CrmService
         var today = Today;
         return rows.Select(r => new CrmActivityRow(r.Id, r.Kind.ToString(), r.Date, r.Summary, r.NextStep, r.NextStepDue, r.NextStepDoneAt,
             r.NextStep is not null && r.NextStepDoneAt is null && r.NextStepDue < today, r.Author, r.Client, r.Deal,
-            ctx.Manages || r.AuthorId == ctx.UserId)).ToList();
+            ctx.Manages || r.AuthorId == ctx.UserId, ctx.Manages || r.AuthorId == ctx.UserId || r.ClientManager == ctx.UserId)).ToList();
     }
 
     /// <summary>
@@ -152,7 +152,8 @@ public sealed partial class CrmService
         var kind = Parse<CrmActivityKind>(input.Kind, "Вид записи") ?? activity.Kind;
         var summary = Required(input.Summary, 4000, "Что было");
         var date = input.Date ?? Today;
-        if (Math.Abs(date.DayNumber - Today.DayNumber) > 366)
+        // Проверяется только новая дата: старую (история из таблицы — за прошлые годы) правка текста не трогает.
+        if (date != activity.Date && Math.Abs(date.DayNumber - Today.DayNumber) > 366)
         {
             throw new FieldValidationException("Дата записи — в пределах года от сегодня.");
         }

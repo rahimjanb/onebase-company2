@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { QualityQueue } from "@/components/quality/QualityQueue";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
 import { getT } from "@/i18n/server";
-import { canOpen, homeFor } from "@/lib/navigation";
+import { canOpen, homeFor, screenPermissions } from "@/lib/navigation";
 import type { Page, WarehousesView } from "@/lib/procurement";
 import type { QualityCheckRow, QualityNav } from "@/lib/quality";
 import { apiGet, apiSession, apiTry } from "@/lib/server-api";
@@ -26,12 +26,14 @@ const one = (sp: SearchParams, key: string) => {
  */
 export default async function QualityPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const me = await apiSession<Me>("/api/auth/me");
-  if (me && !canOpen("/production", me.permissions)) redirect(homeFor(me.permissions));
+  // Право — как у раздела «Производство» (качество видят и снабжение, и склад), выключатель — свой: модуль «Качество» (offPages).
+  const screen = me ? screenPermissions(me) : [];
+  if (me && (!canOpen("/production", me.permissions) || !canOpen("/production/quality", screen))) redirect(homeFor(screen));
   const t = await getT();
   const sp = await searchParams;
   const path = "/production/quality";
   const nav = await apiGet<QualityNav>("/api/quality/nav", path);
-  if (!nav.sees) redirect(me ? homeFor(me.permissions) : "/");
+  if (!nav.sees) redirect(me ? homeFor(screen) : "/");
   const [data, stores] = await Promise.all([
     apiGet<Page<QualityCheckRow>>(
       `/api/quality/checks${qs({ status: one(sp, "status") ?? "open", q: one(sp, "q"), warehouse: one(sp, "warehouse"), page: one(sp, "page"), pageSize: 50 })}`,

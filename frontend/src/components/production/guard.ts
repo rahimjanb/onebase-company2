@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { canOpen, homeFor } from "@/lib/navigation";
+import { canOpen, homeFor, screenPermissions } from "@/lib/navigation";
 import type { ProductionNav } from "@/lib/production";
 import { apiGet, apiSession } from "@/lib/server-api";
 import type { Me } from "@/lib/users";
@@ -10,8 +10,9 @@ import type { Me } from "@/lib/users";
  */
 export async function requireProduction(path: string): Promise<ProductionNav> {
   const me = await apiSession<Me>("/api/auth/me");
-  if (me && !canOpen("/production", me.permissions)) redirect(homeFor(me.permissions));
+  const screen = me ? screenPermissions(me) : [];
+  if (me && !canOpen("/production", screen)) redirect(homeFor(screen));
   const nav = await apiGet<ProductionNav>("/api/production/nav", path);
-  if (!nav.sees) redirect(nav.quality ? "/production/quality" : me ? homeFor(me.permissions) : "/");
+  if (!nav.sees) redirect(nav.quality ? "/production/quality" : me ? homeFor(screen) : "/");
   return nav;
 }

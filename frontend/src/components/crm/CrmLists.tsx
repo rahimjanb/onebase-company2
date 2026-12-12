@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Check, KanbanSquare, Plus, Search, Table2 } from "lucide-react";
+import { ErrorNote } from "@/components/tasks/TaskBadges";
 import { useT } from "@/i18n/client";
 import {
   activityKindLabels,
@@ -43,7 +44,8 @@ function useFilters() {
   const pathname = usePathname();
   const params = useSearchParams();
   const apply = (patch: Record<string, string | null>) => {
-    const next = new URLSearchParams(params.toString());
+    // Отборы — из адреса в момент применения: поиск применяется через 400 мс, за это время могли поменять другой отбор.
+    const next = new URLSearchParams(window.location.search);
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v);
       else next.delete(k);
@@ -229,7 +231,7 @@ export function ClientsView({ data, form }: { data: Page<ClientRow>; form: FormD
 
 // ---------- Сделки ----------
 
-export function NewDealButton({ form, clients }: { form: FormData; clients: Ref[] }) {
+export function NewDealButton({ form }: { form: FormData }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -237,14 +239,14 @@ export function NewDealButton({ form, clients }: { form: FormData; clients: Ref[
       <button type="button" onClick={() => setOpen(true)} className={primary}>
         <Plus className="size-4" aria-hidden /> <span className="max-sm:sr-only">{t("Новая сделка")}</span>
       </button>
-      <DealFormSheet open={open} onClose={() => setOpen(false)} form={form} deal={null} clients={clients} />
+      <DealFormSheet open={open} onClose={() => setOpen(false)} form={form} deal={null} />
     </>
   );
 }
 
 function DealFilters({ form, board }: { form: FormData; board: boolean }) {
   const t = useT();
-  const { apply } = useFilters();
+  const { params, apply } = useFilters();
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <SearchBox placeholder="Сделка, клиент, номер договора" />
@@ -260,6 +262,14 @@ function DealFilters({ form, board }: { form: FormData; board: boolean }) {
       <FilterSelect name="manager" label="Менеджер" all="Все менеджеры" items={form.managers.map((m) => ({ value: m.id, label: m.name }))} />
       <FilterSelect name="direction" label="Направление" all="Все направления" items={options(form, "direction").map((d) => ({ value: d.id, label: d.name }))} />
       <Toggle name="mine" label="Мои" />
+      {params.get("year") && (
+        // Год приходит со сводки («Выиграно за год»): виден и снимается, а не тянется незаметно в другие отборы и воронку.
+        <button type="button" onClick={() => apply({ year: null })}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm text-ink hover:bg-muted">
+          {t("Год: {value}", { value: params.get("year") ?? "" })} <span aria-hidden>×</span>
+          <span className="sr-only">{t("Снять отбор")}</span>
+        </button>
+      )}
       <div className="ml-auto inline-flex rounded-lg border border-line p-0.5">
         <button type="button" onClick={() => apply({ view: null })} aria-pressed={board}
           className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm ${board ? "bg-muted font-medium text-ink" : "text-ink-3"}`}>
@@ -276,9 +286,15 @@ function DealFilters({ form, board }: { form: FormData; board: boolean }) {
 
 /** Сделки: воронка (колонки этапов, перенос карточки — смена этапа; «Проиграна» — с причиной) или таблица с отборами. */
 export function DealsView({ data, form, board }: { data: Page<DealRow>; form: FormData; board: boolean }) {
+  const t = useT();
   return (
     <>
       <DealFilters form={form} board={board} />
+      {board && data.total > data.items.length && (
+        <p className="mb-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
+          {t("На доске первые {shown} сделок из {total} — уточните отбор (менеджер, направление) или откройте таблицу.", { shown: data.items.length, total: data.total })}
+        </p>
+      )}
       {board ? <DealBoard deals={data.items} form={form} /> : <DealTable data={data} />}
     </>
   );
@@ -308,7 +324,12 @@ function DealBoard({ deals, form }: { deals: DealRow[]; form: FormData }) {
           {columns.map((stage) => {
             const items = groups[stage];
             return (
-              <section key={stage} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(stage)}
+              <section key={stage} onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  // Без preventDefault Firefox открыл бы ссылку карточки, которую перетащили.
+                  e.preventDefault();
+                  drop(stage);
+                }}
                 className={`flex w-64 shrink-0 flex-col rounded-xl border border-line bg-surface-2 ${dragging ? "outline-dashed outline-1 outline-line-strong" : ""}`}>
                 <header className="border-b border-line px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
@@ -321,12 +342,19 @@ function DealBoard({ deals, form }: { deals: DealRow[]; form: FormData }) {
                 </header>
                 <ul className="flex flex-1 flex-col gap-2 p-2">
                   {items.map((d) => (
-                    <li key={d.id} draggable onDragStart={() => setDragging(d.id)} onDragEnd={() => setDragging(null)}
+                    <li key={d.id} draggable
+                      onDragStart={(e) => {
+                        // Firefox начинает перенос, только если в нём есть данные.
+                        e.dataTransfer.setData("text/plain", d.id);
+                        e.dataTransfer.effectAllowed = "move";
+                        setDragging(d.id);
+                      }}
+                      onDragEnd={() => setDragging(null)}
                       className={`rounded-lg border bg-surface p-2.5 text-sm shadow-sm ${d.overdue ? "border-bad/50" : "border-line"} ${dragging === d.id ? "opacity-50" : ""}`}>
-                      <Link href={dealHref(d.id)} className="block font-medium text-ink hover:text-accent">
+                      <Link href={dealHref(d.id)} draggable={false} className="block font-medium text-ink hover:text-accent">
                         {d.title}
                       </Link>
-                      <Link href={clientHref(d.client.id)} className="block truncate text-xs text-ink-3 hover:text-accent">
+                      <Link href={clientHref(d.client.id)} draggable={false} className="block truncate text-xs text-ink-3 hover:text-accent">
                         {d.client.name}
                       </Link>
                       <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
@@ -413,7 +441,7 @@ function DealTable({ data }: { data: Page<DealRow> }) {
 /** Строка истории: вид, дата, итог, следующий шаг (просрочен — красным), отметка «выполнено». */
 export function ActivityItem({ a, showClient = false, onEdit }: { a: ActivityRow; showClient?: boolean; onEdit?: (a: ActivityRow) => void }) {
   const t = useT();
-  const [run, busy] = useCrmAction();
+  const [run, busy, error] = useCrmAction();
   const done = a.nextStepDoneAt !== null;
   return (
     <li className="py-3">
@@ -448,12 +476,15 @@ export function ActivityItem({ a, showClient = false, onEdit }: { a: ActivityRow
           <span>
             {t("Шаг")}: {a.nextStep} · {t("до {d}", { d: dateLabel(a.nextStepDue) })}
           </span>
-          <button type="button" disabled={busy} onClick={() => void run(`crm/activities/${a.id}/done`, json("POST", { done: !done }))}
-            className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs text-ink-2 no-underline hover:bg-muted disabled:opacity-50">
-            <Check className="size-3" aria-hidden /> {t(done ? "Вернуть" : "Выполнено")}
-          </button>
+          {a.canClose && (
+            <button type="button" disabled={busy} onClick={() => void run(`crm/activities/${a.id}/done`, json("POST", { done: !done }))}
+              className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs text-ink-2 no-underline hover:bg-muted disabled:opacity-50">
+              <Check className="size-3" aria-hidden /> {t(done ? "Вернуть" : "Выполнено")}
+            </button>
+          )}
         </div>
       )}
+      {error && <ErrorNote text={error} />}
     </li>
   );
 }

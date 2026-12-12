@@ -225,7 +225,8 @@ public sealed record CrmActivityRow(
     CrmRef? Author,
     CrmRef Client,
     CrmRef? Deal,
-    bool CanEdit);
+    bool CanEdit,
+    bool CanClose);
 
 public sealed record CrmActivityInput(Guid? ClientId, Guid? DealId, string? Kind, DateOnly? Date, string? Summary, string? NextStep, DateOnly? NextStepDue);
 

@@ -178,7 +178,7 @@ public sealed class ProcurementStockImportService(IAppDbContext db, IReportReade
                 return $"Строка {line.Row}: {error}";
             }
 
-            var slot = slots.FirstOrDefault(s => s.No == no && s.Expires == expires && (s.Stored is null || plan.Item.QualityControl == ProcurementQualityControl.None));
+            var slot = slots.FirstOrDefault(s => s.No == no && s.Expires == expires && (s.Stored is null || ProcurementArrivalService.ControlOf(true, plan.Item.QualityControl) == ProcurementQualityControl.None));
             if (slot is null)
             {
                 slot = new BatchSlot { No = no, Expires = expires!.Value, Made = line.Made, Received = line.Date, Quality = arriving };
@@ -532,7 +532,8 @@ public sealed class ProcurementStockImportService(IAppDbContext db, IReportReade
                         {
                             var (had, held) = onHand[item.Key];
                             // Новая поставка позиции с контролем качества — на контроль, как приход на складе.
-                            var arriving = item.Key.Item.QualityControl == ProcurementQualityControl.None ? ProcurementBatchQuality.Approved : ProcurementBatchQuality.Pending;
+                            var arriving = ProcurementArrivalService.ControlOf(true, item.Key.Item.QualityControl) == ProcurementQualityControl.None
+                                ? ProcurementBatchQuality.Approved : ProcurementBatchQuality.Pending;
                             if (Allocate(item.Key, slots[item.Key], line, "строка загрузится в следующий раз", out var taken, arriving) is { } error)
                             {
                                 skipped++;

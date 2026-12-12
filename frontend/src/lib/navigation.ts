@@ -12,8 +12,8 @@ export const navPermissions: Record<string, string[]> = {
   "/departments": ["departments.open"],
   // «Продажи» OneBase — право «Продажи».
   "/sales": ["sales.read"],
-  // CRM: клиенты, сделки, оборудование у клиентов, шаги — право crm.use (руководителю — и crm.manage).
-  "/crm": ["crm.use", "crm.manage"],
+  // CRM: клиенты, сделки, оборудование у клиентов, шаги — право crm.use; crm.manage без него раздел не открывает (API CRM — по crm.use).
+  "/crm": ["crm.use"],
   // Цифровой двойник — общий раздел компании; что видно в карточках, решают права разделов (backend).
   "/twin": workspacePermissions,
   // Задачи — раздел пользователя (галочка «Задачи» в «Пользователях»); что из задач видно, решает backend.

@@ -196,6 +196,13 @@ public sealed class ProcurementArrivalService(IAppDbContext db, IProcurementNumb
     /// <summary>Весовая единица карточки: при приёмке на склад идёт вес нетто, а не места.</summary>
     public static bool Weighed(string itemUnit) => itemUnit is "кг" or "г" or "т";
 
+    /// <summary>
+    /// Контроль качества при приёмке: только у позиций с партиями и только при включённом модуле «Качество» — выключен (Modules:Disabled), проверку
+    /// некому провести, и машина не должна ждать её на въезде: партия сразу допущена.
+    /// </summary>
+    public static ProcurementQualityControl ControlOf(bool tracksBatches, ProcurementQualityControl control) =>
+        tracksBatches && AppModules.IsEnabled(AppModules.Quality) ? control : ProcurementQualityControl.None;
+
     /// <summary>Видят поставки: кладовщик, лаборатория, назначенные по качеству, снабжение, аналитик, директор, финансист маршрута.</summary>
     public static bool Sees(ProcurementContext ctx) => ctx.SeesQuality || ctx.IsFinancier;
 
@@ -316,7 +323,7 @@ public sealed class ProcurementArrivalService(IAppDbContext db, IProcurementNumb
                 var arriving = onArrival.GetValueOrDefault(l.Id);
                 return new ProcurementExpectedItem(l.Id, l.LineNo, l.Name, l.UnitCode, l.Quantity, l.Received, arriving, Math.Max(0, l.Quantity - l.Done - arriving), l.Price,
                     l.ItemId, card?.Sku, card?.UnitCode, factor, card is not null && Weighed(card.UnitCode) && card.UnitCode != l.UnitCode, card?.TracksBatches ?? false,
-                    card?.ShelfLifeDays, card is { TracksBatches: true } ? card.QualityControl : ProcurementQualityControl.None);
+                    card?.ShelfLifeDays, card is null ? ProcurementQualityControl.None : ControlOf(card.TracksBatches, card.QualityControl));
             }).ToList();
             var open = arrivals.GetValueOrDefault(s.Id);
             if (items.All(i => i.Left <= 0) && open == 0)
@@ -522,7 +529,7 @@ public sealed class ProcurementArrivalService(IAppDbContext db, IProcurementNumb
                     : $"«{sl.Name}»: {by} поставлено всё{waiting}.");
             }
 
-            var control = card.TracksBatches ? card.QualityControl : ProcurementQualityControl.None;
+            var control = ControlOf(card.TracksBatches, card.QualityControl);
             foreach (var l in group)
             {
                 if (l.Declared < 0 || l.Declared > ProcurementRules.MaxQuantity || decimal.Round(l.Declared, 3) != l.Declared)

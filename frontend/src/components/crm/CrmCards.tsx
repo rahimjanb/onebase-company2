@@ -9,6 +9,7 @@ import {
   clientHref,
   dateLabel,
   dealHref,
+  momentLabel,
   money,
   monthLabel,
   stageLabels,
@@ -96,7 +97,7 @@ export function ClientCardView({ client, form }: { client: ClientCard; form: For
             <Info label="Адрес">{client.address}</Info>
             <Info label="Чьи клипсы">{client.clipSupplier}</Info>
             <Info label="Размеры клипс">{client.clipSizes}</Info>
-            <Info label="Добавлен">{dateLabel(client.createdAt)}</Info>
+            <Info label="Добавлен">{momentLabel(client.createdAt)}</Info>
           </dl>
           {client.notes && <p className="mt-3 whitespace-pre-line rounded-lg bg-surface-2 p-3 text-sm text-ink-2">{client.notes}</p>}
         </Panel>

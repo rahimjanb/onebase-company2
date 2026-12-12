@@ -192,6 +192,12 @@ public sealed class AnalytikInsightsController(
     [HttpPost("readiness/{source}/refresh")]
     public async Task<IActionResult> Refresh(string source, CancellationToken ct)
     {
+        // Linko — источник модуля «Продажи»: выключен модуль (Modules:Disabled) — обновлять нечего и некуда.
+        if (string.Equals(source, OneBase.Application.DataSources.TruthOwners.Linko, StringComparison.OrdinalIgnoreCase) && !AppModules.IsEnabled(AppModules.Sales))
+        {
+            return NotFound(new { error = "Модуль «Продажи» выключен в этой установке." });
+        }
+
         var principal = await PrincipalAsync(ct);
         if ((await readiness.CheckAsync(ct)).Link(source) is not { } link)
         {

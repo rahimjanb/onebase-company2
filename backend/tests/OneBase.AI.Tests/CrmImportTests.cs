@@ -34,11 +34,15 @@ public class CrmImportRulesTests
         Assert.Equal(1200.5m, CrmImportService.ParseNumber("1.200,50"));
         Assert.Equal(1200000m, CrmImportService.ParseNumber("1,200,000"));
         Assert.Equal(-5m, CrmImportService.ParseNumber("-5"));
+        Assert.Equal(1250.5m, CrmImportService.ParseNumber("1 250,50 сум."));
+        Assert.Equal(12500m, CrmImportService.ParseNumber("12,5 тыс."));
+        Assert.Equal(3000000m, CrmImportService.ParseNumber("3 млн сум"));
         Assert.Null(CrmImportService.ParseNumber("нет"));
 
         Assert.Equal(23m, CrmImportService.ParsePercent("0,23"));
         Assert.Equal(23m, CrmImportService.ParsePercent("23%"));
         Assert.Equal(60m, CrmImportService.ParsePercent("60"));
+        Assert.Equal(1m, CrmImportService.ParsePercent("1"));
 
         Assert.Equal("EUR", CrmImportService.ParseCurrency("Сумма, €"));
         Assert.Equal("USD", CrmImportService.ParseCurrency("$ 1000"));
@@ -54,10 +58,17 @@ public class CrmImportRulesTests
         Assert.Equal(CrmClientStatus.Sleeping, CrmImportService.ParseStatus("неактивный"));
         Assert.Equal(CrmClientStatus.Lost, CrmImportService.ParseStatus("не работаем"));
         Assert.Equal(CrmClientStatus.Lead, CrmImportService.ParseStatus("потенциальный"));
+        Assert.Equal(CrmClientStatus.Lead, CrmImportService.ParseStatus("Новый клиент"));
+        Assert.Equal(CrmClientStatus.Lost, CrmImportService.ParseStatus("Бывший клиент"));
+        Assert.Equal(CrmClientStatus.Active, CrmImportService.ParseStatus("Постоянный клиент"));
         Assert.Null(CrmImportService.ParseStatus("???"));
 
         Assert.Equal(CrmDealStage.Proposal, CrmImportService.ParseStage("КП отправлено"));
         Assert.Equal(CrmDealStage.Contract, CrmImportService.ParseStage("Договор подписан"));
+        Assert.Equal(CrmDealStage.Contract, CrmImportService.ParseStage("Договор согласован"));
+        Assert.Equal(CrmDealStage.Negotiation, CrmImportService.ParseStage("Согласование договора"));
+        Assert.Equal(CrmDealStage.Negotiation, CrmImportService.ParseStage("Подготовка договора"));
+        Assert.Equal(CrmDealStage.Proposal, CrmImportService.ParseStage("Подготовка КП"));
         Assert.Equal(CrmDealStage.Prepayment, CrmImportService.ParseStage("Ждём предоплату"));
         Assert.Equal(CrmDealStage.Shipment, CrmImportService.ParseStage("в пути"));
         Assert.Equal(CrmDealStage.Lost, CrmImportService.ParseStage("Проиграна"));
@@ -82,6 +93,9 @@ public class CrmImportRulesTests
         Assert.Equal(new DateOnly(2022, 5, 10), CrmImportService.ParseWarranty("12", installed));
         Assert.Equal(new DateOnly(2024, 1, 1), CrmImportService.ParseWarranty("01.01.2024", null));
         Assert.Null(CrmImportService.ParseWarranty("24 мес", null));
+        Assert.Equal(new DateOnly(2022, 5, 10), CrmImportService.ParseWarranty("1 год гарантии", installed));
+        Assert.Null(CrmImportService.ParseWarranty("2027", installed));
+        Assert.Null(CrmImportService.ParseWarranty("12.2026", installed));
 
         Assert.Equal(CrmImportService.DictionaryKey("Ташкентская обл."), CrmImportService.DictionaryKey("ташкентская область"));
         Assert.Equal(CrmImportService.DictionaryKey("г. Ташкент"), CrmImportService.DictionaryKey("город Ташкент"));
@@ -220,5 +234,60 @@ public class CrmImportDbTests(DataManagerDb fixture) : IClassFixture<DataManager
         Assert.Equal([(0, 0, 2), (0, 0, 2), (0, 0, 3), (0, 0, 2)], again.Parts.Select(p => (p.Created, p.Updated, p.Skipped)));
         Assert.Equal(0, again.NewClients);
         Assert.Empty(again.NewDictionary);
+    }
+
+    [PostgresFact]
+    public async Task Sheets_without_telling_names_are_recognised_by_their_columns_and_equal_rows_are_separate_records()
+    {
+        fixture.Clock.Now = new DateTimeOffset(2026, 12, 10, 5, 0, 0, TimeSpan.Zero);
+        var s = Guid.NewGuid().ToString("N")[..6];
+        var head = new User { Login = $"imp2-head-{s}", FullName = $"Руководитель 2 {s}" };
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            db.Users.Add(head);
+            await db.SaveChangesAsync();
+        }
+
+        var d = $"Колбасный цех Г {s}";
+        string[][] clients = [["Клиент", "ИНН", "Статус", "Телефон"], [d, "", "Новый клиент", "+998 91 000"]];
+        var reader = new Sheets(
+            // «Статус» подошёл бы и этапу сделки — но своих столбцов у клиентов больше. Лист обрезан читалкой — предупреждение.
+            new ReportSheet("Лист1", clients, 30000, 4, true),
+            // «Оборудование» — и модель аппарата, но этап и сумма — сделки. Две одинаковые строки — два заказа.
+            Sheet("Лист2",
+                ["Клиент", "Производитель", "Оборудование", "Этап", "Сумма"],
+                [d, $"ULMA {s}", "Термоформер", "Договор подписан", "10 000"],
+                [d, $"ULMA {s}", "Термоформер", "Договор подписан", "10 000"]),
+            // Два одинаковых аппарата без серийного номера — две единицы.
+            Sheet("Лист3",
+                ["Клиент", "Производитель", "Модель", "Год"],
+                [d, $"ULMA {s}", "Клипсатор", "2020"],
+                [d, $"ULMA {s}", "Клипсатор", "2020"]));
+
+        async Task<CrmImportResult> Load()
+        {
+            using var scope = fixture.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            return await new CrmImportService(db, reader, fixture.Clock).ImportAsync(new CrmContext(head.Id, true), Stream.Null, "crm.csv", default);
+        }
+
+        var done = await Load();
+        Assert.Equal(["clients", "equipment", "deals"], done.Parts.Select(p => p.Kind));
+        Assert.Equal([(1, 0, 0), (2, 0, 0), (2, 0, 0)], done.Parts.Select(p => (p.Created, p.Updated, p.Skipped)));
+        Assert.StartsWith("Лист прочитан не полностью: в файле строк — 30000", done.Parts[0].Warnings[0]);
+        Assert.Equal(2, done.Parts[2].Warnings.Count(w => w.Contains("дата договора 10.12.2026")));
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            var deals = await db.CrmDeals.Where(x => x.Client!.Name == d).ToListAsync();
+            Assert.Equal(2, deals.Count);
+            Assert.All(deals, x => Assert.Equal((CrmDealStage.Contract, (DateOnly?)new DateOnly(2026, 12, 10), 10000m), (x.Stage, x.ContractDate, x.Amount)));
+            Assert.Equal(2, await db.CrmEquipment.CountAsync(x => x.Client!.Name == d));
+        }
+
+        // Повторная загрузка: обе сделки и оба аппарата уже есть.
+        var again = await Load();
+        Assert.Equal([(0, 0, 1), (0, 0, 2), (0, 0, 2)], again.Parts.Select(p => (p.Created, p.Updated, p.Skipped)));
     }
 }

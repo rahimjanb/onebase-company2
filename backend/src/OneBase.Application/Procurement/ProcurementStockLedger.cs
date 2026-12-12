@@ -264,7 +264,7 @@ public sealed class ProcurementStockLedger(IAppDbContext db, IProcurementNumbers
             batch.QualityStatus = ProcurementBatchQuality.Blocked;
             batch.BlockReason = ProcurementQualityRules.UnknownExpiry;
         }
-        else if (control != ProcurementQualityControl.None)
+        else if (ProcurementArrivalService.ControlOf(true, control) != ProcurementQualityControl.None)
         {
             batch.QualityStatus = ProcurementBatchQuality.Pending;
             var check = new ProcurementQualityCheck

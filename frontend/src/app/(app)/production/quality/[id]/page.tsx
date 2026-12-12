@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { QualityCheckView } from "@/components/quality/QualityCheckView";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
 import { getT } from "@/i18n/server";
-import { canOpen, homeFor } from "@/lib/navigation";
+import { canOpen, homeFor, screenPermissions } from "@/lib/navigation";
 import type { QualityCheckCard } from "@/lib/quality";
 import { apiGetOrNull, apiSession } from "@/lib/server-api";
 import type { Me } from "@/lib/users";
@@ -15,7 +15,9 @@ export async function generateMetadata() {
 /** Проверка качества партии: шаги по порядку (документы, лаборатория, решение), спецификация, результаты, документы, история. */
 export default async function QualityCheckPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await apiSession<Me>("/api/auth/me");
-  if (me && !canOpen("/production", me.permissions)) redirect(homeFor(me.permissions));
+  // Право — как у раздела «Производство» (качество видят и снабжение, и склад), выключатель — свой: модуль «Качество» (offPages).
+  const screen = me ? screenPermissions(me) : [];
+  if (me && (!canOpen("/production", me.permissions) || !canOpen("/production/quality", screen))) redirect(homeFor(screen));
   const { id } = await params;
   const card = await apiGetOrNull<QualityCheckCard>(`/api/quality/checks/${id}`, `/production/quality/${id}`);
   if (!card) notFound();

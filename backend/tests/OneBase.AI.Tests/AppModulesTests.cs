@@ -1,4 +1,6 @@
+using OneBase.Application.Procurement;
 using OneBase.Application.Security;
+using OneBase.Domain.Procurement;
 using Xunit;
 
 namespace OneBase.AI.Tests;
@@ -36,6 +38,9 @@ public sealed class AppModulesTests : IDisposable
         Assert.False(AppModules.IsEnabled(AppModules.Sales));
         Assert.True(AppModules.IsEnabled(AppModules.Quality));
         Assert.Equal(["/sales", "/production", "/twin"], AppModules.OffPages);
+        AppModules.Configure("quality");
+        Assert.Equal(["/production/quality"], AppModules.OffPages);
+        AppModules.Configure(" Sales; twin ,production");
 
         var permissions = AppModules.Filter([Permissions.SalesRead, Permissions.SalesExport, Permissions.CrmUse, Permissions.ProductionRead, Permissions.QualityCheck]);
         Assert.Equal([Permissions.CrmUse, Permissions.QualityCheck], permissions.Order());
@@ -57,6 +62,18 @@ public sealed class AppModulesTests : IDisposable
         AppModules.Configure(AppModules.Sales);
         // Право выключено — база не нужна: ответ пустой до запроса.
         Assert.Empty(await UserSections.ActiveUsersWithAsync(null!, Permissions.SalesRead, CancellationToken.None));
+    }
+
+    [Fact]
+    public void Without_the_quality_module_arrivals_go_to_stock_without_a_check()
+    {
+        AppModules.Configure("");
+        Assert.Equal(ProcurementQualityControl.Lab, ProcurementArrivalService.ControlOf(true, ProcurementQualityControl.Lab));
+        Assert.Equal(ProcurementQualityControl.None, ProcurementArrivalService.ControlOf(false, ProcurementQualityControl.Lab));
+
+        AppModules.Configure(AppModules.Quality);
+        Assert.Equal(ProcurementQualityControl.None, ProcurementArrivalService.ControlOf(true, ProcurementQualityControl.Lab));
+        Assert.Equal(ProcurementQualityControl.None, ProcurementArrivalService.ControlOf(true, ProcurementQualityControl.Documents));
     }
 
     [Fact]

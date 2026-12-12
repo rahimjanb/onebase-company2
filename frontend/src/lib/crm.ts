@@ -136,6 +136,8 @@ export type ActivityRow = {
   client: Ref;
   deal: Ref | null;
   canEdit: boolean;
+  /** Отметить шаг выполненным: автор, менеджер клиента, руководитель продаж. */
+  canClose: boolean;
 };
 
 export type EquipmentRow = {
@@ -274,6 +276,12 @@ export function dateLabel(iso: string | null | undefined): string {
   if (!iso) return "—";
   const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}.${m}.${y}`;
+}
+
+/** Момент времени (ISO с поясом, как DateTimeOffset сервера) — дата по Ташкенту (UTC+5), «10.12.2026»: 03:00 по Ташкенту — ещё вчера по UTC. */
+export function momentLabel(iso: string | null | undefined): string {
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(ms) ? "—" : dateLabel(new Date(ms + 5 * 3600_000).toISOString());
 }
 
 /** Месяц ISO (YYYY-MM-01) — «12.2026». */

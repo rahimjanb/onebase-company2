@@ -323,6 +323,18 @@ const dict: Dict = {
   "Строка {n}: у контакта «{name}» нет телефона и почты — записан в примечание клиента.":
     "{n}-qator: «{name}» kontaktida telefon va pochta yo'q — mijoz izohiga yozildi.",
   "Строка {n}: гарантия кончается раньше монтажа — не учтена.": "{n}-qator: kafolat o'rnatishdan oldin tugaydi — hisobga olinmadi.",
+  "На доске первые {shown} сделок из {total} — уточните отбор (менеджер, направление) или откройте таблицу.":
+    "Doskada {total} ta bitimdan birinchi {shown} tasi — tanlovni aniqlashtiring (menejer, yo'nalish) yoki jadvalni oching.",
+  "Название, ИНН или телефон": "Nomi, STIR yoki telefon",
+  "Поиск…": "Qidiruv…",
+  "Год: {value}": "Yil: {value}",
+  "Снять отбор": "Filtrni olib tashlash",
+  "Клиент не найден": "Mijoz topilmadi",
+  "«{field}» — не число. Пишите цифрами: 1 200 000 или 1200000,50.": "«{field}» — son emas. Raqamlar bilan yozing: 1 200 000 yoki 1200000,50.",
+  "Строка {n}: договор подписан, а даты договора и месяца выручки нет — дата договора {date}.":
+    "{n}-qator: shartnoma imzolangan, lekin shartnoma sanasi va tushum oyi yo'q — shartnoma sanasi {date}.",
+  "Лист прочитан не полностью: в файле строк — {total}, столбцов — {count}; прочитано строк — {done}, столбцов — {max}. Остальное не загрузится — разбейте файл на части.":
+    "Varaq to'liq o'qilmadi: faylda qatorlar — {total}, ustunlar — {count}; o'qildi: qatorlar — {done}, ustunlar — {max}. Qolgani yuklanmaydi — faylni qismlarga bo'ling.",
   "дата монтажа": "o'rnatish sanasi",
   "дата сервиса": "servis sanasi",
   "ожидаемая дата": "kutilayotgan sana",

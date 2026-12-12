@@ -25,7 +25,7 @@ import {
   type Payment,
   type Ref,
 } from "@/lib/crm";
-import { area, DictSelect, Field, FormFooter, input, json, ManagerSelect, numOrNull, orNull, useCrmAction } from "./CrmKit";
+import { area, ClientPicker, DictSelect, Field, FormFooter, input, json, ManagerSelect, notNumber, numOrNull, orNull, useCrmAction } from "./CrmKit";
 
 const grid = "grid gap-3 sm:grid-cols-2";
 
@@ -289,7 +289,7 @@ const dealState = (d: DealCard | null, form: FormData, client: Ref | null): Deal
 
 /**
  * Новая сделка или правка. Вероятность пустая — по этапу; даты этапов пустые — сервер поставит сегодняшнюю при переходе на этап.
- * clients — для выбора клиента в новой сделке без карточки клиента.
+ * Новая сделка без карточки клиента — клиент выбирается поиском (ClientPicker).
  */
 export function DealFormSheet({
   open,
@@ -297,22 +297,22 @@ export function DealFormSheet({
   form,
   deal,
   client,
-  clients,
 }: {
   open: boolean;
   onClose: () => void;
   form: FormData;
   deal: DealCard | null;
   client?: Ref | null;
-  clients?: Ref[];
 }) {
   const t = useT();
   const router = useRouter();
   const [state, setState] = useState(() => dealState(deal, form, client ?? null));
+  const [picked, setPicked] = useState<Ref | null>(null);
   const [run, busy, error, setError] = useCrmAction();
   useEffect(() => {
     if (open) {
       setState(dealState(deal, form, client ?? null));
+      setPicked(null);
       setError(null);
     }
   }, [open, deal, form, client, setError]);
@@ -321,6 +321,15 @@ export function DealFormSheet({
   const date = (v: string) => (v === "" ? null : v);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!state.clientId) {
+      setError(t("Выберите клиента"));
+      return;
+    }
+    const wrong = notNumber([["Вероятность, %", state.probability], ["Сумма", state.amount], ["Комиссия производителя, %", state.commissionPercent], ["Курс к суму", state.exchangeRate]]);
+    if (wrong) {
+      setError(t("«{field}» — не число. Пишите цифрами: 1 200 000 или 1200000,50.", { field: t(wrong) }));
+      return;
+    }
     const body = {
       clientId: state.clientId,
       title: state.title,
@@ -357,14 +366,13 @@ export function DealFormSheet({
         <div className={grid}>
           {!deal && !client && (
             <Field label="Клиент" wide>
-              <select value={state.clientId ?? ""} onChange={(e) => set({ clientId: e.target.value || null })} className={input} required>
-                <option value="">{t("Выберите клиента")}</option>
-                {(clients ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <ClientPicker
+                value={picked}
+                onChange={(c) => {
+                  setPicked(c);
+                  set({ clientId: c?.id ?? null });
+                }}
+              />
             </Field>
           )}
           <Field label="Название сделки" wide>
@@ -508,6 +516,11 @@ export function PaymentFormSheet({ open, onClose, dealId, payment, currency }: {
   }, [open, payment, setError]);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    const wrong = notNumber([["Сумма", state.amount], ["Оплачено", state.paidAmount]]);
+    if (wrong) {
+      setError(t("«{field}» — не число. Пишите цифрами: 1 200 000 или 1200000,50.", { field: t(wrong) }));
+      return;
+    }
     const body = { dueDate: state.dueDate || null, amount: numOrNull(state.amount), paidOn: state.paidOn || null, paidAmount: numOrNull(state.paidAmount), note: orNull(state.note) };
     void run(payment ? `crm/payments/${payment.id}` : `crm/deals/${dealId}/payments`, json(payment ? "PUT" : "POST", body), onClose);
   };
@@ -674,6 +687,11 @@ export function EquipmentFormSheet({
   }, [open, equipment]);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    const wrong = notNumber([["Год выпуска", state.year]]);
+    if (wrong) {
+      setError(t("«{field}» — не число. Пишите цифрами: 1 200 000 или 1200000,50.", { field: t(wrong) }));
+      return;
+    }
     const body = {
       clientId: client.id,
       manufacturerId: state.manufacturerId,

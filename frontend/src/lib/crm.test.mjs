@@ -1,7 +1,7 @@
 // CRM в интерфейсе (lib/crm.ts): суммы по валютам, этапы, даты, справочники: node --test src/lib/crm.test.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byStage, dateLabel, money, moneyList, monthLabel, options, stageOrder, sumByCurrency, todayIso } from "./crm.ts";
+import { byStage, dateLabel, momentLabel, money, moneyList, monthLabel, options, stageOrder, sumByCurrency, todayIso } from "./crm.ts";
 import { canOpen, homeFor } from "./navigation.ts";
 
 const nbsp = " ";
@@ -25,6 +25,9 @@ test("сделки раскладываются по колонкам этапо
 test("даты и месяцы — по-русски, пусто — прочерк; сегодня — по Ташкенту", () => {
   assert.equal(dateLabel("2026-12-10"), "10.12.2026");
   assert.equal(dateLabel(null), "—");
+  // Создан в 03:00 по Ташкенту — по UTC это ещё вчера; показывается ташкентская дата.
+  assert.equal(momentLabel("2026-12-09T22:00:00+00:00"), "10.12.2026");
+  assert.equal(momentLabel(null), "—");
   assert.equal(monthLabel("2026-03-01"), "03.2026");
   assert.equal(todayIso(new Date("2026-12-10T20:00:00Z")), "2026-12-11");
 });

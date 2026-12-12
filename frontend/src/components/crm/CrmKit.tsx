@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { ErrorNote } from "@/components/tasks/TaskBadges";
 import { useT } from "@/i18n/client";
@@ -12,10 +12,12 @@ import {
   options,
   stageLabels,
   stageTone,
+  type ClientRow,
   type ClientStatus,
   type DealStage,
   type DictionaryKind,
   type FormData,
+  type Page,
   type Ref,
 } from "@/lib/crm";
 
@@ -67,6 +69,61 @@ export function DictSelect({
         </option>
       ))}
     </select>
+  );
+}
+
+/**
+ * Выбор клиента с поиском на сервере (название, ИНН, телефон, контакт): клиентов после загрузки из таблицы может быть больше, чем уместится
+ * в выпадающий список. Пусто — первые по алфавиту.
+ */
+export function ClientPicker({ value, onChange }: { value: Ref | null; onChange: (client: Ref | null) => void }) {
+  const t = useT();
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<Ref[] | null>(null);
+  useEffect(() => {
+    if (value) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      bff<Page<ClientRow>>(`crm/clients?${new URLSearchParams({ q: query.trim(), pageSize: "20" })}`)
+        .then((page) => !stale && setFound(page.items.map((c) => ({ id: c.id, name: c.name }))))
+        .catch(() => !stale && setFound([]));
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [query, value]);
+  if (value) {
+    return (
+      <div className="flex items-center gap-2">
+        <div className={`${input} flex items-center truncate`}>{value.name}</div>
+        <button type="button" onClick={() => onChange(null)} className={secondary}>
+          {t("Другой")}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-1.5">
+      <input value={query} onChange={(e) => setQuery(e.target.value)} className={input} placeholder={t("Название, ИНН или телефон")} />
+      <ul className="max-h-56 overflow-y-auto rounded-lg border border-line">
+        {found === null ? (
+          <li className="flex items-center gap-2 px-3 py-2 text-sm text-ink-3">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t("Поиск…")}
+          </li>
+        ) : found.length === 0 ? (
+          <li className="px-3 py-2 text-sm text-ink-3">{t("Клиент не найден")}</li>
+        ) : (
+          found.map((c) => (
+            <li key={c.id}>
+              <button type="button" onClick={() => onChange(c)} className="block w-full px-3 py-2 text-left text-sm text-ink hover:bg-muted">
+                {c.name}
+              </button>
+            </li>
+          ))
+        )}
+      </ul>
+    </div>
   );
 }
 
@@ -147,12 +204,21 @@ export function FormFooter({ busy, error, onCancel, label = "Сохранить"
 /** Пустое значение формы — null (сервер так понимает «не указано»). */
 export const orNull = (value: string) => (value.trim() === "" ? null : value.trim());
 
+/**
+ * Число из поля формы: пробелы — разряды («1 200 000»), «1.200.000» — тоже разряды, запятая — дробная часть («1200,50»); пусто и не число —
+ * null. Чтобы не число не ушло на сервер как «не указано», форма сначала проверяет поля через notNumber.
+ */
 export const numOrNull = (value: string) => {
-  const text = value.replace(/\s/g, "").replace(",", ".");
+  let text = value.replace(/[\s\u00a0\u202f]/g, "");
   if (text === "") return null;
+  if (/^-?\d{1,3}(\.\d{3}){2,}(,\d+)?$/.test(text) || /^-?\d{1,3}(\.\d{3})+,\d+$/.test(text)) text = text.replace(/\./g, "");
+  text = text.replace(",", ".");
   const n = Number(text);
   return Number.isFinite(n) ? n : null;
 };
+
+/** Первое поле формы, где введено не число: его подпись — для ошибки «… — не число»; всё в порядке — null. */
+export const notNumber = (fields: [label: string, value: string][]) => fields.find(([, value]) => value.trim() !== "" && numOrNull(value) === null)?.[0] ?? null;
 
 /** Карточка-блок со заголовком и действием справа. */
 export function Panel({ title, action, children, className = "" }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {

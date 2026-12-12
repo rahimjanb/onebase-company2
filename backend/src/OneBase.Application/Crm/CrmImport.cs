@@ -145,6 +145,12 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
         _ => found.ContainsKey("client") && found.ContainsKey("date") && (found.ContainsKey("summary") || found.ContainsKey("nextStep")),
     };
 
+    /// <summary>Общие столбцы (клиент, ИНН, менеджер, примечание, №) есть у всех видов и не говорят, что это за лист.</summary>
+    private static readonly HashSet<string> Shared = ["name", "client", "inn", "manager", "notes", "number"];
+
+    /// <summary>Сколько «своих» столбцов вида узнано на листе: по ним лист без говорящего названия (CSV, «Лист1») относится к виду.</summary>
+    private static int Score(TableImport.Table table) => table.Columns.Keys.Count(k => !Shared.Contains(k));
+
     /// <summary>Вид листа по названию: «Оборудование у клиентов» — оборудование, не клиенты.</summary>
     private static Kind? ByName(string sheet)
     {
@@ -175,7 +181,8 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             throw new FieldValidationException(e.Message);
         }
 
-        // Листы → виды: сначала по названию листа (заголовки должны подойти), иначе — по заголовкам в порядке «оборудование, сделки, история, клиенты».
+        // Листы → виды: сначала по названию листа (заголовки должны подойти), иначе — по заголовкам: вид, у которого узнано больше своих столбцов
+        // («Клиент, ИНН, Статус, Телефон» — клиенты, хотя «Статус» подошёл бы и этапу сделки); поровну — клиенты, сделки, история, оборудование.
         var tables = new List<(Kind Kind, TableImport.Table Table)>();
         var ignored = new List<string>();
         foreach (var sheet in document.Sheets)
@@ -184,7 +191,8 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             TableImport.Table? Try(Kind kind) => TableImport.Find(single, Headers[kind], found => Accepts(kind, found));
             var named = ByName(sheet.Name);
             var match = named is { } k && Try(k) is { } t ? (k, t)
-                : new[] { Kind.Equipment, Kind.Deals, Kind.Activities, Kind.Clients }.Select(x => (Kind: x, Table: Try(x))).FirstOrDefault(x => x.Table is not null);
+                : new[] { Kind.Clients, Kind.Deals, Kind.Activities, Kind.Equipment }.Select(x => (Kind: x, Table: Try(x))).Where(x => x.Table is not null)
+                    .OrderByDescending(x => Score(x.Table!)).FirstOrDefault();
             if (match.Item2 is { } table)
             {
                 tables.Add((match.Item1, table));
@@ -302,7 +310,8 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
     /// <summary>Число: «1 200 000», «1,200.50», «1.200,50», «120 000 €», «23%»; не число — null.</summary>
     public static decimal? ParseNumber(string? value)
     {
-        var text = new string((value ?? "").Where(c => char.IsDigit(c) || c is '.' or ',' or '-').ToArray()).Trim('-');
+        // Точка или запятая в конце — от сокращения («1 250,50 сум.», «12,5 тыс.»), а не разделитель.
+        var text = new string((value ?? "").Where(c => char.IsDigit(c) || c is '.' or ',' or '-').ToArray()).Trim('-').TrimEnd('.', ',');
         if (text.Length == 0 || !text.Any(char.IsDigit))
         {
             return null;
@@ -322,14 +331,20 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             text = text.Replace(".", "");
         }
 
-        return decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
-            ? (value!.TrimStart().StartsWith('-') ? -number : number)
-            : null;
+        if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
+        {
+            return null;
+        }
+
+        var scale = Regex.Match(value!.ToLowerInvariant(), @"(?<![\p{L}])(тыс|млн|млрд)") is { Success: true } m
+            ? m.Groups[1].Value switch { "тыс" => 1_000m, "млн" => 1_000_000m, _ => 1_000_000_000m }
+            : 1m;
+        return (value.TrimStart().StartsWith('-') ? -number : number) * scale;
     }
 
-    /// <summary>Процент: «23», «23%», «0,23» (так Excel хранит процентный формат) — 23.</summary>
+    /// <summary>Процент: «23», «23%», «0,23» (так Excel хранит процентный формат) — 23; «1» — 1 % (доля — только меньше единицы).</summary>
     public static decimal? ParsePercent(string? value) =>
-        ParseNumber(value) is { } number ? number is > 0 and <= 1 && !(value ?? "").Contains('%') ? number * 100 : number : null;
+        ParseNumber(value) is { } number ? number is > 0 and < 1 && !(value ?? "").Contains('%') ? number * 100 : number : null;
 
     /// <summary>Валюта из текста: €, EUR, евро; $, USD, доллар; сум, UZS (отдельным словом: «Сумма» — не сумы).</summary>
     public static string? ParseCurrency(string? value)
@@ -346,10 +361,10 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
         var text = TableImport.Norm(value);
         return text.Length == 0 ? null
             : Enum.TryParse<CrmClientStatus>(text, true, out var exact) && Enum.IsDefined(exact) ? exact
+            : Stem(text, "потер", "ушел", "отказ", "закрыт", "не работаем", "бывш") ? CrmClientStatus.Lost
             : Stem(text, "неактив", "спящ", "пауз", "заморож") ? CrmClientStatus.Sleeping
-            : Stem(text, "потер", "ушел", "отказ", "закрыт", "не работаем") ? CrmClientStatus.Lost
-            : Stem(text, "актив", "действ", "постоян", "работаем", "клиент") ? CrmClientStatus.Active
             : Stem(text, "лид", "потенц", "нов", "холод", "тепл", "горяч", "перспект") ? CrmClientStatus.Lead
+            : Stem(text, "актив", "действ", "постоян", "работаем", "клиент") ? CrmClientStatus.Active
             : null;
     }
 
@@ -363,8 +378,8 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             : Stem(text, "монтаж", "пусконалад", "установк") ? CrmDealStage.Installation
             : Stem(text, "отгруз", "поставк", "доставк", "в пути", "таможн") ? CrmDealStage.Shipment
             : Stem(text, "предоплат", "аванс", "оплат") ? CrmDealStage.Prepayment
-            : Stem(text, "договор", "контракт", "подписан") ? CrmDealStage.Contract
-            : Stem(text, "переговор", "согласован", "торг") ? CrmDealStage.Negotiation
+            : Stem(text, "переговор", "согласовани", "торг", "подготовка договор", "подписани", "проект договор", "на подписи") ? CrmDealStage.Negotiation
+            : Stem(text, "договор", "контракт", "подписан", "согласован") ? CrmDealStage.Contract
             : Stem(text, "кп", "коммерческ", "предложен", "счет", "расчет") ? CrmDealStage.Proposal
             : Stem(text, "квалиф", "выявлен", "потребност", "интерес") ? CrmDealStage.Qualification
             : Stem(text, "лид", "нов", "первичн", "контакт") ? CrmDealStage.Lead
@@ -398,7 +413,7 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
         }
 
         var text = TableImport.Norm(value);
-        if (installed is not { } from || Regex.Match(text, @"^(\d{1,3}) ?([а-я]*)") is not { Success: true } m)
+        if (installed is not { } from || Regex.Match(text, @"^(\d{1,3})(?: ?([а-я]+)(?: .*)?)?$") is not { Success: true } m)
         {
             return null;
         }
@@ -439,8 +454,11 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
         private readonly Dictionary<(CrmDictionaryKind, string), CrmDictionaryItem> dictionary = [];
         private readonly Dictionary<CrmDictionaryKind, int> nextSort = [];
         private readonly List<(Guid Id, string[] Keys)> users = [];
-        private readonly HashSet<string> equipmentKeys = [];
+        private readonly Dictionary<string, int> equipmentBefore = [];
+        private readonly Dictionary<string, int> equipmentSeen = [];
         private readonly Dictionary<(Guid, string), CrmDeal> deals = [];
+        private readonly Dictionary<(Guid, string), int> dealsBefore = [];
+        private readonly Dictionary<(Guid, string), int> dealsSeen = [];
         private readonly HashSet<string> activityKeys = [];
         private readonly List<(CrmActivity Activity, int Order)> importedSteps = [];
 
@@ -487,12 +505,15 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
 
             foreach (var e in await db.CrmEquipment.AsNoTracking().Select(e => new { e.ClientId, e.ManufacturerId, e.Model, e.SerialNumber, e.Year }).ToListAsync(ct))
             {
-                run.equipmentKeys.Add(EquipmentKey(e.ClientId, e.ManufacturerId, e.Model, e.SerialNumber, e.Year));
+                var key = EquipmentKey(e.ClientId, e.ManufacturerId, e.Model, e.SerialNumber, e.Year);
+                run.equipmentBefore[key] = run.equipmentBefore.GetValueOrDefault(key) + 1;
             }
 
             foreach (var deal in await db.CrmDeals.AsNoTracking().ToListAsync(ct))
             {
-                run.deals.TryAdd((deal.ClientId, TableImport.Norm(deal.Title)), deal);
+                var key = (deal.ClientId, TableImport.Norm(deal.Title));
+                run.deals.TryAdd(key, deal);
+                run.dealsBefore[key] = run.dealsBefore.GetValueOrDefault(key) + 1;
             }
 
             foreach (var a in await db.CrmActivities.AsNoTracking().Select(a => new { a.ClientId, a.Date, a.Summary }).ToListAsync(ct))
@@ -515,6 +536,17 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             byName.TryAdd(TableImport.Norm(client.Name), client);
         }
 
+        /// <summary>
+        /// Строка уже загружена: таких строк в файле пока не больше, чем таких записей было в базе до загрузки. Повторная загрузка того же файла
+        /// ничего не добавляет, а одинаковые строки одного файла (два аппарата одной модели без серийного номера, два заказа с одним названием) —
+        /// разные записи.
+        /// </summary>
+        private static bool Loaded<TKey>(Dictionary<TKey, int> before, Dictionary<TKey, int> seen, TKey key) where TKey : notnull
+        {
+            var n = seen[key] = seen.GetValueOrDefault(key) + 1;
+            return n <= before.GetValueOrDefault(key);
+        }
+
         private static string EquipmentKey(Guid client, Guid? manufacturer, string model, string? serial, int? year) =>
             TableImport.Norm(serial) is { Length: > 0 } s ? $"s|{manufacturer}|{s}" : $"m|{client}|{manufacturer}|{TableImport.Norm(model)}|{year}";
 
@@ -529,7 +561,12 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                 .Where(i => !table.Columns.ContainsValue(i) && table.Title(i).Length > 0).ToList();
 
             public List<string> Errors { get; } = [];
-            public List<string> Warnings { get; } = [];
+            /// <summary>Лист длиннее предела строк или шире предела столбцов: прочитано не всё — первым предупреждением.</summary>
+            public List<string> Warnings { get; } = table.Sheet.Truncated
+                ? [$"Лист прочитан не полностью: в файле строк — {table.Sheet.TotalRows}, столбцов — {table.Sheet.TotalColumns}; прочитано строк — "
+                   + $"{table.Sheet.Rows.Count}, столбцов — {table.Sheet.Rows.Max(r => r.Count)}. Остальное не загрузится — разбейте файл на части."]
+                : [];
+
             public int Rows { get; private set; }
 
             public List<string> Columns()
@@ -863,8 +900,11 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                     }
                 }
 
+                // С серийным номером аппарат один: повтор номера в файле — та же запись.
                 var key = EquipmentKey(client.Id, manufacturer, model, serial, year);
-                if (!equipmentKeys.Add(key))
+                if (key.StartsWith("s|", StringComparison.Ordinal)
+                        ? equipmentBefore.ContainsKey(key) || !equipmentSeen.TryAdd(key, 1)
+                        : Loaded(equipmentBefore, equipmentSeen, key))
                 {
                     skipped++;
                     continue;
@@ -927,7 +967,8 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                 // Название: из файла, иначе «Производитель Модель», иначе «Сделка: клиент».
                 var equipment = string.Join(" ", new[] { cell("manufacturer"), cell("model") }.OfType<string>().Select(x => x.Trim()));
                 var title = Cut(cell("title")?.Trim(), 300) ?? Cut(equipment.Length > 0 ? equipment : $"Сделка: {client.Name}", 300)!;
-                if (deals.ContainsKey((client.Id, TableImport.Norm(title))))
+                var dealKey = (client.Id, TableImport.Norm(title));
+                if (Loaded(dealsBefore, dealsSeen, dealKey))
                 {
                     skipped++;
                     continue;
@@ -978,6 +1019,13 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                     deal.LossComment = deal.LossReasonId is null ? "Без причины — загружено из таблицы." : null;
                 }
 
+                if (CrmStages.IsWon(deal.Stage) && deal.ContractDate is null && deal.RevenueMonth is null)
+                {
+                    // Иначе выигранная сделка не попала бы ни в выручку, ни в число выигранных на дашборде.
+                    deal.ContractDate = deal.ExpectedCloseDate ?? today;
+                    sheet.Warn(line, $"договор подписан, а даты договора и месяца выручки нет — дата договора {deal.ContractDate:dd.MM.yyyy}.");
+                }
+
                 if (deal.Stage is CrmDealStage.Lost or CrmDealStage.Completed)
                 {
                     deal.ClosedOn = deal.ExpectedCloseDate ?? deal.ContractDate ?? today;
@@ -989,7 +1037,7 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                 }
 
                 db.CrmDeals.Add(deal);
-                deals[(client.Id, TableImport.Norm(title))] = deal;
+                deals.TryAdd(dealKey, deal);
                 created++;
             }
 

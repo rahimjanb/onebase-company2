@@ -249,7 +249,8 @@ public static class DependencyInjection
         services.AddScoped<Telegram.Reports.IncentiveWebService>();
         services.AddScoped<OneBase.Application.Telegram.Incentive.IncentiveResultsService>();
         services.AddSingleton<Telegram.Reports.TelegramReportRunner>();
-        if (isolation.AllowOutbound<Telegram.Reports.TelegramReportWorker>("Telegram: автоотчёты по расписанию"))
+        // Автоотчёты Telegram (утро, день, вечер, дневные планы ТП, акции) строятся по данным «Продаж» Linko — без модуля sales не запускаются.
+        if (salesModule && isolation.AllowOutbound<Telegram.Reports.TelegramReportWorker>("Telegram: автоотчёты по расписанию"))
         {
             services.AddHostedService<Telegram.Reports.TelegramReportWorker>();
         }

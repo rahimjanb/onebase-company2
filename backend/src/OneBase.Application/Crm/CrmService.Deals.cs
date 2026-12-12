@@ -48,8 +48,11 @@ public sealed partial class CrmService
         if (s.Year is { } year)
         {
             var (from, to) = (new DateOnly(year, 1, 1), new DateOnly(year, 12, 31));
-            q = q.Where(d => (d.ContractDate >= from && d.ContractDate <= to) || (d.ExpectedCloseDate >= from && d.ExpectedCloseDate <= to)
-                             || (d.RevenueMonth >= from && d.RevenueMonth <= to) || (d.ClosedOn >= from && d.ClosedOn <= to));
+            // Выигранные — по году выручки, как в сводке: месяц выручки, без него — дата договора. Остальные — любая ключевая дата в году.
+            q = s.Stage?.Trim().ToLowerInvariant() == "won"
+                ? q.Where(d => d.RevenueMonth != null ? d.RevenueMonth >= from && d.RevenueMonth <= to : d.ContractDate >= from && d.ContractDate <= to)
+                : q.Where(d => (d.ContractDate >= from && d.ContractDate <= to) || (d.ExpectedCloseDate >= from && d.ExpectedCloseDate <= to)
+                               || (d.RevenueMonth >= from && d.RevenueMonth <= to) || (d.ClosedOn >= from && d.ClosedOn <= to));
         }
 
         if (!string.IsNullOrWhiteSpace(s.Search))
