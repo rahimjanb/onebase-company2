@@ -142,7 +142,7 @@ export function titleCase(value: string | null | undefined): string {
 export const sectionPermissions = new Set([
   "sales.read", "finance.read", "hr.read", "work.tasks", "files.read", "files.write", "files.read.all", "files.manage",
   "ai.agents.run", "ai.data.manage", "telegram.campaigns", "analytik.use", "analytik.manage", "crm.use", "crm.manage", "goods.read", "goods.manage",
-  "service.use", "service.engineer", "service.manage",
+  "service.use", "service.engineer", "service.manage", "finance.plan",
 ]);
 
 /**

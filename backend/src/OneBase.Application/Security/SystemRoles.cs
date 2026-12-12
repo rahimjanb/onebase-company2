@@ -88,6 +88,7 @@ public static class SystemRoles
             Permissions.AgentsRun, Permissions.ApprovalsDecide, Permissions.AuditRead, Permissions.WorkTasks,
             Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings, Permissions.HrRecruitmentRead,
             Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse, Permissions.ServiceManage,
+            Permissions.FinancePlan,
         ]),
         new(DataAdmin, "Файлы отдела продаж и AI Data Manager: загрузка отчётов, изменение планов, целей и дилеров регионов с подтверждением. "
                        + "В «Настройках» — только AI Data Manager.", "sales",
@@ -96,7 +97,8 @@ public static class SystemRoles
             Employee),
         new("Продажи", "Сотрудник отдела продаж: CRM (свои клиенты и сделки), остатки товаров, сервисные заявки клиентов, раздел «Продажи», консультант, файлы.", "sales",
             [Permissions.CrmUse, Permissions.GoodsRead, Permissions.ServiceUse, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
-        new("Финансы", "Сотрудник финансового отдела: оплаты и продажи, консультант, файлы.", "finance", [Permissions.FinanceRead, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
+        new("Финансы", "Сотрудник финансового отдела: оплаты и продажи, план (бюджет, платёжный календарь, кредиты, наличные), консультант, файлы.", "finance",
+            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
         new("HR", "Сотрудник HR: кадровые данные, подбор персонала (заявки, вакансии, кандидаты), консультант, файлы.", "hr",
             [Permissions.HrRead, Permissions.HrRecruitmentRead, Permissions.HrRecruitmentManage, .. Employee]),
         new(ProductionRole, "Сотрудник производства: задания на выпуск (создать, выпустить, закрыть), рецептуры и расход сырья — просмотр; остатки и продажи товаров (раздел «Продажи»), консультант, файлы.", "production",
@@ -188,6 +190,9 @@ public static class SystemRoles
         (SalesHead, Permissions.ServiceUse),
         (Director, Permissions.ServiceUse),
         (Director, Permissions.ServiceManage),
+        // «Финансы: план»: бюджет, платёжный календарь, кредиты, наличные расходы — финансы и директор.
+        ("Финансы", Permissions.FinancePlan),
+        (Director, Permissions.FinancePlan),
     ];
 
     /// <summary>Права, с которыми виден раздел «Настройки»; без них раздел скрыт.</summary>
@@ -228,6 +233,7 @@ public static class SystemRoles
         [Permissions.ServiceEngineer] = "Сервис: инженер (свои заявки и выезды)",
         [Permissions.ServiceManage] = "Сервис: все заявки, инженеры, интервалы ТО",
         [Permissions.FinanceRead] = "Финансы",
+        [Permissions.FinancePlan] = "Финансы: план (бюджет, календарь платежей, кредиты, наличные)",
         [Permissions.HrRead] = "HR",
         [Permissions.FilesRead] = "Файлы: просмотр",
         [Permissions.FilesWrite] = "Файлы: загрузка",

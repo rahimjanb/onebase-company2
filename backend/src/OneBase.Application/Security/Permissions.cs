@@ -26,6 +26,12 @@ public static class Permissions
     /// <summary>Финансовые данные (оплаты и др.) — в том числе в ответах AI.</summary>
     public const string FinanceRead = "finance.read";
 
+    /// <summary>
+    /// «Финансы: план» — менять бюджет, платёжный календарь (плановые платежи, курсы), кредиты и займы, наличные расходы, направления групп
+    /// номенклатуры. Смотреть план — с finance.read.
+    /// </summary>
+    public const string FinancePlan = "finance.plan";
+
     /// <summary>Кадровые данные — в том числе в ответах AI.</summary>
     public const string HrRead = "hr.read";
 
@@ -164,6 +170,7 @@ public static class Permissions
         ServiceEngineer,
         ServiceManage,
         FinanceRead,
+        FinancePlan,
         HrRead,
         TelegramManage,
         TelegramCampaigns,

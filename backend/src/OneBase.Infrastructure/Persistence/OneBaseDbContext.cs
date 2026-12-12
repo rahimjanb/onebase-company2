@@ -167,6 +167,13 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.CrmServiceTicket> CrmServiceTickets => Set<OneBase.Domain.Crm.CrmServiceTicket>();
     public DbSet<OneBase.Domain.Crm.CrmServiceVisit> CrmServiceVisits => Set<OneBase.Domain.Crm.CrmServiceVisit>();
     public DbSet<OneBase.Domain.Crm.CrmServicePart> CrmServiceParts => Set<OneBase.Domain.Crm.CrmServicePart>();
+    public DbSet<OneBase.Domain.Crm.FinanceGroupDirection> FinanceGroupDirections => Set<OneBase.Domain.Crm.FinanceGroupDirection>();
+    public DbSet<OneBase.Domain.Crm.FinanceRate> FinanceRates => Set<OneBase.Domain.Crm.FinanceRate>();
+    public DbSet<OneBase.Domain.Crm.FinanceLoan> FinanceLoans => Set<OneBase.Domain.Crm.FinanceLoan>();
+    public DbSet<OneBase.Domain.Crm.FinanceLoanPayment> FinanceLoanPayments => Set<OneBase.Domain.Crm.FinanceLoanPayment>();
+    public DbSet<OneBase.Domain.Crm.FinancePlannedPayment> FinancePlannedPayments => Set<OneBase.Domain.Crm.FinancePlannedPayment>();
+    public DbSet<OneBase.Domain.Crm.FinanceBudgetLine> FinanceBudgetLines => Set<OneBase.Domain.Crm.FinanceBudgetLine>();
+    public DbSet<OneBase.Domain.Crm.FinanceCashExpense> FinanceCashExpenses => Set<OneBase.Domain.Crm.FinanceCashExpense>();
     public DbSet<WorkProjectMember> WorkProjectMembers => Set<WorkProjectMember>();
     public DbSet<WorkDepartmentHead> WorkDepartmentHeads => Set<WorkDepartmentHead>();
     public DbSet<WorkTaskSuggestion> WorkTaskSuggestions => Set<WorkTaskSuggestion>();
@@ -361,6 +368,7 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
         AnalytikModel.Configure(b);
         OneCModel.Configure(b);
         CrmModel.Configure(b);
+        FinancePlanModel.Configure(b);
 
         // «Настройки → Источники данных»: таблицы Google, привязки разделов к листам и журнал синхронизаций.
         b.Entity<DataSourceConnection>(e =>

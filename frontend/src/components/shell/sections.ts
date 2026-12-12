@@ -45,6 +45,10 @@ import {
   Package,
   Wrench,
   ClipboardCheck,
+  Layers,
+  Landmark,
+  Target,
+  Banknote,
   type LucideIcon,
 } from "lucide-react";
 import { activeSalesTab, salesTabs } from "@/components/sales/tabs";
@@ -214,6 +218,11 @@ export const financeTabs: SectionTab[] = [
   { key: "settlements", label: "Расчёты", href: "/finance/settlements", icon: Users, description: "дебиторка, кредиторка, просрочка" },
   { key: "accounts", label: "Счета", href: "/finance/accounts", icon: Table2, description: "оборотно-сальдовая ведомость" },
   { key: "operations", label: "Продажи и склад", short: "Продажи", href: "/finance/operations", icon: Factory, description: "продажи, закупки, себестоимость, запасы, производство" },
+  { key: "directions", label: "Направления", href: "/finance/directions", icon: Layers, description: "выручка и валовая прибыль по направлениям бизнеса" },
+  { key: "calendar", label: "Платёжный календарь", short: "Календарь", href: "/finance/calendar", icon: CalendarClock, description: "поступления и выплаты по неделям, разрывы" },
+  { key: "loans", label: "Кредиты", href: "/finance/loans", icon: Landmark, description: "кредиты, займы, лизинг: график и остаток долга" },
+  { key: "budget", label: "Бюджет", href: "/finance/budget", icon: Target, description: "план по статьям и факт из 1С по месяцам" },
+  { key: "cashbook", label: "Наличные", href: "/finance/cashbook", icon: Banknote, description: "расходы наличными вне 1С", rare: true },
   { key: "entries", label: "Проводки", href: "/finance/entries", icon: ListChecks, description: "проводки и документы 1С", rare: true },
   { key: "anomalies", label: "Отклонения", href: "/finance/anomalies", icon: TriangleAlert, description: "что проверить: рост расходов, крупные и исправленные проводки", rare: true },
 ];

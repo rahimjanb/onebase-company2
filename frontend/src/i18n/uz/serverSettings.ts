@@ -27,7 +27,8 @@ const dict: Dict = {
   "Файлы отдела продаж и AI Data Manager: загрузка отчётов, изменение планов, целей и дилеров регионов с подтверждением. В «Настройках» — только AI Data Manager.":
     "Savdo bo'limi fayllari va AI Data Manager: hisobotlarni yuklash, rejalar, maqsadlar va mintaqa dilerlarini tasdiqlash bilan o'zgartirish. «Sozlamalar»da — faqat AI Data Manager.",
   "Сотрудник отдела продаж: раздел «Продажи», консультант, файлы.": "Savdo bo'limi xodimi: «Savdo» bo'limi, maslahatchi, fayllar.",
-  "Сотрудник финансового отдела: оплаты и продажи, консультант, файлы.": "Moliya bo'limi xodimi: to'lovlar va savdo, maslahatchi, fayllar.",
+  "Сотрудник финансового отдела: оплаты и продажи, план (бюджет, платёжный календарь, кредиты, наличные), консультант, файлы.":
+    "Moliya bo'limi xodimi: to'lovlar va savdo, reja (byudjet, to'lov kalendari, kreditlar, naqd pul), maslahatchi, fayllar.",
   "Сотрудник HR: кадровые данные, консультант, файлы.": "HR xodimi: kadrlar ma'lumotlari, maslahatchi, fayllar.",
   "Сотрудник производства: остатки и продажи товаров (раздел «Продажи»), консультант, файлы.":
     "Ishlab chiqarish xodimi: tovar qoldiqlari va savdosi («Savdo» bo'limi), maslahatchi, fayllar.",
@@ -79,8 +80,8 @@ const dict: Dict = {
   // ---------- Разделы пользователя (UserSections) ----------
   "Вторичка, первичка, планы, АКБ, остатки, акции, KPI; AI отвечает по продажам, ассортименту и клиентам.":
     "Ikkilamchi va birlamchi savdo, rejalar, AKB, qoldiqlar, aksiyalar, KPI; AI savdo, assortiment va mijozlar bo'yicha javob beradi.",
-  "Оплаты, P&L дилеров, акт сверки, DSO, суммы KPI; AI-сотрудник финансов.":
-    "To'lovlar, dilerlar P&L, solishtirma dalolatnoma, DSO, KPI summalari; moliya AI-xodimi.",
+  "Оплаты, P&L дилеров и по направлениям, акт сверки, DSO, платёжный календарь, кредиты, бюджет, наличные; AI-сотрудник финансов.":
+    "To'lovlar, dilerlar va yo'nalishlar bo'yicha P&L, solishtirma dalolatnoma, DSO, to'lov kalendari, kreditlar, byudjet, naqd pul; moliya AI-xodimi.",
   "Сотрудники, посещаемость, опоздания и табели Verifix; HR AI по всем сотрудникам.":
     "Verifix xodimlari, davomat, kechikishlar va tabellar; barcha xodimlar bo'yicha HR AI.",
   "Задачи своего отдела и проектов; AI отвечает по задачам и просрочкам.":

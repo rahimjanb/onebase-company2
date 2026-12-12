@@ -4606,6 +4606,359 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceBudgetLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Article")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceBudgetLines");
+
+                    b.HasIndex("Year", "Article", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceBudgetLines_Year_Article_Month");
+
+                    b.ToTable("BudgetLines", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceBudgetLines_Month", "\"Month\" BETWEEN 1 AND 12");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceCashExpense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("DirectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("PaidBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceCashExpenses");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("IX_FinanceCashExpenses_Date");
+
+                    b.HasIndex("DirectionId")
+                        .HasDatabaseName("IX_FinanceCashExpenses_DirectionId");
+
+                    b.ToTable("CashExpenses", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceCashExpenses_Amount", "\"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceGroupDirection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DirectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("GroupSourceId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceGroupDirections");
+
+                    b.HasIndex("DirectionId")
+                        .HasDatabaseName("IX_FinanceGroupDirections_DirectionId");
+
+                    b.HasIndex("GroupSourceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceGroupDirections_GroupSourceId");
+
+                    b.ToTable("GroupDirections", "finance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceLoan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContractNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Lender")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<decimal>("Principal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("RatePercent")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceLoans");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("EndDate")
+                        .HasDatabaseName("IX_FinanceLoans_EndDate");
+
+                    b.ToTable("Loans", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceLoans_Dates", "\"EndDate\" > \"StartDate\"");
+
+                            t.HasCheckConstraint("CK_FinanceLoans_Principal", "\"Principal\" > 0");
+
+                            t.HasCheckConstraint("CK_FinanceLoans_RatePercent", "\"RatePercent\" BETWEEN 0 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceLoanPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Interest")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("LoanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("PaidOn")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Principal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceLoanPayments");
+
+                    b.HasIndex("LoanId", "DueDate")
+                        .HasDatabaseName("IX_FinanceLoanPayments_LoanId_DueDate");
+
+                    b.HasIndex("PaidOn", "DueDate")
+                        .HasDatabaseName("IX_FinanceLoanPayments_PaidOn_DueDate");
+
+                    b.ToTable("LoanPayments", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceLoanPayments_Amounts", "\"Principal\" >= 0 AND \"Interest\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinancePlannedPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Counterparty")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DocumentNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Flow")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateOnly?>("PaidOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinancePlannedPayments");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("SeriesId")
+                        .HasDatabaseName("IX_FinancePlannedPayments_SeriesId");
+
+                    b.HasIndex("PaidOn", "Date")
+                        .HasDatabaseName("IX_FinancePlannedPayments_PaidOn_Date");
+
+                    b.ToTable("PlannedPayments", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinancePlannedPayments_Amount", "\"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceRate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceRates");
+
+                    b.HasIndex("Currency")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceRates_Currency");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("Rates", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceRates_Rate", "\"Rate\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("OneBase.Domain.Files.FileConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -20114,6 +20467,82 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Count");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceCashExpense", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashExpenses_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Direction")
+                        .WithMany()
+                        .HasForeignKey("DirectionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashExpenses_Dictionary_DirectionId");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Direction");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceGroupDirection", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Direction")
+                        .WithMany()
+                        .HasForeignKey("DirectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceGroupDirections_Dictionary_DirectionId");
+
+                    b.Navigation("Direction");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceLoan", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceLoans_Users_CreatedById");
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceLoanPayment", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.FinanceLoan", "Loan")
+                        .WithMany("Payments")
+                        .HasForeignKey("LoanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceLoanPayments_Loans_LoanId");
+
+                    b.Navigation("Loan");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinancePlannedPayment", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinancePlannedPayments_Users_CreatedById");
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceRate", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceRates_Users_UpdatedById");
+
+                    b.Navigation("UpdatedBy");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Files.FileConnection", b =>
                 {
                     b.HasOne("OneBase.Domain.Identity.Department", null)
@@ -22478,6 +22907,11 @@ namespace OneBase.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("OneBase.Domain.Crm.CrmStockCount", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.FinanceLoan", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Files.FileItem", b =>
