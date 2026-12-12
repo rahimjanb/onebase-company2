@@ -120,6 +120,9 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Crm.CrmGoodsItem> CrmGoodsItems { get; }
     DbSet<OneBase.Domain.Crm.CrmStockCount> CrmStockCounts { get; }
     DbSet<OneBase.Domain.Crm.CrmStockCountLine> CrmStockCountLines { get; }
+    DbSet<OneBase.Domain.Crm.CrmServiceTicket> CrmServiceTickets { get; }
+    DbSet<OneBase.Domain.Crm.CrmServiceVisit> CrmServiceVisits { get; }
+    DbSet<OneBase.Domain.Crm.CrmServicePart> CrmServiceParts { get; }
     DbSet<OneBase.Domain.Work.WorkProjectMember> WorkProjectMembers { get; }
     DbSet<OneBase.Domain.Work.WorkDepartmentHead> WorkDepartmentHeads { get; }
     DbSet<OneBase.Domain.Work.WorkTaskSuggestion> WorkTaskSuggestions { get; }

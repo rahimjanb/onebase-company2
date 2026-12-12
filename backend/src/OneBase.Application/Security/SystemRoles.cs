@@ -63,6 +63,12 @@ public static class SystemRoles
     /// <summary>Руководитель продаж: CRM целиком — все клиенты и сделки, менеджеры, справочники CRM.</summary>
     public const string SalesHead = "Руководитель продаж";
 
+    /// <summary>Сервисный инженер: свои заявки, выезды и запчасти; заявки без инженера может взять на себя; остатки товаров — просмотр.</summary>
+    public const string ServiceEngineerRole = "Сервисный инженер";
+
+    /// <summary>Руководитель сервиса: все заявки, назначение инженеров, интервалы планового ТО; сам тоже инженер.</summary>
+    public const string ServiceHeadRole = "Руководитель сервиса";
+
     public sealed record Definition(string Name, string Description, string? DepartmentCode, IReadOnlyList<string> Permissions);
 
     /// <summary>Общее для сотрудников отделов: консультант, файлы, задачи и свои заявки на закупку.</summary>
@@ -81,15 +87,15 @@ public static class SystemRoles
             Permissions.FilesWrite, Permissions.FilesReadAll,
             Permissions.AgentsRun, Permissions.ApprovalsDecide, Permissions.AuditRead, Permissions.WorkTasks,
             Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings, Permissions.HrRecruitmentRead,
-            Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage,
+            Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse, Permissions.ServiceManage,
         ]),
         new(DataAdmin, "Файлы отдела продаж и AI Data Manager: загрузка отчётов, изменение планов, целей и дилеров регионов с подтверждением. "
                        + "В «Настройках» — только AI Data Manager.", "sales",
             [Permissions.FilesRead, Permissions.FilesWrite, Permissions.DataManage]),
         new(EmployeeRole, "Рядовой сотрудник: «Мой день», свои задачи, календарь, файлы своего отдела, консультант. Отдел — в карточке пользователя.", null,
             Employee),
-        new("Продажи", "Сотрудник отдела продаж: CRM (свои клиенты и сделки), остатки товаров, раздел «Продажи», консультант, файлы.", "sales",
-            [Permissions.CrmUse, Permissions.GoodsRead, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
+        new("Продажи", "Сотрудник отдела продаж: CRM (свои клиенты и сделки), остатки товаров, сервисные заявки клиентов, раздел «Продажи», консультант, файлы.", "sales",
+            [Permissions.CrmUse, Permissions.GoodsRead, Permissions.ServiceUse, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
         new("Финансы", "Сотрудник финансового отдела: оплаты и продажи, консультант, файлы.", "finance", [Permissions.FinanceRead, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
         new("HR", "Сотрудник HR: кадровые данные, подбор персонала (заявки, вакансии, кандидаты), консультант, файлы.", "hr",
             [Permissions.HrRead, Permissions.HrRecruitmentRead, Permissions.HrRecruitmentManage, .. Employee]),
@@ -112,8 +118,12 @@ public static class SystemRoles
             "sales", [Permissions.SalesRead, .. Employee]),
         new(SalesSupervisor, "Супервайзер продаж: раздел «Продажи» по своим регионам (выбираются в окне пользователя) — ТП региона, магазины, продажи, планы и KPI; консультант, файлы.",
             "sales", [Permissions.SalesRead, .. Employee]),
-        new(SalesHead, "Руководитель продаж: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники CRM; товары и план закупок; раздел «Продажи», консультант, файлы.",
-            "sales", [Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
+        new(SalesHead, "Руководитель продаж: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники CRM; товары и план закупок; сервисные заявки; раздел «Продажи», консультант, файлы.",
+            "sales", [Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
+        new(ServiceHeadRole, "Руководитель сервиса: все сервисные заявки, назначение инженеров, выезды и запчасти, плановое ТО оборудования; CRM (клиенты и оборудование), остатки товаров, консультант, файлы.", null,
+            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage, Permissions.CrmUse, Permissions.GoodsRead, .. Employee]),
+        new(ServiceEngineerRole, "Сервисный инженер: свои заявки, выезды и запчасти, заявки без инженера; план ТО, остатки товаров, консультант, файлы.", null,
+            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.GoodsRead, .. Employee]),
     ];
 
     /// <summary>
@@ -173,6 +183,11 @@ public static class SystemRoles
         (SalesHead, Permissions.GoodsManage),
         (Director, Permissions.GoodsRead),
         (Director, Permissions.GoodsManage),
+        // «Сервис»: продажи принимают обращения клиентов, директор ведёт всё. Инженеры и руководитель сервиса — свои роли.
+        ("Продажи", Permissions.ServiceUse),
+        (SalesHead, Permissions.ServiceUse),
+        (Director, Permissions.ServiceUse),
+        (Director, Permissions.ServiceManage),
     ];
 
     /// <summary>Права, с которыми виден раздел «Настройки»; без них раздел скрыт.</summary>
@@ -209,6 +224,9 @@ public static class SystemRoles
         [Permissions.CrmManage] = "CRM: все клиенты, менеджеры и справочники",
         [Permissions.GoodsRead] = "Товары: остатки и план закупок",
         [Permissions.GoodsManage] = "Товары: цены, минимумы, пересчёт склада",
+        [Permissions.ServiceUse] = "Сервис: заявки и план ТО",
+        [Permissions.ServiceEngineer] = "Сервис: инженер (свои заявки и выезды)",
+        [Permissions.ServiceManage] = "Сервис: все заявки, инженеры, интервалы ТО",
         [Permissions.FinanceRead] = "Финансы",
         [Permissions.HrRead] = "HR",
         [Permissions.FilesRead] = "Файлы: просмотр",

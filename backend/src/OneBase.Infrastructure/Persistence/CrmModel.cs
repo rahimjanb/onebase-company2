@@ -5,7 +5,8 @@ namespace OneBase.Infrastructure.Persistence;
 
 /// <summary>
 /// Схема "crm": клиенты, контакты, оборудование у клиентов, сделки и их графики платежей, история работы с клиентами, справочники CRM,
-/// журнал продаж (отгрузки и оплаты клиентов), запросы на расходники, настройки товаров склада и пересчёты склада.
+/// журнал продаж (отгрузки и оплаты клиентов), запросы на расходники, настройки товаров склада и пересчёты склада, сервисные заявки с выездами
+/// и запчастями (номера — из последовательности crm."ServiceTicketNumbers").
 /// Имена ключей и индексов — явные, с префиксом Crm: в других схемах есть одноимённые таблицы.
 /// </summary>
 internal static class CrmModel
@@ -72,7 +73,8 @@ internal static class CrmModel
 
         b.Entity<CrmEquipment>(e =>
         {
-            e.ToTable("Equipment", Schema);
+            e.ToTable("Equipment", Schema, t => t.HasCheckConstraint("CK_CrmEquipment_ServiceIntervalMonths",
+                "\"ServiceIntervalMonths\" IS NULL OR \"ServiceIntervalMonths\" BETWEEN 1 AND 60"));
             e.HasKey(x => x.Id).HasName("PK_CrmEquipment");
             e.Property(x => x.Model).HasMaxLength(200);
             e.Property(x => x.SerialNumber).HasMaxLength(100);
@@ -237,6 +239,63 @@ internal static class CrmModel
             e.Property(x => x.UnitCost).HasPrecision(18, 4);
             e.Property(x => x.Note).HasMaxLength(500);
             e.HasIndex(x => new { x.CountId, x.ItemSourceId }).IsUnique().HasDatabaseName("UX_CrmStockCountLines_CountId_ItemSourceId");
+        });
+
+        b.HasSequence<int>("ServiceTicketNumbers", Schema);
+        b.Entity<CrmServiceTicket>(e =>
+        {
+            e.ToTable("ServiceTickets", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmServiceTickets");
+            e.Property(x => x.Number).HasDefaultValueSql("nextval('crm.\"ServiceTicketNumbers\"')");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Priority).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Title).HasMaxLength(300);
+            e.Property(x => x.Description).HasMaxLength(4000);
+            e.Property(x => x.Contact).HasMaxLength(300);
+            e.Property(x => x.Resolution).HasMaxLength(4000);
+            e.HasIndex(x => x.Number).IsUnique().HasDatabaseName("UX_CrmServiceTickets_Number");
+            e.HasIndex(x => new { x.Status, x.DueDate }).HasDatabaseName("IX_CrmServiceTickets_Status_DueDate");
+            e.HasIndex(x => x.ClientId).HasDatabaseName("IX_CrmServiceTickets_ClientId");
+            e.HasIndex(x => x.EquipmentId).HasDatabaseName("IX_CrmServiceTickets_EquipmentId");
+            e.HasIndex(x => x.EngineerId).HasDatabaseName("IX_CrmServiceTickets_EngineerId");
+            e.HasIndex(x => x.ClosedOn).HasDatabaseName("IX_CrmServiceTickets_ClosedOn");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmServiceTickets_Clients_ClientId");
+            e.HasOne(x => x.Equipment).WithMany().HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServiceTickets_Equipment_EquipmentId");
+            e.HasOne(x => x.Deal).WithMany().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServiceTickets_Deals_DealId");
+            e.HasOne(x => x.Engineer).WithMany().HasForeignKey(x => x.EngineerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServiceTickets_Users_EngineerId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServiceTickets_Users_CreatedById");
+            e.HasMany(x => x.Visits).WithOne(x => x.Ticket).HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmServiceVisits_ServiceTickets_TicketId");
+            e.HasMany(x => x.Parts).WithOne(x => x.Ticket).HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmServiceParts_ServiceTickets_TicketId");
+        });
+
+        b.Entity<CrmServiceVisit>(e =>
+        {
+            e.ToTable("ServiceVisits", Schema, t =>
+            {
+                t.HasCheckConstraint("CK_CrmServiceVisits_Hours", "\"Hours\" BETWEEN 0 AND 500");
+                t.HasCheckConstraint("CK_CrmServiceVisits_Amounts", "\"LaborAmount\" >= 0 AND \"Expenses\" >= 0");
+            });
+            e.HasKey(x => x.Id).HasName("PK_CrmServiceVisits");
+            e.Property(x => x.Hours).HasPrecision(8, 2);
+            e.Property(x => x.LaborAmount).HasPrecision(18, 2);
+            e.Property(x => x.Expenses).HasPrecision(18, 2);
+            e.Property(x => x.Summary).HasMaxLength(4000);
+            e.HasIndex(x => x.TicketId).HasDatabaseName("IX_CrmServiceVisits_TicketId");
+            e.HasIndex(x => new { x.Date, x.EngineerId }).HasDatabaseName("IX_CrmServiceVisits_Date_EngineerId");
+            e.HasOne(x => x.Engineer).WithMany().HasForeignKey(x => x.EngineerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServiceVisits_Users_EngineerId");
+        });
+
+        b.Entity<CrmServicePart>(e =>
+        {
+            e.ToTable("ServiceParts", Schema, t => t.HasCheckConstraint("CK_CrmServiceParts_Amounts", "\"Quantity\" > 0 AND \"Amount\" >= 0 AND (\"Price\" IS NULL OR \"Price\" >= 0)"));
+            e.HasKey(x => x.Id).HasName("PK_CrmServiceParts");
+            e.Property(x => x.ItemSourceId).HasMaxLength(128);
+            e.Property(x => x.Name).HasMaxLength(300);
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.HasIndex(x => x.TicketId).HasDatabaseName("IX_CrmServiceParts_TicketId");
         });
     }
 }

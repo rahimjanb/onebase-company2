@@ -28,6 +28,7 @@ public static class UserSections
     public const string Analytik = "analytik";
     public const string Crm = "crm";
     public const string Goods = "goods";
+    public const string Service = "service";
 
     public static readonly IReadOnlyList<UserSection> All =
     [
@@ -38,6 +39,9 @@ public static class UserSections
         // Вести товары (цены, минимумы, пересчёт) — только у роли с этим правом: галочка раздела даёт просмотр.
         new(Goods, "Товары", "Остатки товаров по 1С, когда заказать, залежавшиеся позиции, план закупок, пересчёт склада.",
             [Permissions.GoodsRead, Permissions.GoodsManage], [Permissions.GoodsRead]),
+        // Инженер и руководитель сервиса — только у роли с этими правами: галочка раздела даёт просмотр и приём заявок.
+        new(Service, "Сервис", "Заявки клиентов по оборудованию: пусконаладка, ТО, ремонт, гарантия; выезды инженеров, запчасти, плановое ТО.",
+            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage], [Permissions.ServiceUse]),
         new(Sales, "Продажи", "Вторичка, первичка, планы, АКБ, остатки, акции, KPI; AI отвечает по продажам, ассортименту и клиентам.",
             [Permissions.SalesRead], [Permissions.SalesRead]),
         new(Finance, "Финансы", "Оплаты, P&L дилеров, акт сверки, DSO, суммы KPI; AI-сотрудник финансов.",

@@ -133,6 +133,9 @@ public class CrmEquipment : Entity
     public DateOnly? WarrantyUntil { get; set; }
     public DateOnly? LastServiceOn { get; set; }
 
+    /// <summary>Интервал планового ТО, месяцев (раздел «Сервис»); null — без планового ТО.</summary>
+    public int? ServiceIntervalMonths { get; set; }
+
     public Guid? DealId { get; set; }
     public CrmDeal? Deal { get; set; }
 

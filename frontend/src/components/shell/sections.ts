@@ -43,6 +43,7 @@ import {
   UsersRound,
   Warehouse,
   Package,
+  Wrench,
   ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
@@ -74,7 +75,7 @@ export type SectionTab = {
  * keepPeriod — переносить период и план между кнопками (только «Продажи»).
  */
 export type SectionDef = {
-  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance" | "crm" | "goods";
+  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance" | "crm" | "goods" | "service";
   label: string;
   /** Название модуля в верхней панели: «Продажи», «HR»… */
   title: string;
@@ -236,7 +237,23 @@ export const goodsTabs: SectionTab[] = [
   { key: "counts", label: "Пересчёт", href: "/goods/counts", icon: ClipboardCheck, description: "пересчёт склада и расхождения с 1С" },
 ];
 
+export const serviceTabs: SectionTab[] = [
+  { key: "tickets", label: "Заявки", href: "/service", icon: Wrench, description: "заявки клиентов: ремонт, ТО, гарантия, пусконаладка" },
+  { key: "plan", label: "Плановое ТО", short: "ТО", href: "/service/plan", icon: CalendarClock, description: "когда обслуживать оборудование клиентов" },
+  { key: "report", label: "Инженеры", href: "/service/report", icon: ChartColumn, description: "выезды, часы и работы инженеров за период" },
+];
+
 export const sections: SectionDef[] = [
+  {
+    id: "service",
+    label: "Разделы сервиса",
+    title: "Сервис",
+    mark: Wrench,
+    tabs: serviceTabs,
+    // Карточка заявки (/service/{id}) — во вкладке «Заявки».
+    active: (pathname) =>
+      serviceTabs.find((t) => t.key !== "tickets" && under(pathname, t.href))?.key ?? (pathname === "/service" || pathname.startsWith("/service/") ? "tickets" : null),
+  },
   {
     id: "goods",
     label: "Разделы товаров",
@@ -333,6 +350,7 @@ export const sections: SectionDef[] = [
 const sectionBase: Record<SectionDef["id"], string> = {
   crm: "/crm",
   goods: "/goods",
+  service: "/service",
   analytik: "/analytik",
   finance: "/finance",
   sales: "/sales",

@@ -130,6 +130,15 @@ public static class Permissions
     /// <summary>«Товары»: закупочные цены, сроки поставки, минимумы, поставщики товаров; пересчёт склада — вести и проводить.</summary>
     public const string GoodsManage = "goods.manage";
 
+    /// <summary>«Сервис»: заявки клиентов по оборудованию, план ТО, загрузка инженеров — смотреть; создавать заявки (принять обращение).</summary>
+    public const string ServiceUse = "service.use";
+
+    /// <summary>Сервисный инженер: на него назначают заявки, он ведёт свои заявки, выезды и запчасти.</summary>
+    public const string ServiceEngineer = "service.engineer";
+
+    /// <summary>Руководитель сервиса: все заявки, назначение инженеров, интервалы планового ТО, удаление заявок.</summary>
+    public const string ServiceManage = "service.manage";
+
     public static readonly IReadOnlyList<string> All =
     [
         IntegrationsManage,
@@ -151,6 +160,9 @@ public static class Permissions
         CrmManage,
         GoodsRead,
         GoodsManage,
+        ServiceUse,
+        ServiceEngineer,
+        ServiceManage,
         FinanceRead,
         HrRead,
         TelegramManage,

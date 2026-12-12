@@ -16,6 +16,8 @@ export const navPermissions: Record<string, string[]> = {
   "/crm": ["crm.use"],
   // «Товары»: остатки по 1С, когда заказать, план закупок, пересчёт склада — право goods.read (вести — goods.manage, вместе с ним).
   "/goods": ["goods.read"],
+  // «Сервис»: заявки по оборудованию, выезды, плановое ТО — право service.use (инженер и руководитель сервиса — вместе с ним).
+  "/service": ["service.use"],
   // Цифровой двойник — общий раздел компании; что видно в карточках, решают права разделов (backend).
   "/twin": workspacePermissions,
   // Задачи — раздел пользователя (галочка «Задачи» в «Пользователях»); что из задач видно, решает backend.
@@ -43,7 +45,7 @@ export const navPermissions: Record<string, string[]> = {
 };
 
 /** Порядок разделов в меню — по нему выбирается стартовая страница, если «Обзор» недоступен. */
-const order = ["/", "/crm", "/goods", "/twin", "/departments", "/tasks", "/hr", "/base", "/consultant", "/analytik", "/data-manager", "/campaigns", "/requests", "/procurement", "/production"];
+const order = ["/", "/crm", "/goods", "/service", "/twin", "/departments", "/tasks", "/hr", "/base", "/consultant", "/analytik", "/data-manager", "/campaigns", "/requests", "/procurement", "/production"];
 
 /** Метка страницы выключенного модуля в правах экрана (см. screenPermissions). */
 const offMark = (href: string) => `module.off:${href}`;
