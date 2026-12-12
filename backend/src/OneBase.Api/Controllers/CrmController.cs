@@ -29,6 +29,23 @@ public sealed class CrmController(CrmService crm) : ControllerBase
     [HttpGet("dashboard")]
     public Task<CrmDashboard> Dashboard([FromQuery] int? year, CancellationToken ct) => crm.DashboardAsync(Ctx, year, ct);
 
+    /// <summary>
+    /// Загрузка из таблицы (Excel или CSV; листы клиентов, оборудования, сделок и истории узнаются сами) — руководитель продаж.
+    /// dryRun=true — проверка файла: что и куда попадёт, без сохранения.
+    /// </summary>
+    [HttpPost("import")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    public async Task<CrmImportResult> Import(IFormFile? file, [FromQuery] bool dryRun, [FromServices] CrmImportService import, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+        {
+            throw new FieldValidationException("Выберите файл Excel или CSV.");
+        }
+
+        await using var stream = file.OpenReadStream();
+        return await import.ImportAsync(Ctx, stream, file.FileName, ct, dryRun);
+    }
+
     // ---------- Справочники ----------
 
     [HttpPost("dictionary")]

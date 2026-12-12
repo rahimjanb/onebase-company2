@@ -35,6 +35,7 @@ import {
 } from "@/lib/crm";
 import { card, input, json, primary, secondary, StageBadge, StatusBadge, td, th, useCrmAction } from "./CrmKit";
 import { ClientFormSheet, DealFormSheet, LossSheet } from "./CrmForms";
+import { CrmImportButton } from "./CrmImport";
 
 /** Отборы в адресе страницы: смена — переход с новыми параметрами (страница перезапрашивает данные на сервере). */
 function useFilters() {
@@ -136,12 +137,13 @@ export function NewClientButton({ form }: { form: FormData }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
-    <>
+    <div className="flex items-center gap-2">
+      {form.manages && <CrmImportButton compact />}
       <button type="button" onClick={() => setOpen(true)} className={primary}>
         <Plus className="size-4" aria-hidden /> <span className="max-sm:sr-only">{t("Новый клиент")}</span>
       </button>
       <ClientFormSheet open={open} onClose={() => setOpen(false)} form={form} client={null} />
-    </>
+    </div>
   );
 }
 

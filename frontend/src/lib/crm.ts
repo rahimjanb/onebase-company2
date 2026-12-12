@@ -306,3 +306,35 @@ export const one = (sp: Record<string, string | string[] | undefined>, key: stri
   const v = sp[key];
   return (Array.isArray(v) ? v[0] : v) || undefined;
 };
+
+/** Загрузка из таблицы (POST /api/crm/import): лист файла и что с его строками стало. */
+export type ImportPart = {
+  kind: "clients" | "equipment" | "deals" | "activities";
+  sheet: string;
+  columns: string[];
+  rows: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: string[];
+  warnings: string[];
+};
+
+export type ImportResult = {
+  dryRun: boolean;
+  parts: ImportPart[];
+  newClients: number;
+  newDictionary: string[];
+  unknownManagers: string[];
+  ignoredSheets: string[];
+};
+
+export const importKindLabels: Record<ImportPart["kind"], string> = {
+  clients: "Клиенты",
+  equipment: "Оборудование у клиентов",
+  deals: "Сделки",
+  activities: "История",
+};
+
+/** Будет ли что загружать: на каком-нибудь листе есть новые или дополненные записи. */
+export const importReady = (r: ImportResult) => r.parts.some((p) => p.created + p.updated > 0);

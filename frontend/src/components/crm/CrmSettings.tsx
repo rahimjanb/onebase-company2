@@ -6,6 +6,7 @@ import { ErrorNote } from "@/components/tasks/TaskBadges";
 import { useT } from "@/i18n/client";
 import { dictionaryKinds, type DictionaryKind, type DictionaryRow, type FormData } from "@/lib/crm";
 import { input, json, Panel, secondary, useCrmAction } from "./CrmKit";
+import { CrmImportButton } from "./CrmImport";
 
 /** Строка справочника: название и порядок правятся на месте; использованное значение отключается, неиспользованное — удаляется. */
 function Row({ item }: { item: DictionaryRow }) {
@@ -64,13 +65,22 @@ function AddRow({ kind }: { kind: DictionaryKind }) {
   );
 }
 
-/** «CRM → Настройки»: справочники (направления, производители, сегменты, регионы, источники, причины проигрыша) — ведёт руководитель продаж. */
+/**
+ * «CRM → Настройки» (руководитель продаж): загрузка из таблицы; справочники — направления, производители, сегменты, регионы, источники,
+ * причины проигрыша.
+ */
 export function CrmSettingsView({ form }: { form: FormData }) {
   const t = useT();
   const [run, busy, error] = useCrmAction();
   const [added, setAdded] = useState<number | null>(null);
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4">
+        <p className="min-w-0 flex-1 text-sm text-ink-2">
+          {t("Перенос из таблиц: клиенты, оборудование у клиентов, сделки и история — одним файлом Excel. Сначала файл проверяется, потом загружается.")}
+        </p>
+        <CrmImportButton />
+      </div>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4">
         <p className="min-w-0 flex-1 text-sm text-ink-2">
           {t("Типовые значения: направления, сегменты, источники, причины проигрыша и регионы Узбекистана. Добавляются только отсутствующие; производителей вводите сами.")}

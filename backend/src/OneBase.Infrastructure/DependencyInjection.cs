@@ -259,6 +259,7 @@ public static class DependencyInjection
         services.AddScoped<OneBase.Application.Work.WorkTaskService>();
         // CRM: клиенты, сделки, оборудование у клиентов, история и шаги, справочники.
         services.AddScoped<OneBase.Application.Crm.CrmService>();
+        services.AddScoped<OneBase.Application.Crm.CrmImportService>();
         services.AddScoped<OneBase.Application.Work.DepartmentSettingsService>();
         services.AddScoped<OneBase.Application.Work.CalendarService>();
         services.AddScoped<OneBase.Application.Work.NotificationCenter>();
