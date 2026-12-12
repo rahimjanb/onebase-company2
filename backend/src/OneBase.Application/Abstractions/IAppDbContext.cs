@@ -114,6 +114,9 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Crm.CrmDeal> CrmDeals { get; }
     DbSet<OneBase.Domain.Crm.CrmDealPayment> CrmDealPayments { get; }
     DbSet<OneBase.Domain.Crm.CrmActivity> CrmActivities { get; }
+    DbSet<OneBase.Domain.Crm.CrmSale> CrmSales { get; }
+    DbSet<OneBase.Domain.Crm.CrmReceipt> CrmReceipts { get; }
+    DbSet<OneBase.Domain.Crm.CrmRequest> CrmRequests { get; }
     DbSet<OneBase.Domain.Work.WorkProjectMember> WorkProjectMembers { get; }
     DbSet<OneBase.Domain.Work.WorkDepartmentHead> WorkDepartmentHeads { get; }
     DbSet<OneBase.Domain.Work.WorkTaskSuggestion> WorkTaskSuggestions { get; }

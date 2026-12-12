@@ -158,6 +158,9 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.CrmDeal> CrmDeals => Set<OneBase.Domain.Crm.CrmDeal>();
     public DbSet<OneBase.Domain.Crm.CrmDealPayment> CrmDealPayments => Set<OneBase.Domain.Crm.CrmDealPayment>();
     public DbSet<OneBase.Domain.Crm.CrmActivity> CrmActivities => Set<OneBase.Domain.Crm.CrmActivity>();
+    public DbSet<OneBase.Domain.Crm.CrmSale> CrmSales => Set<OneBase.Domain.Crm.CrmSale>();
+    public DbSet<OneBase.Domain.Crm.CrmReceipt> CrmReceipts => Set<OneBase.Domain.Crm.CrmReceipt>();
+    public DbSet<OneBase.Domain.Crm.CrmRequest> CrmRequests => Set<OneBase.Domain.Crm.CrmRequest>();
     public DbSet<WorkProjectMember> WorkProjectMembers => Set<WorkProjectMember>();
     public DbSet<WorkDepartmentHead> WorkDepartmentHeads => Set<WorkDepartmentHead>();
     public DbSet<WorkTaskSuggestion> WorkTaskSuggestions => Set<WorkTaskSuggestion>();

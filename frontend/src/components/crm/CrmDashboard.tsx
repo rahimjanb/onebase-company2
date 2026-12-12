@@ -13,6 +13,7 @@ import {
   moneyList,
   monthLabel,
   stageLabels,
+  sum,
   warrantyLabels,
   type ClientStatus,
   type Dashboard,
@@ -21,7 +22,7 @@ import {
 import { card, Empty, input, Panel, td, th } from "./CrmKit";
 import { ActivityItem } from "./CrmLists";
 
-function Kpi({ label, value, note, href, tone }: { label: string; value: string; note?: string; href?: string; tone?: "bad" }) {
+export function Kpi({ label, value, note, href, tone }: { label: string; value: string; note?: string; href?: string; tone?: "bad" }) {
   const t = useT();
   const body = (
     <>
@@ -85,7 +86,9 @@ export function CrmDashboardView({ data, manages }: { data: Dashboard; manages: 
         </select>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Kpi label="Долг клиентов, сум" value={sum(data.receivables.debt)} note={t("просрочено: {v}", { v: sum(data.receivables.overdue) })} href="/crm/debts"
+          tone={data.receivables.overdue > 0 ? "bad" : undefined} />
         <Kpi label="Воронка" value={moneyList(data.pipeline)} note={t("открытых сделок: {n}", { n: data.openDeals })} href="/crm/deals" />
         <Kpi label="С учётом вероятности" value={moneyList(data.weighted)} note={t("сумма × вероятность этапа")} />
         <Kpi label="Выиграно за год" value={moneyList(data.won)} note={t("сделок: {n}; комиссия: {c}", { n: data.wonDeals, c: moneyList(data.wonCommission) })}
@@ -152,6 +155,40 @@ export function CrmDashboardView({ data, manages }: { data: Dashboard; manages: 
           )}
         </Panel>
       </div>
+
+      {data.receivables.top.length > 0 && (
+        <Panel title="Долги клиентов" action={<Link href="/crm/debts" className="text-xs text-accent hover:underline">{t("Все долги")}</Link>}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] border-collapse">
+              <thead>
+                <tr>
+                  <th className={th}>{t("Клиент")}</th>
+                  <th className={`${th} text-right`}>{t("Долг, сум")}</th>
+                  <th className={`${th} text-right`}>{t("Просрочено, сум")}</th>
+                  <th className={th}>{t("Последняя отгрузка")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.receivables.top.map((r) => (
+                  <tr key={r.client.id}>
+                    <td className={td}>
+                      <Link href={clientHref(r.client.id)} className="text-ink hover:text-accent">
+                        {r.client.name}
+                      </Link>
+                    </td>
+                    <td className={`${td} text-right tabular-nums`}>{sum(r.debt)}</td>
+                    <td className={`${td} text-right tabular-nums ${r.overdue > 0 ? "font-medium text-bad" : "text-ink-3"}`}>{r.overdue ? sum(r.overdue) : "—"}</td>
+                    <td className={`${td} whitespace-nowrap text-ink-2`}>{dateLabel(r.lastSale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {data.receivables.debtors > data.receivables.top.length && (
+            <p className="mt-2 text-xs text-ink-3">{t("Должников всего: {n}", { n: data.receivables.debtors })}</p>
+          )}
+        </Panel>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Мои шаги на неделю" action={<Link href="/crm/activities?view=week" className="text-xs text-accent hover:underline">{t("Все шаги")}</Link>}>

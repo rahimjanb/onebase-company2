@@ -35,6 +35,10 @@ export type ClientRow = {
   nextStepDue: string | null;
   overdue: boolean;
   archived: boolean;
+  /** Продажи за 12 месяцев, сум. */
+  sales12m: number;
+  /** Долг по журналу продаж, сум. */
+  debt: number;
 };
 
 export type Contact = { id: string; name: string; position: string | null; phone: string | null; email: string | null; notes: string | null; isPrimary: boolean };
@@ -64,6 +68,9 @@ export type ClientCard = {
   equipment: EquipmentRow[];
   deals: DealRow[];
   activities: ActivityRow[];
+  /** Отсрочка оплаты отгрузок, дней; null — обычная (30). */
+  paymentTermDays: number | null;
+  sales: ClientSales;
 };
 
 export type DealRow = {
@@ -183,7 +190,203 @@ export type Dashboard = {
   mySteps: ActivityRow[];
   warrantyEnding: EquipmentRow[];
   paymentsDue: PaymentDue[];
+  receivables: Receivables;
 };
+
+// ---------- Продажи расходников: журнал отгрузок, оплаты, долги, запросы ----------
+
+export type ReceiptMethod = "Bank" | "Cash" | "Card" | "Offset" | "Return";
+export type RequestStatus = "New" | "Quoted" | "Ordered" | "Done" | "Declined";
+export type PayFilter = "unpaid" | "overdue" | "paid";
+
+export type SaleRow = {
+  id: string;
+  client: Ref;
+  direction: Ref | null;
+  date: string;
+  article: string;
+  quantity: number;
+  unit: string | null;
+  price: number | null;
+  amount: number;
+  dueDate: string;
+  paid: number;
+  debt: number;
+  overdue: boolean;
+  documentNumber: string | null;
+  manager: Ref | null;
+  notes: string | null;
+  canEdit: boolean;
+};
+
+export type SalePage = Page<SaleRow> & { quantity: number; amount: number; debt: number; overdue: number };
+
+export type SaleArticle = { article: string; unit: string | null; price: number | null; directionId: string | null; count: number };
+export type SaleForm = { articles: SaleArticle[]; defaultTermDays: number; clientTermDays: number | null; clientDirections: string[] };
+
+export type ReceiptRow = {
+  id: string;
+  client: Ref;
+  direction: Ref | null;
+  date: string;
+  amount: number;
+  method: ReceiptMethod;
+  documentNumber: string | null;
+  notes: string | null;
+  canEdit: boolean;
+};
+
+export type ReceiptPage = Page<ReceiptRow> & { amount: number };
+
+export type Aging = { current: number; days30: number; days60: number; days90: number; over90: number };
+
+export type DebtRow = {
+  client: Ref;
+  manager: Ref | null;
+  termDays: number;
+  debt: number;
+  overdue: number;
+  advance: number;
+  oldestDue: string | null;
+  daysOverdue: number;
+  aging: Aging;
+  lastSale: string | null;
+  sales12m: number;
+  lastReceipt: string | null;
+};
+
+export type DebtReport = { today: string; rows: DebtRow[]; debt: number; overdue: number; advance: number; aging: Aging };
+export type Receivables = { debt: number; overdue: number; advance: number; debtors: number; top: DebtRow[] };
+
+export type ClientSales = {
+  termDays: number;
+  sales12m: number;
+  lastSale: string | null;
+  debt: number;
+  overdue: number;
+  advance: number;
+  sales: SaleRow[];
+  receipts: ReceiptRow[];
+  requests: RequestRow[];
+};
+
+export type DirectionSales = { direction: Ref | null; sales: number; share: number; quantity: number; paid: number; debt: number; paidPercent: number | null };
+export type SalesMonth = { month: string; byDirection: { directionId: string | null; amount: number }[]; sales: number; received: number; debt: number };
+export type SalesTop = { id: string | null; name: string; quantity: number; amount: number; debt: number };
+
+export type SalesOverview = {
+  from: string;
+  to: string;
+  sales: number;
+  received: number;
+  periodDebt: number;
+  totalDebt: number;
+  overdue: number;
+  paidPercent: number | null;
+  directions: DirectionSales[];
+  months: SalesMonth[];
+  articles: SalesTop[];
+  clients: SalesTop[];
+};
+
+export type ReconcileStatus = "match" | "diff" | "journal" | "oneC";
+export type ReconcileRow = {
+  client: Ref | null;
+  counterparty: string | null;
+  inn: string | null;
+  journalSales: number;
+  journal: number;
+  oneCDocuments: number;
+  oneC: number;
+  difference: number;
+  status: ReconcileStatus;
+};
+export type ReconcileReport = { month: string; item: string | null; hasOneC: boolean; journal: number; oneC: number; rows: ReconcileRow[] };
+
+export type RequestRow = {
+  id: string;
+  client: Ref;
+  date: string;
+  manufacturer: Ref | null;
+  product: string | null;
+  text: string;
+  quantity: number | null;
+  price: number | null;
+  currency: string;
+  neededBy: string | null;
+  status: RequestStatus;
+  closedOn: string | null;
+  manager: Ref | null;
+  comment: string | null;
+  late: boolean;
+  canEdit: boolean;
+};
+
+export const receiptMethodLabels: Record<ReceiptMethod, string> = {
+  Bank: "Банк",
+  Cash: "Наличные",
+  Card: "Карта",
+  Offset: "Взаимозачёт",
+  Return: "Возврат товара",
+};
+
+export const requestStatusLabels: Record<RequestStatus, string> = {
+  New: "Новый",
+  Quoted: "Цена отправлена",
+  Ordered: "Заказано",
+  Done: "Выполнен",
+  Declined: "Отказ",
+};
+
+export const requestStatusOrder: RequestStatus[] = ["New", "Quoted", "Ordered", "Done", "Declined"];
+export const openRequestStatuses: RequestStatus[] = ["New", "Quoted", "Ordered"];
+
+export const requestStatusTone: Record<RequestStatus, string> = {
+  New: "bg-accent-soft text-accent",
+  Quoted: "bg-warn-soft text-warn",
+  Ordered: "bg-warn-soft text-warn",
+  Done: "bg-ok-soft text-ok",
+  Declined: "bg-muted text-ink-3",
+};
+
+export const reconcileLabels: Record<ReconcileStatus, string> = {
+  match: "Сходится",
+  diff: "Расходится",
+  journal: "Нет в 1С",
+  oneC: "Нет в журнале",
+};
+
+export const reconcileTone: Record<ReconcileStatus, string> = {
+  match: "text-ok",
+  diff: "text-bad",
+  journal: "text-warn",
+  oneC: "text-warn",
+};
+
+/** Сумма в сумах без подписи валюты: «1 205 000». */
+export const sum = (amount: number, locale = "ru-RU") => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount).replace(/ /g, " ");
+
+/** Количество: до трёх знаков после запятой, без лишних нулей: «10 000», «12,5». */
+export const qty = (value: number, locale = "ru-RU") => new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value).replace(/ /g, " ");
+
+/** Процент с одним знаком: «80 %», «12,5 %»; нет — «—». */
+export const percent = (value: number | null | undefined, locale = "ru-RU") =>
+  value == null ? "—" : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)} %`;
+
+/** Первый и последний день месяца ISO-даты: «2026-11-10» → ["2026-11-01", "2026-11-30"]. */
+export function monthRange(iso: string): [string, string] {
+  const [y, m] = iso.slice(0, 7).split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const mm = String(m).padStart(2, "0");
+  return [`${y}-${mm}-01`, `${y}-${mm}-${String(last).padStart(2, "0")}`];
+}
+
+/** Срок оплаты: дата отгрузки + отсрочка, ISO. */
+export function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 // ---------- Подписи ----------
 
@@ -245,7 +448,7 @@ export const warrantyTone: Record<WarrantyState, string> = {
 };
 
 export const dictionaryKinds: { kind: DictionaryKind; label: string; hint: string }[] = [
-  { kind: "direction", label: "Направления", hint: "С чем клиент работает с компанией: оборудование, расходные материалы, запчасти, сервис." },
+  { kind: "direction", label: "Направления", hint: "С чем клиент работает с компанией и что продаётся: оборудование, клипсы и петли, запчасти, сервис, курица." },
   { kind: "manufacturer", label: "Производители", hint: "Марки оборудования — для сделок и установленной базы." },
   { kind: "segment", label: "Сегменты", hint: "Тип клиента: мясокомбинат, птицефабрика, цех…" },
   { kind: "region", label: "Регионы", hint: "Где находится клиент." },
@@ -308,6 +511,9 @@ export function sumByCurrency(deals: Pick<DealRow, "amount" | "currency">[]): Mo
 export const crmBase = "/crm";
 export const clientHref = (id: string) => `/crm/clients/${id}`;
 export const dealHref = (id: string) => `/crm/deals/${id}`;
+export const salesHref = "/crm/sales";
+export const debtsHref = "/crm/debts";
+export const requestsHref = "/crm/requests";
 
 /** Параметр адреса: первое значение или undefined. */
 export const one = (sp: Record<string, string | string[] | undefined>, key: string) => {
@@ -317,7 +523,7 @@ export const one = (sp: Record<string, string | string[] | undefined>, key: stri
 
 /** Загрузка из таблицы (POST /api/crm/import): лист файла и что с его строками стало. */
 export type ImportPart = {
-  kind: "clients" | "equipment" | "deals" | "activities";
+  kind: "clients" | "equipment" | "deals" | "activities" | "sales" | "receipts" | "requests";
   sheet: string;
   columns: string[];
   rows: number;
@@ -342,6 +548,9 @@ export const importKindLabels: Record<ImportPart["kind"], string> = {
   equipment: "Оборудование у клиентов",
   deals: "Сделки",
   activities: "История",
+  sales: "Продажи (отгрузки)",
+  receipts: "Оплаты клиентов",
+  requests: "Запросы на расходники",
 };
 
 /** Будет ли что загружать: на каком-нибудь листе есть новые или дополненные записи. */

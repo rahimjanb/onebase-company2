@@ -60,7 +60,9 @@ public sealed record CrmClientRow(
     string? NextStep,
     DateOnly? NextStepDue,
     bool Overdue,
-    bool Archived);
+    bool Archived,
+    decimal Sales12m,
+    decimal Debt);
 
 public sealed record CrmClientInput(
     string? Name,
@@ -78,7 +80,8 @@ public sealed record CrmClientInput(
     string? ClipSupplier,
     string? ClipSizes,
     string? Notes,
-    IReadOnlyList<Guid>? DirectionIds);
+    IReadOnlyList<Guid>? DirectionIds,
+    int? PaymentTermDays = null);
 
 public sealed record CrmContactRow(Guid Id, string Name, string? Position, string? Phone, string? Email, string? Notes, bool IsPrimary);
 
@@ -108,7 +111,9 @@ public sealed record CrmClientCard(
     IReadOnlyList<CrmContactRow> Contacts,
     IReadOnlyList<CrmEquipmentRow> Equipment,
     IReadOnlyList<CrmDealRow> Deals,
-    IReadOnlyList<CrmActivityRow> Activities);
+    IReadOnlyList<CrmActivityRow> Activities,
+    int? PaymentTermDays,
+    CrmClientSales Sales);
 
 // ---------- Сделки ----------
 
@@ -301,7 +306,223 @@ public sealed record CrmDashboard(
     int TodaySteps,
     IReadOnlyList<CrmActivityRow> MySteps,
     IReadOnlyList<CrmEquipmentRow> WarrantyEnding,
-    IReadOnlyList<CrmPaymentDue> PaymentsDue);
+    IReadOnlyList<CrmPaymentDue> PaymentsDue,
+    CrmReceivables Receivables);
 
 /// <summary>Платёж клиента по графику сделки, срок которого прошёл или наступит в ближайшие 30 дней.</summary>
 public sealed record CrmPaymentDue(Guid DealId, string Deal, CrmRef Client, DateOnly DueDate, decimal Amount, string Currency, bool Overdue);
+
+// ---------- Продажи расходников: журнал отгрузок, оплаты, долги ----------
+
+/// <summary>Pay: "unpaid" — с долгом, "overdue" — просроченные, "paid" — оплаченные полностью; пусто — все.</summary>
+public sealed record CrmSaleSearch(
+    string? Search = null,
+    Guid? ClientId = null,
+    Guid? DirectionId = null,
+    Guid? ManagerId = null,
+    bool Mine = false,
+    DateOnly? From = null,
+    DateOnly? To = null,
+    string? Pay = null,
+    int Page = 1,
+    int PageSize = 100);
+
+public sealed record CrmSaleRow(
+    Guid Id,
+    CrmRef Client,
+    CrmRef? Direction,
+    DateOnly Date,
+    string Article,
+    decimal Quantity,
+    string? Unit,
+    decimal? Price,
+    decimal Amount,
+    DateOnly DueDate,
+    decimal Paid,
+    decimal Debt,
+    bool Overdue,
+    string? DocumentNumber,
+    CrmRef? Manager,
+    string? Notes,
+    bool CanEdit);
+
+/// <summary>Страница журнала и итоги по всем найденным отгрузкам: количество, сумма, долг, просрочено.</summary>
+public sealed record CrmSalePage(IReadOnlyList<CrmSaleRow> Items, int Total, int Page, int PageSize, decimal Quantity, decimal Amount, decimal Debt, decimal Overdue);
+
+/// <summary>Отгрузка. Amount пусто — количество × цена; DueDate пусто — дата + отсрочка клиента; ManagerId пусто — менеджер клиента.</summary>
+public sealed record CrmSaleInput(
+    Guid? ClientId,
+    Guid? DirectionId,
+    DateOnly? Date,
+    string? Article,
+    decimal? Quantity,
+    string? Unit,
+    decimal? Price,
+    decimal? Amount,
+    DateOnly? DueDate,
+    string? DocumentNumber,
+    Guid? ManagerId,
+    string? Notes);
+
+/// <summary>Позиция из прошлых отгрузок для подсказки: последняя цена, единица и направление; сколько раз отгружалась.</summary>
+public sealed record CrmSaleArticle(string Article, string? Unit, decimal? Price, Guid? DirectionId, int Count);
+
+/// <summary>Данные формы отгрузки: позиции (для выбранного клиента — его цены), обычная отсрочка, отсрочка и направления клиента.</summary>
+public sealed record CrmSaleForm(IReadOnlyList<CrmSaleArticle> Articles, int DefaultTermDays, int? ClientTermDays, IReadOnlyList<Guid> ClientDirections);
+
+public sealed record CrmReceiptSearch(
+    string? Search = null,
+    Guid? ClientId = null,
+    Guid? DirectionId = null,
+    Guid? ManagerId = null,
+    bool Mine = false,
+    string? Method = null,
+    DateOnly? From = null,
+    DateOnly? To = null,
+    int Page = 1,
+    int PageSize = 100);
+
+public sealed record CrmReceiptRow(
+    Guid Id,
+    CrmRef Client,
+    CrmRef? Direction,
+    DateOnly Date,
+    decimal Amount,
+    string Method,
+    string? DocumentNumber,
+    string? Notes,
+    bool CanEdit);
+
+public sealed record CrmReceiptPage(IReadOnlyList<CrmReceiptRow> Items, int Total, int Page, int PageSize, decimal Amount);
+
+public sealed record CrmReceiptInput(Guid? ClientId, Guid? DirectionId, DateOnly? Date, decimal? Amount, string? Method, string? DocumentNumber, string? Notes);
+
+/// <summary>Долг по срокам: ещё не просрочен, просрочен на 1–30, 31–60, 61–90 и больше 90 дней.</summary>
+public sealed record CrmAging(decimal Current, decimal Days30, decimal Days60, decimal Days90, decimal Over90);
+
+/// <summary>Sort: "debt" (по умолчанию), "overdue", "days", "sales", "lastSale", "client".</summary>
+public sealed record CrmDebtSearch(
+    string? Search = null,
+    Guid? DirectionId = null,
+    Guid? ManagerId = null,
+    bool Mine = false,
+    bool OverdueOnly = false,
+    string? Sort = null,
+    bool Desc = true);
+
+/// <summary>Долг клиента на сегодня: всего, просрочено, аванс, самый старый неоплаченный срок и дней просрочки, продажи за 12 месяцев.</summary>
+public sealed record CrmDebtRow(
+    CrmRef Client,
+    CrmRef? Manager,
+    int TermDays,
+    decimal Debt,
+    decimal Overdue,
+    decimal Advance,
+    DateOnly? OldestDue,
+    int DaysOverdue,
+    CrmAging Aging,
+    DateOnly? LastSale,
+    decimal Sales12m,
+    DateOnly? LastReceipt);
+
+public sealed record CrmDebtReport(DateOnly Today, IReadOnlyList<CrmDebtRow> Rows, decimal Debt, decimal Overdue, decimal Advance, CrmAging Aging);
+
+/// <summary>Дебиторка в сводке CRM: долг, просрочено, авансы, сколько клиентов должны, крупнейшие должники.</summary>
+public sealed record CrmReceivables(decimal Debt, decimal Overdue, decimal Advance, int Debtors, IReadOnlyList<CrmDebtRow> Top);
+
+/// <summary>Продажи клиента для карточки: отсрочка, продажи за 12 месяцев, последняя отгрузка, долг; последние отгрузки, оплаты и запросы.</summary>
+public sealed record CrmClientSales(
+    int TermDays,
+    decimal Sales12m,
+    DateOnly? LastSale,
+    decimal Debt,
+    decimal Overdue,
+    decimal Advance,
+    IReadOnlyList<CrmSaleRow> Sales,
+    IReadOnlyList<CrmReceiptRow> Receipts,
+    IReadOnlyList<CrmRequestRow> Requests);
+
+// ---------- Сводка продаж ----------
+
+public sealed record CrmDirectionAmount(Guid? DirectionId, decimal Amount);
+
+/// <summary>Направление за период: продано, доля, количество, оплачено из этих продаж, долг по ним, процент оплаты.</summary>
+public sealed record CrmDirectionSales(CrmRef? Direction, decimal Sales, decimal Share, decimal Quantity, decimal Paid, decimal Debt, decimal? PaidPercent);
+
+/// <summary>Месяц: продажи по направлениям и всего, поступило денег за месяц, не оплачено из продаж месяца.</summary>
+public sealed record CrmSalesMonth(DateOnly Month, IReadOnlyList<CrmDirectionAmount> ByDirection, decimal Sales, decimal Received, decimal Debt);
+
+public sealed record CrmSalesTop(Guid? Id, string Name, decimal Quantity, decimal Amount, decimal Debt);
+
+/// <summary>
+/// Сводка продаж за период: продано, поступило денег от клиентов (без возвратов товара), не оплачено из продаж периода, весь долг и
+/// просрочка на сегодня, процент оплаты продаж периода; по направлениям, по месяцам, лучшие позиции и клиенты.
+/// </summary>
+public sealed record CrmSalesOverview(
+    DateOnly From,
+    DateOnly To,
+    decimal Sales,
+    decimal Received,
+    decimal PeriodDebt,
+    decimal TotalDebt,
+    decimal Overdue,
+    decimal? PaidPercent,
+    IReadOnlyList<CrmDirectionSales> Directions,
+    IReadOnlyList<CrmSalesMonth> Months,
+    IReadOnlyList<CrmSalesTop> Articles,
+    IReadOnlyList<CrmSalesTop> Clients);
+
+// ---------- Сверка с 1С ----------
+
+/// <summary>Status: "match" — сходится (до 1 сума), "diff" — расходится, "journal" — только в журнале, "oneC" — только в 1С.</summary>
+public sealed record CrmReconcileRow(CrmRef? Client, string? Counterparty, string? Inn, int JournalSales, decimal Journal, int OneCDocuments, decimal OneC, decimal Difference, string Status);
+
+/// <summary>Сверка журнала продаж с реализациями 1С за месяц (реализации минус возвраты, в сумах); Item — только строки 1С с этим текстом в названии товара.</summary>
+public sealed record CrmReconcileReport(DateOnly Month, string? Item, bool HasOneC, decimal Journal, decimal OneC, IReadOnlyList<CrmReconcileRow> Rows);
+
+// ---------- Запросы на расходники ----------
+
+/// <summary>Status: "open" (по умолчанию: новые, с ценой, заказанные), "closed", "all" или код статуса.</summary>
+public sealed record CrmRequestSearch(
+    string? Search = null,
+    string? Status = null,
+    Guid? ClientId = null,
+    Guid? ManufacturerId = null,
+    Guid? ManagerId = null,
+    bool Mine = false,
+    int Page = 1,
+    int PageSize = 100);
+
+public sealed record CrmRequestRow(
+    Guid Id,
+    CrmRef Client,
+    DateOnly Date,
+    CrmRef? Manufacturer,
+    string? Product,
+    string Text,
+    decimal? Quantity,
+    decimal? Price,
+    string Currency,
+    DateOnly? NeededBy,
+    string Status,
+    DateOnly? ClosedOn,
+    CrmRef? Manager,
+    string? Comment,
+    bool Late,
+    bool CanEdit);
+
+public sealed record CrmRequestInput(
+    Guid? ClientId,
+    DateOnly? Date,
+    Guid? ManufacturerId,
+    string? Product,
+    string? Text,
+    decimal? Quantity,
+    decimal? Price,
+    string? Currency,
+    DateOnly? NeededBy,
+    string? Status,
+    Guid? ManagerId,
+    string? Comment);
+
+public sealed record CrmRequestStatusInput(string? Status, string? Comment = null);

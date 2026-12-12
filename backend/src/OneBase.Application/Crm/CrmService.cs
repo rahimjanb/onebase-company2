@@ -198,7 +198,17 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
         refs.AddRange(await db.CrmDeals.Select(d => d.ManufacturerId).ToListAsync(ct));
         refs.AddRange(await db.CrmDeals.Select(d => d.LossReasonId).ToListAsync(ct));
         refs.AddRange(await db.CrmEquipment.Select(e => e.ManufacturerId).ToListAsync(ct));
-        return refs.OfType<Guid>().GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+        refs.AddRange(await db.CrmRequests.Select(x => x.ManufacturerId).ToListAsync(ct));
+        var usage = refs.OfType<Guid>().GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+        // Строк журнала продаж много — считаются в базе.
+        var journal = (await db.CrmSales.Where(x => x.DirectionId != null).GroupBy(x => x.DirectionId!.Value).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct))
+            .Concat(await db.CrmReceipts.Where(x => x.DirectionId != null).GroupBy(x => x.DirectionId!.Value).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct));
+        foreach (var x in journal)
+        {
+            usage[x.Key] = usage.GetValueOrDefault(x.Key) + x.Count;
+        }
+
+        return usage;
     }
 
     public async Task<Guid> CreateDictionaryAsync(CrmContext ctx, CrmDictionaryInput input, CancellationToken ct)
@@ -249,7 +259,8 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
     }
 
     /// <summary>
-    /// Типовые значения справочников для дилера оборудования (направления, сегменты, источники, причины проигрыша, регионы Узбекистана) —
+    /// Типовые значения справочников для дилера оборудования (направления продаж — оборудование, клипсы и петли, запчасти, сервис, курица;
+    /// сегменты, источники, причины проигрыша, регионы Узбекистана) —
     /// добавляются только отсутствующие; производители не заполняются — их вводит компания.
     /// </summary>
     public async Task<CrmSeedResult> SeedDefaultsAsync(CrmContext ctx, CancellationToken ct)
@@ -257,7 +268,7 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
         RequireManage(ctx);
         (CrmDictionaryKind Kind, string[] Names)[] defaults =
         [
-            (CrmDictionaryKind.Direction, ["Оборудование", "Расходные материалы", "Запчасти", "Сервис"]),
+            (CrmDictionaryKind.Direction, ["Оборудование", "Клипсы и петли", "Запчасти", "Сервис", "Курица"]),
             (CrmDictionaryKind.Segment, ["Мясокомбинат", "Колбасный цех", "Птицефабрика", "Молочный завод", "Розница и HoReCa", "Дистрибьютор"]),
             (CrmDictionaryKind.Source, ["Рекомендация", "Выставка", "Сайт", "Входящий звонок", "Производитель", "Повторное обращение", "Холодный звонок"]),
             (CrmDictionaryKind.LossReason, ["Цена", "Выбрали конкурента", "Нет бюджета", "Проект отложен", "Сроки поставки", "Нет ответа", "Другое"]),
@@ -335,6 +346,7 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
         var pageSize = Math.Clamp(s.PageSize, 5, 500);
         var page = Math.Max(s.Page, 1);
         var open = CrmStages.Open;
+        var yearAgo = Today.AddYears(-1);
         var rows = q.Select(c => new
         {
             c.Id, c.Name, c.LegalName, c.Inn, c.Status, c.Phone, c.ArchivedAt, c.CreatedAt,
@@ -347,9 +359,16 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
             LastActivity = db.CrmActivities.Where(a => a.ClientId == c.Id).Max(a => (DateOnly?)a.Date),
             Step = db.CrmActivities.Where(a => a.ClientId == c.Id && a.NextStep != null && a.NextStepDoneAt == null)
                 .OrderBy(a => a.NextStepDue).Select(a => new { a.NextStep, a.NextStepDue }).FirstOrDefault(),
+            Sales12m = db.CrmSales.Where(x => x.ClientId == c.Id && x.Date > yearAgo).Sum(x => (decimal?)x.Amount) ?? 0,
+            // Долг = отгружено − оплачено: оплаты гасят отгрузки клиента, остаток сверх отгрузок — аванс (отрицательная разница).
+            Balance = (db.CrmSales.Where(x => x.ClientId == c.Id).Sum(x => (decimal?)x.Amount) ?? 0) - (db.CrmReceipts.Where(x => x.ClientId == c.Id).Sum(x => (decimal?)x.Amount) ?? 0),
         });
         rows = (s.Sort, s.Desc) switch
         {
+            ("sales12m", false) => rows.OrderBy(r => r.Sales12m).ThenBy(r => r.Name),
+            ("sales12m", true) => rows.OrderByDescending(r => r.Sales12m).ThenBy(r => r.Name),
+            ("debt", false) => rows.OrderBy(r => r.Balance).ThenBy(r => r.Name),
+            ("debt", true) => rows.OrderByDescending(r => r.Balance).ThenBy(r => r.Name),
             ("lastActivity", false) => rows.OrderBy(r => r.LastActivity).ThenBy(r => r.Name),
             ("lastActivity", true) => rows.OrderByDescending(r => r.LastActivity).ThenBy(r => r.Name),
             ("nextStep", false) => rows.OrderBy(r => r.Step == null).ThenBy(r => r.Step!.NextStepDue).ThenBy(r => r.Name),
@@ -364,7 +383,8 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
         var today = Today;
         var list = await rows.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var items = list.Select(r => new CrmClientRow(r.Id, r.Name, r.LegalName, r.Inn, r.Status.ToString(), r.Segment, r.Region, r.Manager, r.Directions, r.Phone,
-                r.OpenDeals, r.Equipment, r.LastActivity, r.Step?.NextStep, r.Step?.NextStepDue, r.Step?.NextStepDue < today, r.ArchivedAt != null))
+                r.OpenDeals, r.Equipment, r.LastActivity, r.Step?.NextStep, r.Step?.NextStepDue, r.Step?.NextStepDue < today, r.ArchivedAt != null,
+                r.Sales12m, Math.Max(0, r.Balance)))
             .ToList();
         return new PageResult<CrmClientRow>(items, total, page, pageSize);
     }
@@ -381,10 +401,11 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
         var equipment = await EquipmentRowsAsync(db.CrmEquipment.Where(e => e.ClientId == id).OrderByDescending(e => e.InUse).ThenBy(e => e.Model), ct);
         var deals = await DealRowsAsync(db.CrmDeals.Where(d => d.ClientId == id).OrderByDescending(d => d.CreatedAt), ct);
         var activities = await ActivityRowsAsync(ctx, db.CrmActivities.Where(a => a.ClientId == id).OrderByDescending(a => a.Date).ThenByDescending(a => a.CreatedAt).Take(200), ct);
+        var sales = await ClientSalesAsync(ctx, id, c.PaymentTermDays, ct);
         return new CrmClientCard(c.Id, c.Name, c.LegalName, c.Inn, c.Status.ToString(), Ref(c.SegmentId, c.Segment?.Name), Ref(c.RegionId, c.Region?.Name),
             Ref(c.SourceId, c.Source?.Name), Ref(c.ManagerId, c.Manager?.FullName), c.Phone, c.Email, c.Address, c.Website, c.ClipSupplier, c.ClipSizes, c.Notes,
             c.Directions.Where(d => d.Direction is not null).OrderBy(d => d.Direction!.SortOrder).Select(d => new CrmRef(d.DirectionId, d.Direction!.Name)).ToList(),
-            c.ArchivedAt != null, c.CreatedAt, CanEdit(ctx, c.ManagerId), contacts, equipment, deals, activities);
+            c.ArchivedAt != null, c.CreatedAt, CanEdit(ctx, c.ManagerId), contacts, equipment, deals, activities, c.PaymentTermDays, sales);
     }
 
     public async Task<Guid> CreateClientAsync(CrmContext ctx, CrmClientInput input, CancellationToken ct)
@@ -432,6 +453,11 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
             Text(input.Address, 500, "Адрес"));
         var (website, clipSupplier, clipSizes, notes) = (Text(input.Website, 200, "Сайт"), Text(input.ClipSupplier, 200, "Поставщик клипс"),
             Text(input.ClipSizes, 500, "Размеры клипс"), Text(input.Notes, 4000, "Примечание"));
+        if (input.PaymentTermDays is < 0 or > 365)
+        {
+            throw new FieldValidationException("Отсрочка оплаты — от 0 до 365 дней.");
+        }
+
         var directionIds = (input.DirectionIds ?? []).Distinct().ToList();
         var known = client.Directions.Select(d => d.DirectionId).ToHashSet();
         var added = directionIds.Where(d => !known.Contains(d)).ToList();
@@ -444,6 +470,7 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
             (name, legalName, inn, status, segment, region, source, manager);
         (client.Phone, client.Email, client.Address, client.Website, client.ClipSupplier, client.ClipSizes, client.Notes) =
             (phone, email, address, website, clipSupplier, clipSizes, notes);
+        client.PaymentTermDays = input.PaymentTermDays;
         foreach (var gone in client.Directions.Where(d => !directionIds.Contains(d.DirectionId)).ToList())
         {
             client.Directions.Remove(gone);
@@ -466,7 +493,10 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Удаление — только руководитель и только клиента без сделок (со сделками — в архив): вместе с ним удаляются контакты, история и оборудование.</summary>
+    /// <summary>
+    /// Удаление — только руководитель и только клиента без сделок, продаж и оплат (с ними — в архив): вместе с ним удаляются контакты, история,
+    /// оборудование и запросы.
+    /// </summary>
     public async Task DeleteClientAsync(CrmContext ctx, Guid id, CancellationToken ct)
     {
         RequireManage(ctx);
@@ -474,6 +504,11 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
         if (await db.CrmDeals.AnyAsync(d => d.ClientId == id, ct))
         {
             throw new FieldValidationException("У клиента есть сделки — переведите его в архив.");
+        }
+
+        if (await db.CrmSales.AnyAsync(s => s.ClientId == id, ct) || await db.CrmReceipts.AnyAsync(r => r.ClientId == id, ct))
+        {
+            throw new FieldValidationException("У клиента есть продажи или оплаты — переведите его в архив.");
         }
 
         db.CrmClients.Remove(client);

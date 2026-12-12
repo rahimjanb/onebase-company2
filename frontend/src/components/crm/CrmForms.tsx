@@ -48,6 +48,7 @@ type ClientState = {
   clipSizes: string;
   notes: string;
   directionIds: string[];
+  paymentTermDays: string;
 };
 
 const clientState = (c: ClientCard | null, form: FormData): ClientState => ({
@@ -67,6 +68,7 @@ const clientState = (c: ClientCard | null, form: FormData): ClientState => ({
   clipSizes: c?.clipSizes ?? "",
   notes: c?.notes ?? "",
   directionIds: c?.directions.map((d) => d.id) ?? [],
+  paymentTermDays: c?.paymentTermDays != null ? String(c.paymentTermDays) : "",
 });
 
 /** Новый клиент или правка карточки. Менеджера меняет руководитель продаж; сотрудник может взять клиента на себя. */
@@ -86,8 +88,14 @@ export function ClientFormSheet({ open, onClose, form, client }: { open: boolean
   const managerLocked = !form.manages && client !== null && client.manager !== null && client.manager.id !== form.userId;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    const term = numOrNull(state.paymentTermDays);
+    if (state.paymentTermDays.trim() !== "" && (term === null || !Number.isInteger(term) || term < 0 || term > 365)) {
+      setError(t("Отсрочка оплаты — целое число дней от 0 до 365."));
+      return;
+    }
     const body = {
       ...state,
+      paymentTermDays: term,
       legalName: orNull(state.legalName),
       inn: orNull(state.inn),
       phone: orNull(state.phone),
@@ -181,6 +189,9 @@ export function ClientFormSheet({ open, onClose, form, client }: { open: boolean
           </Field>
           <Field label="Размеры клипс">
             <input value={state.clipSizes} onChange={(e) => set({ clipSizes: e.target.value })} className={input} maxLength={500} />
+          </Field>
+          <Field label="Отсрочка оплаты, дней" hint="Срок оплаты отгрузки — дата отгрузки плюс столько дней. Пусто — 30.">
+            <input value={state.paymentTermDays} onChange={(e) => set({ paymentTermDays: e.target.value })} className={input} inputMode="numeric" maxLength={3} placeholder="30" />
           </Field>
           <Field label="Примечание" wide>
             <textarea value={state.notes} onChange={(e) => set({ notes: e.target.value })} className={area} maxLength={4000} />

@@ -4,7 +4,8 @@ using OneBase.Domain.Crm;
 namespace OneBase.Infrastructure.Persistence;
 
 /// <summary>
-/// Схема "crm": клиенты, контакты, оборудование у клиентов, сделки и их графики платежей, история работы с клиентами, справочники CRM.
+/// Схема "crm": клиенты, контакты, оборудование у клиентов, сделки и их графики платежей, история работы с клиентами, справочники CRM,
+/// журнал продаж (отгрузки и оплаты клиентов) и запросы на расходники.
 /// Имена ключей и индексов — явные, с префиксом Crm: в других схемах есть одноимённые таблицы.
 /// </summary>
 internal static class CrmModel
@@ -24,7 +25,7 @@ internal static class CrmModel
 
         b.Entity<CrmClient>(e =>
         {
-            e.ToTable("Clients", Schema);
+            e.ToTable("Clients", Schema, t => t.HasCheckConstraint("CK_CrmClients_PaymentTermDays", "\"PaymentTermDays\" IS NULL OR \"PaymentTermDays\" BETWEEN 0 AND 365"));
             e.HasKey(x => x.Id).HasName("PK_CrmClients");
             e.Property(x => x.Name).HasMaxLength(200);
             e.Property(x => x.LegalName).HasMaxLength(300);
@@ -132,6 +133,65 @@ internal static class CrmModel
             e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmActivities_Clients_ClientId");
             e.HasOne(x => x.Deal).WithMany().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmActivities_Deals_DealId");
             e.HasOne(x => x.Author).WithMany().HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmActivities_Users_AuthorId");
+        });
+
+        b.Entity<CrmSale>(e =>
+        {
+            e.ToTable("Sales", Schema, t =>
+            {
+                t.HasCheckConstraint("CK_CrmSales_Quantity", "\"Quantity\" > 0");
+                t.HasCheckConstraint("CK_CrmSales_Amount", "\"Amount\" > 0");
+                t.HasCheckConstraint("CK_CrmSales_DueDate", "\"DueDate\" >= \"Date\"");
+            });
+            e.HasKey(x => x.Id).HasName("PK_CrmSales");
+            e.Property(x => x.Article).HasMaxLength(200);
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.Unit).HasMaxLength(16);
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.DocumentNumber).HasMaxLength(100);
+            e.Property(x => x.Notes).HasMaxLength(2000);
+            e.HasIndex(x => new { x.ClientId, x.Date }).HasDatabaseName("IX_CrmSales_ClientId_Date");
+            e.HasIndex(x => x.Date).HasDatabaseName("IX_CrmSales_Date");
+            e.HasIndex(x => x.DirectionId).HasDatabaseName("IX_CrmSales_DirectionId");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSales_Clients_ClientId");
+            e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSales_Dictionary_DirectionId");
+            e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSales_Users_ManagerId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSales_Users_CreatedById");
+        });
+
+        b.Entity<CrmReceipt>(e =>
+        {
+            e.ToTable("Receipts", Schema, t => t.HasCheckConstraint("CK_CrmReceipts_Amount", "\"Amount\" > 0"));
+            e.HasKey(x => x.Id).HasName("PK_CrmReceipts");
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.Method).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.DocumentNumber).HasMaxLength(100);
+            e.Property(x => x.Notes).HasMaxLength(2000);
+            e.HasIndex(x => new { x.ClientId, x.Date }).HasDatabaseName("IX_CrmReceipts_ClientId_Date");
+            e.HasIndex(x => x.Date).HasDatabaseName("IX_CrmReceipts_Date");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmReceipts_Clients_ClientId");
+            e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmReceipts_Dictionary_DirectionId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmReceipts_Users_CreatedById");
+        });
+
+        b.Entity<CrmRequest>(e =>
+        {
+            e.ToTable("Requests", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmRequests");
+            e.Property(x => x.Product).HasMaxLength(100);
+            e.Property(x => x.Text).HasMaxLength(1000);
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Comment).HasMaxLength(2000);
+            e.HasIndex(x => new { x.Status, x.Date }).HasDatabaseName("IX_CrmRequests_Status_Date");
+            e.HasIndex(x => x.ClientId).HasDatabaseName("IX_CrmRequests_ClientId");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmRequests_Clients_ClientId");
+            e.HasOne(x => x.Manufacturer).WithMany().HasForeignKey(x => x.ManufacturerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmRequests_Dictionary_ManufacturerId");
+            e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmRequests_Users_ManagerId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmRequests_Users_CreatedById");
         });
     }
 }

@@ -101,6 +101,38 @@ public class CrmImportRulesTests
         Assert.Equal(CrmImportService.DictionaryKey("г. Ташкент"), CrmImportService.DictionaryKey("город Ташкент"));
         Assert.Equal(CrmImportService.DictionaryKey("Юнусабадский р-н"), CrmImportService.DictionaryKey("Юнусабадский район"));
     }
+
+    [Theory]
+    [InlineData("Наличные", CrmReceiptMethod.Cash)]
+    [InlineData("касса", CrmReceiptMethod.Cash)]
+    [InlineData("Перечисление", CrmReceiptMethod.Bank)]
+    [InlineData("безнал", CrmReceiptMethod.Bank)]
+    [InlineData("Click", CrmReceiptMethod.Card)]
+    [InlineData("пластик", CrmReceiptMethod.Card)]
+    [InlineData("Взаимозачёт", CrmReceiptMethod.Offset)]
+    [InlineData("возврат товара", CrmReceiptMethod.Return)]
+    [InlineData("", CrmReceiptMethod.Bank)]
+    public void Payment_method_is_recognised_from_words(string text, CrmReceiptMethod method) => Assert.Equal(method, CrmImportService.ParseMethod(text));
+
+    [Theory]
+    [InlineData("Новый", CrmRequestStatus.New)]
+    [InlineData("КП отправлено", CrmRequestStatus.Quoted)]
+    [InlineData("заказано у завода", CrmRequestStatus.Ordered)]
+    [InlineData("Отгружено", CrmRequestStatus.Done)]
+    [InlineData("отказ — дорого", CrmRequestStatus.Declined)]
+    [InlineData("не актуально", CrmRequestStatus.Declined)]
+    [InlineData("что-то", null)]
+    public void Request_status_is_recognised_from_words(string text, CrmRequestStatus? status) => Assert.Equal(status, CrmImportService.ParseRequestStatus(text));
+
+    [Fact]
+    public void Sales_sheet_name_gives_the_direction()
+    {
+        Assert.Equal("Клипсы и петли", CrmImportService.SheetDirection("Продажи клипс 2026"));
+        Assert.Equal("Клипсы и петли", CrmImportService.SheetDirection("Петли"));
+        Assert.Equal("Запчасти", CrmImportService.SheetDirection("Отгрузки запчастей"));
+        Assert.Equal("Курица", CrmImportService.SheetDirection("Tovuq savdo"));
+        Assert.Null(CrmImportService.SheetDirection("Продажи"));
+    }
 }
 
 /// <summary>Загрузка CRM из файла на настоящем PostgreSQL: проверка без сохранения, загрузка, повторная загрузка без дублей.</summary>
@@ -136,7 +168,7 @@ public class CrmImportDbTests(DataManagerDb fixture) : IClassFixture<DataManager
             Sheet("Клиенты",
                 ["Список клиентов"],
                 ["№", "Название", "ИНН", "Статус", "Направление", "Сегмент", "Область", "Менеджер", "Телефон", "Контактное лицо", "Должность", "Чьи клипсы", "Объём в месяц"],
-                ["1", A, inn, "Активный", "Оборудование, Расходные материалы", $"Цех полуфабрикатов {s}", "Ташкентская область", anna.FullName, "+998 90 000",
+                ["1", A, inn, "Активный", "Оборудование, Клипсы и петли", $"Цех полуфабрикатов {s}", "Ташкентская область", anna.FullName, "+998 90 000",
                     "Иван Петров", "Технолог", "ТехноКлип", "200 тыс"],
                 ["2", B, "", "потенциальный", "", "", "", $"Неизвестный {s}", "", "Без Телефона", "", "", ""],
                 ["", "", "", "", "", "", "", "", "", "", "", "", ""]),
@@ -201,7 +233,7 @@ public class CrmImportDbTests(DataManagerDb fixture) : IClassFixture<DataManager
                 .SingleAsync(c => c.Name == A);
             Assert.Equal((inn, CrmClientStatus.Active, anna.Id, "ТехноКлип"), (a.Inn, a.Status, a.ManagerId, a.ClipSupplier));
             Assert.Equal("Ташкентская обл.", a.Region!.Name);
-            Assert.Equal(["Оборудование", "Расходные материалы"], a.Directions.Select(d => d.Direction!.Name).Order());
+            Assert.Equal(["Клипсы и петли", "Оборудование"], a.Directions.Select(d => d.Direction!.Name).Order());
             Assert.Contains("Объём в месяц: 200 тыс", a.Notes);
             Assert.Equal(("Иван Петров", "Технолог", "+998 90 000", true), a.Contacts.Select(c => (c.Name, c.Position, c.Phone, c.IsPrimary)).Single());
 
@@ -289,5 +321,76 @@ public class CrmImportDbTests(DataManagerDb fixture) : IClassFixture<DataManager
         // Повторная загрузка: обе сделки и оба аппарата уже есть.
         var again = await Load();
         Assert.Equal([(0, 0, 1), (0, 0, 2), (0, 0, 2)], again.Parts.Select(p => (p.Created, p.Updated, p.Skipped)));
+    }
+
+    [PostgresFact]
+    public async Task Sales_with_debt_payments_and_requests_are_loaded_once_and_the_debt_is_right()
+    {
+        fixture.Clock.Now = new DateTimeOffset(2026, 12, 10, 5, 0, 0, TimeSpan.Zero);
+        var s = Guid.NewGuid().ToString("N")[..6];
+        var head = new User { Login = $"imp-sales-{s}", FullName = $"Руководитель {s}" };
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            db.Users.Add(head);
+            await db.SaveChangesAsync();
+            await scope.ServiceProvider.GetRequiredService<CrmService>().SeedDefaultsAsync(new CrmContext(head.Id, true), default);
+        }
+
+        var x = $"Колбасный цех {s}";
+        var reader = new Sheets(
+            Sheet("Продажи клипс",
+                ["Клиент", "Дата", "Артикул", "Штук", "Цена", "Выручка, сум", "Долг, сум"],
+                [x, "2026-11-01", "Клипса 15-8", "10 000", "120", "1 200 000", "200 000"],
+                [x, "01.12.2026", "Петля 200", "500", "", "50 000", ""],
+                [x, "2026-12-02", "Клипса 18-11", "", "100", "", ""],
+                [$"Другой {s}", "31.11.2026", "Клипса 15-8", "1", "1", "", ""]),
+            Sheet("Оплаты",
+                ["Дата", "Клиент", "Сумма", "Способ", "Документ"],
+                ["2026-12-05", x, "100 000", "наличные", "ПКО-1"]),
+            Sheet("Запросы клиентов",
+                ["Клиент", "Производитель", "Тип", "Запрос", "Цена", "Статус", "Комментарий"],
+                [x, $"REX {s}", "Клипсы", "15-8, 50 000 шт", "95 сум", "КП отправлено", "ждёт ответа"],
+                [x, "", "Петли", "петли 200 мм", "", "отказ", ""]));
+
+        async Task<CrmImportResult> Load()
+        {
+            using var scope = fixture.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            return await new CrmImportService(db, reader, fixture.Clock).ImportAsync(new CrmContext(head.Id, true), Stream.Null, "sales.xlsx", default);
+        }
+
+        var done = await Load();
+        Assert.Equal(["sales", "receipts", "requests"], done.Parts.Select(p => p.Kind));
+        Assert.Equal([(2, 0, 2), (1, 0, 0), (2, 0, 0)], done.Parts.Select(p => (p.Created, p.Skipped, p.Errors.Count)));
+        Assert.Equal(1, done.NewClients);
+
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var crm = scope.ServiceProvider.GetRequiredService<CrmService>();
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            var id = await db.CrmClients.Where(c => c.Name == x).Select(c => c.Id).SingleAsync();
+            var card = await crm.GetClientAsync(new CrmContext(head.Id, true), id, default);
+
+            // Отгрузки на 1 250 000, оплачено 1 000 000 (сумма − долг из таблицы) + 100 000 наличными: долг 150 000, из них просрочено 100 000.
+            Assert.Equal("Active", card.Status);
+            Assert.Equal(["Клипсы и петли"], card.Directions.Select(d => d.Name));
+            Assert.Equal((150_000m, 100_000m), (card.Sales.Debt, card.Sales.Overdue));
+            var clips = card.Sales.Sales.Single(r => r.Article == "Клипса 15-8");
+            Assert.Equal((10_000m, 120m, new DateOnly(2026, 12, 1)), (clips.Quantity, clips.Price, clips.DueDate));
+            Assert.Equal(["Cash", "Bank"], card.Sales.Receipts.Select(r => r.Method));
+            var requests = card.Sales.Requests.OrderBy(r => r.Text).ToList();
+            Assert.Equal(("Quoted", 95m, "UZS", null), (requests[0].Status, requests[0].Price, requests[0].Currency, requests[0].ClosedOn));
+            Assert.Equal(("Declined", null, "UZS", new DateOnly(2026, 12, 10)), (requests[1].Status, requests[1].Price, requests[1].Currency, requests[1].ClosedOn));
+        }
+
+        // Повторная загрузка ничего не добавляет — ни отгрузок, ни оплат из столбца «Долг».
+        var again = await Load();
+        Assert.Equal([(0, 2), (0, 1), (0, 2)], again.Parts.Select(p => (p.Created, p.Skipped)));
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            Assert.Equal(2, await db.CrmReceipts.CountAsync(r => r.Client!.Name == x));
+        }
     }
 }

@@ -56,7 +56,7 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
     public const int MaxRows = 20_000;
     private const int MaxMessages = 100;
 
-    private enum Kind { Clients, Equipment, Deals, Activities }
+    private enum Kind { Clients, Equipment, Deals, Activities, Sales, Receipts, Requests }
 
     private static readonly string[] Notes = ["примечание", "примечания", "комментарий", "комментарии", "заметки", "заметка", "описание", "изох", "izoh"];
     private static readonly string[] Number = ["№", "n", "no", "п п", "номер п п"];
@@ -134,6 +134,49 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             ("deal", "Сделка", ["сделка", "проект"]),
             ("manager", "Менеджер", Managers.Append("автор").Append("кто").ToArray()),
             ("number", "№", Number)),
+        [Kind.Sales] = TableImport.Columns(
+            ("client", "Клиент", ClientNames.Where(n => n is not ("название" or "наименование")).ToArray()),
+            ("inn", "ИНН", ["инн", "стир", "inn"]),
+            ("date", "Дата отгрузки", ["дата", "дата отгрузки", "дата продажи", "дата реализации", "дата накладной", "отгрузка", "отгружено"]),
+            ("article", "Позиция", ["артикул", "позиция", "товар", "наименование товара", "номенклатура", "продукция", "наименование", "размер", "модель"]),
+            ("quantity", "Количество", ["штук", "шт", "количество", "кол во", "кол во шт", "количество шт", "qty", "миқдор", "miqdor"]),
+            ("unit", "Единица", ["ед", "ед изм", "единица", "единица измерения"]),
+            ("price", "Цена", ["цена", "цена за шт", "цена за единицу", "цена сум", "нарх", "narx"]),
+            ("amount", "Сумма", ["сумма", "выручка", "выручка сум", "сумма сум", "сумма продажи", "стоимость", "итого", "сумма с ндс"]),
+            ("due", "Срок оплаты", ["срок оплаты", "оплатить до", "плановая дата оплаты", "срок"]),
+            ("paid", "Оплачено", ["оплачено", "оплачено сум", "оплата", "поступило", "поступление"]),
+            ("paidOn", "Дата оплаты", ["дата оплаты", "оплачено дата", "дата поступления"]),
+            ("debt", "Долг", ["долг", "долг сум", "задолженность", "остаток долга", "дебиторка", "не оплачено"]),
+            ("direction", "Направление", ["направление", "направления"]),
+            ("document", "Накладная", ["накладная", "номер накладной", "№ накладной", "реализация", "номер реализации", "документ", "номер документа", "счет фактура"]),
+            ("manager", "Менеджер", Managers),
+            ("notes", "Примечание", Notes),
+            ("number", "№", Number)),
+        [Kind.Receipts] = TableImport.Columns(
+            ("client", "Клиент", ClientNames.Where(n => n is not ("название" or "наименование")).Append("плательщик").ToArray()),
+            ("inn", "ИНН", ["инн", "стир", "inn"]),
+            ("date", "Дата оплаты", ["дата", "дата оплаты", "дата поступления", "дата платежа"]),
+            ("amount", "Сумма", ["сумма", "сумма оплаты", "оплачено", "поступило", "сумма сум", "сумма платежа"]),
+            ("method", "Способ", ["способ", "способ оплаты", "вид оплаты", "форма оплаты", "тип оплаты", "тип"]),
+            ("document", "Документ", ["документ", "номер документа", "платежное поручение", "номер платежки", "платежка", "ордер", "чек"]),
+            ("direction", "Направление", ["направление", "за что"]),
+            ("notes", "Примечание", Notes),
+            ("number", "№", Number)),
+        [Kind.Requests] = TableImport.Columns(
+            ("client", "Клиент", ClientNames.Where(n => n is not ("название" or "наименование")).ToArray()),
+            ("inn", "ИНН", ["инн", "стир", "inn"]),
+            ("date", "Дата", ["дата", "дата запроса", "дата заявки"]),
+            ("manufacturer", "Производитель", ["производитель", "бренд", "марка", "завод"]),
+            ("product", "Тип", ["тип", "вид", "продукт", "товар", "категория"]),
+            ("text", "Запрос", ["запрос", "заявка", "что нужно", "потребность", "наименование", "размер", "позиция"]),
+            ("quantity", "Количество", ["количество", "кол во", "штук", "шт", "объем"]),
+            ("price", "Цена", ["цена", "предложенная цена", "цена за шт"]),
+            ("currency", "Валюта", ["валюта", "currency"]),
+            ("needed", "Нужно к", ["срок", "нужно к", "к дате", "срок поставки", "когда нужно"]),
+            ("status", "Статус", ["статус", "состояние", "результат"]),
+            ("manager", "Менеджер", Managers),
+            ("notes", "Комментарий", Notes),
+            ("number", "№", Number)),
     };
 
     /// <summary>Что нужно листу, чтобы его узнать по заголовкам.</summary>
@@ -142,6 +185,11 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
         Kind.Clients => found.ContainsKey("name"),
         Kind.Equipment => found.ContainsKey("client") && found.ContainsKey("model") && (found.ContainsKey("manufacturer") || found.ContainsKey("serial")),
         Kind.Deals => found.ContainsKey("client") && (found.ContainsKey("stage") || found.ContainsKey("amount")),
+        Kind.Sales => found.ContainsKey("client") && found.ContainsKey("date") && (found.ContainsKey("quantity") || found.ContainsKey("amount"))
+                      && (found.ContainsKey("article") || found.ContainsKey("price")),
+        Kind.Receipts => found.ContainsKey("client") && found.ContainsKey("date") && found.ContainsKey("amount"),
+        Kind.Requests => found.ContainsKey("client") && found.ContainsKey("text")
+                         && (found.ContainsKey("product") || found.ContainsKey("manufacturer") || found.ContainsKey("status") || found.ContainsKey("price")),
         _ => found.ContainsKey("client") && found.ContainsKey("date") && (found.ContainsKey("summary") || found.ContainsKey("nextStep")),
     };
 
@@ -158,6 +206,9 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
         return name.Contains("оборуд") || name.Contains("парк") ? Kind.Equipment
             : name.Contains("сделк") || name.Contains("воронк") || name.Contains("проект") ? Kind.Deals
             : name.Contains("истор") || name.Contains("звонк") || name.Contains("активност") || name.Contains("контакты с") ? Kind.Activities
+            : name.Contains("продаж") || name.Contains("отгруз") || name.Contains("реализац") || name.Contains("покупк") ? Kind.Sales
+            : name.Contains("оплат") || name.Contains("поступлен") || name.Contains("платеж") ? Kind.Receipts
+            : name.Contains("запрос") || name.Contains("заявк") || name.Contains("расходник") ? Kind.Requests
             : name.Contains("клиент") || name.Contains("компани") ? Kind.Clients
             : null;
     }
@@ -191,7 +242,7 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             TableImport.Table? Try(Kind kind) => TableImport.Find(single, Headers[kind], found => Accepts(kind, found));
             var named = ByName(sheet.Name);
             var match = named is { } k && Try(k) is { } t ? (k, t)
-                : new[] { Kind.Clients, Kind.Deals, Kind.Activities, Kind.Equipment }.Select(x => (Kind: x, Table: Try(x))).Where(x => x.Table is not null)
+                : new[] { Kind.Clients, Kind.Deals, Kind.Activities, Kind.Equipment, Kind.Sales, Kind.Receipts, Kind.Requests }.Select(x => (Kind: x, Table: Try(x))).Where(x => x.Table is not null)
                     .OrderByDescending(x => Score(x.Table!)).FirstOrDefault();
             if (match.Item2 is { } table)
             {
@@ -207,7 +258,9 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
         {
             throw new FieldValidationException(
                 "В файле не найдено ни одного листа CRM. Нужна строка заголовков: для клиентов — «Клиент» или «Название»; для оборудования — «Клиент», " +
-                "«Модель» и «Производитель» или «Серийный номер»; для сделок — «Клиент» и «Этап» или «Сумма»; для истории — «Клиент», «Дата» и «Комментарий».");
+                "«Модель» и «Производитель» или «Серийный номер»; для сделок — «Клиент» и «Этап» или «Сумма»; для истории — «Клиент», «Дата» и «Комментарий»; " +
+                "для продаж — «Клиент», «Дата», «Артикул» или «Цена» и «Штук» или «Сумма»; для оплат — «Клиент», «Дата» и «Сумма»; для запросов — «Клиент», " +
+                "«Запрос» и «Тип», «Производитель», «Статус» или «Цена».");
         }
 
         var run = await Run.LoadAsync(db, ctx, clock, ct);
@@ -219,7 +272,10 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                 Kind.Clients => run.Clients(table),
                 Kind.Equipment => run.Equipment(table),
                 Kind.Deals => run.Deals(table),
-                _ => run.Activities(table),
+                Kind.Activities => run.Activities(table),
+                Kind.Sales => run.Sales(table),
+                Kind.Receipts => run.Receipts(table),
+                _ => run.Requests(table),
             });
         }
 
@@ -399,6 +455,42 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             : CrmActivityKind.Note;
     }
 
+    /// <summary>Способ оплаты: наличные, карта (терминал, Click, Payme, Uzcard, Humo), взаимозачёт, возврат товара; иначе — банк.</summary>
+    public static CrmReceiptMethod ParseMethod(string? value)
+    {
+        var text = TableImport.Norm(value);
+        return text.Length > 0 && Enum.TryParse<CrmReceiptMethod>(text, true, out var exact) && Enum.IsDefined(exact) ? exact
+            : Stem(text, "возврат") ? CrmReceiptMethod.Return
+            : Stem(text, "взаимозач", "зачет", "зачёт", "бартер") ? CrmReceiptMethod.Offset
+            : Stem(text, "безнал", "перечисл", "банк", "р с", "п п") ? CrmReceiptMethod.Bank
+            : Stem(text, "нал", "касс", "naqd") ? CrmReceiptMethod.Cash
+            : Stem(text, "карт", "терминал", "click", "payme", "uzcard", "humo", "plastik", "пластик") ? CrmReceiptMethod.Card
+            : CrmReceiptMethod.Bank;
+    }
+
+    public static CrmRequestStatus? ParseRequestStatus(string? value)
+    {
+        var text = TableImport.Norm(value);
+        return text.Length == 0 ? null
+            : Enum.TryParse<CrmRequestStatus>(text, true, out var exact) && Enum.IsDefined(exact) ? exact
+            : Stem(text, "отказ", "отклон", "отмен", "не нужн", "не актуал") ? CrmRequestStatus.Declined
+            : Stem(text, "выполн", "отгруж", "поставлен", "закрыт", "готов", "продан") ? CrmRequestStatus.Done
+            : Stem(text, "заказ", "в пути", "ожида", "в работе") ? CrmRequestStatus.Ordered
+            : Stem(text, "кп", "цена", "предлож", "отправ", "расчет", "счет") ? CrmRequestStatus.Quoted
+            : Stem(text, "нов", "запрос", "принят") ? CrmRequestStatus.New
+            : null;
+    }
+
+    /// <summary>Направление по названию листа продаж: «Клипсы», «Петли» — клипсы и петли, «Запчасти», «Курица»; иначе — нет.</summary>
+    public static string? SheetDirection(string sheet)
+    {
+        var name = TableImport.Norm(sheet);
+        return name.Contains("клипс") || name.Contains("петл") ? "Клипсы и петли"
+            : name.Contains("запчаст") || name.Contains("запасн") ? "Запчасти"
+            : name.Contains("куриц") || name.Contains("птиц") || name.Contains("tovuq") || name.Contains("товук") ? "Курица"
+            : null;
+    }
+
     private static readonly HashSet<string> NotInUse = ["нет", "не работает", "не используется", "списан", "списано", "продан", "продано", "демонтирован",
         "демонтировано", "простаивает", "простой", "false", "0", "no"];
 
@@ -460,6 +552,12 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
         private readonly Dictionary<(Guid, string), int> dealsBefore = [];
         private readonly Dictionary<(Guid, string), int> dealsSeen = [];
         private readonly HashSet<string> activityKeys = [];
+        private readonly Dictionary<string, int> salesBefore = [];
+        private readonly Dictionary<string, int> salesSeen = [];
+        private readonly Dictionary<string, int> receiptsBefore = [];
+        private readonly Dictionary<string, int> receiptsSeen = [];
+        private readonly Dictionary<string, int> requestsBefore = [];
+        private readonly Dictionary<string, int> requestsSeen = [];
         private readonly List<(CrmActivity Activity, int Order)> importedSteps = [];
 
         public int NewClients { get; private set; }
@@ -521,6 +619,24 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                 run.activityKeys.Add(ActivityKey(a.ClientId, a.Date, a.Summary));
             }
 
+            foreach (var x in await db.CrmSales.AsNoTracking().Select(x => new { x.ClientId, x.Date, x.Article, x.Quantity, x.Amount }).ToListAsync(ct))
+            {
+                var key = SaleKey(x.ClientId, x.Date, x.Article, x.Quantity, x.Amount);
+                run.salesBefore[key] = run.salesBefore.GetValueOrDefault(key) + 1;
+            }
+
+            foreach (var x in await db.CrmReceipts.AsNoTracking().Select(x => new { x.ClientId, x.Date, x.Amount, x.DocumentNumber }).ToListAsync(ct))
+            {
+                var key = ReceiptKey(x.ClientId, x.Date, x.Amount, x.DocumentNumber);
+                run.receiptsBefore[key] = run.receiptsBefore.GetValueOrDefault(key) + 1;
+            }
+
+            foreach (var x in await db.CrmRequests.AsNoTracking().Select(x => new { x.ClientId, x.Date, x.Text }).ToListAsync(ct))
+            {
+                var key = ActivityKey(x.ClientId, x.Date, x.Text);
+                run.requestsBefore[key] = run.requestsBefore.GetValueOrDefault(key) + 1;
+            }
+
             return run;
         }
 
@@ -551,6 +667,12 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             TableImport.Norm(serial) is { Length: > 0 } s ? $"s|{manufacturer}|{s}" : $"m|{client}|{manufacturer}|{TableImport.Norm(model)}|{year}";
 
         private static string ActivityKey(Guid client, DateOnly date, string summary) => $"{client}|{date:yyyy-MM-dd}|{TableImport.Norm(summary)}";
+
+        private static string SaleKey(Guid client, DateOnly date, string article, decimal quantity, decimal amount) =>
+            string.Create(CultureInfo.InvariantCulture, $"{client}|{date:yyyy-MM-dd}|{TableImport.Norm(article)}|{quantity:0.###}|{amount:0.00}");
+
+        private static string ReceiptKey(Guid client, DateOnly date, decimal amount, string? document) =>
+            string.Create(CultureInfo.InvariantCulture, $"{client}|{date:yyyy-MM-dd}|{amount:0.00}|{TableImport.Norm(document)}");
 
         // ---------- Общее для листов ----------
 
@@ -1097,6 +1219,221 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             }
 
             return new CrmImportPart(Code(Kind.Activities), table.Sheet.Name, sheet.Columns(), sheet.Rows, created, 0, skipped, sheet.Errors, sheet.Warnings);
+        }
+
+        // ---------- Продажи (журнал отгрузок) ----------
+
+        /// <summary>
+        /// Отгрузки: сумма — из файла или количество × цена; срок оплаты — из файла или дата + отсрочка клиента. «Оплачено» (или «Долг» — тогда
+        /// оплачено = сумма − долг) заводится оплатой клиента по направлению отгрузки — так долг сразу верный.
+        /// </summary>
+        public CrmImportPart Sales(TableImport.Table table)
+        {
+            var sheet = new Sheet(table, Headers[Kind.Sales]);
+            var sheetDirection = SheetDirection(table.Sheet.Name);
+            int created = 0, skipped = 0;
+            foreach (var (line, cell, extra) in sheet.Lines())
+            {
+                var date = ParseDate(cell("date"));
+                if (date is null || date < new DateOnly(2000, 1, 1) || date > today.AddDays(366))
+                {
+                    sheet.Error(line, cell("date") is { } d ? $"дата «{d}» не узнана — строка пропущена." : "нет даты — строка пропущена.");
+                    continue;
+                }
+
+                var article = Cut(cell("article")?.Trim(), 200);
+                if (article is null)
+                {
+                    sheet.Error(line, "нет позиции (артикула) — строка пропущена.");
+                    continue;
+                }
+
+                var price = ParseNumber(cell("price")) is { } pr && pr > 0 ? Math.Round(pr, 2) : (decimal?)null;
+                var amount = ParseNumber(cell("amount"));
+                var quantity = ParseNumber(cell("quantity")) ?? (price is { } unitPrice && amount > 0 ? amount / unitPrice : null);
+                amount ??= quantity * price;
+                if (quantity is not > 0 || amount is not > 0)
+                {
+                    sheet.Error(line, quantity is null || amount is null
+                        ? "нужны количество и цена или сумма — строка пропущена."
+                        : "количество и сумма должны быть больше нуля (возврат внесите оплатой со способом «Возврат») — строка пропущена.");
+                    continue;
+                }
+
+                if (quantity >= 1_000_000_000_000m || amount >= 1_000_000_000_000m)
+                {
+                    sheet.Error(line, "слишком большое число — строка пропущена.");
+                    continue;
+                }
+
+                var (qty, sum) = (Math.Round(quantity.Value, 3), Math.Round(amount.Value, 2));
+                var client = Client(sheet, line, cell("client"), cell("inn"), CrmClientStatus.Active);
+                if (client is null)
+                {
+                    continue;
+                }
+
+                if (Loaded(salesBefore, salesSeen, SaleKey(client.Id, date.Value, article, qty, sum)))
+                {
+                    skipped++;
+                    continue;
+                }
+
+                var term = client.PaymentTermDays ?? CrmService.DefaultTermDays;
+                var due = Date(sheet, line, cell("due"), "срок оплаты") ?? date.Value.AddDays(term);
+                if (due < date || due > date.Value.AddDays(366))
+                {
+                    sheet.Warn(line, $"срок оплаты {due:dd.MM.yyyy} раньше отгрузки или позже года после неё — {date.Value.AddDays(term):dd.MM.yyyy}.");
+                    due = date.Value.AddDays(term);
+                }
+
+                var direction = Dictionary(CrmDictionaryKind.Direction, cell("direction") ?? sheetDirection, "Направление");
+                var notes = string.Join("\n", new[] { cell("notes"), extra }.Where(x => x is not null));
+                var sale = new CrmSale
+                {
+                    ClientId = client.Id, DirectionId = direction, Date = date.Value, Article = article, Quantity = qty, Unit = Cut(cell("unit")?.Trim(), 16),
+                    Price = price, Amount = sum, DueDate = due, DocumentNumber = Cut(cell("document")?.Trim(), 100), ManagerId = Manager(cell("manager")),
+                    Notes = Cut(notes.Length == 0 ? null : notes, 2000), CreatedById = ctx.UserId,
+                };
+                db.CrmSales.Add(sale);
+                created++;
+
+                if (client.Status == CrmClientStatus.Lead || (client.Status != CrmClientStatus.Active && date >= today.AddDays(-90)))
+                {
+                    client.Status = CrmClientStatus.Active;
+                }
+
+                if (direction is { } id && client.Directions.All(x => x.DirectionId != id))
+                {
+                    var link = new CrmClientDirection { ClientId = client.Id, DirectionId = id };
+                    client.Directions.Add(link);
+                    db.CrmClientDirections.Add(link);
+                }
+
+                var paid = cell("paid") is { } paidText ? ParseNumber(paidText)
+                    : cell("debt") is { } debtText && ParseNumber(debtText) is { } debt ? sum - debt
+                    : null;
+                if (paid is > 0)
+                {
+                    var paidOn = Date(sheet, line, cell("paidOn"), "дата оплаты") ?? date.Value;
+                    var receipt = new CrmReceipt
+                    {
+                        ClientId = client.Id, DirectionId = direction, Date = paidOn, Amount = Math.Round(Math.Min(paid.Value, 999_999_999_999m), 2),
+                        Method = CrmReceiptMethod.Bank, Notes = $"Оплата из таблицы продаж: {article}, {date.Value:dd.MM.yyyy}.", CreatedById = ctx.UserId,
+                    };
+                    db.CrmReceipts.Add(receipt);
+                }
+            }
+
+            return new CrmImportPart(Code(Kind.Sales), table.Sheet.Name, sheet.Columns(), sheet.Rows, created, 0, skipped, sheet.Errors, sheet.Warnings);
+        }
+
+        // ---------- Оплаты ----------
+
+        public CrmImportPart Receipts(TableImport.Table table)
+        {
+            var sheet = new Sheet(table, Headers[Kind.Receipts]);
+            int created = 0, skipped = 0;
+            foreach (var (line, cell, extra) in sheet.Lines())
+            {
+                var date = ParseDate(cell("date"));
+                if (date is null || date < new DateOnly(2000, 1, 1) || date > today.AddDays(366))
+                {
+                    sheet.Error(line, cell("date") is { } d ? $"дата «{d}» не узнана — строка пропущена." : "нет даты — строка пропущена.");
+                    continue;
+                }
+
+                if (ParseNumber(cell("amount")) is not { } amount || amount <= 0 || amount >= 1_000_000_000_000m)
+                {
+                    sheet.Error(line, cell("amount") is { } a ? $"сумма «{a}» не узнана или не больше нуля — строка пропущена." : "нет суммы — строка пропущена.");
+                    continue;
+                }
+
+                var client = Client(sheet, line, cell("client"), cell("inn"), CrmClientStatus.Active);
+                if (client is null)
+                {
+                    continue;
+                }
+
+                var sum = Math.Round(amount, 2);
+                var document = Cut(cell("document")?.Trim(), 100);
+                if (Loaded(receiptsBefore, receiptsSeen, ReceiptKey(client.Id, date.Value, sum, document)))
+                {
+                    skipped++;
+                    continue;
+                }
+
+                var notes = string.Join("\n", new[] { cell("notes"), extra }.Where(x => x is not null));
+                db.CrmReceipts.Add(new CrmReceipt
+                {
+                    ClientId = client.Id, DirectionId = Dictionary(CrmDictionaryKind.Direction, cell("direction"), "Направление"), Date = date.Value, Amount = sum,
+                    Method = ParseMethod(cell("method")), DocumentNumber = document, Notes = Cut(notes.Length == 0 ? null : notes, 2000), CreatedById = ctx.UserId,
+                });
+                created++;
+            }
+
+            return new CrmImportPart(Code(Kind.Receipts), table.Sheet.Name, sheet.Columns(), sheet.Rows, created, 0, skipped, sheet.Errors, sheet.Warnings);
+        }
+
+        // ---------- Запросы на расходники ----------
+
+        public CrmImportPart Requests(TableImport.Table table)
+        {
+            var sheet = new Sheet(table, Headers[Kind.Requests]);
+            var headerCurrency = ParseCurrency(sheet.Title("price"));
+            int created = 0, skipped = 0;
+            foreach (var (line, cell, extra) in sheet.Lines())
+            {
+                var text = Cut(cell("text")?.Trim(), 1000) ?? Cut(cell("product")?.Trim(), 1000);
+                if (text is null)
+                {
+                    sheet.Error(line, "нет запроса — строка пропущена.");
+                    continue;
+                }
+
+                var date = Date(sheet, line, cell("date"), "дата") ?? today;
+                if (date < new DateOnly(2000, 1, 1) || date > today.AddDays(366))
+                {
+                    sheet.Warn(line, $"дата {date:dd.MM.yyyy} вне допустимого — сегодня.");
+                    date = today;
+                }
+
+                var client = Client(sheet, line, cell("client"), cell("inn"), CrmClientStatus.Lead);
+                if (client is null)
+                {
+                    continue;
+                }
+
+                if (Loaded(requestsBefore, requestsSeen, ActivityKey(client.Id, date, text)))
+                {
+                    skipped++;
+                    continue;
+                }
+
+                var status = ParseRequestStatus(cell("status"));
+                if (status is null && cell("status") is { } unknown)
+                {
+                    sheet.Warn(line, $"статус «{unknown}» не узнан — «Новый».");
+                }
+
+                var notes = string.Join("\n", new[] { cell("notes"), extra }.Where(x => x is not null));
+                var request = new CrmRequest
+                {
+                    ClientId = client.Id, Date = date, ManufacturerId = Dictionary(CrmDictionaryKind.Manufacturer, cell("manufacturer"), "Производитель"),
+                    Product = Cut(cell("product")?.Trim(), 100), Text = text,
+                    Quantity = ParseNumber(cell("quantity")) is { } q && q is > 0 and < 1_000_000_000_000m ? Math.Round(q, 3) : null,
+                    Price = ParseNumber(cell("price")) is { } p && p is >= 0 and < 1_000_000_000_000m ? Math.Round(p, 2) : null,
+                    Currency = (cell("currency") is { } c ? ParseCurrency(c) ?? (CrmService.Currencies.Contains(c.Trim().ToUpperInvariant()) ? c.Trim().ToUpperInvariant() : null) : null)
+                               ?? ParseCurrency(cell("price")) ?? headerCurrency ?? "UZS",
+                    NeededBy = Date(sheet, line, cell("needed"), "срок"), Status = status ?? CrmRequestStatus.New,
+                    ManagerId = Manager(cell("manager")) ?? client.ManagerId ?? ctx.UserId, Comment = Cut(notes.Length == 0 ? null : notes, 2000), CreatedById = ctx.UserId,
+                };
+                request.ClosedOn = request.Status is CrmRequestStatus.Done or CrmRequestStatus.Declined ? date : null;
+                db.CrmRequests.Add(request);
+                created++;
+            }
+
+            return new CrmImportPart(Code(Kind.Requests), table.Sheet.Name, sheet.Columns(), sheet.Rows, created, 0, skipped, sheet.Errors, sheet.Warnings);
         }
 
         /// <summary>У клиента открытым остаётся последний шаг из файла (по дате записи, затем по строке); прежние — выполнены.</summary>

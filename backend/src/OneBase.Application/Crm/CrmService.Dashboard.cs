@@ -8,7 +8,7 @@ public sealed partial class CrmService
     /// <summary>
     /// Сводка CRM за год: клиенты по статусам; воронка открытых сделок (сумма и взвешенная по вероятности — по валютам); выигранные за год
     /// (месяц выручки — указанный, иначе месяц договора) и комиссия производителей; проигранные и их причины; выручка по месяцам; менеджеры;
-    /// мои шаги, гарантии, которые кончаются, и платежи клиентов к сроку.
+    /// мои шаги, гарантии, которые кончаются, платежи клиентов к сроку и дебиторка по журналу продаж.
     /// </summary>
     public async Task<CrmDashboard> DashboardAsync(CrmContext ctx, int? year, CancellationToken ct)
     {
@@ -92,6 +92,7 @@ public sealed partial class CrmService
             mine.Count(a => a.NextStepDue == today),
             mySteps,
             warranty,
-            payments);
+            payments,
+            await ReceivablesAsync(ctx, ct));
     }
 }

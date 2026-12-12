@@ -1,0 +1,154 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using OneBase.Api.Auth;
+using OneBase.Application.Crm;
+using OneBase.Application.Field;
+using OneBase.Application.Security;
+
+namespace OneBase.Api.Controllers;
+
+/// <summary>
+/// Продажи расходников в CRM: журнал отгрузок, оплаты клиентов, долги и просрочка, сводка продаж, запросы на расходники, сверка с 1С.
+/// Раздел — по праву crm.use; менять отгрузки и оплаты клиента может его менеджер или руководитель (crm.manage), сверка с 1С — руководитель.
+/// </summary>
+[ApiController]
+[Authorize]
+[HasPermission(Permissions.CrmUse)]
+[FieldErrors]
+[Route("api/crm")]
+public sealed class CrmSalesController(CrmService crm) : ControllerBase
+{
+    private CrmContext Ctx => CrmService.Context(User.GetUserId(), User.FindAll(OneBaseClaims.Permission).Select(c => c.Value).ToHashSet());
+
+    // ---------- Отгрузки ----------
+
+    [HttpGet("sales")]
+    public Task<CrmSalePage> Sales(
+        [FromQuery] string? q,
+        [FromQuery] Guid? client,
+        [FromQuery] Guid? direction,
+        [FromQuery] Guid? manager,
+        [FromQuery] bool mine = false,
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null,
+        [FromQuery] string? pay = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 100,
+        CancellationToken ct = default) =>
+        crm.SearchSalesAsync(Ctx, new CrmSaleSearch(q, client, direction, manager, mine, from, to, pay, page, pageSize), ct);
+
+    [HttpGet("sales/form")]
+    public Task<CrmSaleForm> SaleForm([FromQuery] Guid? client, CancellationToken ct) => crm.SaleFormAsync(client, ct);
+
+    [HttpGet("sales/overview")]
+    public Task<CrmSalesOverview> Overview([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct) => crm.SalesOverviewAsync(from, to, ct);
+
+    /// <summary>Сверка с 1С за месяц (month — любой день месяца; пусто — текущий месяц).</summary>
+    [HttpGet("sales/reconcile")]
+    public Task<CrmReconcileReport> Reconcile([FromQuery] DateOnly? month, [FromQuery] Guid? direction, [FromQuery] string? item, CancellationToken ct) =>
+        crm.ReconcileAsync(Ctx, month ?? crm.Today, direction, item, ct);
+
+    [HttpPost("sales")]
+    public async Task<IActionResult> CreateSale(CrmSaleInput input, CancellationToken ct) => Ok(new { id = await crm.CreateSaleAsync(Ctx, input, ct) });
+
+    [HttpPut("sales/{id:guid}")]
+    public async Task<IActionResult> UpdateSale(Guid id, CrmSaleInput input, CancellationToken ct)
+    {
+        await crm.UpdateSaleAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("sales/{id:guid}")]
+    public async Task<IActionResult> DeleteSale(Guid id, CancellationToken ct)
+    {
+        await crm.DeleteSaleAsync(Ctx, id, ct);
+        return NoContent();
+    }
+
+    // ---------- Оплаты ----------
+
+    [HttpGet("receipts")]
+    public Task<CrmReceiptPage> Receipts(
+        [FromQuery] string? q,
+        [FromQuery] Guid? client,
+        [FromQuery] Guid? direction,
+        [FromQuery] Guid? manager,
+        [FromQuery] bool mine = false,
+        [FromQuery] string? method = null,
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 100,
+        CancellationToken ct = default) =>
+        crm.SearchReceiptsAsync(Ctx, new CrmReceiptSearch(q, client, direction, manager, mine, method, from, to, page, pageSize), ct);
+
+    [HttpPost("receipts")]
+    public async Task<IActionResult> CreateReceipt(CrmReceiptInput input, CancellationToken ct) => Ok(new { id = await crm.CreateReceiptAsync(Ctx, input, ct) });
+
+    [HttpPut("receipts/{id:guid}")]
+    public async Task<IActionResult> UpdateReceipt(Guid id, CrmReceiptInput input, CancellationToken ct)
+    {
+        await crm.UpdateReceiptAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("receipts/{id:guid}")]
+    public async Task<IActionResult> DeleteReceipt(Guid id, CancellationToken ct)
+    {
+        await crm.DeleteReceiptAsync(Ctx, id, ct);
+        return NoContent();
+    }
+
+    // ---------- Долги ----------
+
+    [HttpGet("debts")]
+    public Task<CrmDebtReport> Debts(
+        [FromQuery] string? q,
+        [FromQuery] Guid? direction,
+        [FromQuery] Guid? manager,
+        [FromQuery] bool mine = false,
+        [FromQuery] bool overdue = false,
+        [FromQuery] string? sort = null,
+        [FromQuery] bool desc = true,
+        CancellationToken ct = default) =>
+        crm.DebtsAsync(Ctx, new CrmDebtSearch(q, direction, manager, mine, overdue, sort, desc), ct);
+
+    // ---------- Запросы на расходники ----------
+
+    [HttpGet("requests")]
+    public Task<PageResult<CrmRequestRow>> Requests(
+        [FromQuery] string? q,
+        [FromQuery] string? status,
+        [FromQuery] Guid? client,
+        [FromQuery] Guid? manufacturer,
+        [FromQuery] Guid? manager,
+        [FromQuery] bool mine = false,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 100,
+        CancellationToken ct = default) =>
+        crm.SearchRequestsAsync(Ctx, new CrmRequestSearch(q, status, client, manufacturer, manager, mine, page, pageSize), ct);
+
+    [HttpPost("requests")]
+    public async Task<IActionResult> CreateRequest(CrmRequestInput input, CancellationToken ct) => Ok(new { id = await crm.CreateRequestAsync(Ctx, input, ct) });
+
+    [HttpPut("requests/{id:guid}")]
+    public async Task<IActionResult> UpdateRequest(Guid id, CrmRequestInput input, CancellationToken ct)
+    {
+        await crm.UpdateRequestAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    [HttpPost("requests/{id:guid}/status")]
+    public async Task<IActionResult> RequestStatus(Guid id, CrmRequestStatusInput input, CancellationToken ct)
+    {
+        await crm.SetRequestStatusAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("requests/{id:guid}")]
+    public async Task<IActionResult> DeleteRequest(Guid id, CancellationToken ct)
+    {
+        await crm.DeleteRequestAsync(Ctx, id, ct);
+        return NoContent();
+    }
+}

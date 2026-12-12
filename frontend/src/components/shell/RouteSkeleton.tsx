@@ -93,6 +93,9 @@ const titles: Record<string, string> = {
   "/crm/deals": "Сделки",
   "/crm/activities": "Шаги",
   "/crm/equipment": "Оборудование у клиентов",
+  "/crm/sales": "Продажи расходников",
+  "/crm/debts": "Долги клиентов",
+  "/crm/requests": "Запросы на расходники",
   "/crm/settings": "Настройки CRM",
   ...Object.fromEntries(salesTabs.map((tab) => [tab.href, tab.label])),
   ...Object.fromEntries(taskTabs.filter((tab) => tab.key !== "overview" && tab.key !== "archive").map((tab) => [tab.href, tab.label])),
@@ -652,7 +655,7 @@ function PageSkeleton({ pathname }: { pathname: string }) {
   if (pathname === "/procurement") return <ProcurementOverviewSkeleton pathname={pathname} />;
   const list =
     pathname.startsWith("/tasks/") || pathname.startsWith("/settings/") || pathname.startsWith("/campaigns") || pathname.startsWith("/requests/") || pathname.startsWith("/procurement") || pathname.startsWith("/production") ||
-    pathname === "/crm/clients" || pathname === "/crm/equipment" || pathname === "/crm/activities";
+    pathname === "/crm/clients" || pathname === "/crm/equipment" || pathname === "/crm/activities" || pathname === "/crm/debts" || pathname === "/crm/requests";
   return (
     <Busy>
       <Header pathname={pathname} />

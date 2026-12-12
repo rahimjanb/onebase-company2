@@ -77,7 +77,7 @@ export function CrmSettingsView({ form }: { form: FormData }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4">
         <p className="min-w-0 flex-1 text-sm text-ink-2">
-          {t("Перенос из таблиц: клиенты, оборудование у клиентов, сделки и история — одним файлом Excel. Сначала файл проверяется, потом загружается.")}
+          {t("Перенос из таблиц: клиенты, оборудование у клиентов, сделки, история, продажи расходников, оплаты и запросы — одним файлом Excel. Сначала файл проверяется, потом загружается.")}
         </p>
         <CrmImportButton />
       </div>

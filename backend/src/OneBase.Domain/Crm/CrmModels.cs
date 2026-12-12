@@ -75,6 +75,9 @@ public class CrmClient : Entity
     /// <summary>Размеры клипс, которые берёт клиент (свободный текст: «15-8, 18-11»).</summary>
     public string? ClipSizes { get; set; }
 
+    /// <summary>Отсрочка оплаты отгрузок, дней: срок оплаты = дата отгрузки + столько дней. null — обычная отсрочка (30 дней).</summary>
+    public int? PaymentTermDays { get; set; }
+
     public string? Notes { get; set; }
 
     public Guid? CreatedById { get; set; }
@@ -266,4 +269,149 @@ public class CrmActivity : Entity
 
     public Guid? AuthorId { get; set; }
     public User? Author { get; set; }
+}
+
+/// <summary>
+/// Продажа по журналу — строка отгрузки клиенту: направление (клипсы и петли, запчасти, сырьё…), дата, позиция (артикул или название),
+/// количество, цена и сумма в сумах, срок оплаты (отгрузка + отсрочка клиента), номер накладной или реализации 1С. Сколько по ней
+/// оплачено, не хранится — считается из оплат клиента по порядку сроков (<c>CrmLedger</c>).
+/// </summary>
+public class CrmSale : Entity
+{
+    public Guid ClientId { get; set; }
+    public CrmClient? Client { get; set; }
+
+    public Guid? DirectionId { get; set; }
+    public CrmDictionaryItem? Direction { get; set; }
+
+    /// <summary>Дата отгрузки.</summary>
+    public DateOnly Date { get; set; }
+
+    /// <summary>Позиция: артикул или название («Клипса 15-8», «Петля 200 мм»).</summary>
+    public required string Article { get; set; }
+
+    public decimal Quantity { get; set; }
+
+    /// <summary>Единица: «шт», «кор», «кг»; null — штуки.</summary>
+    public string? Unit { get; set; }
+
+    /// <summary>Цена за единицу, сум.</summary>
+    public decimal? Price { get; set; }
+
+    /// <summary>Сумма отгрузки, сум.</summary>
+    public decimal Amount { get; set; }
+
+    /// <summary>Срок оплаты: дата отгрузки + отсрочка клиента (можно поправить).</summary>
+    public DateOnly DueDate { get; set; }
+
+    /// <summary>Номер накладной или реализации в 1С.</summary>
+    public string? DocumentNumber { get; set; }
+
+    /// <summary>Кто продал; null — менеджер клиента.</summary>
+    public Guid? ManagerId { get; set; }
+    public User? Manager { get; set; }
+
+    public string? Notes { get; set; }
+
+    public Guid? CreatedById { get; set; }
+    public User? CreatedBy { get; set; }
+}
+
+/// <summary>
+/// Способ оплаты клиента: банк, наличные, карта, взаимозачёт, возврат товара. Возврат уменьшает долг, но деньгами не считается. Хранится
+/// строкой.
+/// </summary>
+public enum CrmReceiptMethod
+{
+    Bank,
+    Cash,
+    Card,
+    Offset,
+    Return,
+}
+
+/// <summary>
+/// Оплата клиента по журналу продаж (поступление): дата, сумма в сумах, способ, номер платёжного документа. Направление указано — оплата
+/// гасит сначала отгрузки этого направления; остаток и оплаты без направления — самые ранние по сроку отгрузки клиента.
+/// </summary>
+public class CrmReceipt : Entity
+{
+    public Guid ClientId { get; set; }
+    public CrmClient? Client { get; set; }
+
+    public Guid? DirectionId { get; set; }
+    public CrmDictionaryItem? Direction { get; set; }
+
+    public DateOnly Date { get; set; }
+
+    /// <summary>Сумма, сум.</summary>
+    public decimal Amount { get; set; }
+
+    public CrmReceiptMethod Method { get; set; } = CrmReceiptMethod.Bank;
+
+    /// <summary>Номер платёжного поручения, ордера или чека.</summary>
+    public string? DocumentNumber { get; set; }
+
+    public string? Notes { get; set; }
+
+    public Guid? CreatedById { get; set; }
+    public User? CreatedBy { get; set; }
+}
+
+/// <summary>
+/// Статус запроса на расходники: новый, цена (КП) отправлена, заказано у поставщика, выполнен (отгружено), отказ. Хранится строкой.
+/// </summary>
+public enum CrmRequestStatus
+{
+    New,
+    Quoted,
+    Ordered,
+    Done,
+    Declined,
+}
+
+/// <summary>
+/// Запрос клиента на расходники (клипсы, петли, оболочку…): производитель, тип, что нужно (размер, количество), цена, к какому сроку,
+/// статус от запроса до отгрузки или отказа, комментарий.
+/// </summary>
+public class CrmRequest : Entity
+{
+    public Guid ClientId { get; set; }
+    public CrmClient? Client { get; set; }
+
+    /// <summary>Дата запроса.</summary>
+    public DateOnly Date { get; set; }
+
+    public Guid? ManufacturerId { get; set; }
+    public CrmDictionaryItem? Manufacturer { get; set; }
+
+    /// <summary>Тип: «Клипсы», «Петли», «Оболочка» — свободный текст.</summary>
+    public string? Product { get; set; }
+
+    /// <summary>Что нужно: размер, количество, условия.</summary>
+    public required string Text { get; set; }
+
+    public decimal? Quantity { get; set; }
+
+    /// <summary>Предложенная цена за единицу в валюте Currency.</summary>
+    public decimal? Price { get; set; }
+
+    /// <summary>Валюта цены: UZS, EUR, USD.</summary>
+    public string Currency { get; set; } = "UZS";
+
+    /// <summary>К какому сроку клиенту нужно.</summary>
+    public DateOnly? NeededBy { get; set; }
+
+    public CrmRequestStatus Status { get; set; } = CrmRequestStatus.New;
+
+    /// <summary>Когда выполнен или отклонён.</summary>
+    public DateOnly? ClosedOn { get; set; }
+
+    public Guid? ManagerId { get; set; }
+    public User? Manager { get; set; }
+
+    public string? Comment { get; set; }
+
+    public Guid? CreatedById { get; set; }
+    public User? CreatedBy { get; set; }
 }

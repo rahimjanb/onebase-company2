@@ -20,6 +20,7 @@ import {
   options,
   stageLabels,
   stageOrder,
+  sum,
   sumByCurrency,
   warrantyLabels,
   warrantyTone,
@@ -39,7 +40,7 @@ import { ClientFormSheet, DealFormSheet, LossSheet } from "./CrmForms";
 import { CrmImportButton } from "./CrmImport";
 
 /** Отборы в адресе страницы: смена — переход с новыми параметрами (страница перезапрашивает данные на сервере). */
-function useFilters() {
+export function useFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -57,7 +58,7 @@ function useFilters() {
 }
 
 /** Поиск с задержкой: в адрес — через 400 мс после ввода. */
-function SearchBox({ placeholder }: { placeholder: string }) {
+export function SearchBox({ placeholder }: { placeholder: string }) {
   const t = useT();
   const { params, apply } = useFilters();
   const [search, setSearch] = useState(params.get("q") ?? "");
@@ -77,7 +78,7 @@ function SearchBox({ placeholder }: { placeholder: string }) {
   );
 }
 
-function FilterSelect({ name, label, items, all }: { name: string; label: string; items: { value: string; label: string }[]; all: string }) {
+export function FilterSelect({ name, label, items, all }: { name: string; label: string; items: { value: string; label: string }[]; all: string }) {
   const t = useT();
   const { params, apply } = useFilters();
   return (
@@ -92,7 +93,7 @@ function FilterSelect({ name, label, items, all }: { name: string; label: string
   );
 }
 
-function Toggle({ name, label, value = "true" }: { name: string; label: string; value?: string }) {
+export function Toggle({ name, label, value = "true" }: { name: string; label: string; value?: string }) {
   const t = useT();
   const { params, apply } = useFilters();
   return (
@@ -103,7 +104,7 @@ function Toggle({ name, label, value = "true" }: { name: string; label: string; 
   );
 }
 
-function Pager({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {
+export function Pager({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -165,6 +166,8 @@ export function ClientsView({ data, form }: { data: Page<ClientRow>; form: FormD
         <FilterSelect name="region" label="Регион" all="Все регионы" items={dict("region")} />
         <FilterSelect name="sort" label="Сортировка" all="По названию"
           items={[
+            { value: "sales12m", label: t("По продажам за 12 мес") },
+            { value: "debt", label: t("По долгу") },
             { value: "nextStep", label: t("По сроку шага") },
             { value: "lastActivity", label: t("По последнему контакту") },
             { value: "openDeals", label: t("По открытым сделкам") },
@@ -177,7 +180,7 @@ export function ClientsView({ data, form }: { data: Page<ClientRow>; form: FormD
         <p className={`${card} px-4 py-10 text-center text-sm text-ink-3`}>{t("Клиентов не найдено.")}</p>
       ) : (
         <div className={`${card} overflow-x-auto`}>
-          <table className="w-full min-w-[900px] border-collapse">
+          <table className="w-full min-w-[1100px] border-collapse">
             <thead>
               <tr>
                 <th className={th}>{t("Клиент")}</th>
@@ -185,6 +188,8 @@ export function ClientsView({ data, form }: { data: Page<ClientRow>; form: FormD
                 <th className={th}>{t("Направления")}</th>
                 <th className={th}>{t("Менеджер")}</th>
                 <th className={`${th} text-right`}>{t("Сделки")}</th>
+                <th className={`${th} text-right`}>{t("Продажи 12 мес, сум")}</th>
+                <th className={`${th} text-right`}>{t("Долг, сум")}</th>
                 <th className={th}>{t("Последний контакт")}</th>
                 <th className={th}>{t("Следующий шаг")}</th>
               </tr>
@@ -207,6 +212,8 @@ export function ClientsView({ data, form }: { data: Page<ClientRow>; form: FormD
                     {c.openDeals || "—"}
                     {c.equipment > 0 && <div className="text-xs text-ink-3">{t("оборуд.: {n}", { n: c.equipment })}</div>}
                   </td>
+                  <td className={`${td} whitespace-nowrap text-right tabular-nums text-ink-2`}>{c.sales12m ? sum(c.sales12m) : "—"}</td>
+                  <td className={`${td} whitespace-nowrap text-right tabular-nums ${c.debt > 0 ? "font-medium text-ink" : "text-ink-3"}`}>{c.debt ? sum(c.debt) : "—"}</td>
                   <td className={`${td} whitespace-nowrap text-ink-2`}>{dateLabel(c.lastActivity)}</td>
                   <td className={td}>
                     {c.nextStep ? (

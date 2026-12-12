@@ -1,7 +1,7 @@
 // CRM в интерфейсе (lib/crm.ts): суммы по валютам, этапы, даты, справочники: node --test src/lib/crm.test.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byStage, dateLabel, momentLabel, money, moneyList, monthLabel, options, stageOrder, sumByCurrency, todayIso } from "./crm.ts";
+import { addDays, byStage, dateLabel, momentLabel, money, moneyList, monthLabel, monthRange, options, percent, qty, stageOrder, sum, sumByCurrency, todayIso } from "./crm.ts";
 import { canOpen, homeFor } from "./navigation.ts";
 
 const nbsp = " ";
@@ -48,4 +48,20 @@ test("раздел CRM — по праву crm.use; у роли только с 
   assert.equal(canOpen("/crm", ["crm.use"]), true);
   assert.equal(canOpen("/crm", ["sales.read"]), false);
   assert.equal(homeFor(["crm.use"]), "/crm");
+});
+
+test("суммы в сумах без копеек, количество до трёх знаков, процент с одним знаком", () => {
+  assert.equal(sum(1205000.4), `1${nbsp}205${nbsp}000`);
+  assert.equal(qty(12.5), "12,5");
+  assert.equal(qty(10000), `10${nbsp}000`);
+  assert.equal(percent(80), "80 %");
+  assert.equal(percent(null), "—");
+});
+
+test("срок оплаты — дата + отсрочка через границу месяца и года; границы месяца", () => {
+  assert.equal(addDays("2026-12-10", 30), "2027-01-09");
+  assert.equal(addDays("2026-02-28", 1), "2026-03-01");
+  assert.deepEqual(monthRange("2026-02-14"), ["2026-02-01", "2026-02-28"]);
+  assert.deepEqual(monthRange("2028-02-01"), ["2028-02-01", "2028-02-29"]);
+  assert.deepEqual(monthRange("2026-12-31"), ["2026-12-01", "2026-12-31"]);
 });

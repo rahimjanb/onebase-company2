@@ -26,6 +26,7 @@ import {
 import { danger, Empty, Info, json, Panel, secondary, StageBadge, StatusBadge, td, th, useCrmAction } from "./CrmKit";
 import { ActivityFormSheet, ClientFormSheet, ContactFormSheet, DealFormSheet, EquipmentFormSheet, LossSheet, PaymentFormSheet } from "./CrmForms";
 import { ActivityItem, EquipmentTable } from "./CrmLists";
+import { ClientSalesPanel } from "./CrmSales";
 
 const small = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft";
 
@@ -70,7 +71,7 @@ export function ClientCardView({ client, form }: { client: ClientCard; form: For
               </button>
             </>
           )}
-          {form.manages && client.deals.length === 0 && (
+          {form.manages && client.deals.length === 0 && client.sales.sales.length === 0 && client.sales.receipts.length === 0 && (
             <button type="button" disabled={busy}
               onClick={() => {
                 if (window.confirm(t("Удалить клиента вместе с контактами, историей и оборудованием?"))) void run(`crm/clients/${client.id}`, json("DELETE"), () => router.push("/crm/clients"));
@@ -97,6 +98,7 @@ export function ClientCardView({ client, form }: { client: ClientCard; form: For
             <Info label="Адрес">{client.address}</Info>
             <Info label="Чьи клипсы">{client.clipSupplier}</Info>
             <Info label="Размеры клипс">{client.clipSizes}</Info>
+            <Info label="Отсрочка оплаты">{t("{n} дн.", { n: client.sales.termDays })}</Info>
             <Info label="Добавлен">{momentLabel(client.createdAt)}</Info>
           </dl>
           {client.notes && <p className="mt-3 whitespace-pre-line rounded-lg bg-surface-2 p-3 text-sm text-ink-2">{client.notes}</p>}
@@ -114,6 +116,8 @@ export function ClientCardView({ client, form }: { client: ClientCard; form: For
               </ul>
             )}
           </Panel>
+
+          <ClientSalesPanel client={client} form={form} />
 
           <Panel title="Сделки"
             action={<button type="button" onClick={() => setDeal(true)} className={small}><Plus className="size-3.5" aria-hidden /> {t("Сделка")}</button>}>
