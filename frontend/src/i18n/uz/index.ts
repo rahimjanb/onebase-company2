@@ -33,6 +33,7 @@ import goods from "./goods";
 import service from "./service";
 import financePlan from "./financePlan";
 import trade from "./trade";
+import manage from "./manage";
 import rights from "./rights";
 import sales from "./sales";
 import salesPages from "./salesPages";
@@ -68,6 +69,7 @@ export const uz: Dict = {
   ...service,
   ...financePlan,
   ...trade,
+  ...manage,
   ...requests,
   // «Аналитик»: свои термины; общие слова (период, факт, план) ниже перекрывают разделы, где они уже переведены.
   ...analytik,

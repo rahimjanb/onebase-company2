@@ -27,8 +27,8 @@ const dict: Dict = {
   "Файлы отдела продаж и AI Data Manager: загрузка отчётов, изменение планов, целей и дилеров регионов с подтверждением. В «Настройках» — только AI Data Manager.":
     "Savdo bo'limi fayllari va AI Data Manager: hisobotlarni yuklash, rejalar, maqsadlar va mintaqa dilerlarini tasdiqlash bilan o'zgartirish. «Sozlamalar»da — faqat AI Data Manager.",
   "Сотрудник отдела продаж: раздел «Продажи», консультант, файлы.": "Savdo bo'limi xodimi: «Savdo» bo'limi, maslahatchi, fayllar.",
-  "Сотрудник финансового отдела: оплаты и продажи, план (бюджет, платёжный календарь, кредиты, наличные), консультант, файлы.":
-    "Moliya bo'limi xodimi: to'lovlar va savdo, reja (byudjet, to'lov kalendari, kreditlar, naqd pul), maslahatchi, fayllar.",
+  "Сотрудник финансового отдела: оплаты и продажи, план (бюджет, платёжный календарь, кредиты, наличные), вопросы руководства, консультант, файлы.":
+    "Moliya bo'limi xodimi: to'lovlar va savdo, reja (byudjet, to'lov kalendari, kreditlar, naqd pul), rahbariyat masalalari, maslahatchi, fayllar.",
   "Сотрудник HR: кадровые данные, консультант, файлы.": "HR xodimi: kadrlar ma'lumotlari, maslahatchi, fayllar.",
   "Сотрудник производства: остатки и продажи товаров (раздел «Продажи»), консультант, файлы.":
     "Ishlab chiqarish xodimi: tovar qoldiqlari va savdosi («Savdo» bo'limi), maslahatchi, fayllar.",

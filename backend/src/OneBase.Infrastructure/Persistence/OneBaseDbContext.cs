@@ -171,6 +171,10 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.CrmShipmentCost> CrmShipmentCosts => Set<OneBase.Domain.Crm.CrmShipmentCost>();
     public DbSet<OneBase.Domain.Crm.CrmLot> CrmLots => Set<OneBase.Domain.Crm.CrmLot>();
     public DbSet<OneBase.Domain.Crm.CrmLotTruck> CrmLotTrucks => Set<OneBase.Domain.Crm.CrmLotTruck>();
+    public DbSet<OneBase.Domain.Crm.CrmManagerTarget> CrmManagerTargets => Set<OneBase.Domain.Crm.CrmManagerTarget>();
+    public DbSet<OneBase.Domain.Crm.ManageIssue> ManageIssues => Set<OneBase.Domain.Crm.ManageIssue>();
+    public DbSet<OneBase.Domain.Crm.ManageIssueNote> ManageIssueNotes => Set<OneBase.Domain.Crm.ManageIssueNote>();
+    public DbSet<OneBase.Domain.Crm.ManageDigestSubscription> ManageDigestSubscriptions => Set<OneBase.Domain.Crm.ManageDigestSubscription>();
     public DbSet<OneBase.Domain.Crm.FinanceGroupDirection> FinanceGroupDirections => Set<OneBase.Domain.Crm.FinanceGroupDirection>();
     public DbSet<OneBase.Domain.Crm.FinanceRate> FinanceRates => Set<OneBase.Domain.Crm.FinanceRate>();
     public DbSet<OneBase.Domain.Crm.FinanceLoan> FinanceLoans => Set<OneBase.Domain.Crm.FinanceLoan>();
@@ -373,6 +377,7 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
         OneCModel.Configure(b);
         CrmModel.Configure(b);
         FinancePlanModel.Configure(b);
+        ManagementModel.Configure(b);
 
         // «Настройки → Источники данных»: таблицы Google, привязки разделов к листам и журнал синхронизаций.
         b.Entity<DataSourceConnection>(e =>

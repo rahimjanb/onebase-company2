@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using OneBase.Application.Crm;
 using OneBase.Application.Field;
 using OneBase.Application.Procurement;
 using OneBase.Application.Work;
@@ -12,7 +13,8 @@ namespace OneBase.Infrastructure.Work;
 /// Напоминания раздела «Задачи»: раз в 15 минут после 09:00 по Ташкенту — «срок завтра» и «просрочена». Одно уведомление на срок
 /// (отметка ставится условным обновлением в базе — см. WorkTaskService.RemindAsync), поэтому перезапуск и частые проверки не дублируют.
 /// Тем же проходом — снабжение (ProcurementReminderService): поставка завтра, поставка просрочена, остаток ниже минимума, ежедневная сводка
-/// руководству, эскалация просроченных задач снабжения.
+/// руководству, эскалация просроченных задач снабжения. И «Управление» (CrmService.RemindManagementAsync): просроченные вопросы руководства и
+/// утренние сводки в Telegram (раз в день, пн–сб).
 /// Выключается Work:Reminders:Enabled = false.
 /// </summary>
 internal sealed class WorkTaskReminderWorker(IServiceScopeFactory scopes, IConfiguration config, ILogger<WorkTaskReminderWorker> logger) : BackgroundService
@@ -66,6 +68,21 @@ internal sealed class WorkTaskReminderWorker(IServiceScopeFactory scopes, IConfi
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning(ex, "Снабжение: напоминания о поставках и остатках не отправлены");
+                }
+
+                try
+                {
+                    using var scope = scopes.CreateScope();
+                    var result = await scope.ServiceProvider.GetRequiredService<CrmService>().RemindManagementAsync(FieldClock.Today, stoppingToken);
+                    if (result.DigestsQueued + result.DigestsFailed + result.IssuesOverdue > 0)
+                    {
+                        logger.LogInformation("Управление: сводок в Telegram {Queued}, не ушло {Failed}, просроченных вопросов {Issues}",
+                            result.DigestsQueued, result.DigestsFailed, result.IssuesOverdue);
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogWarning(ex, "Управление: сводки и напоминания о вопросах не отправлены");
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

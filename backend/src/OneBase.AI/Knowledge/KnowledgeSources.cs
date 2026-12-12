@@ -62,6 +62,24 @@ public static class KnowledgeSources
     /// <summary>Находки проактивного анализа («Фокус дня»): риски, предупреждения и возможности по отделам — видны по правам каждой находки.</summary>
     public const string AiAlerts = "ai.alerts";
 
+    /// <summary>
+    /// CRM и журнал продаж компании: воронка сделок, долги клиентов, KPI менеджеров, поставки оборудования (ВЭД) и партии сырья. Меняется при
+    /// каждой операции (не «sales.»): ответы по нему не берутся из кэша консультанта.
+    /// </summary>
+    public const string CrmSales = "crm.sales";
+
+    /// <summary>Сервис: заявки клиентов по оборудованию, инженеры, плановое ТО.</summary>
+    public const string ServiceDesk = "crm.service";
+
+    /// <summary>Товары по 1С: остатки, когда заказать, ниже минимума, залежавшиеся (не «finance.»: настройки товаров меняются людьми).</summary>
+    public const string CrmGoods = "crm.goods";
+
+    /// <summary>Финансы: план — платёжный календарь, кредиты (не «finance.»: плановые платежи меняются людьми, кэш консультанта их не держит).</summary>
+    public const string CompanyPlan = "company.plan";
+
+    /// <summary>Вопросы руководства и утренняя сводка по разделам.</summary>
+    public const string ManageIssues = "manage.issues";
+
     public static readonly IReadOnlyList<KnowledgeSource> All =
     [
         new(SalesSecondary, "Продажи (вторичка)",
@@ -135,6 +153,24 @@ public static class KnowledgeSources
             "Каталог всей базы OneBase и запросы к ней по типизированному плану (только чтение, по правам пользователя), панель компании, план закупок, " +
             "склад сырья, производство, финансы, персонал, прогнозы, риски, качество данных, управленческие отчёты. Только у команды «Аналитик».",
             "Все доступные таблицы (каталог analytik.*), analytik.Insights, Forecasts, Reports", "Аналитик", Permissions.AnalytikUse),
+        new(CrmSales, "CRM и продажи компании",
+            "Сделки и воронка (этапы, вероятность, суммы и валюты, ожидаемое закрытие, следующий шаг), журнал продаж и долги клиентов с просрочкой, " +
+            "KPI менеджеров продаж за месяц и их план, поставки оборудования по сделкам (завод, путь, таможня, доставка, затраты) и партии сырья " +
+            "(фуры, остаток в кг, себестоимость, продажи, долги покупателей).",
+            "crm.Deals, DealPayments, Activities, Clients, Sales, Receipts, ManagerTargets, Shipments, ShipmentCosts, Lots, LotTrucks",
+            "CRM: обзор, сделки, продажи, долги, KPI, ВЭД, партии сырья", Permissions.CrmUse),
+        new(ServiceDesk, "Сервис", "Сервисные заявки клиентов (вид, срочность, инженер, срок, просрочка, часы и стоимость) и плановое ТО оборудования.",
+            "crm.ServiceTickets, ServiceVisits, ServiceParts, Equipment", "Сервис: заявки, плановое ТО, инженеры", Permissions.ServiceUse),
+        new(CrmGoods, "Товары по 1С",
+            "Остатки товаров по 1С, продажи в месяц, на сколько хватит, когда заказать с учётом срока поставки, ниже минимума, залежавшиеся позиции.",
+            "onec.Balances, Documents, DocumentLines; crm.GoodsItems", "Товары: остатки, план закупок", Permissions.GoodsRead),
+        new(CompanyPlan, "Финансы: план",
+            "Платёжный календарь по неделям (деньги на счетах по 1С, поступления по срокам оплат, плановые выплаты, кредиты, кассовый разрыв) и " +
+            "кредиты и займы (остаток, ближайший платёж, просрочка).",
+            "finance.PlannedPayments, Loans, LoanPayments, Rates; onec.Entries; crm.Sales, Receipts, DealPayments", "Финансы: календарь, кредиты", Permissions.FinanceRead),
+        new(ManageIssues, "Вопросы руководства и сводка",
+            "Вопросы и решения руководства (срочность, сфера, ответственный, срок, просрочка, решение) и утренняя сводка по всем доступным разделам.",
+            "manage.Issues, IssueNotes", "Управление: вопросы, сводка", Permissions.IssuesUse),
         new(Documents, "База знаний", "Документы, загруженные в базу знаний AI: регламенты, отчёты, выгрузки Excel и CSV.",
             "ai.KnowledgeDocuments, ai.KnowledgeChunks", "Настройки → AI → База знаний", Permissions.FilesRead),
     ];

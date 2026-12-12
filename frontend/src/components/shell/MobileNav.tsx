@@ -12,6 +12,7 @@ import {
   Database,
   DatabaseZap,
   FlaskConical,
+  Gavel,
   Grid3x3,
   Handshake,
   Package,
@@ -59,6 +60,7 @@ const roleSections: Record<RoleTab, Section> = {
 
 /** Веер слева направо: разделы, которых нет во вкладках, и создание рассылки. Цвета иконок — умеренные, у каждого пункта свой. */
 const fanSections: (FanItem & { allowed: (p: readonly string[]) => boolean })[] = [
+  { href: "/manage", label: "Управление", icon: Gavel, color: "#e11d48", allowed: (p) => canOpen("/manage", p) },
   { href: "/crm", label: "CRM", icon: Handshake, color: "#0ea5e9", allowed: (p) => canOpen("/crm", p) },
   { href: "/goods", label: "Товары", icon: Package, color: "#0d9488", allowed: (p) => canOpen("/goods", p) },
   { href: "/service", label: "Сервис", icon: Wrench, color: "#f97316", allowed: (p) => canOpen("/service", p) },

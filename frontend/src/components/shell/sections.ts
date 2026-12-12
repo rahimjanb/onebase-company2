@@ -51,6 +51,7 @@ import {
   Banknote,
   Ship,
   Boxes,
+  Gauge,
   type LucideIcon,
 } from "lucide-react";
 import { activeSalesTab, salesTabs } from "@/components/sales/tabs";
@@ -81,7 +82,7 @@ export type SectionTab = {
  * keepPeriod — переносить период и план между кнопками (только «Продажи»).
  */
 export type SectionDef = {
-  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance" | "crm" | "goods" | "service";
+  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance" | "crm" | "goods" | "service" | "manage";
   label: string;
   /** Название модуля в верхней панели: «Продажи», «HR»… */
   title: string;
@@ -240,6 +241,7 @@ export const crmTabs: SectionTab[] = [
   { key: "shipments", label: "ВЭД", href: "/crm/shipments", icon: Ship, description: "поставки оборудования: завод, путь, таможня, доставка, затраты" },
   { key: "lots", label: "Партии сырья", short: "Партии", href: "/crm/lots", icon: Boxes, description: "партии сырья: фуры, остаток, себестоимость кг, продажи и долги" },
   { key: "activities", label: "Шаги", href: "/crm/activities", icon: ListChecks, description: "следующие шаги и история контактов" },
+  { key: "kpi", label: "KPI менеджеров", short: "KPI", href: "/crm/kpi", icon: Gauge, description: "сделки, продажи, деньги и контакты менеджеров за месяц, план" },
   { key: "equipment", label: "Оборудование", href: "/crm/equipment", icon: Factory, description: "оборудование у клиентов: гарантия, обслуживание" },
   { key: "settings", label: "Настройки", href: "/crm/settings", icon: SlidersHorizontal, permission: "crm.manage", description: "справочники CRM", rare: true },
 ];
@@ -256,7 +258,22 @@ export const serviceTabs: SectionTab[] = [
   { key: "report", label: "Инженеры", href: "/service/report", icon: ChartColumn, description: "выезды, часы и работы инженеров за период" },
 ];
 
+/** «Управление»: вопросы руководства и сводка по разделам (то же — утром в Telegram). */
+export const manageTabs: SectionTab[] = [
+  { key: "issues", label: "Вопросы", href: "/manage", icon: ClipboardList, description: "что решить: срочность, сфера, ответственный, срок, решение" },
+  { key: "summary", label: "Сводка", href: "/manage/summary", icon: LayoutDashboard, description: "главное по разделам на сегодня и утренняя сводка в Telegram" },
+];
+
 export const sections: SectionDef[] = [
+  {
+    id: "manage",
+    label: "Разделы управления",
+    title: "Управление",
+    mark: Gavel,
+    tabs: manageTabs,
+    // Карточка вопроса (/manage/issues/{id}) — во вкладке «Вопросы».
+    active: (pathname) => (under(pathname, "/manage/summary") ? "summary" : under(pathname, "/manage") ? "issues" : null),
+  },
   {
     id: "service",
     label: "Разделы сервиса",
@@ -361,6 +378,7 @@ export const sections: SectionDef[] = [
 ];
 
 const sectionBase: Record<SectionDef["id"], string> = {
+  manage: "/manage",
   crm: "/crm",
   goods: "/goods",
   service: "/service",

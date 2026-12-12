@@ -29,6 +29,7 @@ public static class UserSections
     public const string Crm = "crm";
     public const string Goods = "goods";
     public const string Service = "service";
+    public const string Manage = "manage";
 
     public static readonly IReadOnlyList<UserSection> All =
     [
@@ -42,6 +43,9 @@ public static class UserSections
         // Инженер и руководитель сервиса — только у роли с этими правами: галочка раздела даёт просмотр и приём заявок.
         new(Service, "Сервис", "Заявки клиентов по оборудованию: пусконаладка, ТО, ремонт, гарантия; выезды инженеров, запчасти, плановое ТО.",
             [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage], [Permissions.ServiceUse]),
+        // Вести любые вопросы и назначать ответственных — только у роли с этим правом: галочка раздела даёт участие (ставить, вести свои).
+        new(Manage, "Управление", "Вопросы и решения руководства: срочность, сфера, ответственный, срок; утренняя сводка по разделам в OneBase и Telegram.",
+            [Permissions.IssuesUse, Permissions.IssuesManage], [Permissions.IssuesUse]),
         new(Sales, "Продажи", "Вторичка, первичка, планы, АКБ, остатки, акции, KPI; AI отвечает по продажам, ассортименту и клиентам.",
             [Permissions.SalesRead], [Permissions.SalesRead]),
         new(Finance, "Финансы", "Оплаты, P&L дилеров и по направлениям, акт сверки, DSO, платёжный календарь, кредиты, бюджет, наличные; AI-сотрудник финансов.",

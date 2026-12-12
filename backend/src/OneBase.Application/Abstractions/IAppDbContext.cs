@@ -127,6 +127,10 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Crm.CrmShipmentCost> CrmShipmentCosts { get; }
     DbSet<OneBase.Domain.Crm.CrmLot> CrmLots { get; }
     DbSet<OneBase.Domain.Crm.CrmLotTruck> CrmLotTrucks { get; }
+    DbSet<OneBase.Domain.Crm.CrmManagerTarget> CrmManagerTargets { get; }
+    DbSet<OneBase.Domain.Crm.ManageIssue> ManageIssues { get; }
+    DbSet<OneBase.Domain.Crm.ManageIssueNote> ManageIssueNotes { get; }
+    DbSet<OneBase.Domain.Crm.ManageDigestSubscription> ManageDigestSubscriptions { get; }
     DbSet<OneBase.Domain.Crm.FinanceGroupDirection> FinanceGroupDirections { get; }
     DbSet<OneBase.Domain.Crm.FinanceRate> FinanceRates { get; }
     DbSet<OneBase.Domain.Crm.FinanceLoan> FinanceLoans { get; }

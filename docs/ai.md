@@ -95,6 +95,10 @@
 не включает): у каждого отдельского сотрудника — все источники, чтобы вопрос «не своего» отдела он отвечал по данным, а не «нет доступа».
 Что увидит пользователь, решают его права: `ToolExecutor` проверяет их при каждом вызове инструмента.
 
+Разделы компании — CRM, ВЭД и партии, KPI менеджеров, сервис, товары, платёжный календарь, вопросы руководства и сводка
+(`CompanyTools.cs`): `get_crm_pipeline`, `get_crm_debts`, `get_manager_kpi`, `get_trade`, `get_service_tickets`, `get_goods_stock`,
+`get_payment_calendar`, `get_issues`, `get_management_summary`. Источники, права и что отдают — в [manage.md](manage.md#ai-инструменты-onebaseaitoolsdatacompanytoolscs).
+
 Детализация до отдельных записей (`DrillTools.cs`):
 
 | Инструмент | Источник | Право | Что отдаёт |

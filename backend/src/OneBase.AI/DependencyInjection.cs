@@ -223,6 +223,17 @@ public static class DependencyInjection
         services.AddScoped<ITool, Tools.Data.FinanceAnomaliesTool>();
         services.AddScoped<ITool, Tools.Data.FinanceEntriesTool>();
 
+        // Разделы компании: CRM, ВЭД и партии, KPI, сервис, товары, план финансов, вопросы руководства и сводка — только чтение, права разделов.
+        services.AddScoped<ITool, Tools.Data.GetCrmPipelineTool>();
+        services.AddScoped<ITool, Tools.Data.GetCrmDebtsTool>();
+        services.AddScoped<ITool, Tools.Data.GetManagerKpiTool>();
+        services.AddScoped<ITool, Tools.Data.GetTradeTool>();
+        services.AddScoped<ITool, Tools.Data.GetServiceTicketsTool>();
+        services.AddScoped<ITool, Tools.Data.GetGoodsStockTool>();
+        services.AddScoped<ITool, Tools.Data.GetPaymentCalendarTool>();
+        services.AddScoped<ITool, Tools.Data.GetIssuesTool>();
+        services.AddScoped<ITool, Tools.Data.GetManagementSummaryTool>();
+
         // База знаний: документы, фрагменты, полнотекстовый и семантический поиск.
         services.AddScoped<OneBase.AI.Knowledge.KnowledgeService>();
         services.AddScoped<IToolRegistry, ToolRegistry>();

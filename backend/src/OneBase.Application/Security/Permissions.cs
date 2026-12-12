@@ -145,6 +145,15 @@ public static class Permissions
     /// <summary>Руководитель сервиса: все заявки, назначение инженеров, интервалы планового ТО, удаление заявок.</summary>
     public const string ServiceManage = "service.manage";
 
+    /// <summary>
+    /// «Управление»: трекер вопросов руководства (видеть все, ставить, писать ход, вести свои — где автор или ответственный) и утренняя
+    /// сводка по разделам (в OneBase и в Telegram).
+    /// </summary>
+    public const string IssuesUse = "issues.use";
+
+    /// <summary>«Управление»: менять, закрывать и удалять любые вопросы, назначать ответственных.</summary>
+    public const string IssuesManage = "issues.manage";
+
     public static readonly IReadOnlyList<string> All =
     [
         IntegrationsManage,
@@ -169,6 +178,8 @@ public static class Permissions
         ServiceUse,
         ServiceEngineer,
         ServiceManage,
+        IssuesUse,
+        IssuesManage,
         FinanceRead,
         FinancePlan,
         HrRead,

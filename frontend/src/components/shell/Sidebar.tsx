@@ -12,6 +12,7 @@ import {
   ClipboardPen,
   Database,
   Folder,
+  Gavel,
   Handshake,
   Package,
   Wrench,
@@ -45,6 +46,7 @@ export const navGroups: NavGroup[] = [
     title: "Рабочее пространство",
     items: [
       { href: "/", label: "Обзор", icon: LayoutGrid, also: ["/me"] },
+      { href: "/manage", label: "Управление", icon: Gavel },
       { href: "/crm", label: "CRM", icon: Handshake },
       { href: "/goods", label: "Товары", icon: Package },
       { href: "/service", label: "Сервис", icon: Wrench },
