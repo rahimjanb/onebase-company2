@@ -113,6 +113,15 @@ public static class Permissions
     /// <summary>Управление Аналитиком: каталог базы и описания таблиц, журнал запросов всех пользователей, запуск фоновых задач.</summary>
     public const string AnalytikManage = "analytik.manage";
 
+    /// <summary>
+    /// «CRM»: клиенты, контакты, оборудование у клиентов, сделки, история и следующие шаги — видны все; менеджер ведёт своих клиентов и
+    /// сделки и тех, у кого менеджера нет.
+    /// </summary>
+    public const string CrmUse = "crm.use";
+
+    /// <summary>CRM руководителя продаж: ведёт всех клиентов и сделки, назначает менеджеров, ведёт справочники CRM, удаляет записи.</summary>
+    public const string CrmManage = "crm.manage";
+
     public static readonly IReadOnlyList<string> All =
     [
         IntegrationsManage,
@@ -130,6 +139,8 @@ public static class Permissions
         SalesRead,
         SalesManage,
         SalesExport,
+        CrmUse,
+        CrmManage,
         FinanceRead,
         HrRead,
         TelegramManage,

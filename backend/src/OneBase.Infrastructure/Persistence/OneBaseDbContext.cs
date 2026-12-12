@@ -148,6 +148,16 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<WorkTaskAttachment> WorkTaskAttachments => Set<WorkTaskAttachment>();
     public DbSet<WorkTaskEvent> WorkTaskEvents => Set<WorkTaskEvent>();
     public DbSet<WorkProject> WorkProjects => Set<WorkProject>();
+
+    // CRM
+    public DbSet<OneBase.Domain.Crm.CrmDictionaryItem> CrmDictionary => Set<OneBase.Domain.Crm.CrmDictionaryItem>();
+    public DbSet<OneBase.Domain.Crm.CrmClient> CrmClients => Set<OneBase.Domain.Crm.CrmClient>();
+    public DbSet<OneBase.Domain.Crm.CrmClientDirection> CrmClientDirections => Set<OneBase.Domain.Crm.CrmClientDirection>();
+    public DbSet<OneBase.Domain.Crm.CrmContact> CrmContacts => Set<OneBase.Domain.Crm.CrmContact>();
+    public DbSet<OneBase.Domain.Crm.CrmEquipment> CrmEquipment => Set<OneBase.Domain.Crm.CrmEquipment>();
+    public DbSet<OneBase.Domain.Crm.CrmDeal> CrmDeals => Set<OneBase.Domain.Crm.CrmDeal>();
+    public DbSet<OneBase.Domain.Crm.CrmDealPayment> CrmDealPayments => Set<OneBase.Domain.Crm.CrmDealPayment>();
+    public DbSet<OneBase.Domain.Crm.CrmActivity> CrmActivities => Set<OneBase.Domain.Crm.CrmActivity>();
     public DbSet<WorkProjectMember> WorkProjectMembers => Set<WorkProjectMember>();
     public DbSet<WorkDepartmentHead> WorkDepartmentHeads => Set<WorkDepartmentHead>();
     public DbSet<WorkTaskSuggestion> WorkTaskSuggestions => Set<WorkTaskSuggestion>();
@@ -341,6 +351,7 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
         DialogAgentModel.Configure(b);
         AnalytikModel.Configure(b);
         OneCModel.Configure(b);
+        CrmModel.Configure(b);
 
         // «Настройки → Источники данных»: таблицы Google, привязки разделов к листам и журнал синхронизаций.
         b.Entity<DataSourceConnection>(e =>

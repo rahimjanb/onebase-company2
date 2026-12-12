@@ -12,6 +12,7 @@ import {
   ClipboardPen,
   Database,
   Folder,
+  Handshake,
   LayoutGrid,
   LifeBuoy,
   ListChecks,
@@ -42,6 +43,7 @@ export const navGroups: NavGroup[] = [
     title: "Рабочее пространство",
     items: [
       { href: "/", label: "Обзор", icon: LayoutGrid, also: ["/me"] },
+      { href: "/crm", label: "CRM", icon: Handshake },
       { href: "/twin", label: "Цифровой двойник", icon: Boxes, short: "Двойник" },
       { href: "/departments", label: "Отделы", icon: Building2, also: ["/sales", "/procurement", "/production", "/hr", "/finance"] },
       { href: "/tasks", label: "Задачи", icon: ListChecks },

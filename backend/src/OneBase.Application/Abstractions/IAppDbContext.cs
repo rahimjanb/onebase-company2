@@ -104,6 +104,16 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Work.WorkTaskAttachment> WorkTaskAttachments { get; }
     DbSet<OneBase.Domain.Work.WorkTaskEvent> WorkTaskEvents { get; }
     DbSet<OneBase.Domain.Work.WorkProject> WorkProjects { get; }
+
+    // CRM
+    DbSet<OneBase.Domain.Crm.CrmDictionaryItem> CrmDictionary { get; }
+    DbSet<OneBase.Domain.Crm.CrmClient> CrmClients { get; }
+    DbSet<OneBase.Domain.Crm.CrmClientDirection> CrmClientDirections { get; }
+    DbSet<OneBase.Domain.Crm.CrmContact> CrmContacts { get; }
+    DbSet<OneBase.Domain.Crm.CrmEquipment> CrmEquipment { get; }
+    DbSet<OneBase.Domain.Crm.CrmDeal> CrmDeals { get; }
+    DbSet<OneBase.Domain.Crm.CrmDealPayment> CrmDealPayments { get; }
+    DbSet<OneBase.Domain.Crm.CrmActivity> CrmActivities { get; }
     DbSet<OneBase.Domain.Work.WorkProjectMember> WorkProjectMembers { get; }
     DbSet<OneBase.Domain.Work.WorkDepartmentHead> WorkDepartmentHeads { get; }
     DbSet<OneBase.Domain.Work.WorkTaskSuggestion> WorkTaskSuggestions { get; }

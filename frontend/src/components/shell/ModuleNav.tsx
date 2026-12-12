@@ -31,6 +31,8 @@ type WorkNav = {
   orders?: number;
   /** «Аналитик»: активные критические риски (/api/analytik/nav). */
   critical?: number;
+  /** «CRM → Шаги»: мои просроченные шаги (/api/crm/nav). */
+  overdue?: number;
 };
 
 /** Закреплённые и порядок вкладок модуля у пользователя — в localStorage (серверных настроек пользователя в OneBase нет). */
@@ -93,7 +95,9 @@ export function ModuleNav({ permissions, userId, salesScope = null }: { permissi
             ? "/bff/api/production/nav"
             : sectionId === "analytik"
               ? "/bff/api/analytik/nav"
-              : null;
+              : sectionId === "crm"
+                ? "/bff/api/crm/nav"
+                : null;
     if (!url) return;
     let live = true;
     fetch(url)
@@ -139,7 +143,9 @@ export function ModuleNav({ permissions, userId, salesScope = null }: { permissi
                       ? work?.orders
                       : sectionId === "analytik" && key === "risks"
                         ? work?.critical
-                        : undefined;
+                        : sectionId === "crm" && key === "activities"
+                          ? work?.overdue
+                          : undefined;
       return n && n > 0 ? n : undefined;
     },
     [sectionId, work],
@@ -167,7 +173,7 @@ export function ModuleNav({ permissions, userId, salesScope = null }: { permissi
         href: query ? `${tab.href}?${query}` : tab.href,
         icon: tab.icon,
         badge: badgeOf(key),
-        badgeTone: sectionId === "analytik" && key === "risks" ? ("danger" as const) : undefined,
+        badgeTone: (sectionId === "analytik" && key === "risks") || (sectionId === "crm" && key === "activities") ? ("danger" as const) : undefined,
       };
     });
     return { items: list, regular: order.regular };

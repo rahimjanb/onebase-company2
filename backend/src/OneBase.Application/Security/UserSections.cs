@@ -26,10 +26,14 @@ public static class UserSections
     public const string DataManager = "data";
     public const string Campaigns = "campaigns";
     public const string Analytik = "analytik";
+    public const string Crm = "crm";
 
     public static readonly IReadOnlyList<UserSection> All =
     [
         // Настройки продаж (sales.manage) — право в «Настройках» (UserRights): действует только вместе с этим разделом.
+        // Права руководителя CRM (все клиенты, менеджеры, справочники) — только у роли с ними: галочка раздела их не выдаёт, снятая — убирает.
+        new(Crm, "CRM", "Клиенты, контакты, оборудование у клиентов, сделки, история и следующие шаги.",
+            [Permissions.CrmUse, Permissions.CrmManage], [Permissions.CrmUse]),
         new(Sales, "Продажи", "Вторичка, первичка, планы, АКБ, остатки, акции, KPI; AI отвечает по продажам, ассортименту и клиентам.",
             [Permissions.SalesRead], [Permissions.SalesRead]),
         new(Finance, "Финансы", "Оплаты, P&L дилеров, акт сверки, DSO, суммы KPI; AI-сотрудник финансов.",

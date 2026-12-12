@@ -60,6 +60,9 @@ public static class SystemRoles
 
     public const string SalesSupervisor = "Супервайзер продаж";
 
+    /// <summary>Руководитель продаж: CRM целиком — все клиенты и сделки, менеджеры, справочники CRM.</summary>
+    public const string SalesHead = "Руководитель продаж";
+
     public sealed record Definition(string Name, string Description, string? DepartmentCode, IReadOnlyList<string> Permissions);
 
     /// <summary>Общее для сотрудников отделов: консультант, файлы, задачи и свои заявки на закупку.</summary>
@@ -78,13 +81,15 @@ public static class SystemRoles
             Permissions.FilesWrite, Permissions.FilesReadAll,
             Permissions.AgentsRun, Permissions.ApprovalsDecide, Permissions.AuditRead, Permissions.WorkTasks,
             Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings, Permissions.HrRecruitmentRead,
+            Permissions.CrmUse, Permissions.CrmManage,
         ]),
         new(DataAdmin, "Файлы отдела продаж и AI Data Manager: загрузка отчётов, изменение планов, целей и дилеров регионов с подтверждением. "
                        + "В «Настройках» — только AI Data Manager.", "sales",
             [Permissions.FilesRead, Permissions.FilesWrite, Permissions.DataManage]),
         new(EmployeeRole, "Рядовой сотрудник: «Мой день», свои задачи, календарь, файлы своего отдела, консультант. Отдел — в карточке пользователя.", null,
             Employee),
-        new("Продажи", "Сотрудник отдела продаж: раздел «Продажи», консультант, файлы.", "sales", [Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
+        new("Продажи", "Сотрудник отдела продаж: CRM (свои клиенты и сделки), раздел «Продажи», консультант, файлы.", "sales",
+            [Permissions.CrmUse, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
         new("Финансы", "Сотрудник финансового отдела: оплаты и продажи, консультант, файлы.", "finance", [Permissions.FinanceRead, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
         new("HR", "Сотрудник HR: кадровые данные, подбор персонала (заявки, вакансии, кандидаты), консультант, файлы.", "hr",
             [Permissions.HrRead, Permissions.HrRecruitmentRead, Permissions.HrRecruitmentManage, .. Employee]),
@@ -107,6 +112,8 @@ public static class SystemRoles
             "sales", [Permissions.SalesRead, .. Employee]),
         new(SalesSupervisor, "Супервайзер продаж: раздел «Продажи» по своим регионам (выбираются в окне пользователя) — ТП региона, магазины, продажи, планы и KPI; консультант, файлы.",
             "sales", [Permissions.SalesRead, .. Employee]),
+        new(SalesHead, "Руководитель продаж: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники CRM; раздел «Продажи», консультант, файлы.",
+            "sales", [Permissions.CrmUse, Permissions.CrmManage, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
     ];
 
     /// <summary>
@@ -154,6 +161,10 @@ public static class SystemRoles
         // пользователя: раздел «Аналитик» (UserSections). Данные в нём — по остальным правам и области продаж пользователя.
         (Director, Permissions.AnalytikUse),
         (Director, Permissions.AnalytikManage),
+        // CRM: менеджеры продаж ведут своих клиентов и сделки, директор — все и справочники.
+        ("Продажи", Permissions.CrmUse),
+        (Director, Permissions.CrmUse),
+        (Director, Permissions.CrmManage),
     ];
 
     /// <summary>Права, с которыми виден раздел «Настройки»; без них раздел скрыт.</summary>
@@ -186,6 +197,8 @@ public static class SystemRoles
         [Permissions.SalesRead] = "Продажи",
         [Permissions.SalesManage] = "Продажи: настройки и синхронизация",
         [Permissions.SalesExport] = "Продажи: выгрузки Excel",
+        [Permissions.CrmUse] = "CRM",
+        [Permissions.CrmManage] = "CRM: все клиенты, менеджеры и справочники",
         [Permissions.FinanceRead] = "Финансы",
         [Permissions.HrRead] = "HR",
         [Permissions.FilesRead] = "Файлы: просмотр",

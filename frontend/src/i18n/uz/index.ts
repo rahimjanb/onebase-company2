@@ -28,6 +28,7 @@ import screening from "./screening";
 import hhSearch from "./hhSearch";
 import vacancyHh from "./vacancyHh";
 import requests from "./requests";
+import crm from "./crm";
 import rights from "./rights";
 import sales from "./sales";
 import salesPages from "./salesPages";
@@ -57,6 +58,8 @@ import recruitmentKanban from "./recruitmentKanban";
 export const uz: Dict = {
   // «Мой день» и календарь — первыми: тот же текст в словарях разделов перекрывает перевод отсюда.
   ...myDay,
+  // CRM — в начале: те же слова в словарях разделов (клиент, менеджер, сделка) перекрывают перевод отсюда.
+  ...crm,
   ...requests,
   // «Аналитик»: свои термины; общие слова (период, факт, план) ниже перекрывают разделы, где они уже переведены.
   ...analytik,

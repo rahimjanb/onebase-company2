@@ -1,0 +1,137 @@
+using Microsoft.EntityFrameworkCore;
+using OneBase.Domain.Crm;
+
+namespace OneBase.Infrastructure.Persistence;
+
+/// <summary>
+/// Схема "crm": клиенты, контакты, оборудование у клиентов, сделки и их графики платежей, история работы с клиентами, справочники CRM.
+/// Имена ключей и индексов — явные, с префиксом Crm: в других схемах есть одноимённые таблицы.
+/// </summary>
+internal static class CrmModel
+{
+    private const string Schema = "crm";
+
+    public static void Configure(ModelBuilder b)
+    {
+        b.Entity<CrmDictionaryItem>(e =>
+        {
+            e.ToTable("Dictionary", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmDictionary");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(24);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.HasIndex(x => new { x.Kind, x.Name }).IsUnique().HasDatabaseName("UX_CrmDictionary_Kind_Name");
+        });
+
+        b.Entity<CrmClient>(e =>
+        {
+            e.ToTable("Clients", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmClients");
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.LegalName).HasMaxLength(300);
+            e.Property(x => x.Inn).HasMaxLength(14);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Phone).HasMaxLength(200);
+            e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Address).HasMaxLength(500);
+            e.Property(x => x.Website).HasMaxLength(200);
+            e.Property(x => x.ClipSupplier).HasMaxLength(200);
+            e.Property(x => x.ClipSizes).HasMaxLength(500);
+            e.Property(x => x.Notes).HasMaxLength(4000);
+            e.HasIndex(x => x.Inn).IsUnique().HasFilter("\"Inn\" IS NOT NULL").HasDatabaseName("UX_CrmClients_Inn");
+            e.HasIndex(x => x.Name).HasDatabaseName("IX_CrmClients_Name");
+            e.HasIndex(x => new { x.ManagerId, x.Status }).HasDatabaseName("IX_CrmClients_ManagerId_Status");
+            e.HasOne(x => x.Segment).WithMany().HasForeignKey(x => x.SegmentId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmClients_Dictionary_SegmentId");
+            e.HasOne(x => x.Region).WithMany().HasForeignKey(x => x.RegionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmClients_Dictionary_RegionId");
+            e.HasOne(x => x.Source).WithMany().HasForeignKey(x => x.SourceId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmClients_Dictionary_SourceId");
+            e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmClients_Users_ManagerId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmClients_Users_CreatedById");
+            e.HasMany(x => x.Directions).WithOne(x => x.Client).HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmClientDirections_Clients_ClientId");
+            e.HasMany(x => x.Contacts).WithOne(x => x.Client).HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmContacts_Clients_ClientId");
+        });
+
+        b.Entity<CrmClientDirection>(e =>
+        {
+            e.ToTable("ClientDirections", Schema);
+            e.HasKey(x => new { x.ClientId, x.DirectionId }).HasName("PK_CrmClientDirections");
+            e.HasIndex(x => x.DirectionId).HasDatabaseName("IX_CrmClientDirections_DirectionId");
+            e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmClientDirections_Dictionary_DirectionId");
+        });
+
+        b.Entity<CrmContact>(e =>
+        {
+            e.ToTable("Contacts", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmContacts");
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Position).HasMaxLength(200);
+            e.Property(x => x.Phone).HasMaxLength(200);
+            e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Notes).HasMaxLength(1000);
+            e.HasIndex(x => x.ClientId).HasDatabaseName("IX_CrmContacts_ClientId");
+        });
+
+        b.Entity<CrmEquipment>(e =>
+        {
+            e.ToTable("Equipment", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmEquipment");
+            e.Property(x => x.Model).HasMaxLength(200);
+            e.Property(x => x.SerialNumber).HasMaxLength(100);
+            e.Property(x => x.Notes).HasMaxLength(2000);
+            e.HasIndex(x => x.ClientId).HasDatabaseName("IX_CrmEquipment_ClientId");
+            e.HasIndex(x => x.WarrantyUntil).HasDatabaseName("IX_CrmEquipment_WarrantyUntil");
+            e.HasIndex(x => x.DealId).HasDatabaseName("IX_CrmEquipment_DealId");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmEquipment_Clients_ClientId");
+            e.HasOne(x => x.Manufacturer).WithMany().HasForeignKey(x => x.ManufacturerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmEquipment_Dictionary_ManufacturerId");
+            e.HasOne(x => x.Deal).WithMany().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmEquipment_Deals_DealId");
+        });
+
+        b.Entity<CrmDeal>(e =>
+        {
+            e.ToTable("Deals", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmDeals");
+            e.Property(x => x.Title).HasMaxLength(300);
+            e.Property(x => x.Stage).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.CommissionPercent).HasPrecision(5, 2);
+            e.Property(x => x.ExchangeRate).HasPrecision(18, 4);
+            e.Property(x => x.ContractNumber).HasMaxLength(100);
+            e.Property(x => x.LossComment).HasMaxLength(1000);
+            e.Property(x => x.Notes).HasMaxLength(4000);
+            e.HasIndex(x => x.ClientId).HasDatabaseName("IX_CrmDeals_ClientId");
+            e.HasIndex(x => new { x.Stage, x.ManagerId }).HasDatabaseName("IX_CrmDeals_Stage_ManagerId");
+            e.HasIndex(x => x.RevenueMonth).HasDatabaseName("IX_CrmDeals_RevenueMonth");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmDeals_Clients_ClientId");
+            e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmDeals_Dictionary_DirectionId");
+            e.HasOne(x => x.Manufacturer).WithMany().HasForeignKey(x => x.ManufacturerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmDeals_Dictionary_ManufacturerId");
+            e.HasOne(x => x.LossReason).WithMany().HasForeignKey(x => x.LossReasonId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmDeals_Dictionary_LossReasonId");
+            e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmDeals_Users_ManagerId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmDeals_Users_CreatedById");
+            e.HasMany(x => x.Payments).WithOne(x => x.Deal).HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmDealPayments_Deals_DealId");
+        });
+
+        b.Entity<CrmDealPayment>(e =>
+        {
+            e.ToTable("DealPayments", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmDealPayments");
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.PaidAmount).HasPrecision(18, 2);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasIndex(x => new { x.DealId, x.DueDate }).HasDatabaseName("IX_CrmDealPayments_DealId_DueDate");
+        });
+
+        b.Entity<CrmActivity>(e =>
+        {
+            e.ToTable("Activities", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmActivities");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Summary).HasMaxLength(4000);
+            e.Property(x => x.NextStep).HasMaxLength(500);
+            e.HasIndex(x => new { x.ClientId, x.Date }).HasDatabaseName("IX_CrmActivities_ClientId_Date");
+            e.HasIndex(x => x.DealId).HasDatabaseName("IX_CrmActivities_DealId");
+            e.HasIndex(x => new { x.AuthorId, x.NextStepDue }).HasDatabaseName("IX_CrmActivities_AuthorId_NextStepDue");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmActivities_Clients_ClientId");
+            e.HasOne(x => x.Deal).WithMany().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmActivities_Deals_DealId");
+            e.HasOne(x => x.Author).WithMany().HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmActivities_Users_AuthorId");
+        });
+    }
+}

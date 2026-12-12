@@ -22,6 +22,7 @@ import {
   FileBarChart,
   FolderKanban,
   Gavel,
+  Handshake,
   KanbanSquare,
   LayoutDashboard,
   LayoutGrid,
@@ -69,7 +70,7 @@ export type SectionTab = {
  * keepPeriod — переносить период и план между кнопками (только «Продажи»).
  */
 export type SectionDef = {
-  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance";
+  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance" | "crm";
   label: string;
   /** Название модуля в верхней панели: «Продажи», «HR»… */
   title: string;
@@ -212,7 +213,26 @@ export const financeTabs: SectionTab[] = [
   { key: "anomalies", label: "Отклонения", href: "/finance/anomalies", icon: TriangleAlert, description: "что проверить: рост расходов, крупные и исправленные проводки", rare: true },
 ];
 
+/** «CRM»: обзор, клиенты, сделки, шаги, оборудование у клиентов; справочники — руководителю продаж. */
+export const crmTabs: SectionTab[] = [
+  { key: "overview", label: "Обзор", href: "/crm", icon: LayoutGrid, description: "воронка, выручка, менеджеры, шаги" },
+  { key: "clients", label: "Клиенты", href: "/crm/clients", icon: Building, description: "карточки клиентов, контакты, история" },
+  { key: "deals", label: "Сделки", href: "/crm/deals", icon: KanbanSquare, description: "воронка продаж, договоры, графики платежей" },
+  { key: "activities", label: "Шаги", href: "/crm/activities", icon: ListChecks, description: "следующие шаги и история контактов" },
+  { key: "equipment", label: "Оборудование", href: "/crm/equipment", icon: Factory, description: "оборудование у клиентов: гарантия, обслуживание" },
+  { key: "settings", label: "Настройки", href: "/crm/settings", icon: SlidersHorizontal, permission: "crm.manage", description: "справочники CRM", rare: true },
+];
+
 export const sections: SectionDef[] = [
+  {
+    id: "crm",
+    label: "Разделы CRM",
+    title: "CRM",
+    mark: Handshake,
+    tabs: crmTabs,
+    // Карточка клиента — «Клиенты», карточка сделки — «Сделки».
+    active: (pathname) => (pathname === "/crm" ? "overview" : (crmTabs.find((t) => t.key !== "overview" && under(pathname, t.href))?.key ?? null)),
+  },
   { id: "sales", label: "Разделы продаж", title: "Продажи", back: toDepartments, tabs: salesTabs, active: activeSalesTab, keepPeriod: true },
   {
     id: "hr",
@@ -290,6 +310,7 @@ export const sections: SectionDef[] = [
 ];
 
 const sectionBase: Record<SectionDef["id"], string> = {
+  crm: "/crm",
   analytik: "/analytik",
   finance: "/finance",
   sales: "/sales",

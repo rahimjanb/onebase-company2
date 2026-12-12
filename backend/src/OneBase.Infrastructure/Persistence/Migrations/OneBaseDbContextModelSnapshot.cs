@@ -3499,6 +3499,495 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.ToTable("Goals", "battle");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmActivity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("DealId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("NextStep")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("NextStepDoneAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("NextStepDue")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmActivities");
+
+                    b.HasIndex("DealId")
+                        .HasDatabaseName("IX_CrmActivities_DealId");
+
+                    b.HasIndex("AuthorId", "NextStepDue")
+                        .HasDatabaseName("IX_CrmActivities_AuthorId_NextStepDue");
+
+                    b.HasIndex("ClientId", "Date")
+                        .HasDatabaseName("IX_CrmActivities_ClientId_Date");
+
+                    b.ToTable("Activities", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmClient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ClipSizes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ClipSupplier")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Inn")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)");
+
+                    b.Property<string>("LegalName")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid?>("ManagerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("RegionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SegmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmClients");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("Inn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CrmClients_Inn")
+                        .HasFilter("\"Inn\" IS NOT NULL");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("IX_CrmClients_Name");
+
+                    b.HasIndex("RegionId");
+
+                    b.HasIndex("SegmentId");
+
+                    b.HasIndex("SourceId");
+
+                    b.HasIndex("ManagerId", "Status")
+                        .HasDatabaseName("IX_CrmClients_ManagerId_Status");
+
+                    b.ToTable("Clients", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmClientDirection", b =>
+                {
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DirectionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ClientId", "DirectionId")
+                        .HasName("PK_CrmClientDirections");
+
+                    b.HasIndex("DirectionId")
+                        .HasDatabaseName("IX_CrmClientDirections_DirectionId");
+
+                    b.ToTable("ClientDirections", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmContact", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmContacts");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_CrmContacts_ClientId");
+
+                    b.ToTable("Contacts", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmDeal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("ClosedOn")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("CommissionPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateOnly?>("ContractDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ContractNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<Guid?>("DirectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateOnly?>("ExpectedCloseDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("InstallationDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("LossComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("LossReasonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ManagerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ManufacturerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateOnly?>("PrepaymentDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Probability")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("RevenueMonth")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ShipmentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmDeals");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_CrmDeals_ClientId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("DirectionId");
+
+                    b.HasIndex("LossReasonId");
+
+                    b.HasIndex("ManagerId");
+
+                    b.HasIndex("ManufacturerId");
+
+                    b.HasIndex("RevenueMonth")
+                        .HasDatabaseName("IX_CrmDeals_RevenueMonth");
+
+                    b.HasIndex("Stage", "ManagerId")
+                        .HasDatabaseName("IX_CrmDeals_Stage_ManagerId");
+
+                    b.ToTable("Deals", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmDealPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DealId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal?>("PaidAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly?>("PaidOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmDealPayments");
+
+                    b.HasIndex("DealId", "DueDate")
+                        .HasDatabaseName("IX_CrmDealPayments_DealId_DueDate");
+
+                    b.ToTable("DealPayments", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmDictionaryItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmDictionary");
+
+                    b.HasIndex("Kind", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CrmDictionary_Kind_Name");
+
+                    b.ToTable("Dictionary", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmEquipment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DealId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("InUse")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("InstalledOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("LastServiceOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("ManufacturerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("WarrantyUntil")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmEquipment");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_CrmEquipment_ClientId");
+
+                    b.HasIndex("DealId")
+                        .HasDatabaseName("IX_CrmEquipment_DealId");
+
+                    b.HasIndex("ManufacturerId");
+
+                    b.HasIndex("WarrantyUntil")
+                        .HasDatabaseName("IX_CrmEquipment_WarrantyUntil");
+
+                    b.ToTable("Equipment", "crm");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Files.FileConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -18577,6 +19066,202 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Table");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmActivity", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmActivities_Users_AuthorId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmClient", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmActivities_Clients_ClientId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDeal", "Deal")
+                        .WithMany()
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmActivities_Deals_DealId");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Deal");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmClient", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmClients_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "Manager")
+                        .WithMany()
+                        .HasForeignKey("ManagerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmClients_Users_ManagerId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Region")
+                        .WithMany()
+                        .HasForeignKey("RegionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmClients_Dictionary_RegionId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Segment")
+                        .WithMany()
+                        .HasForeignKey("SegmentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmClients_Dictionary_SegmentId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmClients_Dictionary_SourceId");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Manager");
+
+                    b.Navigation("Region");
+
+                    b.Navigation("Segment");
+
+                    b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmClientDirection", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmClient", "Client")
+                        .WithMany("Directions")
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmClientDirections_Clients_ClientId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Direction")
+                        .WithMany()
+                        .HasForeignKey("DirectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmClientDirections_Dictionary_DirectionId");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Direction");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmContact", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmClient", "Client")
+                        .WithMany("Contacts")
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmContacts_Clients_ClientId");
+
+                    b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmDeal", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmClient", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmDeals_Clients_ClientId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmDeals_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Direction")
+                        .WithMany()
+                        .HasForeignKey("DirectionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmDeals_Dictionary_DirectionId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "LossReason")
+                        .WithMany()
+                        .HasForeignKey("LossReasonId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmDeals_Dictionary_LossReasonId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "Manager")
+                        .WithMany()
+                        .HasForeignKey("ManagerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmDeals_Users_ManagerId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Manufacturer")
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmDeals_Dictionary_ManufacturerId");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Direction");
+
+                    b.Navigation("LossReason");
+
+                    b.Navigation("Manager");
+
+                    b.Navigation("Manufacturer");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmDealPayment", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmDeal", "Deal")
+                        .WithMany("Payments")
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmDealPayments_Deals_DealId");
+
+                    b.Navigation("Deal");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmEquipment", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmClient", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmEquipment_Clients_ClientId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDeal", "Deal")
+                        .WithMany()
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmEquipment_Deals_DealId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Manufacturer")
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmEquipment_Dictionary_ManufacturerId");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Deal");
+
+                    b.Navigation("Manufacturer");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Files.FileConnection", b =>
                 {
                     b.HasOne("OneBase.Domain.Identity.Department", null)
@@ -20917,6 +21602,18 @@ namespace OneBase.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("OneBase.Domain.Analytik.CatalogTable", b =>
                 {
                     b.Navigation("Columns");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmClient", b =>
+                {
+                    b.Navigation("Contacts");
+
+                    b.Navigation("Directions");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmDeal", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Files.FileItem", b =>
