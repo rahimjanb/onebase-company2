@@ -5,7 +5,7 @@ namespace OneBase.Infrastructure.Persistence;
 
 /// <summary>
 /// Схема "crm": клиенты, контакты, оборудование у клиентов, сделки и их графики платежей, история работы с клиентами, справочники CRM,
-/// журнал продаж (отгрузки и оплаты клиентов) и запросы на расходники.
+/// журнал продаж (отгрузки и оплаты клиентов), запросы на расходники, настройки товаров склада и пересчёты склада.
 /// Имена ключей и индексов — явные, с префиксом Crm: в других схемах есть одноимённые таблицы.
 /// </summary>
 internal static class CrmModel
@@ -192,6 +192,51 @@ internal static class CrmModel
             e.HasOne(x => x.Manufacturer).WithMany().HasForeignKey(x => x.ManufacturerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmRequests_Dictionary_ManufacturerId");
             e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmRequests_Users_ManagerId");
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmRequests_Users_CreatedById");
+        });
+
+        b.Entity<CrmGoodsItem>(e =>
+        {
+            e.ToTable("GoodsItems", Schema, t =>
+            {
+                t.HasCheckConstraint("CK_CrmGoodsItems_PurchasePrice", "\"PurchasePrice\" IS NULL OR \"PurchasePrice\" >= 0");
+                t.HasCheckConstraint("CK_CrmGoodsItems_LeadTimeDays", "\"LeadTimeDays\" IS NULL OR \"LeadTimeDays\" BETWEEN 0 AND 730");
+                t.HasCheckConstraint("CK_CrmGoodsItems_MinQty", "\"MinQty\" IS NULL OR \"MinQty\" >= 0");
+            });
+            e.HasKey(x => x.Id).HasName("PK_CrmGoodsItems");
+            e.Property(x => x.ItemSourceId).HasMaxLength(128);
+            e.Property(x => x.PurchasePrice).HasPrecision(18, 2);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.MinQty).HasPrecision(18, 3);
+            e.Property(x => x.Notes).HasMaxLength(2000);
+            e.HasIndex(x => x.ItemSourceId).IsUnique().HasDatabaseName("UX_CrmGoodsItems_ItemSourceId");
+            e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmGoodsItems_Dictionary_DirectionId");
+            e.HasOne(x => x.Supplier).WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmGoodsItems_Dictionary_SupplierId");
+            e.HasOne(x => x.UpdatedBy).WithMany().HasForeignKey(x => x.UpdatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmGoodsItems_Users_UpdatedById");
+        });
+
+        b.Entity<CrmStockCount>(e =>
+        {
+            e.ToTable("StockCounts", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmStockCounts");
+            e.Property(x => x.WarehouseSourceId).HasMaxLength(128);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Comment).HasMaxLength(2000);
+            e.HasIndex(x => x.Date).HasDatabaseName("IX_CrmStockCounts_Date");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmStockCounts_Users_CreatedById");
+            e.HasOne(x => x.CompletedBy).WithMany().HasForeignKey(x => x.CompletedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmStockCounts_Users_CompletedById");
+            e.HasMany(x => x.Lines).WithOne(x => x.Count).HasForeignKey(x => x.CountId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmStockCountLines_StockCounts_CountId");
+        });
+
+        b.Entity<CrmStockCountLine>(e =>
+        {
+            e.ToTable("StockCountLines", Schema, t => t.HasCheckConstraint("CK_CrmStockCountLines_Counted", "\"Counted\" IS NULL OR \"Counted\" >= 0"));
+            e.HasKey(x => x.Id).HasName("PK_CrmStockCountLines");
+            e.Property(x => x.ItemSourceId).HasMaxLength(128);
+            e.Property(x => x.Counted).HasPrecision(18, 3);
+            e.Property(x => x.BookQty).HasPrecision(18, 3);
+            e.Property(x => x.UnitCost).HasPrecision(18, 4);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasIndex(x => new { x.CountId, x.ItemSourceId }).IsUnique().HasDatabaseName("UX_CrmStockCountLines_CountId_ItemSourceId");
         });
     }
 }

@@ -122,6 +122,14 @@ public static class Permissions
     /// <summary>CRM руководителя продаж: ведёт всех клиентов и сделки, назначает менеджеров, ведёт справочники CRM, удаляет записи.</summary>
     public const string CrmManage = "crm.manage";
 
+    /// <summary>
+    /// «Товары»: остатки товаров по 1С, сколько месяцев хватит, когда заказать, залежавшиеся позиции, план закупок, пересчёты склада — смотреть.
+    /// </summary>
+    public const string GoodsRead = "goods.read";
+
+    /// <summary>«Товары»: закупочные цены, сроки поставки, минимумы, поставщики товаров; пересчёт склада — вести и проводить.</summary>
+    public const string GoodsManage = "goods.manage";
+
     public static readonly IReadOnlyList<string> All =
     [
         IntegrationsManage,
@@ -141,6 +149,8 @@ public static class Permissions
         SalesExport,
         CrmUse,
         CrmManage,
+        GoodsRead,
+        GoodsManage,
         FinanceRead,
         HrRead,
         TelegramManage,

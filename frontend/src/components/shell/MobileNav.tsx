@@ -14,6 +14,7 @@ import {
   FlaskConical,
   Grid3x3,
   Handshake,
+  Package,
   House,
   LayoutGrid,
   LogOut,
@@ -58,6 +59,7 @@ const roleSections: Record<RoleTab, Section> = {
 /** Веер слева направо: разделы, которых нет во вкладках, и создание рассылки. Цвета иконок — умеренные, у каждого пункта свой. */
 const fanSections: (FanItem & { allowed: (p: readonly string[]) => boolean })[] = [
   { href: "/crm", label: "CRM", icon: Handshake, color: "#0ea5e9", allowed: (p) => canOpen("/crm", p) },
+  { href: "/goods", label: "Товары", icon: Package, color: "#0d9488", allowed: (p) => canOpen("/goods", p) },
   { href: "/departments", label: "Отделы", icon: Grid3x3, color: "#22b573", also: ["/sales", "/procurement", "/production", "/hr", "/finance"], allowed: (p) => canOpen("/departments", p) },
   { href: "/base", label: "Файлы", icon: Database, color: "#ff8a00", also: ["/files"], allowed: (p) => canOpen("/base", p) },
   { href: "/data-manager", label: "Данные", icon: DatabaseZap, color: "#14b8a6", allowed: (p) => canOpen("/data-manager", p) },

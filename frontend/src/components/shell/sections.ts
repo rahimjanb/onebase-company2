@@ -42,6 +42,8 @@ import {
   Users,
   UsersRound,
   Warehouse,
+  Package,
+  ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
 import { activeSalesTab, salesTabs } from "@/components/sales/tabs";
@@ -72,7 +74,7 @@ export type SectionTab = {
  * keepPeriod — переносить период и план между кнопками (только «Продажи»).
  */
 export type SectionDef = {
-  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance" | "crm";
+  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance" | "crm" | "goods";
   label: string;
   /** Название модуля в верхней панели: «Продажи», «HR»… */
   title: string;
@@ -228,7 +230,21 @@ export const crmTabs: SectionTab[] = [
   { key: "settings", label: "Настройки", href: "/crm/settings", icon: SlidersHorizontal, permission: "crm.manage", description: "справочники CRM", rare: true },
 ];
 
+export const goodsTabs: SectionTab[] = [
+  { key: "stock", label: "Остатки", href: "/goods", icon: Package, description: "остатки по 1С, сколько хватит, когда заказать, что залежалось" },
+  { key: "plan", label: "План закупок", short: "План", href: "/goods/plan", icon: Truck, description: "что и сколько заказать у поставщиков" },
+  { key: "counts", label: "Пересчёт", href: "/goods/counts", icon: ClipboardCheck, description: "пересчёт склада и расхождения с 1С" },
+];
+
 export const sections: SectionDef[] = [
+  {
+    id: "goods",
+    label: "Разделы товаров",
+    title: "Товары",
+    mark: Package,
+    tabs: goodsTabs,
+    active: (pathname) => (pathname === "/goods" ? "stock" : (goodsTabs.find((t) => t.key !== "stock" && under(pathname, t.href))?.key ?? null)),
+  },
   {
     id: "crm",
     label: "Разделы CRM",
@@ -316,6 +332,7 @@ export const sections: SectionDef[] = [
 
 const sectionBase: Record<SectionDef["id"], string> = {
   crm: "/crm",
+  goods: "/goods",
   analytik: "/analytik",
   finance: "/finance",
   sales: "/sales",

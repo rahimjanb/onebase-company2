@@ -27,6 +27,7 @@ public static class UserSections
     public const string Campaigns = "campaigns";
     public const string Analytik = "analytik";
     public const string Crm = "crm";
+    public const string Goods = "goods";
 
     public static readonly IReadOnlyList<UserSection> All =
     [
@@ -34,6 +35,9 @@ public static class UserSections
         // Права руководителя CRM (все клиенты, менеджеры, справочники) — только у роли с ними: галочка раздела их не выдаёт, снятая — убирает.
         new(Crm, "CRM", "Клиенты, контакты, оборудование у клиентов, сделки, история и следующие шаги.",
             [Permissions.CrmUse, Permissions.CrmManage], [Permissions.CrmUse]),
+        // Вести товары (цены, минимумы, пересчёт) — только у роли с этим правом: галочка раздела даёт просмотр.
+        new(Goods, "Товары", "Остатки товаров по 1С, когда заказать, залежавшиеся позиции, план закупок, пересчёт склада.",
+            [Permissions.GoodsRead, Permissions.GoodsManage], [Permissions.GoodsRead]),
         new(Sales, "Продажи", "Вторичка, первичка, планы, АКБ, остатки, акции, KPI; AI отвечает по продажам, ассортименту и клиентам.",
             [Permissions.SalesRead], [Permissions.SalesRead]),
         new(Finance, "Финансы", "Оплаты, P&L дилеров, акт сверки, DSO, суммы KPI; AI-сотрудник финансов.",

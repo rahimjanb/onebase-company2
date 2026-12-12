@@ -81,22 +81,22 @@ public static class SystemRoles
             Permissions.FilesWrite, Permissions.FilesReadAll,
             Permissions.AgentsRun, Permissions.ApprovalsDecide, Permissions.AuditRead, Permissions.WorkTasks,
             Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings, Permissions.HrRecruitmentRead,
-            Permissions.CrmUse, Permissions.CrmManage,
+            Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage,
         ]),
         new(DataAdmin, "Файлы отдела продаж и AI Data Manager: загрузка отчётов, изменение планов, целей и дилеров регионов с подтверждением. "
                        + "В «Настройках» — только AI Data Manager.", "sales",
             [Permissions.FilesRead, Permissions.FilesWrite, Permissions.DataManage]),
         new(EmployeeRole, "Рядовой сотрудник: «Мой день», свои задачи, календарь, файлы своего отдела, консультант. Отдел — в карточке пользователя.", null,
             Employee),
-        new("Продажи", "Сотрудник отдела продаж: CRM (свои клиенты и сделки), раздел «Продажи», консультант, файлы.", "sales",
-            [Permissions.CrmUse, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
+        new("Продажи", "Сотрудник отдела продаж: CRM (свои клиенты и сделки), остатки товаров, раздел «Продажи», консультант, файлы.", "sales",
+            [Permissions.CrmUse, Permissions.GoodsRead, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
         new("Финансы", "Сотрудник финансового отдела: оплаты и продажи, консультант, файлы.", "finance", [Permissions.FinanceRead, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
         new("HR", "Сотрудник HR: кадровые данные, подбор персонала (заявки, вакансии, кандидаты), консультант, файлы.", "hr",
             [Permissions.HrRead, Permissions.HrRecruitmentRead, Permissions.HrRecruitmentManage, .. Employee]),
         new(ProductionRole, "Сотрудник производства: задания на выпуск (создать, выпустить, закрыть), рецептуры и расход сырья — просмотр; остатки и продажи товаров (раздел «Продажи»), консультант, файлы.", "production",
             [Permissions.SalesRead, Permissions.SalesExport, Permissions.ProductionRead, Permissions.ProductionManage, .. Employee]),
-        new("Снабжение", "Сотрудник снабжения: все заявки на закупку и их обработка, остатки и продажи товаров (раздел «Продажи»), консультант, файлы.", "supply",
-            [Permissions.SalesRead, Permissions.SalesExport, Permissions.ProcurementRead, Permissions.ProcurementManage, .. Employee]),
+        new("Снабжение", "Сотрудник снабжения: все заявки на закупку и их обработка, товары (остатки, закупочные цены, минимумы, план закупок, пересчёт склада), консультант, файлы.", "supply",
+            [Permissions.SalesRead, Permissions.SalesExport, Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.GoodsRead, Permissions.GoodsManage, .. Employee]),
         new("Маркетинг", "Сотрудник маркетинга: продажи, ассортимент и клиенты (раздел «Продажи»), консультант, файлы.", "marketing", [Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
         new(WarehouseRole, "Склад снабжения: каталог, остатки, приход, выдача отделам и по заявкам, списание, инвентаризация; консультант, файлы.", null,
             [Permissions.ProcurementWarehouse, .. Employee]),
@@ -112,8 +112,8 @@ public static class SystemRoles
             "sales", [Permissions.SalesRead, .. Employee]),
         new(SalesSupervisor, "Супервайзер продаж: раздел «Продажи» по своим регионам (выбираются в окне пользователя) — ТП региона, магазины, продажи, планы и KPI; консультант, файлы.",
             "sales", [Permissions.SalesRead, .. Employee]),
-        new(SalesHead, "Руководитель продаж: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники CRM; раздел «Продажи», консультант, файлы.",
-            "sales", [Permissions.CrmUse, Permissions.CrmManage, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
+        new(SalesHead, "Руководитель продаж: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники CRM; товары и план закупок; раздел «Продажи», консультант, файлы.",
+            "sales", [Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
     ];
 
     /// <summary>
@@ -165,6 +165,14 @@ public static class SystemRoles
         ("Продажи", Permissions.CrmUse),
         (Director, Permissions.CrmUse),
         (Director, Permissions.CrmManage),
+        // «Товары» (склад и закупки по 1С): продажи смотрят, снабжение, руководитель продаж и директор ведут.
+        ("Продажи", Permissions.GoodsRead),
+        ("Снабжение", Permissions.GoodsRead),
+        ("Снабжение", Permissions.GoodsManage),
+        (SalesHead, Permissions.GoodsRead),
+        (SalesHead, Permissions.GoodsManage),
+        (Director, Permissions.GoodsRead),
+        (Director, Permissions.GoodsManage),
     ];
 
     /// <summary>Права, с которыми виден раздел «Настройки»; без них раздел скрыт.</summary>
@@ -199,6 +207,8 @@ public static class SystemRoles
         [Permissions.SalesExport] = "Продажи: выгрузки Excel",
         [Permissions.CrmUse] = "CRM",
         [Permissions.CrmManage] = "CRM: все клиенты, менеджеры и справочники",
+        [Permissions.GoodsRead] = "Товары: остатки и план закупок",
+        [Permissions.GoodsManage] = "Товары: цены, минимумы, пересчёт склада",
         [Permissions.FinanceRead] = "Финансы",
         [Permissions.HrRead] = "HR",
         [Permissions.FilesRead] = "Файлы: просмотр",

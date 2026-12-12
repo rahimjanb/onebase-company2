@@ -97,6 +97,9 @@ const titles: Record<string, string> = {
   "/crm/debts": "Долги клиентов",
   "/crm/requests": "Запросы на расходники",
   "/crm/settings": "Настройки CRM",
+  "/goods": "Товары",
+  "/goods/plan": "План закупок",
+  "/goods/counts": "Пересчёт склада",
   ...Object.fromEntries(salesTabs.map((tab) => [tab.href, tab.label])),
   ...Object.fromEntries(taskTabs.filter((tab) => tab.key !== "overview" && tab.key !== "archive").map((tab) => [tab.href, tab.label])),
   ...Object.fromEntries(requestTabs.filter((tab) => tab.key !== "overview" && tab.key !== "categories").map((tab) => [tab.href, tab.label])),
@@ -141,6 +144,8 @@ function crumbsOf(pathname: string, title: string | undefined): Crumb[] | undefi
   if (pathname.startsWith("/production")) return [ONEBASE, DEPARTMENTS, { label: "Производство", href: "/production" }, ...last];
   if (pathname === "/crm") return [ONEBASE, { label: "CRM" }];
   if (pathname.startsWith("/crm/")) return [ONEBASE, { label: "CRM", href: "/crm" }, ...last];
+  if (pathname === "/goods") return [ONEBASE, { label: "Товары" }];
+  if (pathname.startsWith("/goods/")) return [ONEBASE, { label: "Товары", href: "/goods" }, ...last];
   if (pathname === "/analytik") return [ONEBASE, { label: "Аналитик" }];
   if (pathname.startsWith("/analytik/")) return [ONEBASE, { label: "Аналитик", href: "/analytik" }, ...last];
   if (pathname === "/settings") return [ONEBASE, { label: "Настройки" }];
@@ -655,7 +660,8 @@ function PageSkeleton({ pathname }: { pathname: string }) {
   if (pathname === "/procurement") return <ProcurementOverviewSkeleton pathname={pathname} />;
   const list =
     pathname.startsWith("/tasks/") || pathname.startsWith("/settings/") || pathname.startsWith("/campaigns") || pathname.startsWith("/requests/") || pathname.startsWith("/procurement") || pathname.startsWith("/production") ||
-    pathname === "/crm/clients" || pathname === "/crm/equipment" || pathname === "/crm/activities" || pathname === "/crm/debts" || pathname === "/crm/requests";
+    pathname === "/crm/clients" || pathname === "/crm/equipment" || pathname === "/crm/activities" || pathname === "/crm/debts" || pathname === "/crm/requests" ||
+    pathname === "/goods" || pathname === "/goods/counts";
   return (
     <Busy>
       <Header pathname={pathname} />
