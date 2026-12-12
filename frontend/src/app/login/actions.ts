@@ -12,7 +12,7 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
   const t = await getT();
   const login = String(form.get("login") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  const fallback = "/sales";
+  const fallback = "/";
   const next = String(form.get("next") ?? fallback);
 
   // Вход идёт с сервера Next.js — без этого API видел бы один IP на всех, и лимит попыток был бы общим на компанию.
@@ -45,8 +45,8 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
     maxAge: SESSION_MAX_AGE,
   });
 
-  // По умолчанию — «Продажи»; роли «Сотрудник» — «Мой день» (главная); кому продажи недоступны (HR, «Админ 2»), — первый доступный
-  // раздел вместо «нет доступа».
+  // По умолчанию — главная («Обзор», у роли «Сотрудник» — «Мой день»; без общих разделов главная сама ведёт в первый доступный).
+  // Ссылка на «Продажи» без доступа к ним — в первый доступный раздел вместо «нет доступа».
   let target = safePath(next, fallback);
   if (target === "/sales") {
     const me = await fetch(`${API_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" })

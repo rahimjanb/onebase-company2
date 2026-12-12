@@ -101,8 +101,8 @@ public static class UserSections
     }
 
     /// <summary>
-    /// Итоговые права пользователя из базы; null — пользователя нет или он отключён (includeInactive — права и у отключённого: чтобы
-    /// понять, можно ли его менять).
+    /// Итоговые права пользователя из базы, без прав выключенных модулей (AppModules); null — пользователя нет или он отключён
+    /// (includeInactive — права и у отключённого: чтобы понять, можно ли его менять).
     /// </summary>
     public static async Task<HashSet<string>?> EffectivePermissionsAsync(this IAppDbContext db, Guid userId, CancellationToken ct, bool includeInactive = false)
     {
@@ -110,7 +110,7 @@ public static class UserSections
             .Where(u => u.Id == userId)
             .Select(u => new { u.IsActive, u.Sections, u.Rights, Permissions = u.Roles.SelectMany(r => r.Role.Permissions.Select(p => p.Code)).ToList() })
             .FirstOrDefaultAsync(ct);
-        return row is not null && (row.IsActive || includeInactive) ? Effective(row.Permissions, row.Sections, row.Rights) : null;
+        return row is not null && (row.IsActive || includeInactive) ? AppModules.Filter(Effective(row.Permissions, row.Sections, row.Rights)) : null;
     }
 
     /// <summary>
@@ -120,6 +120,12 @@ public static class UserSections
     /// </summary>
     public static async Task<List<Guid>> ActiveUsersWithAsync(this IAppDbContext db, string permission, CancellationToken ct, bool withoutAdmin = false)
     {
+        // Право выключенного модуля не действует ни у кого — и уведомлений «по праву» нет.
+        if (!AppModules.Allows(permission))
+        {
+            return [];
+        }
+
         var rows = await db.Users.AsNoTracking()
             .Where(u => u.IsActive && (u.Sections != null || u.Rights != null
                                        || u.Roles.Any(r => (!withoutAdmin || r.Role.Name != SystemRoles.Admin) && r.Role.Permissions.Any(p => p.Code == permission))))

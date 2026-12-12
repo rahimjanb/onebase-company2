@@ -116,7 +116,9 @@ public sealed partial class UsersController(
                 Rights = UserRights.Of(UserSections.Effective(r.Permissions, null)),
             }),
             // Каталог разделов; Grantable — можете ли вы выдать раздел (его права есть у вас).
-            Sections = UserSections.All.Select(x => new { x.Key, x.Title, x.Description, Grantable = x.Grant.All(mine.Contains) }),
+            // Разделы выключенных модулей (AppModules) не показываются; у пользователей они остаются — модуль включат, и раздел снова действует.
+            Sections = UserSections.All.Where(x => x.Permissions.Any(AppModules.Allows))
+                .Select(x => new { x.Key, x.Title, x.Description, Grantable = x.Grant.All(mine.Contains) }),
             // Права в разделах отделов и настройках по группам; Grantable — право (и то, что включается с ним) есть у вас.
             Rights = UserRights.All.Select(x => new
             {
@@ -565,7 +567,12 @@ public sealed partial class UsersController(
         .OrderBy(r => SystemRoles.OrderOf(r.Name)).ThenBy(r => r.Name)
         .ToList();
 
-    private HashSet<string> MyPermissions() => User.FindAll(OneBaseClaims.Permission).Select(c => c.Value).ToHashSet();
+    /// <summary>
+    /// Права, которые можно выдавать: свои и права выключенных модулей (AppModules) — они ни у кого не действуют, но остаются в ролях;
+    /// без этого администратор не смог бы назначить роль с правом выключенного модуля.
+    /// </summary>
+    private HashSet<string> MyPermissions() =>
+        User.FindAll(OneBaseClaims.Permission).Select(c => c.Value).Concat(AppModules.DisabledPermissions).ToHashSet();
 
     [GeneratedRegex("^[a-z0-9._@-]{3,64}$")]
     private static partial Regex LoginPattern();

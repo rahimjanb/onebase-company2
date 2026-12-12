@@ -73,6 +73,8 @@ services:
       # «Файлы отделов»: домен подключения папок к Windows (WebDAV). Пусто — подключение не настроено (сайт с файлами работает).
       # В Cloudflare Tunnel: этот домен → http://nginx:82.
       Files__PublicDomain: ${FILE_STORAGE_DOMAIN:-}
+      # Выключенные модули (через запятую): sales, production, quality, twin. Не задано — эти четыре; пустая строка — всё включено.
+      Modules__Disabled: ${ONEBASE_DISABLED_MODULES-sales,production,quality,twin}
       Qdrant__Host: qdrant
       Qdrant__Port: 6334
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL}

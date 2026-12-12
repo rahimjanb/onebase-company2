@@ -8,7 +8,8 @@ namespace OneBase.Api.Auth;
 public sealed record UserAccess(IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
 
 /// <summary>
-/// Актуальные роли и права пользователя из БД (кэш на минуту): права ролей с учётом разделов пользователя (UserSections).
+/// Актуальные роли и права пользователя из БД (кэш на минуту): права ролей с учётом разделов пользователя (UserSections), без прав
+/// выключенных модулей (AppModules).
 /// Права в JWT могут устареть — новые права и смена ролей действуют без повторного входа.
 /// </summary>
 public sealed class UserAccessCache(IServiceScopeFactory scopes, IMemoryCache cache)
@@ -32,7 +33,7 @@ public sealed class UserAccessCache(IServiceScopeFactory scopes, IMemoryCache ca
         UserAccess? access = user is { IsActive: true }
             ? new UserAccess(
                 user.Roles.Select(r => r.Role.Name).Distinct().ToList(),
-                UserSections.Effective(user.Roles.SelectMany(r => r.Role.Permissions).Select(p => p.Code), user.Sections, user.Rights).ToList())
+                AppModules.Filter(UserSections.Effective(user.Roles.SelectMany(r => r.Role.Permissions).Select(p => p.Code), user.Sections, user.Rights)).ToList())
             : null;
 
         cache.Set(Key(userId), access, Ttl);

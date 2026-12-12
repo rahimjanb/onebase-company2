@@ -28,6 +28,10 @@ public static class DependencyInjection
         // Копия для проверки (Recovery:Isolated): службы, которые пишут людям или ходят во внешние системы, не регистрируются (ниже —
         // isolation.AllowOutbound), а каждый HttpClient из фабрики отклоняет запрос — даже тот, что человек запустит кнопкой.
         var isolation = RecoveryIsolation.Register(services, config[RecoveryIsolation.ConfigKey]);
+
+        // Выключенные модули (Modules:Disabled): их права не действуют, API отвечает 404, фоновые службы ниже не регистрируются.
+        var salesModule = OneBase.Application.Security.AppModules.Configure(config[OneBase.Application.Security.AppModules.ConfigKey])
+            .All(m => m.Key != OneBase.Application.Security.AppModules.Sales);
         if (isolation.Isolated)
         {
             services.ConfigureHttpClientDefaults(http => http.AddHttpMessageHandler(() => new Recovery.IsolationHttpHandler()));
@@ -108,7 +112,11 @@ public static class DependencyInjection
         services.AddSingleton<SalesCacheSignal>();
         services.AddSingleton<SalesBuilds>();
         services.AddSingleton<Sales.SalesCacheWarmer>();
-        services.AddHostedService(sp => sp.GetRequiredService<Sales.SalesCacheWarmer>());
+        if (salesModule)
+        {
+            services.AddHostedService(sp => sp.GetRequiredService<Sales.SalesCacheWarmer>());
+        }
+
         services.AddScoped<SalesDataLoader>();
         // Визиты ТП: «на какой по счёту визит приходится заказ» и «День ТП» (куда ходил, что продал и что нет) — зеркало Linko, только чтение.
         services.AddScoped<OneBase.Application.Sales.Visits.VisitSequenceService>();
@@ -183,7 +191,7 @@ public static class DependencyInjection
         services.AddSingleton<Logging.SystemLogQueue>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, Logging.SystemLoggerProvider>());
         services.AddHostedService<Logging.SystemLogWriter>();
-        if (isolation.AllowOutbound<LinkoSyncWorker>("Linko: синхронизация продаж"))
+        if (salesModule && isolation.AllowOutbound<LinkoSyncWorker>("Linko: синхронизация продаж"))
         {
             services.AddHostedService<LinkoSyncWorker>();
         }
@@ -368,7 +376,7 @@ public static class DependencyInjection
         services.AddScoped<OneBase.Application.Sales.SalesProductPhotoService>();
         // Первичный набор фото товаров «Продаж» — в хранилище после запуска (раз на код товара); Sales:ProductPhotos:SeedOnStart=false — не ставить.
         // В копии для проверки не запускается: пишет в хранилище файлов.
-        if (config.GetValue("Sales:ProductPhotos:SeedOnStart", true) && isolation.AllowOutbound<Sales.SalesProductPhotoSeedWorker>("Фото товаров «Продаж»: первичный набор в хранилище"))
+        if (salesModule && config.GetValue("Sales:ProductPhotos:SeedOnStart", true) && isolation.AllowOutbound<Sales.SalesProductPhotoSeedWorker>("Фото товаров «Продаж»: первичный набор в хранилище"))
         {
             services.AddHostedService<Sales.SalesProductPhotoSeedWorker>();
         }

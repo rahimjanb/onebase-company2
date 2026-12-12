@@ -43,7 +43,11 @@ export const navPermissions: Record<string, string[]> = {
 /** Порядок разделов в меню — по нему выбирается стартовая страница, если «Обзор» недоступен. */
 const order = ["/", "/crm", "/twin", "/departments", "/tasks", "/hr", "/base", "/consultant", "/analytik", "/data-manager", "/campaigns", "/requests", "/procurement", "/production"];
 
+/** Метка страницы выключенного модуля в правах экрана (см. screenPermissions). */
+const offMark = (href: string) => `module.off:${href}`;
+
 export function canOpen(href: string, permissions: readonly string[]): boolean {
+  if (permissions.includes(offMark(href))) return false;
   const need = navPermissions[href];
   return !need || need.some((p) => permissions.includes(p));
 }
@@ -75,14 +79,28 @@ export function departmentOpen(code: string, permissions: readonly string[], dep
 }
 
 /** Что из /api/auth/me меню и страницы проверяют как права. */
-export type MeAccess = { permissions: readonly string[]; hrAccess?: boolean; hiringRequests?: boolean; hrOrg?: boolean; departments?: readonly string[] | null };
+export type MeAccess = {
+  permissions: readonly string[];
+  hrAccess?: boolean;
+  hiringRequests?: boolean;
+  hrOrg?: boolean;
+  departments?: readonly string[] | null;
+  /** Страницы выключенных модулей (Modules:Disabled на сервере): не показываются и не открываются, даже без отдельного права. */
+  offPages?: readonly string[] | null;
+};
 
 /**
  * Права экрана: права пользователя и признаки из /api/auth/me — hr.department (руководитель отдела с подразделениями Verifix видит HR),
  * hr.requests (заявки на сотрудника), hr.org («Оргструктура»: HR и руководители отделов), departments.open (открывается хотя бы один отдел — пункт «Отделы»).
  */
 export function screenPermissions(me: MeAccess): string[] {
-  const base = [...me.permissions, ...(me.hrAccess ? ["hr.department"] : []), ...(me.hiringRequests ? ["hr.requests"] : []), ...(me.hrOrg ? ["hr.org"] : [])];
+  const base = [
+    ...me.permissions,
+    ...(me.hrAccess ? ["hr.department"] : []),
+    ...(me.hiringRequests ? ["hr.requests"] : []),
+    ...(me.hrOrg ? ["hr.org"] : []),
+    ...(me.offPages ?? []).map(offMark),
+  ];
   return departmentCodes.some((code) => departmentOpen(code, base, me.departments)) ? [...base, "departments.open"] : base;
 }
 

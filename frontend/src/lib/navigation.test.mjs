@@ -41,3 +41,13 @@ test("«Отделы» в меню — только если открывает�
 test("руководитель с заявками на сотрудника — HR открыт (вкладка «Заявки на сотрудника»)", () => {
   assert.deepEqual(open({ permissions: ["work.tasks"], hiringRequests: true, departments: ["sales"] }), ["sales", "hr"]);
 });
+
+test("выключенный модуль (offPages из /api/auth/me): страница закрыта и без отдельного права, остальное — как было", () => {
+  const me = { permissions: ["work.tasks", "ai.agents.run", "crm.use"], departments: ["sales"], offPages: ["/twin", "/sales"] };
+  const permissions = screenPermissions(me);
+  assert.equal(canOpen("/twin", permissions), false);
+  assert.equal(canOpen("/", permissions), true);
+  assert.equal(canOpen("/crm", permissions), true);
+  assert.equal(departmentHref("sales", permissions), "/tasks/sales");
+  assert.equal(canOpen("/twin", screenPermissions({ ...me, offPages: [] })), true);
+});

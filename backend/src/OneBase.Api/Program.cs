@@ -60,6 +60,11 @@ if (app.Services.GetRequiredService<OneBase.Application.Recovery.RecoveryIsolati
         string.Join("; ", isolation.DisabledWorkers.Select(w => w.Label)));
 }
 
+if (OneBase.Application.Security.AppModules.Disabled is { Count: > 0 } offModules)
+{
+    app.Logger.LogInformation("Выключены модули (Modules:Disabled): {Modules}", string.Join("; ", offModules.Select(m => $"{m.Key} — {m.Title}")));
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -73,6 +78,18 @@ app.Use(async (context, next) =>
     await next(context);
 });
 app.UseExceptionHandler();
+// Выключенные модули (Modules:Disabled, AppModules): их API — 404, в том числе там, где отдельного права нет (цифровой двойник).
+app.Use(async (context, next) =>
+{
+    if (OneBase.Application.Security.AppModules.OffByPath(context.Request.Path.Value) is { } off)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        await context.Response.WriteAsJsonAsync(new { error = $"Модуль «{off.Title}» выключен в этой установке." });
+        return;
+    }
+
+    await next(context);
+});
 // Подключение папок отделов к Windows (WebDAV): свой вход по логину отдела, без JWT сайта. Снаружи — nginx :82 (FILE_STORAGE_DOMAIN):
 // он передаёт адрес без изменений (https://files.example.com/production → /production) и ставит X-Dav-Root; nginx :80 и :81 этот заголовок
 // у клиента стирают. Напрямую к API (на сервере) — /dav/….

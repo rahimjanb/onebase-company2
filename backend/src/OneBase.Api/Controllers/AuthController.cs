@@ -65,7 +65,7 @@ public sealed class AuthController(
         await db.SaveChangesAsync(ct);
 
         var roles = user.Roles.Select(ur => ur.Role.Name);
-        var permissions = UserSections.Effective(user.Roles.SelectMany(ur => ur.Role.Permissions).Select(p => p.Code), user.Sections, user.Rights);
+        var permissions = AppModules.Filter(UserSections.Effective(user.Roles.SelectMany(ur => ur.Role.Permissions).Select(p => p.Code), user.Sections, user.Rights));
         var (token, expiresAt) = tokens.Create(user, session.Id, roles, permissions);
 
         await audit.LogAsync(ActorType.User, user.Id.ToString(), "auth.login", cancellationToken: ct);
@@ -134,6 +134,9 @@ public sealed class AuthController(
             // качество, согласования); у остальных — «Обзор» компании.
             Home = roles.Contains(SystemRoles.EmployeeRole) ? "my_day" : WorksInSupply(roles, permissions) ? "work" : "overview",
             Permissions = permissions,
+            // Страницы выключенных модулей (Modules:Disabled): фронтенд их не показывает и не открывает по ссылке — и те, что открываются без
+            // отдельного права (цифровой двойник). Права модулей уже убраны из permissions.
+            AppModules.OffPages,
             CanOpenSettings = SystemRoles.SettingsPermissions.Any(permissions.Contains) || agentDepartments.Count > 0,
             // «Настройки → ИИ-агенты»: отделы, агентами которых управляет пользователь (администратор AI, HR, Telegram, руководитель отдела).
             AgentDepartments = agentDepartments,

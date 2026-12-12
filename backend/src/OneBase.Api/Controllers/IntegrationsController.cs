@@ -153,7 +153,8 @@ public sealed class IntegrationsController(
     private async Task<List<IntegrationSummary>> SummariesAsync(string department, CancellationToken ct)
     {
         var list = new List<IntegrationSummary>();
-        foreach (var item in Catalog.Where(c => c.Department == department))
+        // Linko — источник модуля «Продажи»: модуль выключен (AppModules) — интеграции в списке нет, её API отвечает 404.
+        foreach (var item in Catalog.Where(c => c.Department == department && (c.Code != LinkoSettingsStore.Code || AppModules.IsEnabled(AppModules.Sales))))
         {
             var (status, dataAsOf) = item.Code switch
             {
