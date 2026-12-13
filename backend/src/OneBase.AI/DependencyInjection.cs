@@ -107,22 +107,9 @@ public static class DependencyInjection
         services.AddScoped<ConsultantChatService>();
         services.AddScoped<OneBase.AI.Reports.ReportService>();
         // Telegram: входящие из очереди TelegramInbox (её наполняет клиент Telegram из Infrastructure) → маршрутизатор → обработчик
-        // подразделения. Продажи — AI-агент продаж; у HR обработчик появится вместе с рекрутером.
+        // подразделения. Продажи — AI-агент продаж; остальные отделы — ИИ-агенты отделов (помощники).
         services.AddScoped<OneBase.AI.Telegram.TelegramAgentService>();
         services.AddScoped<OneBase.Application.Telegram.Routing.ITelegramDepartmentHandler, OneBase.AI.Telegram.SalesTelegramHandler>();
-        // Подбор: AI-рекрутер в диалогах HR (ИИ-агент «Рекрутер» из «Настройки → ИИ-агенты»: работает, только если агент включён и у вакансии
-        // включён AI-рекрутер), оценка резюме, тексты объявлений; фото и сканы резюме читает модель.
-        services.AddScoped<OneBase.Application.Recruitment.Telegram.IRecruiterAgent, OneBase.AI.Recruitment.RecruiterAgent>();
-        services.AddScoped<OneBase.Application.Recruitment.ICandidateScorer, OneBase.AI.Recruitment.CandidateScoring>();
-        // AI-вопросы вакансии (анализ и набор) и краткое резюме кандидата в отчёте AI-интервью — платные вызовы в очереди заданий подбора.
-        services.AddScoped<OneBase.Application.Recruitment.IVacancyQuestionGenerator, OneBase.AI.Recruitment.VacancyQuestionGenerator>();
-        services.AddScoped<OneBase.Application.Recruitment.IInterviewReportWriter, OneBase.AI.Recruitment.InterviewReportWriter>();
-        // «HeadHunter AI Search»: запрос поиска по описанию вакансии и оценка соответствия найденного резюме (платные вызовы).
-        services.AddScoped<OneBase.Application.Recruitment.Hh.IHhQueryWriter, OneBase.AI.Recruitment.HhQueryWriter>();
-        services.AddScoped<OneBase.Application.Recruitment.Hh.IHhMatchAnalyzer, OneBase.AI.Recruitment.HhMatchAnalyzer>();
-        services.AddScoped<OneBase.Application.Recruitment.Screening.ICandidateComparer, OneBase.AI.Recruitment.CandidateComparer>();
-        services.AddScoped<OneBase.Application.Recruitment.Documents.IResumeAnalyzer, OneBase.AI.Recruitment.ResumeAnalyzer>();
-        services.AddScoped<OneBase.Application.Abstractions.IDocumentVisionReader, OneBase.AI.Documents.DocumentVisionReader>();
         // ИИ-агенты остальных отделов (помощники) и «Проверка» агента в настройках.
         services.AddScoped<OneBase.Application.Agents.IAssistantAgent, OneBase.AI.DialogAgents.AssistantAgent>();
         services.AddScoped<OneBase.AI.DialogAgents.DialogAgentTester>();
@@ -190,13 +177,6 @@ public static class DependencyInjection
         services.AddScoped<ITool, GetWorkProjectsTool>();
         services.AddScoped<ITool, GetAiAlertsTool>();
 
-        // HR (Verifix): посещаемость за день, сотрудники, карточка, опоздания и отсутствия, табель — расчёты HrService.
-        services.AddScoped<ITool, GetHrDayTool>();
-        services.AddScoped<ITool, GetHrEmployeesTool>();
-        services.AddScoped<ITool, GetHrEmployeeTool>();
-        services.AddScoped<ITool, GetHrDeviationsTool>();
-        services.AddScoped<ITool, GetHrTimesheetTool>();
-        services.AddScoped<ITool, GetHrLeadersTool>();
         services.AddScoped<ITool, GetPrimaryShipmentsTool>();
         services.AddScoped<ITool, GetPaymentsTool>();
         services.AddScoped<ITool, GetSuppliersTool>();

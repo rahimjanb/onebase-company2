@@ -109,9 +109,9 @@ public class WorkFieldToolsTests
     private static readonly DepartmentView[] Company =
     [
         Dept("sales", "Продажи", hasTasks: false),
-        Dept("production", "Производство", hasTasks: false),
+        Dept("supply", "Снабжение", hasTasks: false),
         Dept("finance", "Финансы", hasTasks: true),
-        Dept("hr", "HR", hasTasks: false),
+        Dept("marketing", "Маркетинг", hasTasks: false),
     ];
 
     private static string Single(string query) => Assert.Single(GetDepartmentTasksTool.SelectDepartments(Company, query)).Code;
@@ -131,14 +131,14 @@ public class WorkFieldToolsTests
         var e = Assert.Throws<ToolArgumentException>(() => GetDepartmentTasksTool.SelectDepartments(Company, "склад"));
         Assert.Contains("отдела «склад» нет", e.Message);
         Assert.Contains("finance (Финансы)", e.Message);
-        Assert.Contains("hr (HR)", e.Message);
+        Assert.Contains("marketing (Маркетинг)", e.Message);
     }
 
     [Fact]
     public void Department_without_access_is_refused_and_left_out_of_overview()
     {
-        var e = Assert.Throws<ToolArgumentException>(() => GetDepartmentTasksTool.SelectDepartments(Company, "production"));
-        Assert.Contains("Нет доступа к задачам отдела «Производство»", e.Message);
+        var e = Assert.Throws<ToolArgumentException>(() => GetDepartmentTasksTool.SelectDepartments(Company, "supply"));
+        Assert.Contains("Нет доступа к задачам отдела «Снабжение»", e.Message);
         Assert.Contains("Доступные отделы: finance (Финансы)", e.Message);
 
         Assert.Equal(new[] { "finance" }, GetDepartmentTasksTool.SelectDepartments(Company, null).Select(d => d.Code));

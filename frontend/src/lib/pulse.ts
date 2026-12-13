@@ -104,9 +104,7 @@ export const levelRank = (level: string) => RANK[level as PulseLevel] ?? 1;
 /** Отделы в порядке чипов (как на сервере). */
 export const DEPARTMENTS: { code: string; name: string }[] = [
   { code: "sales", name: "Продажи" },
-  { code: "production", name: "Производство" },
   { code: "warehouse", name: "Склад и снабжение" },
-  { code: "hr", name: "HR" },
   { code: "finance", name: "Финансы" },
   { code: "tasks", name: "Задачи" },
 ];

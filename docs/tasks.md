@@ -125,7 +125,7 @@
 
 ## Развёртывание
 
-1. Резервная копия перед обновлением: `bash deploy/backup.sh` (дамп в `~/onebase-backups`).
+1. Резервная копия перед обновлением: `bash deploy/backup.sh` (дамп в `~/company2-backups`).
 2. Обновление: `bash deploy/update.sh` — миграции применяются при старте API, тома Docker не затрагиваются.
 3. Проверка: `docker compose logs --tail 100 api | grep -i "WorkTasksProjectsSuggestions\|error"`, затем «Задачи» в OneBase.
 4. Назначить руководителей отделов: «Задачи → Проекты → Руководители отделов» (руководство).

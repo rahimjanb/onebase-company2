@@ -7,20 +7,17 @@ import {
   ChartLine,
   History,
   Network,
-  UserRoundX,
   TrendingUp,
   TriangleAlert,
   Wallet,
   Receipt,
   Inbox,
-  FlaskConical,
   SlidersHorizontal,
   ClipboardList,
   Building,
   Factory,
   CalendarClock,
   ChartColumn,
-  DoorOpen,
   FileBarChart,
   FolderKanban,
   Gavel,
@@ -31,13 +28,11 @@ import {
   ListChecks,
   PackageCheck,
   ScrollText,
-  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Table2,
   Truck,
   Tags,
-  UserPlus,
   UserRound,
   Users,
   UsersRound,
@@ -82,11 +77,11 @@ export type SectionTab = {
  * keepPeriod — переносить период и план между кнопками (только «Продажи»).
  */
 export type SectionDef = {
-  id: "sales" | "hr" | "tasks" | "requests" | "procurement" | "production" | "analytik" | "finance" | "crm" | "goods" | "service" | "manage";
+  id: "sales" | "tasks" | "requests" | "procurement" | "analytik" | "finance" | "crm" | "goods" | "service" | "manage";
   label: string;
-  /** Название модуля в верхней панели: «Продажи», «HR»… */
+  /** Название модуля в верхней панели: «Продажи», «Задачи»… */
   title: string;
-  /** Кнопка «назад» слева от названия: «Продажи», «Снабжение» и HR открываются из «Отделов». */
+  /** Кнопка «назад» слева от названия: «Продажи» и «Снабжение» открываются из «Отделов». */
   back?: { href: string; label: string };
   tabs: SectionTab[];
   active: (pathname: string) => string | null;
@@ -98,22 +93,6 @@ export type SectionDef = {
 const toDepartments = { href: "/departments", label: "Назад к отделам" };
 
 const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
-
-// Данные Verifix — тем, у кого есть доступ к HR (hr.department — признак из /api/auth/me); заявки на сотрудника — руководителям отделов и HR
-// (hr.requests); подбор — по праву «Подбор». «Заявки» раньше «Подбора»: путь /hr/recruitment/requests — вкладка заявок.
-const hrData = ["hr.department"];
-const hrTabs: SectionTab[] = [
-  { key: "overview", label: "Обзор", href: "/hr", icon: LayoutGrid, permission: hrData, description: "сводка дня и посещаемость" },
-  { key: "employees", label: "Сотрудники", href: "/hr/employees", icon: Users, permission: hrData, description: "список и карточки сотрудников" },
-  { key: "org", label: "Оргструктура", href: "/hr/org", icon: Network, permission: ["hr.org"], description: "кто кому подчиняется, ставки и вакансии" },
-  { key: "attendance", label: "Посещаемость", href: "/hr/attendance", icon: DoorOpen, permission: hrData, description: "приходы и уходы по дням" },
-  { key: "deviations", label: "Опоздания и отсутствия", short: "Опоздания", href: "/hr/deviations", icon: CalendarClock, permission: hrData, description: "кто опоздал или не пришёл" },
-  { key: "timesheets", label: "Табели", href: "/hr/timesheets", icon: Table2, permission: hrData, description: "рабочее время за период" },
-  { key: "reports", label: "Отчёты", href: "/hr/reports", icon: ChartColumn, permission: hrData, description: "отчёты по дисциплине" },
-  { key: "requests", label: "Заявки на сотрудника", short: "Заявки", href: "/hr/recruitment/requests", icon: ClipboardList, permission: ["hr.requests"], description: "вакансии оргструктуры и заявки отделов" },
-  { key: "replacements", label: "Заявки на замену", short: "Замены", href: "/hr/replacements", icon: UserRoundX, permission: ["hr.requests", "hr.read"], description: "кого заменить: план ниже 30% или выбор руководителя" },
-  { key: "recruitment", label: "Подбор", href: "/hr/recruitment", icon: UserPlus, permission: ["hr.recruitment.read", "hr.recruitment.manage"], description: "вакансии, кандидаты, Telegram, HH, собеседования" },
-];
 
 export const taskTabs: SectionTab[] = [
   { key: "overview", label: "Обзор", href: "/tasks", icon: LayoutGrid, description: "сводка по задачам" },
@@ -174,22 +153,6 @@ export const procurementTabs: SectionTab[] = [
   { key: "reports", label: "Отчёты", href: "/procurement/reports", icon: FileBarChart, permission: "procurement.read", description: "выгрузки по снабжению" },
 ];
 
-/** Кто видит производство (рецептуры, задания, аналитику): производство, технолог, кладовщик, снабжение, директор, лаборатория. */
-const productionViewers = ["production.read", "production.manage", "production.recipes", "production.operate", "procurement.warehouse", "procurement.read", "procurement.manage", "quality.check"];
-
-/**
- * «Производство» (D5): обзор сырья и производства, задания на выпуск (выдача и возврат сырья по партиям, закрытие со сверкой нормы),
- * рецептуры с версиями, контроль качества сырья, отчёты.
- */
-export const productionTabs: SectionTab[] = [
-  { key: "overview", label: "Обзор", href: "/production", icon: LayoutDashboard, permission: productionViewers, description: "сырьё и производство на сегодня" },
-  { key: "orders", label: "Задания", href: "/production/orders", icon: Factory, permission: productionViewers, description: "задания на выпуск и расход сырья" },
-  { key: "recipes", label: "Технолог", href: "/production/technologist", icon: FlaskConical, permission: productionViewers, description: "техкарты, этапы, брак и расчёт сырья" },
-  { key: "shifts", label: "Смены", href: "/production/shifts", icon: ClipboardList, permission: productionViewers, description: "сменные отчёты: замесы, выпечка, брак, упаковка" },
-  { key: "quality", label: "Качество", href: "/production/quality", icon: ShieldCheck, description: "контроль качества партий сырья" },
-  { key: "reports", label: "Отчёты", href: "/production/reports", icon: FileBarChart, permission: productionViewers, description: "партии, качество, расход и норма" },
-];
-
 /**
  * «Аналитик» (OneBase Intelligence): обзор и AI-аналитик — всем с правом раздела; разделы отделов — тем, кто видит данные отдела (без права
  * раздел пустой: данные решает backend); «Карта данных», прогнозы, риски, отчёты и история — всем с правом раздела.
@@ -199,16 +162,14 @@ export const analytikTabs: SectionTab[] = [
   { key: "chat", label: "AI-аналитик", short: "AI", href: "/analytik/chat", icon: Sparkles, description: "вопросы о любых данных OneBase на обычном языке" },
   { key: "pulse", label: "Пульс компании", short: "Пульс", href: "/analytik/pulse", icon: Activity, description: "главные события дня по всем отделам" },
   { key: "sales", label: "Продажи", href: "/analytik/sales", icon: ChartLine, permission: "sales.read", description: "выручка, план и прогноз, регионы" },
-  { key: "production", label: "Производство", href: "/analytik/production", icon: Factory, permission: ["production.read", "production.manage", "procurement.read", "procurement.manage"], description: "план и факт, расход и норма, сколько можно произвести" },
-  { key: "warehouse", label: "Склад", href: "/analytik/warehouse", icon: Warehouse, permission: ["procurement.read", "procurement.manage", "procurement.warehouse", "production.read", "production.manage"], description: "остатки сырья, расход, дни запаса, дефицит" },
-  { key: "procurement", label: "Снабжение", href: "/analytik/procurement", icon: Truck, permission: ["procurement.read", "procurement.manage", "procurement.warehouse", "production.read", "production.manage"], description: "что, сколько и когда закупить" },
+  { key: "warehouse", label: "Склад", href: "/analytik/warehouse", icon: Warehouse, permission: ["procurement.read", "procurement.manage", "procurement.warehouse"], description: "остатки сырья, расход, дни запаса, дефицит" },
+  { key: "procurement", label: "Снабжение", href: "/analytik/procurement", icon: Truck, permission: ["procurement.read", "procurement.manage", "procurement.warehouse"], description: "что, сколько и когда закупить" },
   { key: "finance", label: "Финансы", href: "/analytik/finance", icon: Wallet, permission: "finance.read", description: "оплаты, расходы на закупки" },
-  { key: "hr", label: "Персонал", href: "/analytik/hr", icon: Users, permission: ["hr.read", "analytik.manage"], description: "посещаемость, отклонения, задачи отделов" },
   { key: "forecasts", label: "Прогнозы", href: "/analytik/forecasts", icon: TrendingUp, description: "прогнозы со сценариями и точностью" },
   { key: "risks", label: "Риски", href: "/analytik/risks", icon: TriangleAlert, description: "риски, отклонения, качество данных", rare: true },
   { key: "reports", label: "Отчёты", href: "/analytik/reports", icon: FileText, description: "управленческие отчёты Excel и PDF", rare: true },
   { key: "explore", label: "Срезы", href: "/analytik/explore", icon: Table2, description: "любой показатель по дням, регионам, товарным группам, агентам и точкам", rare: true },
-  { key: "simulator", label: "Симулятор", href: "/analytik/simulator", icon: SlidersHorizontal, description: "сценарии «что если»: продажи, производство, сырьё, закупки, деньги", rare: true },
+  { key: "simulator", label: "Симулятор", href: "/analytik/simulator", icon: SlidersHorizontal, description: "сценарии «что если»: продажи, сырьё, закупки, деньги", rare: true },
   { key: "data", label: "Карта данных", short: "Данные", href: "/analytik/data", icon: Network, description: "каталог всей базы: таблицы, связи, смысл", rare: true },
   { key: "history", label: "История", href: "/analytik/history", icon: History, description: "исследования и журнал запросов", rare: true },
 ];
@@ -303,15 +264,6 @@ export const sections: SectionDef[] = [
   },
   { id: "sales", label: "Разделы продаж", title: "Продажи", back: toDepartments, tabs: salesTabs, active: activeSalesTab, keepPeriod: true },
   {
-    id: "hr",
-    label: "Разделы HR",
-    title: "HR",
-    back: toDepartments,
-    tabs: hrTabs,
-    // Карточка сотрудника — «Сотрудники».
-    active: (pathname) => (pathname === "/hr" ? "overview" : hrTabs.find((t) => t.key !== "overview" && under(pathname, t.href))?.key ?? null),
-  },
-  {
     id: "tasks",
     label: "Разделы задач",
     title: "Задачи",
@@ -347,16 +299,6 @@ export const sections: SectionDef[] = [
       pathname === "/procurement" || under(pathname, "/procurement/digests") ? "overview" : (procurementTabs.find((t) => t.key !== "overview" && under(pathname, t.href))?.key ?? null),
   },
   {
-    id: "production",
-    label: "Разделы производства",
-    title: "Производство",
-    back: toDepartments,
-    tabs: productionTabs,
-    // Техкарты (/production/recipes) — внутри «Технолога».
-    active: (pathname) =>
-      pathname === "/production" ? "overview" : under(pathname, "/production/recipes") ? "recipes" : (productionTabs.find((t) => t.key !== "overview" && under(pathname, t.href))?.key ?? null),
-  },
-  {
     id: "finance",
     label: "Разделы финансов",
     title: "Финансы",
@@ -385,13 +327,11 @@ const sectionBase: Record<SectionDef["id"], string> = {
   analytik: "/analytik",
   finance: "/finance",
   sales: "/sales",
-  hr: "/hr",
   tasks: "/tasks",
   requests: "/requests",
   procurement: "/procurement",
-  production: "/production",
 };
 
-/** Раздел страницы: «Продажи», «HR», «Задачи», «Заявки», «Снабжение», «Производство» — или null (в остальных разделах кнопок в шапке нет). */
+/** Раздел страницы с кнопками в шапке («Продажи», «Задачи», «Заявки», «Снабжение»…) — или null (в остальных разделах кнопок в шапке нет). */
 export const sectionOf = (pathname: string): SectionDef | null =>
   sections.find((s) => (s.id === "sales" ? pathname.startsWith("/sales") : under(pathname, sectionBase[s.id]))) ?? null;

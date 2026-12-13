@@ -19,8 +19,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const me = await apiSession<Me>("/api/auth/me");
   const canOpenSettings = !!me?.canOpenSettings;
   // Разделы меню — по правам; если API недоступен (me = null), меню не прячем — страницы сами проверят доступ.
-  // Руководителю отдела раздел HR открыт без права «HR» — признаком из /api/auth/me (данные backend отдаёт только по его подразделениям).
-  // Заявки на сотрудника — признак hr.requests (руководителю отдела вкладка «Заявки на сотрудника» открыта и без права «HR»).
   // «Отделы» — признак departments.open: виден, если открывается хотя бы один отдел.
   const permissions = me ? screenPermissions(me) : null;
   // Оболочка как у приложения: закреплена на весь экран, верхняя и нижняя панели не двигаются,

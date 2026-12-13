@@ -75,7 +75,8 @@ const dict: Dict = {
   "Причина проигрыша": "Yutqazish sababi",
   "С чем клиент работает с компанией: оборудование, расходные материалы, запчасти, сервис.":
     "Mijoz kompaniya bilan nima bo'yicha ishlaydi: uskunalar, sarf materiallari, ehtiyot qismlar, servis.",
-  "Марки оборудования — для сделок и установленной базы.": "Uskuna markalari — bitimlar va o'rnatilgan baza uchun.",
+  "Производители и поставщики": "Ishlab chiqaruvchilar va yetkazib beruvchilar",
+  "Марки оборудования и поставщики (клипсы, запчасти) — для сделок, установленной базы и поставщика в настройках товара.": "Uskuna markalari va yetkazib beruvchilar (klipsalar, ehtiyot qismlar) — bitimlar, o'rnatilgan baza va tovar sozlamalaridagi yetkazib beruvchi uchun.",
   "Тип клиента: мясокомбинат, птицефабрика, цех…": "Mijoz turi: go'sht kombinati, parrandachilik fabrikasi, sex…",
   "Где находится клиент.": "Mijoz qayerda joylashgan.",
   "Откуда пришёл клиент.": "Mijoz qayerdan kelgan.",
@@ -539,6 +540,19 @@ const dict: Dict = {
   "Строка {n}: дата {date} вне допустимого — сегодня.": "{n}-qator: {date} sanasi ruxsat etilgan oraliqdan tashqarida — bugun.",
   "Строка {n}: статус «{value}» не узнан — «Новый».": "{n}-qator: «{value}» holati aniqlanmadi — «Yangi».",
   "дата оплаты": "to'lov sanasi",
+  // Общие подписи и тексты сервера, которые раньше переводились только в словарях удалённых разделов.
+  "Контактов нет.": "Kontaktlar yo'q.",
+  "Валюта": "Valyuta",
+  "Способ": "Usul",
+  "план {time}": "reja {time}",
+  "Предыдущий месяц": "Oldingi oy",
+  "Следующий месяц": "Keyingi oy",
+  "всего: {n}": "jami: {n}",
+  "Условия": "Shartlar",
+  "Вся история": "Butun tarix",
+  "Новый": "Yangi",
+  "Переговоры": "Muzokaralar",
+  "Записей пока нет.": "Hozircha yozuvlar yo'q.",
 };
 
 export default dict;

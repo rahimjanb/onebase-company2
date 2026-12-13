@@ -26,9 +26,7 @@ public sealed record AgentReplyDraft(
     bool Template = false,
     string? Model = null,
     int InputTokens = 0,
-    int OutputTokens = 0,
-    Guid? CandidateId = null,
-    Guid? InterviewId = null);
+    int OutputTokens = 0);
 
 public sealed record DeliveryResult(Guid ReplyId, DialogReplyStatus Status, string? BlockReason, IReadOnlyList<string> Parts);
 
@@ -116,8 +114,6 @@ public sealed class DialogAgentDelivery(IAppDbContext db, TelegramOutbox outbox,
             Model = Short(d.Model, 200),
             InputTokens = d.InputTokens,
             OutputTokens = d.OutputTokens,
-            CandidateId = d.CandidateId,
-            InterviewId = d.InterviewId,
         };
 
         // Пока модель думала, диалог мог взять сотрудник (ручной режим): ответ AI не уходит — пишет только человек.
@@ -202,7 +198,7 @@ public sealed class DialogAgentDelivery(IAppDbContext db, TelegramOutbox outbox,
 }
 
 /// <summary>
-/// Кто управляет ИИ-агентами отдела: администратор AI — всеми; HR (ведёт подбор) — агентами HR; кто управляет Telegram — агентами продаж;
+/// Кто управляет ИИ-агентами отдела: администратор AI — всеми; кто управляет Telegram — агентами продаж;
 /// руководитель отдела — агентами своего отдела.
 /// </summary>
 public static class DialogAgentAccess
@@ -216,11 +212,6 @@ public static class DialogAgentAccess
 
         var codes = (await db.WorkDepartmentHeads.AsNoTracking().Where(h => h.UserId == userId).Select(h => h.Department!.Code).ToListAsync(ct))
             .ToHashSet(StringComparer.Ordinal);
-        if (permissions.Contains(Permissions.HrRecruitmentManage))
-        {
-            codes.Add(Telegram.Routing.TelegramDepartments.Hr);
-        }
-
         if (permissions.Contains(Permissions.TelegramManage))
         {
             codes.Add(Telegram.Routing.TelegramDepartments.Sales);
@@ -233,11 +224,6 @@ public static class DialogAgentAccess
     public static async Task<IReadOnlyList<Guid>> ManagersAsync(IAppDbContext db, string department, CancellationToken ct)
     {
         var users = new HashSet<Guid>(await db.ActiveUsersWithAsync(Permissions.AiSettingsManage, ct));
-        if (department == Telegram.Routing.TelegramDepartments.Hr)
-        {
-            users.UnionWith(await db.ActiveUsersWithAsync(Permissions.HrRecruitmentManage, ct));
-        }
-
         users.UnionWith(await db.WorkDepartmentHeads.AsNoTracking().Where(h => h.Department!.Code == department && h.User!.IsActive).Select(h => h.UserId).ToListAsync(ct));
         return users.ToList();
     }

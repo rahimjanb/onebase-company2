@@ -23,8 +23,9 @@ public class AnalytikReadinessTests
             connected ? null : "Linko не подключён: в «Настройки → Интеграции → Linko» не указан адрес или токен.",
             $"{Permissions.SalesManage}|{Permissions.IntegrationsManage}");
 
-    private static SourceLink Verifix() =>
-        new(SourceCodes.Verifix, "Verifix", true, true, false, TimeSpan.FromHours(6), "/settings/integrations/hr/verifix", null, Permissions.IntegrationsManage);
+    /// <summary>Источник, который исправляет только администратор интеграций (таблица остатков).</summary>
+    private static SourceLink Sheets() =>
+        new("sheets", "Google Sheets", true, true, false, TimeSpan.FromHours(6), "/settings/integrations/sheets", null, Permissions.IntegrationsManage);
 
     private static DatasetReadiness Sales(SourceLink link, DateTimeOffset? at, string? error = null, string? action = null) =>
         DataReadiness.Evaluate("sales", "Продажи: заказы, возвраты, визиты", "продажи", "sales", Permissions.SalesRead, link, at, error, action, Now);
@@ -32,8 +33,8 @@ public class AnalytikReadinessTests
     private static DatasetReadiness Set(string code, string shortName, string module, string permission, SourceLink link, DateTimeOffset? at, string? action = null) =>
         DataReadiness.Evaluate(code, code, shortName, module, permission, link, at, null, action, Now);
 
-    private static readonly DatasetReadiness OneBaseSet = new("onebase", "Производство, склад сырья, снабжение", "производство и склад", SourceCodes.OneBase,
-        "production", null, ReadinessStatus.Ok, Now, false, null, null, null);
+    private static readonly DatasetReadiness OneBaseSet = new("onebase", "Склад сырья, снабжение", "склад и снабжение", SourceCodes.OneBase,
+        "procurement", null, ReadinessStatus.Ok, Now, false, null, null, null);
 
     [Fact]
     public void Status_says_why_the_data_lags()
@@ -145,14 +146,14 @@ public class AnalytikReadinessTests
     public void Analyst_gets_what_lags_why_and_what_was_done_and_nothing_when_all_is_fresh()
     {
         const string action = "Администраторы интеграций уведомлены 31.10.2026 09:00; после подключения данные догрузятся автоматически.";
-        var hr = DataReadiness.Evaluate("hr", "Посещаемость и опоздания", "посещаемость", "hr", Permissions.HrRead, Verifix(), Now.AddMinutes(-30), null, null, Now);
-        var text = DataReadiness.Describe([Sales(Linko(connected: false), LastLinko, action: action), hr, OneBaseSet], Now);
+        var stock = DataReadiness.Evaluate("stock", "Остатки из таблицы", "остатки", "procurement", Permissions.ProcurementRead, Sheets(), Now.AddMinutes(-30), null, null, Now);
+        var text = DataReadiness.Describe([Sales(Linko(connected: false), LastLinko, action: action), stock, OneBaseSet], Now);
         Assert.NotNull(text);
         Assert.Contains("Продажи: заказы, возвраты, визиты: данные по 30.10.2026 02:53. Linko не подключён", text);
         Assert.Contains($"Что сделано: {action}", text);
-        Assert.Contains("Актуальны: посещаемость, производство и склад.", text);
+        Assert.Contains("Актуальны: остатки, склад и снабжение.", text);
 
-        Assert.Null(DataReadiness.Describe([Sales(Linko(), Now.AddMinutes(-10)), hr, OneBaseSet], Now));
+        Assert.Null(DataReadiness.Describe([Sales(Linko(), Now.AddMinutes(-10)), stock, OneBaseSet], Now));
         // Обновление идёт — так и сказано.
         Assert.Contains("идёт обновление", DataReadiness.Describe([Sales(Linko(running: true), LastLinko)], Now));
     }
@@ -161,12 +162,12 @@ public class AnalytikReadinessTests
     public void Readiness_is_shown_by_rights_and_refresh_only_to_those_who_can_fix_it()
     {
         var linko = Linko();
-        var verifix = Verifix();
-        var report = new ReadinessReport(Now, [linko, verifix],
+        var sheets = Sheets();
+        var report = new ReadinessReport(Now, [linko, sheets],
         [
             Sales(linko, Now.AddHours(-3)),
             Set("payments", "оплаты", "finance", Permissions.FinanceRead, linko, Now.AddHours(-3)),
-            DataReadiness.Evaluate("hr", "Посещаемость и опоздания", "посещаемость", "hr", Permissions.HrRead, verifix, Now.AddHours(-8), null, null, Now),
+            DataReadiness.Evaluate("stock", "Остатки из таблицы", "остатки", "procurement", Permissions.ProcurementRead, sheets, Now.AddHours(-8), null, null, Now),
             OneBaseSet,
         ]);
 
@@ -174,18 +175,18 @@ public class AnalytikReadinessTests
         var regional = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse, Permissions.SalesRead, Permissions.FinanceRead, Permissions.SalesManage },
             new SalesRowScope(SalesRowScope.RegionLevel, [101], [Guid.NewGuid()], [], null, "регионы: Хоразм"));
 
-        // Кадровик видит посещаемость и OneBase, но не обмен продаж; региональный — не видит наборов продаж и финансов компании.
-        Assert.Equal(["hr", "onebase"], report.Visible(Org(Permissions.HrRead)).Select(d => d.Code));
+        // Снабженец видит остатки и OneBase, но не обмен продаж; региональный — не видит наборов продаж и финансов компании.
+        Assert.Equal(["stock", "onebase"], report.Visible(Org(Permissions.ProcurementRead)).Select(d => d.Code));
         Assert.Equal(["onebase"], report.Visible(regional).Select(d => d.Code));
         Assert.Equal(["sales", "payments", "onebase"], report.Visible(Org(Permissions.SalesRead, Permissions.FinanceRead)).Select(d => d.Code));
 
-        // Обновить Linko — управление продажами по всей компании или интеграции; Verifix — только интеграции.
+        // Обновить Linko — управление продажами по всей компании или интеграции; таблицу — только интеграции.
         Assert.True(DataReadiness.CanManage(linko, Org(Permissions.SalesManage)));
         Assert.False(DataReadiness.CanManage(linko, regional));
         Assert.False(DataReadiness.CanManage(linko, Org(Permissions.SalesRead)));
         Assert.True(DataReadiness.CanManage(linko, Org(Permissions.IntegrationsManage)));
-        Assert.False(DataReadiness.CanManage(verifix, Org(Permissions.SalesManage)));
-        Assert.True(DataReadiness.CanManage(verifix, Org(Permissions.IntegrationsManage)));
+        Assert.False(DataReadiness.CanManage(sheets, Org(Permissions.SalesManage)));
+        Assert.True(DataReadiness.CanManage(sheets, Org(Permissions.IntegrationsManage)));
 
         // Строки панели: кнопка и ссылка на подключение — только у тех, кто может исправить.
         var viewer = DashboardService.Freshness(report, Org(Permissions.SalesRead, Permissions.FinanceRead)).ToList();

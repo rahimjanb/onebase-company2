@@ -376,7 +376,7 @@ public class WorkTasksDbTests(DataManagerDb fixture) : IClassFixture<DataManager
                 new AiAlert
                 {
                     Category = org.Finance.Code, Rule = "finance.secret", Key = $"finance.secret.{key}", Severity = AiAlertSeverity.Warning,
-                    Title = "Скрытая находка", Message = "Данные HR.", RequiredPermission = Permissions.HrRead,
+                    Title = "Скрытая находка", Message = "Данные снабжения.", RequiredPermission = Permissions.ProcurementManage,
                 });
             db.WorkTasks.Add(new WorkTask
             {

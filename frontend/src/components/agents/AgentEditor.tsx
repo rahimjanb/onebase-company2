@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Ban, BookOpen, Bot, Clock, FlaskConical, MessageSquare, MessagesSquare, PenLine, ShieldCheck } from "lucide-react";
@@ -8,7 +7,7 @@ import { button, danger, field, primary } from "@/components/ai/form";
 import { AgentHealth } from "@/components/agents/AgentHealth";
 import { AgentNumber } from "@/components/agents/AgentNumber";
 import { AgentAnswers, AgentDialogs, AgentReplies, AgentTest } from "@/components/agents/AgentTabs";
-import { Badge, Card, ErrorText, Label, textarea, useAction } from "@/components/recruitment/ui";
+import { Badge, Card, ErrorText, Label, textarea, useAction } from "@/components/agents/ui";
 import { useT } from "@/i18n/client";
 import { agentsApi, kindLabel, settingsOf, type AgentSettingsInput, type AgentView } from "@/lib/agents";
 
@@ -26,7 +25,6 @@ export function AgentEditor({ initial }: { initial: AgentView }) {
   const [saved, setSaved] = useState(false);
   const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) || "main");
   const { busy, error, run } = useAction();
-  const recruiter = agent.kind === "recruiter";
   const dirty = JSON.stringify(s) !== JSON.stringify(settingsOf(agent));
 
   const set = <K extends keyof AgentSettingsInput>(key: K, value: AgentSettingsInput[K]) => {
@@ -120,9 +118,7 @@ export function AgentEditor({ initial }: { initial: AgentView }) {
               <span>
                 <b>{t("Агент включён")}</b>
                 <span className="block text-xs text-ink-3">
-                  {recruiter
-                    ? t("Отвечает кандидатам, которые пишут на номер агента, сразу с первого сообщения и знает все открытые вакансии OneBase. Ответы — платные вызовы модели.")
-                    : t("Отвечает в Telegram на сообщения, которые пришли в отдел «{name}» на номер агента. Ответы — платные вызовы модели.", { name: agent.departmentName })}
+                  {t("Отвечает в Telegram на сообщения, которые пришли в отдел «{name}» на номер агента. Ответы — платные вызовы модели.", { name: agent.departmentName })}
                 </span>
               </span>
             </label>
@@ -144,20 +140,6 @@ export function AgentEditor({ initial }: { initial: AgentView }) {
               </div>
             </fieldset>
           </div>
-          {recruiter && agent.vacancies.length > 0 && (
-            <div className="mt-4 text-sm">
-              <p className="mb-1 text-xs font-medium text-ink-2">{t("Вакансии этого рекрутера")}</p>
-              <ul className="flex flex-wrap gap-2">
-                {agent.vacancies.map((v) => (
-                  <li key={v.id}>
-                    <Link href={`/hr/recruitment/vacancies/${v.id}`} className="rounded-full border border-line px-2 py-0.5 text-xs hover:border-accent">
-                      {v.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
           <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
             {!agent.isDefault && (
               <button className={button} disabled={!!busy} onClick={() => run("default", async () => setAgent(await agentsApi.makeDefault(agent.id)))}>
@@ -188,7 +170,7 @@ export function AgentEditor({ initial }: { initial: AgentView }) {
             <Label label="Имя в переписке" hint="Например «Дилноза». Пусто — без имени.">
               <input className={field} value={s.displayName ?? ""} maxLength={60} onChange={text("displayName")} />
             </Label>
-            <Label label="Кем представляется" hint={recruiter ? "Например «рекрутер компании Candy Gold»." : "Например «менеджер отдела снабжения Candy Gold»."}>
+            <Label label="Кем представляется" hint="Например «менеджер отдела снабжения».">
               <input className={field} value={s.intro ?? ""} maxLength={300} onChange={text("intro")} />
             </Label>
             <Label label="Тон">
@@ -229,15 +211,6 @@ export function AgentEditor({ initial }: { initial: AgentView }) {
             >
               <textarea className={`${textarea} min-h-32`} value={s.instructions ?? ""} maxLength={8000} onChange={text("instructions")} />
             </Label>
-            {recruiter && (
-              <Label
-                label="Вопросы кандидатам"
-                hint="По одному в строке. Рекрутер задаёт их по одному, естественно, не спрашивает то, что уже есть в резюме, и записывает ответы в карточку кандидата. Вопросы вакансии добавляются к ним."
-                className="sm:col-span-2"
-              >
-                <textarea className={`${textarea} min-h-28`} value={s.screeningQuestions ?? ""} maxLength={4000} onChange={text("screeningQuestions")} />
-              </Label>
-            )}
           </div>
           <p className="mt-4 max-w-3xl rounded-lg bg-muted/40 px-3 py-2 text-xs text-ink-3">
             {t(
@@ -276,24 +249,6 @@ export function AgentEditor({ initial }: { initial: AgentView }) {
                 <input className={field} type="number" min={1} max={1000} value={s.maxRepliesPerDay} onChange={num("maxRepliesPerDay")} />
               </Label>
             </div>
-            {recruiter && (
-              <div className="space-y-2 text-sm sm:col-span-2">
-                <label className="flex items-start gap-2">
-                  <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={s.canDiscussSalary} onChange={check("canDiscussSalary")} />
-                  <span>
-                    {t("Может называть вилку зарплаты из вакансии")}
-                    <span className="block text-xs text-ink-3">{t("Иначе на вопросы о деньгах отвечает сотрудник HR.")}</span>
-                  </span>
-                </label>
-                <label className="flex items-start gap-2">
-                  <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={s.canScheduleInterviews} onChange={check("canScheduleInterviews")} />
-                  <span>
-                    {t("Сам приглашает на собеседование")}
-                    <span className="block text-xs text-ink-3">{t("Время — только свободное по календарю интервьюеров. Иначе — передаёт кандидата HR.")}</span>
-                  </span>
-                </label>
-              </div>
-            )}
           </div>
         </Card>
       )}
@@ -328,11 +283,6 @@ export function AgentEditor({ initial }: { initial: AgentView }) {
             <p className="rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok sm:col-span-2">
               {t("Агент отвечает сразу — без паузы, в любое время. Рабочее время он учитывает в словах («коллеги ответят утром»).")}
             </p>
-            {recruiter && (
-              <Label label="Напомнить не ответившему кандидату через, часов" hint="Одно напоминание, в рабочее время; 0 — не напоминать.">
-                <input className={field} type="number" min={0} max={168} value={s.followUpHours} onChange={num("followUpHours")} />
-              </Label>
-            )}
           </div>
         </Card>
       )}
@@ -349,19 +299,7 @@ export function AgentEditor({ initial }: { initial: AgentView }) {
 
       {tab === "answers" && <AgentAnswers agent={agent} onChange={setAgent} />}
       {tab === "replies" && <AgentReplies agent={agent} />}
-      {tab === "dialogs" &&
-        (recruiter ? (
-          <Card>
-            <p className="text-sm text-ink-2">
-              {t("Переписка рекрутера с кандидатами — в разделе подбора: там же карточки кандидатов, резюме и собеседования.")}{" "}
-              <Link className="text-accent-strong hover:underline" href="/hr/recruitment/telegram">
-                {t("HR → Подбор → Диалоги Telegram")}
-              </Link>
-            </p>
-          </Card>
-        ) : (
-          <AgentDialogs agent={agent} />
-        ))}
+      {tab === "dialogs" && <AgentDialogs agent={agent} />}
       {tab === "test" && <AgentTest agent={agent} />}
       {!settingsTab && !agent.enabled && (
         <p className="flex items-center gap-2 text-xs text-ink-3">

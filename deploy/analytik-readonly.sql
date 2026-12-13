@@ -49,8 +49,8 @@ BEGIN
     END LOOP;
 END $$;
 
--- Закрытые таблицы — те же, что закрыты в каталоге Аналитика (CatalogRules.ClosedTables): секреты, сессии, файлы, переписка, личные
--- контакты кандидатов. Таблицы, которых в этой базе нет, пропускаются.
+-- Закрытые таблицы — те же, что закрыты в каталоге Аналитика (CatalogRules.ClosedTables): секреты, сессии, файлы, переписка.
+-- Таблицы, которых в этой базе нет, пропускаются.
 DO $$
 DECLARE
     t text;
@@ -63,8 +63,6 @@ DECLARE
         'telegram.Accounts', 'telegram.LinkCodes', 'telegram.ConversationMessages', 'telegram.Conversations', 'telegram.IncomingMessages',
         'telegram.OutgoingMessages', 'telegram.Chats', 'telegram.Materials', 'telegram.MaterialChunks', 'telegram.UserPermissions',
         'telegram.AgentExecutions', 'telegram.CampaignAttachments',
-        'recruitment.HhConnection', 'recruitment.CandidateContacts', 'recruitment.CandidateResumes', 'recruitment.CandidateConsents',
-        'recruitment.DialogReads', 'recruitment.Leads',
         'work.PushKeys', 'work.PushSubscriptions', 'work.Notifications', 'work.CalendarEvents', 'work.CalendarEventParticipants',
         'sales.UserScopes'
     ];

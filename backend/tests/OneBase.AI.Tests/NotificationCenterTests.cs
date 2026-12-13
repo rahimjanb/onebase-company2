@@ -15,7 +15,7 @@ public class NotificationCatalogTests
     [Fact]
     public void Every_kind_has_a_type_and_one_category()
     {
-        string[] types = ["task_overdue", "task_due", "task_done", "task_comment", "task_assigned", "mention", "ai_insight", "ai_budget", "sales_alert", "calendar", "procurement", "hr_event", "system"];
+        string[] types = ["task_overdue", "task_due", "task_done", "task_comment", "task_assigned", "mention", "ai_insight", "ai_budget", "sales_alert", "calendar", "procurement", "system"];
         foreach (var kind in Enum.GetValues<UserNotificationKind>())
         {
             var (type, category) = NotificationCatalog.Of(kind);
@@ -27,7 +27,6 @@ public class NotificationCatalogTests
         Assert.Equal(Enum.GetValues<UserNotificationKind>().Length, all.Count);
         Assert.Equal(all.Count, all.Distinct().Count());
         Assert.Equal(("task_overdue", "tasks"), NotificationCatalog.Of(UserNotificationKind.TaskOverdue));
-        Assert.Equal(("hr_event", "hr"), NotificationCatalog.Of(UserNotificationKind.RecruitmentAlert));
         Assert.Equal(("ai_insight", "ai"), NotificationCatalog.Of(UserNotificationKind.TaskSuggestion));
         // Приглашение в событие календаря — раздел «Задачи» (вкладка и настройка «Что присылать»).
         Assert.Equal(("calendar", "tasks"), NotificationCatalog.Of(UserNotificationKind.CalendarInvite));
@@ -115,14 +114,13 @@ public class NotificationCenterDbTests(DataManagerDb fixture) : IClassFixture<Da
         Assert.Equal(Enumerable.Range(1, 7).Reverse().Select(m => m), seen.Select(t => int.Parse(t.Split(' ')[1])));
 
         var all = await center.ListAsync(user.Id, null, null, 30, null, ct);
-        Assert.Equal(new NotificationCounts(7, 5, 3, 2, 0), all.Counts);
+        Assert.Equal(new NotificationCounts(7, 5, 3, 2), all.Counts);
         Assert.Equal(5, all.Unread);
         var overdue = all.Items.Single(i => i.Kind == UserNotificationKind.TaskOverdue);
         Assert.Equal(("task_overdue", "tasks", "critical"), (overdue.Type, overdue.Category, overdue.Severity));
         Assert.Equal(5, (await center.ListAsync(user.Id, "unread", null, 30, null, ct)).Items.Count);
         Assert.Equal(3, (await center.ListAsync(user.Id, "tasks", null, 30, null, ct)).Items.Count);
         Assert.Equal(2, (await center.ListAsync(user.Id, "ai", null, 30, null, ct)).Items.Count);
-        Assert.Empty((await center.ListAsync(user.Id, "hr", null, 30, null, ct)).Items);
 
         // Прочитано / не прочитано, удаление — только своего; «Прочитать все» по разделу.
         var comment = all.Items.Single(i => i.Kind == UserNotificationKind.TaskComment).Id;
@@ -134,13 +132,13 @@ public class NotificationCenterDbTests(DataManagerDb fixture) : IClassFixture<Da
         Assert.Equal(0, await center.DeleteAsync(user.Id, foreign, ct));
         Assert.Equal(1, await center.DeleteAsync(user.Id, all.Items.Single(i => i.Kind == UserNotificationKind.MonthPlanMissing).Id, ct));
         await center.ReadAllAsync(user.Id, NotificationCatalog.Tasks, ct);
-        Assert.Equal(new NotificationCounts(6, 2, 3, 2, 0), await center.CountsAsync(user.Id, ct)); // непрочитаны AI-предложение и сбой обмена
+        Assert.Equal(new NotificationCounts(6, 2, 3, 2), await center.CountsAsync(user.Id, ct)); // непрочитаны AI-предложение и сбой обмена
 
         // Отключённый раздел: нет ни в списке, ни в счётчиках; неизвестные коды не сохраняются.
         Assert.Equal(["ai"], await center.SetMutesAsync(user.Id, ["ai", "premium", "ai"], ct));
         var muted = await center.ListAsync(user.Id, "all", null, 30, null, ct);
         Assert.DoesNotContain(muted.Items, i => i.Category == "ai");
-        Assert.Equal(new NotificationCounts(4, 1, 3, 0, 0), muted.Counts);
+        Assert.Equal(new NotificationCounts(4, 1, 3, 0), muted.Counts);
         Assert.Empty(await center.SetMutesAsync(user.Id, [], ct));
         Assert.Equal(6, (await center.CountsAsync(user.Id, ct)).All);
     }

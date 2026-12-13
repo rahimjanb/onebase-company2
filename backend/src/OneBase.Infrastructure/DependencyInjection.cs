@@ -51,7 +51,8 @@ public static class DependencyInjection
         // Redis — оперативное состояние, кэш, очереди. Подключение ленивое и не падает, если Redis недоступен.
         services.AddSingleton<IConnectionMultiplexer>(_ =>
         {
-            var options = ConfigurationOptions.Parse(config.GetConnectionString("Redis") ?? "localhost:6379");
+            // Запасной адрес — Redis company2 (56379), не 6379 OneBase №1 на той же машине.
+            var options = ConfigurationOptions.Parse(config.GetConnectionString("Redis") ?? "127.0.0.1:56379");
             options.AbortOnConnectFail = false;
             return ConnectionMultiplexer.Connect(options);
         });
@@ -266,96 +267,25 @@ public static class DependencyInjection
         services.AddScoped<OneBase.Application.Work.CalendarService>();
         services.AddScoped<OneBase.Application.Work.NotificationCenter>();
 
-        // Цифровой двойник: снимок предприятия из сервисов разделов и привязки зданий к отделам и складам.
-        services.AddScoped<OneBase.Application.Twin.TwinService>();
-
-        // Подбор персонала: заявки, вакансии, кандидаты; срок хранения данных кандидатов — внутренняя служба (наружу не ходит).
-        services.AddSingleton<OneBase.Application.Recruitment.LanguageDetectionService>();
-        services.AddSingleton<OneBase.Application.Recruitment.Documents.IResumeTextReader, Recruitment.Documents.ResumeTextReader>();
-        services.AddScoped<OneBase.Application.Recruitment.RecruitmentService>();
-        services.AddScoped<OneBase.Application.Recruitment.Screening.ScreeningService>();
-        // Доска подбора (HR → Подбор → Kanban): колонки, карточки, переносы, офферы, стажировки, «Неразобранные», показатели.
-        services.AddScoped<OneBase.Application.Recruitment.Kanban.KanbanService>();
-        // Документы кандидатов и фоновые очереди подбора (hr.resume.*, hr.candidate.scoring, hr.interview.*).
-        services.AddScoped<OneBase.Application.Recruitment.Documents.ResumeDocumentProcessor>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.RecruitmentJobQueue>();
-        services.AddSingleton<OneBase.Application.Recruitment.Jobs.RecruitmentJobRunner>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, OneBase.Application.Recruitment.Documents.ResumeDownloadJob>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, OneBase.Application.Recruitment.Documents.ResumeOcrJob>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, OneBase.Application.Recruitment.Documents.ResumeAnalysisJob>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, OneBase.Application.Recruitment.Documents.CandidateScoringJob>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, OneBase.Application.Recruitment.InterviewNotificationsJob>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, OneBase.Application.Recruitment.InterviewSchedulingJob>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentSweeper, OneBase.Application.Recruitment.InterviewSweeper>();
-        services.AddScoped<OneBase.Application.Recruitment.Documents.IInterviewInviter, OneBase.Application.Recruitment.InterviewInviter>();
-        services.AddScoped<OneBase.Application.Recruitment.RecruitmentRetentionService>();
-        services.AddHostedService<Recruitment.RecruitmentRetentionWorker>();
-
-        // Telegram для HR: обработчик диалогов с кандидатами и признак HR (маршрутизатор), очередь исходящих подразделений и её отправка,
-        // публикации, источники и лиды.
+        // Telegram отделов: общая очередь исходящих (ответы ИИ-агентов отделов и сотрудников) и её отправка.
         services.AddSingleton<OneBase.Application.Telegram.Outbox.TelegramOutboxSignal>();
         services.AddScoped<OneBase.Application.Telegram.Outbox.TelegramOutbox>();
         services.AddScoped<OneBase.Application.Telegram.Outbox.TelegramOutboxRunner>();
-        // Запрет связи и пауза кандидата — проверка очереди HR при постановке и перед каждой отправкой (под блокировкой собеседника).
-        services.AddScoped<OneBase.Application.Telegram.Outbox.ITelegramOutboxGate, OneBase.Application.Recruitment.HrContactGate>();
-        services.AddScoped<OneBase.Application.Recruitment.ContactBlocks>();
-        // AI-вопросы вакансии и AI-интервью: версии наборов, генерация и отчёт — в очереди заданий подбора.
-        services.AddScoped<OneBase.Application.Recruitment.AiQuestionsService>();
-        services.AddScoped<OneBase.Application.Recruitment.AiInterviewService>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, OneBase.Application.Recruitment.AiQuestionsJob>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, OneBase.Application.Recruitment.AiInterviewReportJob>();
-        services.AddScoped<OneBase.Application.Telegram.Outbox.ITelegramOutboxObserver, OneBase.Application.Recruitment.Telegram.RecruitmentOutboxObserver>();
-        services.AddScoped<OneBase.Application.Telegram.Routing.ITelegramDepartmentHandler, OneBase.Application.Recruitment.Telegram.RecruitmentTelegramHandler>();
-        services.AddScoped<OneBase.Application.Telegram.Routing.ITelegramRouteClaim, OneBase.Application.Recruitment.Telegram.RecruitmentRouteClaim>();
-        services.AddScoped<OneBase.Application.Recruitment.Telegram.RecruitmentTelegramService>();
-        services.AddScoped<OneBase.Application.Recruitment.Telegram.HrDialogService>();
-        if (isolation.AllowOutbound<Telegram.TelegramOutboxWorker>("Telegram: исходящие подразделений (HR — ответы, публикации, напоминания)"))
+        if (isolation.AllowOutbound<Telegram.TelegramOutboxWorker>("Telegram: исходящие отделов (ответы ИИ-агентов и сотрудников)"))
         {
             services.AddHostedService<Telegram.TelegramOutboxWorker>();
         }
 
-        // Центр исключений подбора; HH.uz — официальный API (HttpClient из фабрики: в копии для проверки закрыт), отклики раз в 15 минут.
-        services.AddScoped<OneBase.Application.Recruitment.RecruitmentExceptions>();
-        // Собеседования (календарь OneBase) и автоматика подбора: напоминания, касания, проверка номеров HR, автооценка — раз в 5 минут.
-        services.AddScoped<OneBase.Application.Recruitment.InterviewService>();
-        services.AddScoped<OneBase.Application.Recruitment.Telegram.HrWaiting>();
-        services.AddScoped<OneBase.Application.Recruitment.RecruitmentAutomation>();
-        if (isolation.AllowOutbound<Recruitment.RecruitmentJobWorker>("Подбор: скачивание и разбор резюме, приглашения на собеседования"))
-        {
-            services.AddHostedService<Recruitment.RecruitmentJobWorker>();
-        }
-
-        if (isolation.AllowOutbound<Recruitment.RecruitmentAutomationWorker>("Подбор: напоминания кандидатам и автоматика"))
-        {
-            services.AddHostedService<Recruitment.RecruitmentAutomationWorker>();
-        }
         // ИИ-агенты отделов («Настройки → ИИ-агенты»): настройки, журнал ответов, доставка ответов с паузой «как человек»; Telegram-обработчик
-        // для отделов без своего (снабжение, финансы…) — сам агент (OneBase.AI) отвечает, только если включён.
+        // для отделов без своего (снабжение, финансы…) — сам агент (OneBase.AI) отвечает, только если включён. Журнал ответов старше 90 дней
+        // удаляет внутренняя служба (наружу не ходит).
         services.AddScoped<OneBase.Application.Agents.DialogAgentDelivery>();
         services.AddScoped<OneBase.Application.Agents.DialogAgentService>();
         services.AddScoped<OneBase.Application.Agents.DialogAgentAccounts>();
         services.AddScoped<OneBase.Application.Agents.DialogAgentHealth>();
         services.AddScoped<OneBase.Application.Telegram.Routing.ITelegramDepartmentHandler, OneBase.Application.Agents.AssistantTelegramHandler>();
         services.AddScoped<OneBase.Application.Telegram.Outbox.ITelegramOutboxObserver, OneBase.Application.Agents.DialogAgentOutboxObserver>();
-        services.AddHttpClient<OneBase.Application.Recruitment.Hh.IHhApi, Recruitment.HhClient>(c => c.Timeout = TimeSpan.FromSeconds(60));
-        services.AddScoped<Recruitment.HhQuotaGuard>();
-        services.AddScoped<Recruitment.HhService>();
-        services.AddScoped<Recruitment.HhSearchStore>();
-        services.AddScoped<Recruitment.HhSearchRunner>();
-        services.AddScoped<Recruitment.HhMatchAnalysis>();
-        services.AddScoped<Recruitment.HhMatchEvaluator>();
-        services.AddScoped<Recruitment.HhProspects>();
-        services.AddScoped<Recruitment.HhContacts>();
-        services.AddScoped<OneBase.Application.Recruitment.Jobs.IRecruitmentJobHandler, Recruitment.HhMatchAnalysisJob>();
-        if (isolation.AllowOutbound<Recruitment.HhSyncWorker>("HH.uz: отклики и резюме"))
-        {
-            services.AddHostedService<Recruitment.HhSyncWorker>();
-        }
-
-        if (isolation.AllowOutbound<Recruitment.HhSearchWorker>("HH.uz: поиск по базе резюме"))
-        {
-            services.AddHostedService<Recruitment.HhSearchWorker>();
-        }
+        services.AddHostedService<Telegram.DialogAgentRetentionWorker>();
 
         // Раздел «Заявки» (снабжение): заявки на закупку, номера документов без повторов.
         services.AddScoped<OneBase.Application.Procurement.IProcurementNumbers, Persistence.ProcurementNumbers>();
@@ -374,8 +304,6 @@ public static class DependencyInjection
         services.AddScoped<OneBase.Application.Procurement.ProcurementTenderService>();
         services.AddScoped<OneBase.Application.Procurement.ProcurementArrivalService>();
         services.AddScoped<OneBase.Application.Procurement.ProcurementHomeService>();
-        services.AddScoped<OneBase.Application.Production.ProductionRecipeService>();
-        services.AddScoped<OneBase.Application.Production.ProductionRecipePhotoService>();
         services.AddScoped<OneBase.Application.Sales.SalesProductPhotoService>();
         // Первичный набор фото товаров «Продаж» — в хранилище после запуска (раз на код товара); Sales:ProductPhotos:SeedOnStart=false — не ставить.
         // В копии для проверки не запускается: пишет в хранилище файлов.
@@ -390,10 +318,6 @@ public static class DependencyInjection
         services.AddScoped<OneBase.Application.Finance.OneCSyncService>();
         services.AddScoped<OneBase.Application.Finance.OneCAdminService>();
         services.AddScoped<OneBase.Application.Finance.FinanceReportService>();
-        services.AddScoped<OneBase.Application.Production.Import.RecipeImportService>();
-        services.AddScoped<OneBase.Application.Production.ProductionOrderService>();
-        services.AddScoped<OneBase.Application.Production.ProductionShiftService>();
-        services.AddScoped<OneBase.Application.Production.ProductionAnalyticsService>();
         services.AddScoped<OneBase.Application.Procurement.ProcurementReminderService>();
         services.AddScoped<OneBase.Application.Procurement.ProcurementAnalyticsService>();
         services.AddScoped<OneBase.Application.Procurement.ProcurementReportService>();
@@ -401,31 +325,6 @@ public static class DependencyInjection
         if (isolation.AllowOutbound<Work.WorkTaskReminderWorker>("Задачи и снабжение: напоминания о сроках"))
         {
             services.AddHostedService<Work.WorkTaskReminderWorker>();
-        }
-
-        // HR: Verifix — сотрудники, отметки и табель (только чтение API Verifix). client_secret — в «Настройки → Интеграции → HR → Verifix»
-        // (зашифрован Data Protection) или Verifix__ClientId / Verifix__ClientSecret в окружении сервера.
-        var verifix = config.GetSection(Hr.VerifixOptions.Section).Get<Hr.VerifixOptions>() ?? new Hr.VerifixOptions();
-        // Массив из настроек дописывается к значению по умолчанию — паузы повторов берём из настроек целиком.
-        if (config.GetSection($"{Hr.VerifixOptions.Section}:{nameof(Hr.VerifixOptions.RetryDelaysSeconds)}").Get<int[]>() is { Length: > 0 } delays)
-        {
-            verifix.RetryDelaysSeconds = delays;
-        }
-
-        services.AddSingleton(verifix);
-        services.AddSingleton<Hr.VerifixSettingsStore>();
-        services.AddSingleton<Hr.VerifixTokenCache>();
-        services.AddSingleton<OneBase.Application.Hr.IHrRules>(sp => sp.GetRequiredService<Hr.VerifixSettingsStore>());
-        services.AddHttpClient<Hr.VerifixClient>(http => http.Timeout = TimeSpan.FromSeconds(Math.Clamp(verifix.TimeoutSeconds, 5, 300)));
-        services.AddScoped<Hr.HrSyncService>();
-        services.AddSingleton<Hr.HrSyncCoordinator>();
-        services.AddScoped<OneBase.Application.Hr.HrService>();
-        services.AddScoped<OneBase.Application.Hr.HrOrgService>();
-        services.AddScoped<OneBase.Application.Hr.HrReplacementService>();
-        services.AddScoped<OneBase.Application.Hr.HrOrgVacancyService>();
-        if (isolation.AllowOutbound<Hr.HrSyncWorker>("Verifix: синхронизация HR"))
-        {
-            services.AddHostedService<Hr.HrSyncWorker>();
         }
 
         // Web Push (Lib.Net.Http.WebPush: aes128gcm + VAPID, как требует и Apple). Ключи VAPID — в базе, токены — в памяти

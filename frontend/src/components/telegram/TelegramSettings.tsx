@@ -203,7 +203,7 @@ export function TelegramSettings({ initial, reports = true }: { initial: Telegra
             {tab === "connection" && <TelegramAccountPanel key={account.id} account={account} onChange={replace} onRemoved={removed} />}
             {tab === "agent" && (
               <p className="mb-3 text-xs text-ink-3">
-                {t("Агенты всех отделов (рекрутер HR, помощники отделов) и этот агент продаж собраны в")}{" "}
+                {t("Агенты всех отделов (помощники отделов) и этот агент продаж собраны в")}{" "}
                 <Link className="text-accent-strong hover:underline" href="/settings/agents">
                   {t("«Настройки → ИИ-агенты»")}
                 </Link>

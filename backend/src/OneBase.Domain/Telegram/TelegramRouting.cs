@@ -3,7 +3,7 @@ using OneBase.Domain.Common;
 namespace OneBase.Domain.Telegram;
 
 /// <summary>
-/// Подразделение, для которого работает аккаунт Telegram (продажи, HR, …). У аккаунта без строк всё как до маршрутизации: каждый диалог —
+/// Подразделение, для которого работает аккаунт Telegram (продажи, снабжение, …). У аккаунта без строк всё как до маршрутизации: каждый диалог —
 /// у продаж. Строки задаёт администратор в «Настройки → Telegram»; аккаунт и его сессия от этого не меняются.
 /// </summary>
 public class TelegramAccountDepartment
@@ -72,7 +72,7 @@ public class TelegramConversation : Entity
     /// </summary>
     public required string RouteReason { get; set; }
 
-    /// <summary>Тип диалога в подразделении (у HR — <c>candidate</c>); пусто — обычный.</summary>
+    /// <summary>Тип диалога в подразделении; пусто — обычный.</summary>
     public string? Kind { get; set; }
 
     public TelegramConversationStatus Status { get; set; } = TelegramConversationStatus.Active;
@@ -85,7 +85,7 @@ public class TelegramConversation : Entity
     /// <summary>Сотрудник OneBase, которому передан диалог.</summary>
     public Guid? AssignedUserId { get; set; }
 
-    /// <summary>С чем связан диалог (у HR — вакансия): тип и ID записи.</summary>
+    /// <summary>С чем связан диалог: тип и ID записи.</summary>
     public string? RelatedType { get; set; }
     public Guid? RelatedId { get; set; }
 

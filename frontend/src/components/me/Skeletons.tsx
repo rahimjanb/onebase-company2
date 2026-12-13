@@ -5,28 +5,6 @@ import { BlockSkeleton, Sk, card } from "./parts";
  * макета перехода (RouteSkeleton): по нажатию «Главная» сотрудник сразу видит свой день, данные приходят следом.
  */
 
-export function WorkdaySkeleton({ label }: { label: string }) {
-  return (
-    <div role="status" aria-busy="true" aria-label={label} className={card}>
-      <Sk className="h-5 w-40" />
-      <div className="mt-5 flex items-center gap-6">
-        <Sk className="size-[96px] shrink-0 rounded-full lg:size-[120px]" />
-        <div className="grid flex-1 grid-cols-2 gap-4 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Sk key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      </div>
-      <Sk className="mt-5 h-4 w-32" />
-      <div className="mt-3 grid grid-cols-7 gap-2">
-        {Array.from({ length: 7 }, (_, i) => (
-          <Sk key={i} className="h-14 w-full lg:h-[76px]" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function TasksSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-busy="true" aria-label={label} className={card}>
@@ -46,7 +24,7 @@ export function TasksSkeleton({ label }: { label: string }) {
   );
 }
 
-/** Вся страница: шапка, левая колонка (рабочий день, задачи, эффективность), правая (AI, календарь, уведомления, документы). */
+/** Вся страница: шапка, левая колонка (задачи, эффективность), правая (AI, календарь, уведомления, документы). */
 export function MyDaySkeleton({ label }: { label: string }) {
   return (
     <div data-mobile-home className="me-ui min-h-full">
@@ -61,7 +39,6 @@ export function MyDaySkeleton({ label }: { label: string }) {
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-5">
           <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-            <WorkdaySkeleton label={label} />
             <TasksSkeleton label={label} />
           </div>
           <div className="hidden min-w-0 flex-col gap-5 lg:flex">

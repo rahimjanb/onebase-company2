@@ -85,17 +85,23 @@ public sealed class ScenarioExport(ScenarioService scenarios, IReportWorkbookWri
             Note: parameters.Count == 0 ? "Изменений нет — базовый сценарий." : null));
 
         var s = b.Summary;
+        // Техкарты (нормы сырья на товар) — только в старых снимках.
+        var recipeRows = s.ProductsWithRecipe > 0
+            ? new[]
+            {
+                Row("Товаров / с техкартой", $"{s.Products} / {s.ProductsWithRecipe}", "", "OneBase → Техкарты"),
+                Row("Продаж покрыто техкартами", s.RecipeShare is { } rs ? Math.Round(rs * 100, 1) : null, "%", "OneBase → Техкарты"),
+            }
+            : [];
         var inputs = new List<IReadOnlyList<JsonElement>>
         {
             Row("Выручка за базовый период", s.Revenue, "сум", "OneBase → Linko"), Row("Продажи за базовый период", s.Kg, "кг", "OneBase → Linko"),
-            Row("Товаров / с техкартой", $"{s.Products} / {s.ProductsWithRecipe}", "", "OneBase → Техкарты"),
-            Row("Продаж покрыто техкартами", s.RecipeShare is { } rs ? Math.Round(rs * 100, 1) : null, "%", "OneBase → Техкарты"),
             Row("План продаж в месяц", s.PlanKgMonth, "кг", s.PlanSource ?? "нет планов"),
             Row("Позиций сырья / с ценой", $"{s.Materials} / {s.MaterialsPriced}", "", "OneBase → Снабжение"),
             Row("Расходы на закупки за период", s.ProcurementSpend, "сум", "OneBase → Снабжение"),
             Row("Оплаты точек за период", s.Payments, "сум", "OneBase → Linko"),
-            Row("Численность", s.Employees, "чел.", "Verifix"),
         };
+        inputs.InsertRange(2, recipeRows);
         inputs.AddRange(r.Inputs.Select(i => Row(i.Title, i.Value, i.Unit, i.Origin)));
         sheets.Add(new AiReportSheet("Исходные показатели", [Col("Показатель"), Col("Значение", ReportFormats.Number), Col("Ед."), Col("Откуда")], inputs,
             Note: string.Join(" ", b.Notes.Take(6)) is { Length: > 0 } dataNotes ? dataNotes : null));

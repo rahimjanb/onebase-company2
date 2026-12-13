@@ -1,14 +1,14 @@
 /**
  * «Отделы» без React: порядок отделов, месяц из адреса, карточка каждого отдела (статус, значение с периодом, полоса с прогнозом, строка
  * деталей, порог для подсказки). Расчёт и пороги — прежние: продажи — прогноз выполнения плана (выполнен — «План выполнен», прогноз от 100% —
- * «В норме»), HR — явка, норма 80%, снабжение — заявки к закупке без просрочки. У отделов без источника данных — «Нет данных».
+ * «В норме»), снабжение — заявки к закупке без просрочки. У отделов без источника данных — «Нет данных».
  * Проверяется тестами (departments-view.test.mjs).
  */
 
 import type { T } from "@/i18n/core";
 
 export type DeptStatus = "done" | "ok" | "attention" | "none" | "error";
-export type DeptDetailIcon = "cart" | "attendance" | "info";
+export type DeptDetailIcon = "cart" | "info";
 
 export type DeptCard = {
   code: string;
@@ -35,12 +35,11 @@ export type Load<D> = { state: "ok"; data: D } | { state: "forbidden" } | { stat
 
 /** Отделы — в прежнем порядке; показатель — что считается (или будет считаться) у отдела. */
 export const departmentList = [
-  { code: "production", name: "Производство", label: "Выпуск продукции" },
-  { code: "finance", name: "Финансы", label: "Платёжная дисциплина" },
   { code: "sales", name: "Продажи", label: "Прогноз выполнения плана" },
-  { code: "marketing", name: "Маркетинг", label: "Квалифицированные лиды" },
+  { code: "service", name: "Сервис", label: "Открытые заявки" },
   { code: "supply", name: "Снабжение", label: "Согласованное закуплено" },
-  { code: "hr", name: "HR", label: "Явка с начала месяца" },
+  { code: "finance", name: "Финансы", label: "Платёжная дисциплина" },
+  { code: "marketing", name: "Маркетинг", label: "Квалифицированные лиды" },
 ] as const;
 
 export type DeptCode = (typeof departmentList)[number]["code"];
@@ -105,7 +104,7 @@ function base(code: DeptCode, ctx: Ctx): DeptCard {
   return { code, name: ctx.t(d.name), status: "none", reason: null, value: null, period: ctx.month, label: ctx.t(d.label), bar: null, legend: null, detail: null };
 }
 
-/** Нет источника данных (производство, финансы, маркетинг) — «Нет данных за ноябрь 2026». */
+/** Нет источника данных (финансы, маркетинг) — «Нет данных за ноябрь 2026». */
 export function noDataCard(code: DeptCode, ctx: Ctx): DeptCard {
   return { ...base(code, ctx), detail: { icon: "info", text: cap(ctx.t("Нет данных за {month}", { month: ctx.month })) } };
 }
@@ -170,40 +169,6 @@ export function salesCard(load: Load<SalesData>, ctx: Ctx): DeptCard {
           ? t("Факт {fact} из {plan} т ({pct})", { fact: tons(k.factKg), plan: tons(k.planKg), pct: pct(fact) })
           : t("Факт {fact} из {plan} т ({pct}) · прогноз {forecast}", { fact: tons(k.factKg), plan: tons(k.planKg), pct: pct(fact), forecast: pct(value) }),
     },
-  };
-}
-
-export type HrData = {
-  /** Явка с начала месяца (за прошлый месяц — за весь месяц), %. */
-  monthRate: number | null;
-  /** Явка сегодня, % — только у текущего месяца; null — сегодня не загружено. */
-  presentPct: number | null;
-};
-
-/**
- * HR: крупно и полоса — явка за месяц (у текущего месяца без месячной — явка сегодня), норма 80%: от неё — «В норме», ниже — «Требует
- * внимания». У текущего месяца — строка «Явка сегодня: 91%», а пока отметок нет — «Сегодня отметок пока нет» (не «0%»). Прошлый месяц — без
- * строки «сегодня».
- */
-export function hrCard(load: Load<HrData>, ctx: Ctx): DeptCard {
-  if (load.state !== "ok") return unavailable("hr", load, ctx);
-  const { t } = ctx;
-  const { monthRate, presentPct } = load.data;
-  const today = ctx.current ? presentPct : null;
-  const score = monthRate ?? today;
-  if (score == null) return noDataCard("hr", ctx);
-  const detail = ctx.current
-    ? { icon: "attendance" as const, text: presentPct == null || presentPct <= 0 ? t("Сегодня отметок пока нет") : t("Явка сегодня: {pct}", { pct: pct(presentPct) }) }
-    : null;
-  return {
-    ...base("hr", ctx),
-    status: score >= 80 ? "ok" : "attention",
-    value: Math.round(score),
-    period: monthRate == null ? null : ctx.month,
-    label: monthRate == null ? t("Явка сегодня") : ctx.current ? t("Явка с начала месяца") : t("Явка за месяц"),
-    reason: t("Норма ≥ 80%, сейчас {pct}", { pct: pct(Math.round(score)) }),
-    bar: { value: Math.min(100, Math.round(score)), forecast: null },
-    detail: monthRate == null ? null : detail,
   };
 }
 

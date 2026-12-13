@@ -14,7 +14,6 @@ using OneBase.AI.Llm;
 using OneBase.AI.Security;
 using OneBase.Application.Abstractions;
 using OneBase.Application.Field;
-using OneBase.Application.Hr;
 using OneBase.Application.Security;
 using OneBase.Application.Work;
 using OneBase.Domain.AI;
@@ -76,13 +75,12 @@ public sealed class DailyPlanWorker(DailyPlanQueue queue, IServiceScopeFactory s
 /// «План на день от AI» в «Моём дне». Модель вызывается не при каждом открытии: план хранится в ai.DailyPlans (пользователь + день Ташкента).
 /// Генерация — при первом открытии за день, по «Обновить» (не чаще раза в 15 минут) и при следующем открытии, если задачи или события
 /// изменились (не раньше чем через 30 минут после прошлого плана); не больше 4 генераций на человека в день. Вход модели — только данные
-/// этого сотрудника: его открытые задачи, события календаря на неделю и рабочий день. Нет задач и событий — «Всё в порядке», без модели.
+/// этого сотрудника: его открытые задачи и события календаря на неделю. Нет задач и событий — «Всё в порядке», без модели.
 /// </summary>
 public sealed partial class DailyPlanService(
     IAppDbContext db,
     WorkTaskService tasks,
     CalendarService calendar,
-    HrService hr,
     IAiGateway gateway,
     IUserPermissions permissions,
     DailyPlanQueue queue,
@@ -321,7 +319,6 @@ public sealed partial class DailyPlanService(
             .Select(t => new { t.Id, t.Title, t.Status, t.Priority, t.IsBlocked, t.DueDate, t.DueTime })
             .ToListAsync(ct);
         var events = (await calendar.ItemsAsync(ctx, today, today.AddDays(7), ct)).Where(i => i.Type != "task_due").Take(20).ToList();
-        var workday = await hr.MyWorkdayAsync(me, ct);
 
         var refs = new Dictionary<string, string>();
         var taskRows = open.Select((t, i) =>
@@ -357,9 +354,6 @@ public sealed partial class DailyPlanService(
         {
             today = $"{today:yyyy-MM-dd}, {CultureInfo.GetCultureInfo("ru-RU").DateTimeFormat.GetDayName(today.DayOfWeek)}",
             now = nowTime.ToString("HH:mm", CultureInfo.InvariantCulture),
-            workday = workday.Today is { } w
-                ? new { status = w.Status, shift = w.ShiftStart is { } s && w.ShiftEnd is { } f ? $"{s:HH:mm}–{f:HH:mm}" : null, lateMinutes = w.LateMinutes }
-                : null,
             counts = new
             {
                 open = open.Count,
@@ -372,7 +366,7 @@ public sealed partial class DailyPlanService(
         };
         var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         var numbers = NumberPattern().Matches(json).Select(m => m.Value).ToHashSet();
-        // Отпечаток — задачи и события (без времени суток и рабочего дня): план пересоставляется, когда они изменились.
+        // Отпечаток — задачи и события (без времени суток): план пересоставляется, когда они изменились.
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
         {
             tasks = open.Select(t => new { t.Id, t.Status, t.IsBlocked, t.Priority, t.DueDate, t.DueTime }),
@@ -441,7 +435,7 @@ public sealed partial class DailyPlanService(
 
     private const string Prompt = """
         Ты — помощник сотрудника в OneBase. По данным ниже составь план на день: от 1 до 3 коротких рекомендаций (до 160 символов), что сделать
-        в первую очередь. Используй только эти данные: задачи сотрудника, их сроки, события календаря на неделю, рабочий день. Не придумывай
+        в первую очередь. Используй только эти данные: задачи сотрудника, их сроки, события календаря на неделю. Не придумывай
         задач, сроков, событий, людей и чисел.
 
         Порядок: просроченные задачи; задачи и события со сроком сегодня; задачи на проверке или заблокированные (кого ждут); ближайшие сроки.

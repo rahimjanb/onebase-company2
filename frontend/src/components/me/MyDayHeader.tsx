@@ -8,8 +8,8 @@ import { shortDayLabel } from "@/lib/my-day";
 
 /**
  * Шапка «Моего дня»: аватар с кольцом, строка даты («СУББОТА · 31 ОКТЯБРЯ · 10:24»), «Доброе утро, {Имя}» по времени суток Ташкента,
- * «должность · отдел · Фамилия Имя» и справа пилюля статуса дня (pill). На телефоне — аватар 46, приветствие 19/700, ниже строка даты и
- * пилюля. Время идёт: первая отрисовка — с сервера, дальше раз в 30 секунд.
+ * «должность · отдел · Фамилия Имя». На телефоне — аватар 46, приветствие 19/700, ниже строка даты. Время идёт: первая отрисовка — с сервера,
+ * дальше раз в 30 секунд.
  */
 export function MyDayHeader({
   name,
@@ -20,7 +20,6 @@ export function MyDayHeader({
   initial,
   initialShort,
   locale,
-  pill,
 }: {
   name: string;
   fullName: string;
@@ -30,7 +29,6 @@ export function MyDayHeader({
   initial: HeaderClock;
   initialShort: string;
   locale: string;
-  pill: React.ReactNode;
 }) {
   const t = useT();
   const [clock, setClock] = useState({ full: initial, short: initialShort });
@@ -77,7 +75,6 @@ export function MyDayHeader({
           <Icon aria-hidden className="size-[13px] text-warn" strokeWidth={2.2} />
           <span suppressHydrationWarning>{clock.short}</span>
         </p>
-        {pill}
       </div>
     </header>
   );

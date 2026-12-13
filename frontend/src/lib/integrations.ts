@@ -43,22 +43,6 @@ export type LinkoDetails = {
   };
 };
 
-/** «Настройки → Интеграции → HR → HH.uz» (/api/integrations/hh): карточка интеграции; настройки — hhApi (/api/hr/recruitment/hh). */
-export type HhIntegrationDetails = {
-  code: string;
-  name: string;
-  description: string;
-  departmentCode: string;
-  departmentName: string;
-  status: IntegrationStatus;
-  dataAsOf: string | null;
-  /** Связь вакансий HH с вакансиями OneBase — только HR с правом «Подбор персонала: управление». */
-  canLinkVacancies: boolean;
-};
-
-/** Страница настроек HH.uz (раньше — «Подбор → HH.uz»; старый адрес /hr/recruitment/hh ведёт сюда). */
-export const hhIntegrationPath = "/settings/integrations/hr/hh";
-
 export type LinkoTestResult = {
   ok: boolean;
   message: string;

@@ -48,11 +48,9 @@ public sealed class AnalytikReportService(
         ["weekly"] = "Еженедельный отчёт",
         ["monthly"] = "Ежемесячный управленческий отчёт",
         ["sales"] = "Отчёт по продажам",
-        ["production"] = "Отчёт по производству",
         ["inventory"] = "Отчёт по складу сырья",
         ["procurement"] = "Отчёт по снабжению",
         ["finance"] = "Финансовый отчёт",
-        ["hr"] = "Отчёт по персоналу",
         ["health"] = "Состояние компании",
     };
 
@@ -104,19 +102,6 @@ public sealed class AnalytikReportService(
             ], fin.Notes, fin.Sources));
         }
 
-        if (Has(kind, "production") && await operations.ProductionAsync(period, principal, ct) is { } prod)
-        {
-            sections.Add(new ReportSection("production", "Производство", "production", string.Join("|", OperationsAnalytik.ProductionPermissions), false, prod.Kpis,
-            [
-                Table("Задания периода", [("Задание", ReportFormats.Text), ("Техкарта", ReportFormats.Text), ("Дата", ReportFormats.Date), ("Статус", ReportFormats.Text),
-                        ("План", ReportFormats.Number), ("Факт", ReportFormats.Number), ("Выполнение, %", ReportFormats.Percent)],
-                    prod.Orders.Select(o => new object?[] { o.Number, o.Recipe, o.PlannedDate.ToString("yyyy-MM-dd"), o.Status, o.PlannedQty, o.OutputQty, o.CompletionPercent })),
-                Table("Сколько можно произвести из остатков", [("Техкарта", ReportFormats.Text), ("База", ReportFormats.Number), ("Можно произвести", ReportFormats.Number),
-                        ("Ед.", ReportFormats.Text), ("Ограничивает", ReportFormats.Text), ("Сырьё на базу, сум", ReportFormats.Money)],
-                    prod.Producible.Select(p => new object?[] { $"{p.Code} {p.Name}", p.BaseQuantity, p.Producible, p.OutputUnit, p.LimitingItem, p.MaterialCost })),
-            ], prod.Notes, prod.Sources));
-        }
-
         if (Has(kind, "inventory", "procurement") && SupplyPlanner.CanView(principal))
         {
             var plan = await supply.PlanAsync(principal, ct);
@@ -164,16 +149,6 @@ public sealed class AnalytikReportService(
                             { w.Name, StatusText(w.Status), w.OnHand, w.Reserved, w.Available, w.MinQty, w.AvgDailyConsumption, w.DaysOfCover, w.Value })),
                 ], plan.DataNotes, plan.Sources));
             }
-        }
-
-        if (Has(kind, "hr") && await operations.HrAsync(period, principal, ct) is { } hrBlock)
-        {
-            sections.Add(new ReportSection("hr", "Персонал", "hr", Permissions.HrRead, false, hrBlock.Kpis,
-            [
-                Table("Отклонения по подразделениям", [("Подразделение", ReportFormats.Text), ("Опоздания", ReportFormats.Integer), ("Минут опозданий", ReportFormats.Integer),
-                        ("Ранние уходы", ReportFormats.Integer), ("Отсутствия", ReportFormats.Integer), ("Сотрудников с отклонениями", ReportFormats.Integer)],
-                    hrBlock.Divisions.Select(d => new object?[] { d.Division, d.Late, d.LateMinutes, d.EarlyLeave, d.Absent, d.Employees })),
-            ], hrBlock.Notes, hrBlock.Sources));
         }
 
         if (kind is "daily" or "weekly" or "monthly" or "health")
@@ -246,8 +221,6 @@ public sealed class AnalytikReportService(
     {
         "sales" => Permissions.SalesRead,
         "finance" => Permissions.FinanceRead,
-        "hr" => Permissions.HrRead,
-        "production" => string.Join("|", OperationsAnalytik.ProductionPermissions),
         "procurement" => string.Join("|", SupplyPlanner.ViewPermissions),
         "system" => Permissions.IntegrationsManage,
         _ => Permissions.AnalytikManage,
@@ -257,9 +230,7 @@ public sealed class AnalytikReportService(
     {
         "sales" => "продажи",
         "finance" => "финансы",
-        "production" => "производство",
         "procurement" => "снабжение и склад",
-        "hr" => "персонал",
         "system" => "источники данных",
         _ => module,
     };

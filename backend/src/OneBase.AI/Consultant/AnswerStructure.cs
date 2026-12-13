@@ -670,8 +670,6 @@ public static partial class AnswerStructure
         var o when SalesOwner().IsMatch(o) => "sales",
         var o when o.Contains("финанс") || o.Contains("бухгалт") || o.Contains("moliya") => "finance",
         var o when o.Contains("маркетинг") || o.Contains("marketing") => "marketing",
-        var o when o.Contains("hr") || o.Contains("кадр") || o.Contains("персонал") => "hr",
-        var o when o.Contains("производ") || o.Contains("цех") || o.Contains("ishlab") => "production",
         var o when o.Contains("снабжен") || o.Contains("закуп") || o.Contains("склад") || o.Contains("ta'minot") => "supply",
         _ => null,
     };
@@ -754,17 +752,9 @@ public static partial class AnswerStructure
         [
             ["Где заканчиваются остатки?", "Qayerda qoldiq tugayapti?", "Қаерда қолдиқ тугаяпти?", "Where is stock running out?"],
         ],
-        ["hr"] =
-        [
-            ["Кто чаще всех опаздывает?", "Kim eng ko'p kechikadi?", "Ким энг кўп кечикади?", "Who is late most often?"],
-        ],
         ["marketing"] =
         [
             ["Какие акции работают лучше всего?", "Qaysi aksiyalar eng yaxshi ishlayapti?", "Қайси акциялар энг яхши ишлаяпти?", "Which promotions work best?"],
-        ],
-        ["production"] =
-        [
-            ["Как выполняется план производства?", "Ishlab chiqarish rejasi qanday bajarilyapti?", "Ишлаб чиқариш режаси қандай бажариляпти?", "How is the production plan going?"],
         ],
     };
 

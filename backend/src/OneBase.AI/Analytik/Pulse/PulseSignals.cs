@@ -9,11 +9,9 @@ using OneBase.Application.Analytik.Query;
 using OneBase.Application.Analytik.Risk;
 using OneBase.Application.Analytik.Supply;
 using OneBase.Application.Field;
-using OneBase.Application.Hr;
 using OneBase.Application.Sales;
 using OneBase.Application.Sales.Metrics;
 using OneBase.Application.Security;
-using OneBase.Domain.Production;
 
 namespace OneBase.AI.Analytik.Pulse;
 
@@ -27,11 +25,9 @@ public sealed record PulseSignalSet(IReadOnlyList<PulseCandidate> Candidates, IR
 /// <list type="bullet">
 /// <item>Продажи: выручка дня, регионы и категории за 7 дней (спад и рост), план месяца, АКБ, возвраты, лучший ТП дня.</item>
 /// <item>Финансы: оплаты точек за 7 дней (по видам оплаты).</item>
-/// <item>Производство: выпуск годного по утверждённым сменам, брак, просроченные задания.</item>
 /// <item>Склад и снабжение: сырьё, которое закончится раньше поставки, стоимость склада.</item>
-/// <item>HR: явка и опоздания (Verifix), новые отклики подбора.</item>
 /// <item>Задачи: просроченные по отделам, закрытые за день.</item>
-/// <item>Риски «Аналитика» — то, чего нет в правилах выше (просроченные поставки, сроки годности, рост цен, перерасход).</item>
+/// <item>Риски «Аналитика» — то, чего нет в правилах выше (просроченные поставки, неликвид).</item>
 /// </list>
 /// </summary>
 public sealed class PulseSignals(
@@ -39,7 +35,6 @@ public sealed class PulseSignals(
     SalesAnalytik sales,
     SalesDataLoader loader,
     OperationsAnalytik operations,
-    HrService hr,
     SupplyPlanner supply,
     RiskEngine risks,
     TimeProvider clock,
@@ -47,15 +42,12 @@ public sealed class PulseSignals(
 {
     private static readonly AnalytikPrincipal System = AnalytikPrincipal.SystemPrincipal;
 
-    private static readonly string ProductionPermission = string.Join("|", OperationsAnalytik.ProductionPermissions);
     private static readonly string SupplyPermission = string.Join("|", SupplyPlanner.ViewPermissions);
-    private const string RecruitmentPermission = Permissions.HrRecruitmentRead + "|" + Permissions.HrRecruitmentManage;
 
     /// <summary>Правила рисков, которые «Пульс» считает сам (своими событиями) — из рисков они не дублируются.</summary>
     private static readonly HashSet<string> OwnRules = new(StringComparer.Ordinal)
     {
-        "sales.daily_anomaly", "finance.payments_anomaly", "supply.stockout", "production.defects", "production.overdue_orders", "hr.lateness_growth",
-        "hr.absence_growth",
+        "sales.daily_anomaly", "finance.payments_anomaly", "supply.stockout",
     };
 
     public async Task<PulseSignalSet> CollectAsync(DateOnly today, IReadOnlyDictionary<string, decimal> memory, CancellationToken ct)
@@ -81,10 +73,7 @@ public sealed class PulseSignals(
 
         await Run("Продажи", () => SalesAsync(dataDay, now, found, notes, ct));
         await Run("Финансы", () => FinanceAsync(dataDay, now, found, notes, ct));
-        await Run("Производство", () => ProductionAsync(today, dataDay, now, memory, nextMemory, found, notes, ct));
         await Run("Склад и снабжение", () => SupplyAsync(today, now, memory, nextMemory, found, notes, ct));
-        await Run("HR", () => HrAsync(dataDay, now, found, notes, ct));
-        await Run("Подбор", () => RecruitmentAsync(dataDay, now, found, ct));
         await Run("Задачи", () => TasksAsync(today, dataDay, now, memory, nextMemory, found, ct));
         await Run("Риски", () => RisksAsync(now, found, ct));
         return new PulseSignalSet(found, nextMemory, notes);
@@ -548,126 +537,6 @@ public sealed class PulseSignals(
                     PulseFormat.Change(change))]));
     }
 
-    // ---- производство ----
-
-    private async Task ProductionAsync(DateOnly today, DateOnly dataDay, DateTimeOffset now, IReadOnlyDictionary<string, decimal> memory,
-        Dictionary<string, decimal> next, List<PulseCandidate> found, List<string> notes, CancellationToken ct)
-    {
-        var shifts = await db.ProductionShifts.AsNoTracking()
-            .Where(s => s.ShiftDate >= dataDay.AddDays(-35) && s.ShiftDate <= dataDay && s.Status == ProductionShiftStatus.Approved)
-            .Select(s => new { s.ShiftDate, s.Line, Good = s.GoodOutput ?? 0, Defects = s.Defects.Sum(d => (decimal?)d.QuantityKg) ?? 0 })
-            .ToListAsync(ct);
-        var days = shifts.GroupBy(s => s.ShiftDate)
-            .Select(g => (Date: g.Key, Good: g.Sum(s => s.Good), Defects: g.Sum(s => s.Defects)))
-            .Where(d => d.Good > 0).OrderBy(d => d.Date).ToList();
-        if (days.Count == 0)
-        {
-            notes.Add("Производство: утверждённых смен за 5 недель нет.");
-        }
-        else if (days[^1].Date >= dataDay.AddDays(-3))
-        {
-            var day = days[^1];
-            var before = days.SkipLast(1).TakeLast(7).ToList();
-            var avg = before.Count > 0 ? before.Average(d => d.Good) : 0;
-            var change = PulseFormat.ChangeOf(day.Good, avg);
-            var record = days.Count >= 5 && day.Good > days.SkipLast(1).Max(d => d.Good);
-            var level = change <= -30 ? PulseLevels.Warning : record || change >= 15 ? PulseLevels.Good : PulseLevels.Info;
-            var streak = 0;
-            for (var i = days.Count - 1; i >= 0 && avg > 0 && days[i].Good >= avg; i--)
-            {
-                streak++;
-            }
-
-            var lines = shifts.Where(s => s.ShiftDate == day.Date && s.Line is not null).GroupBy(s => s.Line!)
-                .Select(g => (Line: g.Key, Good: g.Sum(s => s.Good))).OrderByDescending(l => l.Good).Take(2)
-                .Select(l => $"Линия {l.Line}: {PulseFormat.Kg(l.Good)}").ToList();
-            if (day.Defects > 0)
-            {
-                lines.Add($"Брак за день: {PulseFormat.Kg(day.Defects)} ({PulseFormat.Percent(Math.Round(day.Defects / (day.Good + day.Defects) * 100, 1))})");
-            }
-
-            var trend = new PulseViz("trend_bars", Points: days.TakeLast(8)
-                .Select(d => new PulseVizPoint(PulseFormat.Short(d.Date), Math.Round(d.Good, 0), PulseFormat.Kg(d.Good))).ToList(), Unit: "кг");
-            var streakViz = streak >= 3
-                ? new PulseViz("streak", Prev: new PulseVizValue(avg, PulseFormat.Kg(avg), "в среднем"), Curr: new PulseVizValue(day.Good, PulseFormat.Kg(day.Good),
-                        PulseFormat.Day(day.Date)),
-                    Days: days.TakeLast(Math.Min(streak, 6)).Select(d => PulseFormat.Weekday(d.Date)).ToList(),
-                    Caption: $"{streak} {PulseFormat.Plural(streak, "день", "дня", "дней")} подряд выше среднего")
-                : null;
-            var title = level switch
-            {
-                PulseLevels.Warning => $"Выпуск упал на {PulseFormat.Percent(-change!.Value)} к среднему",
-                PulseLevels.Good when record => "Выпуск — лучший за месяц",
-                PulseLevels.Good => $"Выпуск выше среднего на {PulseFormat.Percent(change!.Value)}",
-                _ => $"Выпуск за {PulseFormat.Day(day.Date)}: {PulseFormat.Kg(day.Good)}",
-            };
-            found.Add(Candidate(PulseDepartments.Production, $"production.output:{day.Date:yyyy-MM-dd}", level, null, title,
-                new PulseMetric(PulseFormat.Kg(day.Good), change is { } c ? PulseFormat.Change(c) : null, level),
-                $"{PulseFormat.Capital(PulseFormat.WeekdayDay(day.Date))}: {PulseFormat.Kg(day.Good)} годного по утверждённым сменам" +
-                (before.Count > 0 ? $"; в среднем за прошлые {before.Count} {PulseFormat.Plural(before.Count, "рабочий день", "рабочих дня", "рабочих дней")} — {PulseFormat.Kg(avg)}." : "."),
-                lines, new PulseAction("Открыть смены", "/production/shifts"),
-                level == PulseLevels.Good && streakViz is not null ? streakViz : trend, now, ProductionPermission, false, change, Strength(change, record ? 0.4 : 0),
-                [trend, .. streakViz is null ? Array.Empty<PulseViz>() : [streakViz],
-                    Compare("compare_columns", avg, PulseFormat.Kg(avg), "в среднем", day.Good, PulseFormat.Kg(day.Good), PulseFormat.Day(day.Date),
-                        change is { } c3 ? PulseFormat.Change(c3) : null)]));
-
-            Defects(days, now, found);
-        }
-
-        // Просроченные задания (выпущены или в работе, плановая дата прошла) — против вчерашнего пульса.
-        var overdue = await db.ProductionOrders.AsNoTracking()
-            .CountAsync(o => (o.Status == ProductionOrderStatus.Released || o.Status == ProductionOrderStatus.InProgress) && o.PlannedDate < today, ct);
-        next["production.overdue"] = overdue;
-        var was = memory.TryGetValue("production.overdue", out var w) ? (int?)(int)w : null;
-        if (overdue > 0 && (was is null || overdue > was))
-        {
-            found.Add(Candidate(PulseDepartments.Production, "production.overdue", PulseLevels.Warning, null,
-                $"Просрочено заданий на выпуск: {overdue}",
-                new PulseMetric($"{overdue} {PulseFormat.Plural(overdue, "задание", "задания", "заданий")}", was is { } p ? $"+{overdue - p}" : null, PulseLevels.Warning),
-                "Задания выпущены или в работе, а плановая дата уже прошла." + (was is { } p2 ? $" Вчера таких было {p2}." : ""), [],
-                new PulseAction("Открыть задания", "/production/orders"),
-                was is { } p3 ? Compare("compare_bars", p3, $"{p3}", "вчера", overdue, $"{overdue}", "сегодня", null) : null,
-                now, ProductionPermission, false, overdue, 0.5));
-        }
-        else if (overdue == 0 && was is > 0)
-        {
-            found.Add(Candidate(PulseDepartments.Production, "production.overdue", PulseLevels.Good, null, "Просроченных заданий не осталось",
-                new PulseMetric("0", $"−{was}", PulseLevels.Good), $"Вчера просроченных заданий на выпуск было {was}.", [],
-                new PulseAction("Открыть задания", "/production/orders"), null, now, ProductionPermission, false, 0, 0.5));
-        }
-    }
-
-    /// <summary>Брак за 7 рабочих дней против прошлых 7: рост на 0,5 п.п. и в 1,3 раза — внимание, такое же снижение — хорошо.</summary>
-    private static void Defects(IReadOnlyList<(DateOnly Date, decimal Good, decimal Defects)> days, DateTimeOffset now, List<PulseCandidate> found)
-    {
-        var cur = days.TakeLast(7).ToList();
-        var prev = days.SkipLast(7).TakeLast(7).ToList();
-        decimal Total(List<(DateOnly Date, decimal Good, decimal Defects)> x) => x.Sum(d => d.Good + d.Defects);
-        if (cur.Count < 3 || prev.Count < 3 || Total(cur) < 1000 || Total(prev) < 1000)
-        {
-            return;
-        }
-
-        var rate = Math.Round(cur.Sum(d => d.Defects) / Total(cur) * 100, 2);
-        var before = Math.Round(prev.Sum(d => d.Defects) / Total(prev) * 100, 2);
-        var delta = rate - before;
-        var level = delta >= 0.5m && rate >= before * 1.3m ? PulseLevels.Warning : delta <= -0.5m && rate <= before * 0.7m ? PulseLevels.Good : null;
-        if (level is null)
-        {
-            return;
-        }
-
-        found.Add(Candidate(PulseDepartments.Production, "production.defects", level, null,
-            level == PulseLevels.Warning ? $"Брак вырос до {PulseFormat.Percent(rate)}" : $"Брак снизился до {PulseFormat.Percent(rate)}",
-            new PulseMetric(PulseFormat.Percent(rate), PulseFormat.Points(delta), level),
-            $"За {cur.Count} рабочих дней по {PulseFormat.Day(cur[^1].Date)}: {PulseFormat.Kg(cur.Sum(d => d.Defects))} брака на {PulseFormat.Kg(Total(cur))} " +
-            $"выпуска; в прошлые {prev.Count} — {PulseFormat.Percent(before)}.",
-            [], new PulseAction("Отчёт технолога", "/production/technologist"),
-            new PulseViz("ring", Percent: rate, PrevPercent: before, Caption: "брак", Badge: PulseFormat.Points(delta),
-                Legend: ["прошлые 7 дней", "последние 7 дней"]),
-            now, ProductionPermission, false, rate, Math.Min(1.5, (double)Math.Abs(delta) / 2)));
-    }
-
     // ---- склад и снабжение ----
 
     private async Task SupplyAsync(DateOnly today, DateTimeOffset now, IReadOnlyDictionary<string, decimal> memory, Dictionary<string, decimal> next,
@@ -721,88 +590,6 @@ public sealed class PulseSignals(
                 Compare("compare_bars", value, PulseFormat.Money(value), "вчера", plan.StockValue, PulseFormat.Money(plan.StockValue), "сегодня", null),
                 now, SupplyPermission, false, plan.StockValue, Strength(change)));
         }
-    }
-
-    // ---- HR ----
-
-    /// <summary>Явка за день (на месте от «по графику», как обзор HR) против дня сравнения HR и опоздания недели против прошлой.</summary>
-    private async Task HrAsync(DateOnly dataDay, DateTimeOffset now, List<PulseCandidate> found, List<string> notes, CancellationToken ct)
-    {
-        if (!await db.HrTimesheetDays.AsNoTracking().AnyAsync(d => d.Date >= dataDay.AddDays(-7), ct))
-        {
-            notes.Add("HR: табеля Verifix за последнюю неделю нет.");
-            return;
-        }
-
-        var ctx = new HrContext(Guid.Empty, true, false, null, []);
-        var ov = await hr.OverviewAsync(ctx, dataDay, ct);
-        if (ov.Scheduled > 0 && ov.Present > 0)
-        {
-            var pct = Math.Round((decimal)ov.Present / ov.Scheduled * 100, 1);
-            var prev = ov.Compare is { } cmp ? Math.Round((decimal)cmp.PresentPct, 1) : (decimal?)null;
-            var delta = prev is { } p ? pct - p : (decimal?)null;
-            var level = delta >= 5 ? PulseLevels.Good : delta <= -5 ? PulseLevels.Warning : PulseLevels.Info;
-            var divisions = ov.Divisions.Where(d => d.Scheduled >= 5).Select(d => (d.Name, Pct: Math.Round((decimal)d.Present / d.Scheduled * 100, 0), d.Present, d.Scheduled));
-            var reasons = (level == PulseLevels.Good ? divisions.OrderByDescending(d => d.Pct) : divisions.OrderBy(d => d.Pct)).Take(2)
-                .Select(d => $"{d.Name}: {PulseFormat.Percent(d.Pct)} ({d.Present} из {d.Scheduled})").ToList();
-            if (ov.Late > 0)
-            {
-                reasons.Add($"Опоздали: {ov.Late} {PulseFormat.Plural(ov.Late, "человек", "человека", "человек")}");
-            }
-
-            found.Add(Candidate(PulseDepartments.Hr, $"hr.attendance:{dataDay:yyyy-MM-dd}", level, null,
-                level == PulseLevels.Good ? $"Явка выросла до {PulseFormat.Percent(pct)}"
-                : level == PulseLevels.Warning ? $"Явка упала до {PulseFormat.Percent(pct)}"
-                : $"Явка за {PulseFormat.Day(dataDay)}: {PulseFormat.Percent(pct)}",
-                new PulseMetric(PulseFormat.Percent(pct), delta is { } d ? PulseFormat.Points(d) : null, level),
-                $"{ov.Present} из {ov.Scheduled} по графику были на месте, опоздали {ov.Late}, отсутствовали {ov.Absent}.",
-                reasons, new PulseAction("Открыть HR", "/hr"),
-                new PulseViz("ring", Percent: pct, PrevPercent: prev, Caption: "явка", Badge: delta is { } d2 ? PulseFormat.Points(d2) : null,
-                    Legend: [ov.Compare is { } c ? PulseFormat.Day(c.Date) : "раньше", PulseFormat.Day(dataDay)]),
-                now, Permissions.HrRead, false, pct, Math.Min(1.5, (double)Math.Abs(delta ?? 0) / 10)));
-        }
-
-        if (ov.LateWeek >= 5 && ov.LateWeek >= Math.Max(1, ov.LateLastWeek) * 1.5m
-            || ov.LateLastWeek >= 5 && ov.LateWeek <= ov.LateLastWeek * 0.5m)
-        {
-            var up = ov.LateWeek > ov.LateLastWeek;
-            var change = PulseFormat.ChangeOf(ov.LateWeek, ov.LateLastWeek);
-            var level = up ? PulseLevels.Warning : PulseLevels.Good;
-            found.Add(Candidate(PulseDepartments.Hr, "hr.late", level, null,
-                up ? (change is { } c ? $"Опоздания выросли на {PulseFormat.Percent(c)}" : "Опозданий стало больше")
-                : $"Опоздания снизились на {PulseFormat.Percent(-change!.Value)}",
-                new PulseMetric($"{ov.LateWeek} {PulseFormat.Plural(ov.LateWeek, "опоздание", "опоздания", "опозданий")}",
-                    change is { } c2 ? PulseFormat.Change(c2) : null, level),
-                $"С понедельника по {PulseFormat.Day(dataDay)}: {ov.LateWeek}, за те же дни прошлой недели — {ov.LateLastWeek}.", [],
-                new PulseAction("Открыть HR", "/hr"),
-                Compare("compare_bars", ov.LateLastWeek, $"{ov.LateLastWeek}", "прошлая неделя", ov.LateWeek, $"{ov.LateWeek}", "эта неделя", null),
-                now, Permissions.HrRead, false, ov.LateWeek, Strength(change)));
-        }
-    }
-
-    /// <summary>Новые отклики подбора за день против среднего за 2 недели.</summary>
-    private async Task RecruitmentAsync(DateOnly dataDay, DateTimeOffset now, List<PulseCandidate> found, CancellationToken ct)
-    {
-        var from = FieldClock.DayStartUtc(dataDay.AddDays(-14));
-        var to = FieldClock.DayStartUtc(dataDay.AddDays(1));
-        var created = await db.CandidateApplications.AsNoTracking().Where(a => a.CreatedAt >= from && a.CreatedAt < to).Select(a => a.CreatedAt).ToListAsync(ct);
-        var byDay = created.GroupBy(FieldClock.LocalDate).ToDictionary(g => g.Key, g => g.Count());
-        var count = byDay.GetValueOrDefault(dataDay);
-        if (count == 0)
-        {
-            return;
-        }
-
-        var avg = Math.Round((decimal)Enumerable.Range(1, 14).Sum(i => byDay.GetValueOrDefault(dataDay.AddDays(-i))) / 14, 1);
-        var level = count >= 3 && count >= avg * 1.5m ? PulseLevels.Good : PulseLevels.Info;
-        found.Add(Candidate(PulseDepartments.Hr, $"hr.recruitment:{dataDay:yyyy-MM-dd}", level, "Подбор",
-            level == PulseLevels.Good ? $"Откликов больше обычного: {count}" : $"Новых откликов за день: {count}",
-            new PulseMetric($"{count} чел.", avg > 0 ? $"в среднем {PulseFormat.Int(Math.Round(avg, 0))}" : null, level),
-            $"За {PulseFormat.Day(dataDay)} — {count} {PulseFormat.Plural(count, "новый отклик", "новых отклика", "новых откликов")}; в среднем за 2 недели — " +
-            $"{avg.ToString("0.#", PulseFormat.Ru)} в день.",
-            [], new PulseAction("Открыть подбор", "/hr/recruitment"),
-            new PulseViz("people", Count: count, Badge: $"в среднем {avg.ToString("0.#", PulseFormat.Ru)} в день"),
-            now, RecruitmentPermission, false, count, avg > 0 ? Math.Min(1.5, (double)(count / avg - 1) / 2) : 0.3));
     }
 
     // ---- задачи ----
@@ -883,9 +670,7 @@ public sealed class PulseSignals(
         {
             "sales" => (PulseDepartments.Sales, Permissions.SalesRead, true),
             "finance" => (PulseDepartments.Finance, Permissions.FinanceRead, true),
-            "production" => (PulseDepartments.Production, ProductionPermission, false),
             "procurement" => (PulseDepartments.Warehouse, SupplyPermission, false),
-            "hr" => (PulseDepartments.Hr, Permissions.HrRead, false),
             _ => (null, null, false),
         };
         if (department is null)

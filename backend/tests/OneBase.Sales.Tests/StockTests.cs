@@ -51,7 +51,7 @@ public class StockTests
             Cell(Tube, 0, 0, dealerOrders: 0), null);
 
         return new StockBase(snapshot, 87, new DateOnly(2026, 7, 11), new DateOnly(2026, 10, 5), true, [new StockDirection(Rm1, "РМ 1"), new StockDirection(Rm2, "РМ 2")],
-            [bambuk, keko, tube], [new StockExcluded(9, "Футболка CandyGold", null, "бонус", StockExcludedReasons.OutsideReport, 12, null, 0)],
+            [bambuk, keko, tube], [new StockExcluded(9, "Футболка BestTrade", null, "бонус", StockExcludedReasons.OutsideReport, 12, null, 0)],
             new StockCorrection(2026, 9, 23, 25, 1, 25m / 23 - 1));
     }
 

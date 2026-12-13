@@ -199,7 +199,7 @@ public sealed class FlowModel : IAiGateway
 
 /// <summary>
 /// База для тестов Statistics Engine, исследований и сквозной цепочки чата: настоящие сервисы OneBase, мир продаж, визитов и акции, модель-сценарий,
-/// пользователи — администратор (продажи, финансы, HR, Аналитик), пользователь одного региона (СВР) и без прав.
+/// пользователи — администратор (продажи, финансы, Аналитик), пользователь одного региона (СВР) и без прав.
 /// </summary>
 public sealed class ResearchDb : IAsyncLifetime
 {
@@ -235,7 +235,6 @@ public sealed class ResearchDb : IAsyncLifetime
             ["ConnectionStrings:Postgres"] = builder.ConnectionString,
             ["LINKO_BASE_URL"] = "https://linko.test",
             ["LINKO_TOKEN"] = "test-token",
-            ["Verifix:WorkerEnabled"] = "false",
             ["Analytik:WorkerEnabled"] = "false",
             ["Analytik:FreshWaitSeconds"] = "0",
             ["Ai:AnswerCache:Minutes"] = "0",
@@ -264,7 +263,7 @@ public sealed class ResearchDb : IAsyncLifetime
         {
             var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
             var admin = new Role { Name = "Админ исследований" };
-            foreach (var code in new[] { Permissions.SalesRead, Permissions.FinanceRead, Permissions.HrRead, Permissions.AnalytikUse, Permissions.AnalytikManage })
+            foreach (var code in new[] { Permissions.SalesRead, Permissions.FinanceRead, Permissions.AnalytikUse, Permissions.AnalytikManage })
             {
                 admin.Permissions.Add(new RolePermission { Code = code });
             }

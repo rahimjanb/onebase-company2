@@ -12,8 +12,6 @@ import {
   CircleCheck,
   CircleDot,
   ClipboardPlus,
-  Factory,
-  FileText,
   Gauge,
   Info,
   ListChecks,
@@ -23,7 +21,6 @@ import {
   PackageX,
   Sparkles,
   TriangleAlert,
-  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -57,8 +54,6 @@ const moduleIcon: Record<string, LucideIcon> = {
   sales: ChartLine,
   finance: Wallet,
   procurement: Building2,
-  production: Factory,
-  hr: Users,
   work: ListChecks,
 };
 
@@ -456,11 +451,11 @@ function readDone(): Record<string, string> {
 }
 
 /** Отдел задачи по модулю находки (если такой отдел у пользователя есть — подставится в форму). */
-const departmentOf: Record<string, string> = { sales: "sales", procurement: "procurement", production: "production", hr: "hr", finance: "finance" };
+const departmentOf: Record<string, string> = { sales: "sales", procurement: "procurement", finance: "finance" };
 
 /**
  * «Рекомендации AI-аналитика»: из найденных рисков, подтверждённых данными. Действие: сырьё с дефицитом — заявка в снабжение с позицией;
- * персонал — отчёт; иначе — задача с заполненным названием и описанием (право «Задачи»), без права — данные находки. Созданная задача —
+ * иначе — задача с заполненным названием и описанием (право «Задачи»), без права — данные находки. Созданная задача —
  * пункт помечен «Сделано».
  */
 export function RecommendationsCard({ data, canRequest, canTasks }: { data: Dashboard; canRequest: boolean; canTasks: boolean }) {
@@ -513,14 +508,6 @@ export function RecommendationsCard({ data, canRequest, canTasks }: { data: Dash
         <Link href={rawRequestHref(item, reason)} className={linkCls}>
           <ClipboardPlus className="size-3.5" aria-hidden />
           {t("Создать заявку")}
-        </Link>
-      );
-    }
-    if (rec.module === "hr") {
-      return (
-        <Link href={rec.href ?? "/analytik/hr"} className={linkCls}>
-          <FileText className="size-3.5" aria-hidden />
-          {t("Открыть отчёт")}
         </Link>
       );
     }

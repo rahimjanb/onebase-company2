@@ -492,7 +492,7 @@ public class AnalytikSimulatorEngineTests
         var r = Run(b, 30, P("sales.demand", 30));
 
         Assert.DoesNotContain("выполним", r.Conclusion.Headline, StringComparison.Ordinal);
-        Assert.Contains("производство и сырьё не проверены", r.Conclusion.Headline, StringComparison.Ordinal);
+        Assert.Contains("выпуск и сырьё от продаж не пересчитаны", r.Conclusion.Headline, StringComparison.Ordinal);
         Assert.Equal(Math.Round(39_000_000m * 1.3m, 0), Scen(r, "sales.revenue"));
     }
 

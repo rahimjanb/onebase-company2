@@ -14,13 +14,12 @@ export type NotificationType =
   | "task_comment"
   | "task_assigned"
   | "mention"
-  | "hr_event"
   | "sales_alert"
   | "calendar"
   | "procurement"
   | "system";
 
-export type NotificationCategory = "tasks" | "ai" | "hr" | "sales" | "system";
+export type NotificationCategory = "tasks" | "ai" | "sales" | "system";
 export type Severity = "critical" | "warning" | "info";
 export type NotificationAction = { id: string; label: string; kind: "primary" | "secondary"; action: "open" | "extend_due" | "accept" | "dismiss" };
 
@@ -39,9 +38,9 @@ export type NotificationItem = {
   actions: NotificationAction[];
 };
 
-export type NotificationCounts = { all: number; unread: number; tasks: number; ai: number; hr: number };
+export type NotificationCounts = { all: number; unread: number; tasks: number; ai: number };
 export type NotificationPage = { items: NotificationItem[]; nextCursor: string | null; counts: NotificationCounts; unread: number };
-export type Filter = "all" | "unread" | "tasks" | "ai" | "hr";
+export type Filter = "all" | "unread" | "tasks" | "ai";
 
 /** Цвет типа — токен темы: значок и подпись раздела этим цветом, плитка — его «-soft». */
 export type Tone = "violet" | "danger" | "accent" | "teal" | "warning" | "success";
@@ -57,7 +56,6 @@ export const TYPES: Record<NotificationType, { icon: string; tone: Tone; section
   task_comment: { icon: "message-square-text", tone: "accent", section: "Задачи" },
   task_assigned: { icon: "square-check-big", tone: "accent", section: "Задачи" },
   mention: { icon: "at-sign", tone: "accent", section: "Задачи" },
-  hr_event: { icon: "users", tone: "teal", section: "HR" },
   sales_alert: { icon: "trending-down", tone: "warning", section: "Продажи" },
   calendar: { icon: "calendar-days", tone: "accent", section: "Календарь" },
   procurement: { icon: "clipboard-pen", tone: "warning", section: "Заявки" },
@@ -72,17 +70,16 @@ export function typeOf(n: Pick<NotificationItem, "type" | "severity">): { icon: 
   return base;
 }
 
-/** Вкладки: «Все», «Непрочитанные», разделы — только с доступом (HR — с правом HR или руководителю отдела). */
+/** Вкладки: «Все», «Непрочитанные», разделы — только с доступом. */
 export function filtersFor(permissions: readonly string[] | null): Filter[] {
   const has = (p: string) => permissions === null || permissions.includes(p);
   const out: Filter[] = ["all", "unread"];
   if (has("work.tasks")) out.push("tasks");
   if (has("ai.agents.run")) out.push("ai");
-  if (has("hr.read") || (permissions ?? []).includes("hr.department")) out.push("hr");
   return out;
 }
 
-export const filterLabel: Record<Filter, string> = { all: "Все", unread: "Непрочитанные", tasks: "Задачи", ai: "AI", hr: "HR" };
+export const filterLabel: Record<Filter, string> = { all: "Все", unread: "Непрочитанные", tasks: "Задачи", ai: "AI" };
 
 /** Число на вкладке: у «Все» и «Непрочитанные» — всегда, у разделов — не показывается (как в макете). */
 export function filterCount(filter: Filter, counts: NotificationCounts | null): number | null {
@@ -184,7 +181,7 @@ export function applyRemove(page: NotificationPage, id: string): NotificationPag
       ...page.counts,
       all: Math.max(0, page.counts.all - 1),
       unread: Math.max(0, page.counts.unread - (item.read ? 0 : 1)),
-      ...(section === "tasks" || section === "ai" || section === "hr" ? { [section]: Math.max(0, page.counts[section] - 1) } : {}),
+      ...(section === "tasks" || section === "ai" ? { [section]: Math.max(0, page.counts[section] - 1) } : {}),
     },
     unread: Math.max(0, page.unread - (item.read ? 0 : 1)),
   };

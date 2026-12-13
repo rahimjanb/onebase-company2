@@ -130,7 +130,7 @@ public static partial class WebDavHandler
             // Корень сервера никогда не просит пароль. Адрес вида https://files.example.com/k/{код}/отдел Windows проверяет через корень
             // (DavWWWRoot), а логин отдела, введённый раньше в этом сеансе, Windows шлёт сюда сама: 401 здесь — окно пароля и «Папка
             // недействительна» для адреса без пароля. С верным логином — папки подключения; без него или с неверным — пустая папка
-            // (PROPFIND) или текст (GET, HEAD). Логин отдела Проводник спрашивает у папки отдела (/production → 401).
+            // (PROPFIND) или текст (GET, HEAD). Логин отдела Проводник спрашивает у папки отдела (/sales → 401).
             var login = await LoginAsync(http, connections, remote, ct);
             if (login.Status == DavAuthStatus.Locked)
             {

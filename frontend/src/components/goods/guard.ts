@@ -5,14 +5,15 @@ import { canOpen, homeFor } from "@/lib/navigation";
 import { apiGet, apiSession } from "@/lib/server-api";
 import type { Me } from "@/lib/users";
 
-export type GoodsAccess = { options: GoodsOptions; manages: boolean };
+export type GoodsAccess = { options: GoodsOptions; manages: boolean; counts: boolean };
 
-/** Страницы «Товаров»: право goods.read; без него — на стартовую страницу. Manages — goods.manage (цены, минимумы, пересчёт). */
+/** Страницы «Товаров»: право goods.read; без него — на стартовую страницу. Manages — goods.manage (цены, минимумы, пересчёт); counts — пересчёт склада (goods.count или goods.manage). */
 export async function requireGoods(path: string): Promise<GoodsAccess> {
   const me = await apiSession<Me>("/api/auth/me");
   if (me && !canOpen("/goods", me.permissions)) redirect(homeFor(me.permissions));
   const options = await apiGet<GoodsOptions>("/api/goods/options", path);
-  return { options, manages: me?.permissions.includes("goods.manage") ?? false };
+  const manages = me?.permissions.includes("goods.manage") ?? false;
+  return { options, manages, counts: manages || (me?.permissions.includes("goods.count") ?? false) };
 }
 
 /** Крошки «Товаров»: OneBase → Товары → … */

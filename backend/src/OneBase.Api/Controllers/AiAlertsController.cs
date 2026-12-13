@@ -17,7 +17,7 @@ public sealed class AiAlertsController(
     IAppDbContext db, IUserPermissions permissions, ProactiveAnalyzer analyzer, ProactiveStatus status, IAuditLogger audit, OneBase.AI.Agents.AiAgentStore agents)
     : ControllerBase
 {
-    private static readonly string[] Categories = ["finance", "sales", "marketing", "hr", "production", "supply"];
+    private static readonly string[] Categories = ["finance", "sales", "marketing", "supply"];
 
     /// <summary>active=true — действующие находки; false — закрытые за последние 30 дней.</summary>
     [HttpGet]
@@ -37,7 +37,7 @@ public sealed class AiAlertsController(
         var current = active ? visible : await VisibleActiveAsync(own, ct);
         var problems = current.Where(a => a.Severity != AiAlertSeverity.Opportunity).ToList();
         // Отделы, данные которых пользователю закрыты (AI-сотруднику отдела — его код совпадает с кодом отдела — нужно право, которого нет), в
-        // сводке не показываются — не «HR · 0».
+        // сводке не показываются — не «Финансы · 0».
         var closed = (await agents.ListAsync(ct))
             .Where(a => a.Code == a.DepartmentCode && a.RequiredPermission is { } need && !own.Contains(need))
             .Select(a => a.DepartmentCode!)

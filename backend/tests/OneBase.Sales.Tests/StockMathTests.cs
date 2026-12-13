@@ -57,7 +57,7 @@ public class StockMathTests
     }
 
     [Theory]
-    [InlineData("050 Печенье сахарное глазированное “Candy Gold”")]
+    [InlineData("050 Печенье сахарное глазированное “Golden Bake”")]
     [InlineData("492 Кекс Nillo Panda со вкусом банана 33г (шоубокс 15шт)")] // между граммами и штуками слово — это не «N г × M шт»
     public void Name_without_usable_weight_gives_no_pack(string name) => Assert.Null(StockMath.ParsePack(name));
 

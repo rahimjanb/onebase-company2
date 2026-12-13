@@ -5,8 +5,7 @@ import {
   ArrowUpRight,
   Asterisk,
   Diamond,
-  Factory,
-  UserRound,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui";
@@ -15,12 +14,11 @@ import type { Department } from "@/lib/demo-data";
 import { filesLabel, foldersLabel } from "@/lib/format";
 
 const icons: Record<string, LucideIcon> = {
-  production: Factory,
   finance: Diamond,
   sales: ArrowUpRight,
   marketing: Asterisk,
   supply: ArrowLeftRight,
-  hr: UserRound,
+  service: Wrench,
 };
 
 export function DepartmentIcon({ code }: { code: string }) {

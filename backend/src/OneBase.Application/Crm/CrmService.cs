@@ -81,7 +81,12 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
     /// </summary>
     private async Task<Guid?> ManagerAsync(CrmContext ctx, Guid? requested, Guid? current, bool creating, CancellationToken ct)
     {
-        var target = creating ? requested ?? ctx.UserId : requested;
+        if (creating && requested is null)
+        {
+            return await SellsAsync(ctx.UserId, ct) ? ctx.UserId : null;
+        }
+
+        var target = requested;
         if (target == current)
         {
             return target;
@@ -99,6 +104,14 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
 
         return target;
     }
+
+    /// <summary>
+    /// Становится ли автор новой записи её менеджером: да, если он в списке менеджеров (ManagerOptionsAsync); нет, если CRM ему открыта, но он
+    /// не из продаж (администратор, инженер, маркетинг) — запись остаётся без менеджера, его назначит руководитель продаж. Служебные вызовы от
+    /// пользователя без прав на CRM (загрузка, фоновые задачи) — как раньше: автор.
+    /// </summary>
+    private async Task<bool> SellsAsync(Guid userId, CancellationToken ct) =>
+        (await ManagerOptionsAsync(ct)).Any(m => m.Id == userId) || !(await db.ActiveUsersWithAsync(Permissions.CrmUse, ct)).Contains(userId);
 
     private async Task<Guid?> DictionaryAsync(Guid? id, CrmDictionaryKind kind, string what, Guid? current, CancellationToken ct)
     {
@@ -171,10 +184,26 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
 
     // ---------- Справочники и данные форм ----------
 
-    public async Task<CrmFormData> FormAsync(CrmContext ctx, CancellationToken ct)
+    public async Task<CrmFormData> FormAsync(CrmContext ctx, CancellationToken ct) =>
+        new(await DictionaryRowsAsync(ct), await ManagerOptionsAsync(ct), CrmStages.Info, Currencies, ctx.Manages, ctx.UserId);
+
+    /// <summary>Код отдела продаж: его сотрудники с CRM — менеджеры клиентов, сделок, запросов и партий.</summary>
+    public const string SalesDepartment = "sales";
+
+    /// <summary>
+    /// Кого предлагать менеджером (клиент, сделка, отгрузка, запрос, партия, план KPI): активные сотрудники с доступом к CRM из отдела продаж
+    /// (отдел в карточке или у роли) и те, кто ведёт всю CRM (руководитель продаж, директор). Администратор — техническая роль — в список не
+    /// попадает; инженеры, бухгалтерия и склад — тоже, даже если CRM им открыта.
+    /// </summary>
+    public async Task<List<CrmRef>> ManagerOptionsAsync(CancellationToken ct)
     {
-        var managers = await db.Users.AsNoTracking().Where(u => u.IsActive).OrderBy(u => u.FullName).Select(u => new CrmRef(u.Id, u.FullName)).ToListAsync(ct);
-        return new CrmFormData(await DictionaryRowsAsync(ct), managers, CrmStages.Info, Currencies, ctx.Manages, ctx.UserId);
+        var use = await db.ActiveUsersWithAsync(Permissions.CrmUse, ct, withoutAdmin: true);
+        var manage = await db.ActiveUsersWithAsync(Permissions.CrmManage, ct, withoutAdmin: true);
+        return await db.Users.AsNoTracking()
+            .Where(u => use.Contains(u.Id) && (manage.Contains(u.Id)
+                                               || (u.Department != null && u.Department.Code == SalesDepartment)
+                                               || u.Roles.Any(r => r.Role.Department != null && r.Role.Department.Code == SalesDepartment)))
+            .OrderBy(u => u.FullName).Select(u => new CrmRef(u.Id, u.FullName)).ToListAsync(ct);
     }
 
     private async Task<List<CrmDictionaryRow>> DictionaryRowsAsync(CancellationToken ct)
@@ -259,28 +288,29 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
     }
 
     /// <summary>
-    /// Типовые значения справочников для дилера оборудования (направления продаж — оборудование, клипсы и петли, запчасти, сервис, курица;
-    /// сегменты, источники, причины проигрыша, регионы Узбекистана) —
-    /// добавляются только отсутствующие; производители не заполняются — их вводит компания.
+    /// Типовые значения справочников дилера оборудования: направления продаж (оборудование, клипсы и петли, запчасти, сервис, курица),
+    /// сегменты, источники, причины проигрыша, регионы Узбекистана и производители оборудования, с которыми работает компания.
     /// </summary>
-    public async Task<CrmSeedResult> SeedDefaultsAsync(CrmContext ctx, CancellationToken ct)
+    public static readonly IReadOnlyList<(CrmDictionaryKind Kind, string[] Names)> DictionaryDefaults =
+    [
+        (CrmDictionaryKind.Direction, ["Оборудование", "Клипсы и петли", "Запчасти", "Сервис", "Курица"]),
+        (CrmDictionaryKind.Segment, ["Мясокомбинат", "Колбасный цех", "Птицефабрика", "Молочный завод", "Розница и HoReCa", "Дистрибьютор"]),
+        (CrmDictionaryKind.Source, ["Рекомендация", "Выставка", "Сайт", "Входящий звонок", "Производитель", "Повторное обращение", "Холодный звонок"]),
+        (CrmDictionaryKind.LossReason, ["Цена", "Выбрали конкурента", "Нет бюджета", "Проект отложен", "Сроки поставки", "Нет ответа", "Другое"]),
+        (CrmDictionaryKind.Region,
+            ["г. Ташкент", "Ташкентская обл.", "Андижанская обл.", "Бухарская обл.", "Джизакская обл.", "Кашкадарьинская обл.", "Навоийская обл.",
+                "Наманганская обл.", "Самаркандская обл.", "Сурхандарьинская обл.", "Сырдарьинская обл.", "Ферганская обл.", "Хорезмская обл.",
+                "Республика Каракалпакстан", "За рубежом"]),
+        (CrmDictionaryKind.Manufacturer, ["REX", "ULMA", "Tipper Tie", "Marel", "ТехноКлип"]),
+    ];
+
+    /// <summary>Добавляет недостающие типовые значения справочников (по названию без учёта регистра); возвращает, сколько добавлено.</summary>
+    public static async Task<int> AddDictionaryDefaultsAsync(IAppDbContext db, CancellationToken ct)
     {
-        RequireManage(ctx);
-        (CrmDictionaryKind Kind, string[] Names)[] defaults =
-        [
-            (CrmDictionaryKind.Direction, ["Оборудование", "Клипсы и петли", "Запчасти", "Сервис", "Курица"]),
-            (CrmDictionaryKind.Segment, ["Мясокомбинат", "Колбасный цех", "Птицефабрика", "Молочный завод", "Розница и HoReCa", "Дистрибьютор"]),
-            (CrmDictionaryKind.Source, ["Рекомендация", "Выставка", "Сайт", "Входящий звонок", "Производитель", "Повторное обращение", "Холодный звонок"]),
-            (CrmDictionaryKind.LossReason, ["Цена", "Выбрали конкурента", "Нет бюджета", "Проект отложен", "Сроки поставки", "Нет ответа", "Другое"]),
-            (CrmDictionaryKind.Region,
-                ["г. Ташкент", "Ташкентская обл.", "Андижанская обл.", "Бухарская обл.", "Джизакская обл.", "Кашкадарьинская обл.", "Навоийская обл.",
-                    "Наманганская обл.", "Самаркандская обл.", "Сурхандарьинская обл.", "Сырдарьинская обл.", "Ферганская обл.", "Хорезмская обл.",
-                    "Республика Каракалпакстан", "За рубежом"]),
-        ];
         var existing = (await db.CrmDictionary.Select(x => new { x.Kind, x.Name }).ToListAsync(ct))
             .Select(x => (x.Kind, x.Name.ToLowerInvariant())).ToHashSet();
         var added = 0;
-        foreach (var (kind, names) in defaults)
+        foreach (var (kind, names) in DictionaryDefaults)
         {
             for (var i = 0; i < names.Length; i++)
             {
@@ -292,6 +322,14 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
             }
         }
 
+        return added;
+    }
+
+    /// <summary>Кнопка «Заполнить типовыми»: добавляет недостающие типовые значения справочников (при первом запуске они уже есть).</summary>
+    public async Task<CrmSeedResult> SeedDefaultsAsync(CrmContext ctx, CancellationToken ct)
+    {
+        RequireManage(ctx);
+        var added = await AddDictionaryDefaultsAsync(db, ct);
         if (added > 0)
         {
             Audit(ctx, "crm.dictionary.seed", "crm.dictionary", Guid.Empty, new { added });

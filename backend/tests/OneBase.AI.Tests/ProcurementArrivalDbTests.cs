@@ -21,7 +21,7 @@ public class ProcurementArrivalDbTests(DataManagerDb fixture) : IClassFixture<Da
     private static readonly string[] Supply = [Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementManage];
     private static readonly string[] Keeper = [Permissions.ProcurementRequest, Permissions.ProcurementWarehouse];
     private static readonly string[] Lab = [Permissions.ProcurementRequest, Permissions.QualityCheck];
-    private static readonly string[] Analyst = [Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProductionRead];
+    private static readonly string[] Analyst = [Permissions.ProcurementRequest, Permissions.ProcurementRead];
     private static readonly string[] Employee = [Permissions.ProcurementRequest];
 
     private sealed record Org(string S, User Buyer, User Keeper, User Lab, User Analyst, User Financier, Guid Raw, Guid Central);
@@ -64,7 +64,7 @@ public class ProcurementArrivalDbTests(DataManagerDb fixture) : IClassFixture<Da
         db.ProcurementQualityApprovers.RemoveRange(await db.ProcurementQualityApprovers.ToListAsync());
         db.ProcurementQualityApprovers.Add(new ProcurementQualityApprover { UserId = org.Lab.Id });
         await db.SaveChangesAsync();
-        var raw = await db.ProcurementCategories.Where(c => c.Code == "raw_materials").Select(c => c.Id).SingleAsync();
+        var raw = await TestRawCategory.EnsureAsync(db);
         var central = await db.ProcurementWarehouses.Where(w => w.IsDefault).Select(w => w.Id).SingleAsync();
         return org with { Raw = raw, Central = central };
     }

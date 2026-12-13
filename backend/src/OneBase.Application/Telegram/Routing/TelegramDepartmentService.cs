@@ -15,7 +15,7 @@ public sealed record TelegramDepartmentsView(bool Configured, IReadOnlyList<Tele
 public sealed record TelegramDepartmentsInput(IReadOnlyList<string> Departments, string? Default);
 
 /// <summary>
-/// Подразделения аккаунта Telegram: кто работает с этим номером (продажи, HR, …) и кому новые диалоги. Сам аккаунт, его вход и сессия
+/// Подразделения аккаунта Telegram: кто работает с этим номером (продажи, снабжение, …) и кому новые диалоги. Сам аккаунт, его вход и сессия
 /// не меняются. Каждое изменение — в журнал аудита.
 /// </summary>
 public sealed class TelegramDepartmentService(IAppDbContext db, IEnumerable<ITelegramDepartmentHandler> handlers, IAuditLogger audit, TimeProvider clock)

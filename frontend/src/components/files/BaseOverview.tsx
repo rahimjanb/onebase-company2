@@ -79,7 +79,7 @@ export function BaseOverview({ departments, shared = [], canCreateShared = false
       ) : departments.length === 0 ? (
         <div className="mt-6"><EmptyState>{t("Нет отделов, к файлам которых у вас есть доступ")}</EmptyState></div>
       ) : (
-        // Отделы — папки верхнего уровня: та же таблица, что внутри отдела («Файлы» → «Производство» → «Отчёты»).
+        // Отделы — папки верхнего уровня: та же таблица, что внутри отдела («Файлы» → «Финансы» → «Отчёты»).
         <div className="mt-5 overflow-x-auto">
           <div className="min-w-[640px]">
             <div className="grid grid-cols-[minmax(0,2fr)_130px_minmax(0,1.3fr)_90px_minmax(0,1.2fr)] gap-3 border-b border-line py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-3">

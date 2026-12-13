@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -10,12 +10,10 @@ using OneBase.Api.Auth;
 using OneBase.Api.Controllers;
 using OneBase.Application.Abstractions;
 using OneBase.Application.Field;
-using OneBase.Application.Hr;
 using OneBase.Application.Security;
 using OneBase.Application.Work;
 using OneBase.Domain.AI;
 using OneBase.Domain.Files;
-using OneBase.Domain.Hr;
 using OneBase.Domain.Identity;
 using OneBase.Domain.Work;
 using OneBase.Infrastructure.Files;
@@ -24,21 +22,18 @@ using OneBase.Infrastructure.Persistence;
 namespace OneBase.AI.Tests;
 
 /// <summary>
-/// «Мой день» на настоящем PostgreSQL (ONEBASE_TEST_POSTGRES, иначе пропускается): каждый сотрудник видит только своё — рабочее время по своей
-/// привязке к Verifix, назначенные ему задачи, свои события, вложения своих задач, свои уведомления и файлы своего отдела; план на день от AI
-/// не вызывает модель повторно, «Обновить» — не чаще раза в 15 минут, без задач — «Всё в порядке» без модели; срок со временем; привязка
-/// к Verifix при создании пользователя («Без привязки к Verifix» — галочкой).
+/// «Мой день» на настоящем PostgreSQL (ONEBASE_TEST_POSTGRES, иначе пропускается): каждый сотрудник видит только своё — назначенные ему
+/// задачи, свои события, вложения своих задач, свои уведомления и файлы своего отдела; план на день от AI не вызывает модель повторно,
+/// «Обновить» — не чаще раза в 15 минут, без задач — «Всё в порядке» без модели; срок со временем; отдел «Сотрудника» при создании пользователя.
 /// </summary>
 public class MyDayDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
 {
-    private sealed record Org(Department DeptA, Department DeptB, User A, User B, User Boss, HrEmployee HrA, HrEmployee HrB, HrEmployee Free);
+    private sealed record Org(Department DeptA, Department DeptB, User A, User B, User Boss);
 
     private static readonly IReadOnlySet<string> EmployeePermissions = new HashSet<string>
     {
         Permissions.WorkTasks, Permissions.FilesRead, Permissions.FilesWrite, Permissions.AgentsRun,
     };
-
-    private static long _verifix = 7_000_000 + Random.Shared.Next(1_000_000);
 
     private async Task<Org> SeedAsync()
     {
@@ -61,43 +56,19 @@ public class MyDayDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         var a = Person("md-a", "Рахимова Азиза", deptA);
         var b = Person("md-b", "Каримов Бахтиёр", deptB);
         var boss = Person("md-boss", "Руководитель Отдела", deptA);
-        HrEmployee Hr(string name, User? user) =>
-            new() { VerifixId = Interlocked.Increment(ref _verifix), FirstName = name, FullName = name, Status = HrEmployeeStatus.Working, UserId = user?.Id };
-        var hrA = Hr("RAHIMOVA AZIZA", a);
-        var hrB = Hr("KARIMOV BAXTIYOR", b);
-        var free = Hr("SVOBODNIY SOTRUDNIK", null);
 
         using var scope = fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
         db.Users.AddRange(a, b, boss);
-        db.HrEmployees.AddRange(hrA, hrB, free);
         await db.SaveChangesAsync();
-        return new Org(deptA, deptB, a, b, boss, hrA, hrB, free);
+        return new Org(deptA, deptB, a, b, boss);
     }
 
     private static Task<WorkContext> Ctx(IServiceProvider sp, User user) =>
         sp.GetRequiredService<WorkTaskService>().ContextAsync(user.Id, EmployeePermissions, CancellationToken.None);
 
-    private static DateTime Local(DateOnly day, int h, int m) => day.ToDateTime(new TimeOnly(h, m));
-
-    private static void Attendance(OneBaseDbContext db, HrEmployee e, DateOnly day, int h, int m)
-    {
-        var staff = e.VerifixId * 10;
-        db.HrTimesheetDays.Add(new HrTimesheetDay
-        {
-            StaffId = staff, Date = day, VerifixEmployeeId = e.VerifixId, EmployeeId = e.Id, DayKind = "W",
-            PlanBegin = Local(day, 9, 0), PlanEnd = Local(day, 18, 0), PlanMinutes = 540, FirstIn = Local(day, h, m),
-        });
-        db.HrAttendanceEvents.Add(new HrAttendanceEvent
-        {
-            VerifixTrackId = e.VerifixId * 100, VerifixEmployeeId = e.VerifixId, EmployeeId = e.Id, StaffId = staff, TrackType = "I",
-            RawTime = $"{day:dd.MM.yyyy} {h:00}:{m:00}:00", LocalTime = Local(day, h, m), LocalDate = day,
-            OccurredAt = new DateTimeOffset(Local(day, h, m), TimeSpan.FromHours(5)).ToUniversalTime(),
-        });
-    }
-
     [PostgresFact]
-    public async Task Each_employee_sees_only_own_workday_tasks_calendar_documents_and_notifications()
+    public async Task Each_employee_sees_only_own_tasks_calendar_documents_and_notifications()
     {
         var org = await SeedAsync();
         using var scope = fixture.Services.CreateScope();
@@ -105,8 +76,6 @@ public class MyDayDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         var db = sp.GetRequiredService<OneBaseDbContext>();
         var today = FieldClock.Today;
 
-        Attendance(db, org.HrA, today, 8, 52);
-        Attendance(db, org.HrB, today, 9, 30);
         WorkTask NewTask(User assignee, string title, DateOnly? due, WorkTaskStatus status = WorkTaskStatus.InProgress, Department? dept = null) => new()
         {
             DepartmentId = (dept ?? org.DeptA).Id, Title = title, AssigneeId = assignee.Id, CreatedById = org.Boss.Id, Status = status, DueDate = due,
@@ -136,18 +105,6 @@ public class MyDayDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
             new FileItem { Name = "Отчёт_нед43.pdf", ContentType = "application/pdf", Folder = reportsA, DepartmentId = org.DeptA.Id, CreatedById = org.Boss.Id, CurrentVersion = 1 },
             new FileItem { Name = "Бюджет_финансов.xlsx", ContentType = "application/vnd.ms-excel", Folder = rootB, DepartmentId = org.DeptB.Id, CreatedById = org.B.Id, CurrentVersion = 1 });
         await db.SaveChangesAsync();
-
-        // Рабочий день — по своей привязке: приход A, а не B.
-        var hr = sp.GetRequiredService<HrService>();
-        var dayA = await hr.MyWorkdayAsync(org.A.Id, default);
-        Assert.True(dayA.Available);
-        Assert.Equal(Local(today, 8, 52), dayA.Today!.Arrival);
-        Assert.Equal(Local(today, 8, 52), dayA.Week.Single(d => d.Date == today).Arrival);
-        Assert.Equal(Local(today, 9, 30), (await hr.MyWorkdayAsync(org.B.Id, default)).Today!.Arrival);
-        // Перерыв 13:00–14:00 по умолчанию, план 8 ч.
-        Assert.Equal((Local(today, 13, 0), 60, false), (dayA.Today.Break!.Start, dayA.Today.Break.Minutes, dayA.Today.Break.FromSchedule));
-        Assert.Equal(480, dayA.Today.PlannedMinutes);
-        Assert.Equal("no_employee_link", (await hr.MyWorkdayAsync(org.Boss.Id, default)).UnavailableReason);
 
         // Задачи — только назначенные A.
         var tasks = sp.GetRequiredService<WorkTaskService>();
@@ -225,6 +182,8 @@ public class MyDayDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         var gateway = fixture.Gateway;
         var today = FieldClock.Today;
         var ctxB = await Ctx(sp, org.B);
+        // База общая для тестов класса: событие «для всех» из другого теста попало бы и в план B.
+        await db.CalendarEvents.Where(e => e.ForEveryone).ExecuteDeleteAsync();
 
         // Задач и событий нет — «Всё в порядке», модель не вызывается.
         var calls = gateway.Calls.Count;
@@ -304,7 +263,7 @@ public class MyDayDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
     private static string? Error(IActionResult result) => (result as BadRequestObjectResult)?.Value?.GetType().GetProperty("error")?.GetValue(((BadRequestObjectResult)result).Value) as string;
 
     [PostgresFact]
-    public async Task New_user_is_linked_to_verifix_or_marked_without_it()
+    public async Task New_employee_needs_a_department()
     {
         var org = await SeedAsync();
         using var scope = fixture.Services.CreateScope();
@@ -325,24 +284,12 @@ public class MyDayDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
 
         var users = Users(sp, org.Boss.Id);
         var s = Guid.NewGuid().ToString("N")[..6];
-        UsersController.UserInput Input(string login, Guid? hr = null, bool off = false, Guid? dept = null) =>
-            new($"{login}-{s}", "Азиза", "Рахимова", null, null, "Менеджер по продажам", role.Id, "Secret-pass-1", DepartmentId: dept, HrEmployeeId: hr, NoVerifix: off);
+        UsersController.UserInput Input(string login, Guid? dept = null) =>
+            new($"{login}-{s}", "Азиза", "Рахимова", null, null, "Менеджер по продажам", role.Id, "Secret-pass-1", DepartmentId: dept);
 
-        Assert.Equal("Выберите сотрудника в Verifix или отметьте «Без привязки к Verifix».", Error(await users.Create(Input("u1", dept: org.DeptA.Id), default)));
-        Assert.Equal("Выберите отдел сотрудника.", Error(await users.Create(Input("u2", org.Free.Id), default)));
-        Assert.Contains("уже привязан", Error(await users.Create(Input("u3", org.HrA.Id, dept: org.DeptA.Id), default)));
-
-        Assert.IsType<OkObjectResult>(await users.Create(Input("u4", org.Free.Id, dept: org.DeptA.Id), default));
-        var linked = await db.Users.AsNoTracking().SingleAsync(u => u.Login == $"u4-{s}");
-        Assert.Equal(org.DeptA.Id, linked.DepartmentId);
-        Assert.Equal(linked.Id, await db.HrEmployees.AsNoTracking().Where(e => e.Id == org.Free.Id).Select(e => e.UserId).SingleAsync());
-
-        Assert.IsType<OkObjectResult>(await users.Create(Input("u5", off: true, dept: org.DeptB.Id), default));
-        var contractor = await db.Users.AsNoTracking().SingleAsync(u => u.Login == $"u5-{s}");
-        Assert.False(await db.HrEmployees.AnyAsync(e => e.UserId == contractor.Id));
-
-        // «Без привязки» в карточке снимает привязку.
-        Assert.IsType<OkObjectResult>(await users.Update(linked.Id, Input("u4", off: true, dept: org.DeptA.Id) with { Password = null }, default));
-        Assert.Null(await db.HrEmployees.AsNoTracking().Where(e => e.Id == org.Free.Id).Select(e => e.UserId).SingleAsync());
+        Assert.Equal("Выберите отдел сотрудника.", Error(await users.Create(Input("u1"), default)));
+        Assert.IsType<OkObjectResult>(await users.Create(Input("u2", org.DeptA.Id), default));
+        var created = await db.Users.AsNoTracking().SingleAsync(u => u.Login == $"u2-{s}");
+        Assert.Equal(org.DeptA.Id, created.DepartmentId);
     }
 }

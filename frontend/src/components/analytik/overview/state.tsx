@@ -3,12 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  AlarmClock,
   Banknote,
   ChevronRight,
   CircleCheck,
-  Clock,
-  Factory,
   HandCoins,
   OctagonAlert,
   Package,
@@ -17,7 +14,6 @@ import {
   Target,
   TriangleAlert,
   Truck,
-  UserX,
   type LucideIcon,
 } from "lucide-react";
 import { useT } from "@/i18n/client";
@@ -228,19 +224,16 @@ export function headlineKpis(d: Dashboard): Kpi[] {
     ...pick(d.sales?.kpis, "sales.revenue", "sales.kg", "sales.plan_execution", "sales.forecast_execution"),
     ...pick(d.finance?.kpis, "finance.payments", "finance.procurement_spend"),
     ...supply,
-    ...pick(d.production?.kpis, "production.execution", "production.overdue_orders"),
-    ...pick(d.hr?.kpis, "hr.late", "hr.absent_today"),
   ];
 }
 
-const mobileCodes = ["sales.revenue", "sales.kg", "sales.plan_execution", "sales.forecast_execution", "finance.payments", "procurement.critical", "hr.late", "hr.absent_today"];
+const mobileCodes = ["sales.revenue", "sales.kg", "sales.plan_execution", "sales.forecast_execution", "finance.payments", "procurement.critical"];
 
 function tiles(d: Dashboard, t: (s: string, p?: Record<string, string | number>) => string): Tile[] {
   const plan = d.sales?.plan ?? null;
   const monthName = plan ? t(months[plan.month - 1]) : null;
   const need30 = d.supply?.horizons.find((h) => h.days === 30);
   const firstShortage = (d.supply?.top ?? []).filter((r) => r.risk === "critical").map((r) => r.shortageDate).filter((x): x is string => !!x).sort()[0] ?? null;
-  const active = d.hr?.kpis.find((k) => k.code === "hr.active")?.value ?? null;
   const conf: Record<string, { label: string; icon: LucideIcon; hint?: (k: Kpi) => Tile["hint"]; danger?: (k: Kpi) => boolean }> = {
     "sales.revenue": { label: "Выручка", icon: Banknote },
     "sales.kg": { label: "Продажи", icon: Package },
@@ -277,14 +270,6 @@ function tiles(d: Dashboard, t: (s: string, p?: Record<string, string | number>)
             ? { text: t("закончится {date}", { date: shortDate(firstShortage) }), tone: "bad" }
             : { text: t("уже нет в наличии"), tone: "bad" }
           : { text: t("дефицита нет"), tone: "ok" },
-    },
-    "production.execution": { label: "План выпуска", icon: Factory },
-    "production.overdue_orders": { label: "Просроченные задания", icon: Clock, hint: (k) => (k.value === 0 ? { text: t("всё в срок"), tone: "ok" } : null) },
-    "hr.late": { label: "Опоздания", icon: AlarmClock },
-    "hr.absent_today": {
-      label: "Отсутствуют сегодня",
-      icon: UserX,
-      hint: () => (active != null && active > 0 ? { text: t("из {n} сотрудников", { n: num(active) }), tone: "muted" } : null),
     },
   };
   return headlineKpis(d).map((kpi) => {

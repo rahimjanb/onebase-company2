@@ -6,7 +6,7 @@ using C = OneBase.Infrastructure.Telegram.Reports.FarmColors;
 namespace OneBase.Infrastructure.Telegram.Reports;
 
 /// <summary>
-/// «11. Итоги дня по категориям»: по картинке 1080 px на категорию, в стиле карточек Candy Gold, — только день итога, без месяца и других
+/// «11. Итоги дня по категориям»: по картинке 1080 px на категорию, в стиле карточек «поля», — только день итога, без месяца и других
 /// дней. Сверху вниз: категория и её второе название, область и день итога; продано за день, выполнение плана дня и полоса «факт — план
 /// дня»; плитки (ТТ и заказы, артикулы, цена за кг); регионы (РМ) или ТП (СВ) за день с планом дня; артикулы дня с фото. Высота — по
 /// содержимому. Выбраны товары категории — в шапке «выбрано товаров: N», плана дня нет (план — у всей категории).
@@ -89,7 +89,7 @@ internal sealed class CategoryDayRenderer(SkiaReportRenderer.Typefaces faces, st
 
     private void DrawHeader(SKCanvas c, float top, ReportDocument doc, CategoryDayCards cards, CategoryDayCard card)
     {
-        Spaced(c, "CANDY GOLD · " + T("ИТОГ ДНЯ КАТЕГОРИИ"), Pad, top + 6, 20, Faces.Bold, C.Brand, 4);
+        Spaced(c, "ONEBASE · " + T("ИТОГ ДНЯ КАТЕГОРИИ"), Pad, top + 6, 20, Faces.Bold, C.Brand, 4);
         var nameWidth = Math.Min(Measure(card.Name, Faces.Bold, 60), Inner - 220);
         TextFit(c, card.Name, Pad, top + 40, Inner - 220, 60, Faces.Bold, C.Ink);
         if (card.Alias is { } alias && nameWidth + 40 < Inner - 220)

@@ -4,7 +4,7 @@
  */
 
 /** Общие разделы компании (Обзор, Отделы, Задачи, Отчёты): сотрудники отделов, директор, администратор. */
-export const workspacePermissions = ["ai.agents.run", "sales.read", "finance.read", "hr.read", "work.tasks"];
+export const workspacePermissions = ["ai.agents.run", "sales.read", "finance.read", "work.tasks"];
 
 export const navPermissions: Record<string, string[]> = {
   "/": workspacePermissions,
@@ -20,21 +20,12 @@ export const navPermissions: Record<string, string[]> = {
   "/service": ["service.use"],
   // «Управление»: вопросы руководства и утренняя сводка — право issues.use (все вопросы и закрытие — issues.manage, вместе с ним).
   "/manage": ["issues.use"],
-  // Цифровой двойник — общий раздел компании; что видно в карточках, решают права разделов (backend).
-  "/twin": workspacePermissions,
   // Задачи — раздел пользователя (галочка «Задачи» в «Пользователях»); что из задач видно, решает backend.
   "/tasks": ["work.tasks"],
   // Заявки на закупку: свои — у всех ролей отделов; все — снабжению и директору; что видно, решает backend.
   "/requests": ["procurement.request", "procurement.read", "procurement.manage", "procurement.settings", "procurement.warehouse"],
   // Склад снабжения: кладовщик, снабжение, директор; склад и партии смотрит и лаборатория.
   "/procurement": ["procurement.warehouse", "procurement.read", "procurement.manage", "quality.check"],
-  // «Производство»: задания и рецептуры (производство, технолог), контроль качества (лаборатория), кладовщик, снабжение, директор.
-  "/production": ["production.read", "production.manage", "production.recipes", "production.operate", "quality.check", "procurement.warehouse", "procurement.read", "procurement.manage"],
-  // HR: право «HR», администратор интеграций или руководитель отдела с привязанными подразделениями Verifix (hr.department — не право,
-  // а признак из /api/auth/me; доступ к данным всё равно проверяет backend).
-  // Подбор: право «Подбор» или заявки на сотрудника (hr.requests — признак из /api/auth/me для руководителей отделов).
-  // «Оргструктура»: право «HR» или руководитель отдела (hr.org — признак из /api/auth/me).
-  "/hr": ["hr.read", "integrations.manage", "hr.department", "hr.requests", "hr.org", "hr.recruitment.read", "hr.recruitment.manage"],
   "/reports": workspacePermissions,
   "/base": ["files.read"],
   "/consultant": ["ai.agents.run"],
@@ -47,7 +38,7 @@ export const navPermissions: Record<string, string[]> = {
 };
 
 /** Порядок разделов в меню — по нему выбирается стартовая страница, если «Обзор» недоступен. */
-const order = ["/", "/manage", "/crm", "/goods", "/service", "/twin", "/departments", "/tasks", "/hr", "/base", "/consultant", "/analytik", "/data-manager", "/campaigns", "/requests", "/procurement", "/production"];
+const order = ["/", "/manage", "/crm", "/goods", "/service", "/departments", "/tasks", "/base", "/consultant", "/analytik", "/data-manager", "/campaigns", "/requests", "/procurement"];
 
 /** Метка страницы выключенного модуля в правах экрана (см. screenPermissions). */
 const offMark = (href: string) => `module.off:${href}`;
@@ -58,11 +49,11 @@ export function canOpen(href: string, permissions: readonly string[]): boolean {
   return !need || need.some((p) => permissions.includes(p));
 }
 
-/** Свой раздел отдела в OneBase; у остальных отделов рабочий раздел — их задачи. Производство — задания на выпуск, рецептуры, качество сырья. */
-const departmentSections: Record<string, string> = { sales: "/sales", hr: "/hr", supply: "/procurement", production: "/production", finance: "/finance" };
+/** Свой раздел отдела в OneBase (продажи — CRM, сервис — заявки сервиса); у остальных отделов рабочий раздел — их задачи. */
+const departmentSections: Record<string, string> = { sales: "/crm", service: "/service", supply: "/procurement", finance: "/finance" };
 
 /**
- * Куда ведёт кнопка отдела: свой раздел («Продажи», HR, «Снабжение»), иначе задачи отдела; нет доступа — следующий доступный, и только в крайнем случае —
+ * Куда ведёт кнопка отдела: свой раздел (CRM, «Сервис», «Снабжение», «Финансы»), иначе задачи отдела; нет доступа — следующий доступный, и только в крайнем случае —
  * файлы отдела в «Общей базе».
  */
 export function departmentHref(code: string, permissions: readonly string[]): string {
@@ -73,10 +64,10 @@ export function departmentHref(code: string, permissions: readonly string[]): st
 }
 
 /** Отделы раздела «Отделы» — в порядке карточек. */
-export const departmentCodes = ["production", "finance", "sales", "marketing", "supply", "hr"] as const;
+export const departmentCodes = ["sales", "service", "supply", "finance", "marketing"] as const;
 
 /**
- * Отдел доступен пользователю: открывается свой раздел отдела («Продажи», HR, «Снабжение», «Производство») или задачи отдела — свой отдел,
+ * Отдел доступен пользователю: открывается свой раздел отдела («Продажи», «Снабжение», «Финансы») или задачи отдела — свой отдел,
  * отдел, которым руководит, у руководства — все (departments — коды из /api/auth/me). Недоступные отделы нигде не показываются.
  */
 export function departmentOpen(code: string, permissions: readonly string[], departments: readonly string[] | null | undefined): boolean {
@@ -87,24 +78,18 @@ export function departmentOpen(code: string, permissions: readonly string[], dep
 /** Что из /api/auth/me меню и страницы проверяют как права. */
 export type MeAccess = {
   permissions: readonly string[];
-  hrAccess?: boolean;
-  hiringRequests?: boolean;
-  hrOrg?: boolean;
   departments?: readonly string[] | null;
   /** Страницы выключенных модулей (Modules:Disabled на сервере): не показываются и не открываются, даже без отдельного права. */
   offPages?: readonly string[] | null;
 };
 
 /**
- * Права экрана: права пользователя и признаки из /api/auth/me — hr.department (руководитель отдела с подразделениями Verifix видит HR),
- * hr.requests (заявки на сотрудника), hr.org («Оргструктура»: HR и руководители отделов), departments.open (открывается хотя бы один отдел — пункт «Отделы»).
+ * Права экрана: права пользователя и признаки из /api/auth/me — departments.open (открывается хотя бы один отдел — пункт «Отделы»),
+ * module.off:… (страницы выключенных модулей).
  */
 export function screenPermissions(me: MeAccess): string[] {
   const base = [
     ...me.permissions,
-    ...(me.hrAccess ? ["hr.department"] : []),
-    ...(me.hiringRequests ? ["hr.requests"] : []),
-    ...(me.hrOrg ? ["hr.org"] : []),
     ...(me.offPages ?? []).map(offMark),
   ];
   return departmentCodes.some((code) => departmentOpen(code, base, me.departments)) ? [...base, "departments.open"] : base;

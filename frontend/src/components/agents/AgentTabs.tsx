@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bot, Loader2, RefreshCw, Send, ThumbsDown, ThumbsUp, Trash2, User } from "lucide-react";
 import { button, field, primary } from "@/components/ai/form";
-import { Badge, Card, ErrorText, Label, textarea, useAction } from "@/components/recruitment/ui";
+import { Badge, Card, ErrorText, Label, textarea, useAction } from "@/components/agents/ui";
 import { useT } from "@/i18n/client";
 import {
   actionLabel,
@@ -16,8 +16,8 @@ import {
   type AgentTestMessage,
   type AgentTestResult,
   type AgentView,
+  when,
 } from "@/lib/agents";
-import { when } from "@/lib/recruitment";
 
 // ---------- Готовые ответы ----------
 
@@ -361,15 +361,13 @@ export function AgentTest({ agent }: { agent: AgentView }) {
   const t = useT();
   const [messages, setMessages] = useState<AgentTestMessage[]>([]);
   const [input, setInput] = useState("");
-  const [vacancyId, setVacancyId] = useState(agent.vacancies[0]?.id ?? "");
   const [last, setLast] = useState<AgentTestResult | null>(null);
   const { busy, error, run } = useAction();
-  const recruiter = agent.kind === "recruiter";
 
   const send = () =>
     run("test", async () => {
       const next = [...messages, { role: "user" as const, text: input.trim() }];
-      const result = await agentsApi.test(agent.id, next, recruiter && vacancyId ? vacancyId : null);
+      const result = await agentsApi.test(agent.id, next);
       setLast(result);
       setMessages(result.messages.length > 0 && !result.blocked ? [...next, { role: "agent", text: result.messages.join("\n\n") }] : next);
       setInput("");
@@ -394,21 +392,9 @@ export function AgentTest({ agent }: { agent: AgentView }) {
     >
       <p className="mb-3 max-w-3xl text-xs text-ink-3">
         {t("Напишите сообщение так, как написал бы {who}. Агент ответит с текущими настройками — ничего не отправляется. Каждый ответ — платный вызов модели.", {
-          who: recruiter ? t("кандидат") : t("клиент или поставщик"),
+          who: t("клиент или поставщик"),
         })}
       </p>
-      {recruiter && agent.vacancies.length > 0 && (
-        <Label label="Вакансия" className="mb-3 max-w-md">
-          <select className={field} value={vacancyId} onChange={(e) => setVacancyId(e.target.value)}>
-            <option value="">{t("Кандидат ещё не выбрал вакансию")}</option>
-            {agent.vacancies.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.title}
-              </option>
-            ))}
-          </select>
-        </Label>
-      )}
       <ul className="max-h-[26rem] space-y-2 overflow-y-auto">
         {messages.map((m, i) => (
           <li key={i} className={`flex ${m.role === "agent" ? "justify-end" : ""}`}>

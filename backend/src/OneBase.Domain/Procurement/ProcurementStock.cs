@@ -57,7 +57,7 @@ public class ProcurementItem : Entity
 
 /// <summary>
 /// Единица закупки позиции (D10): сколько единиц карточки в одной — «мешок = 50 кг». Приход по тендеру и на складе можно вести в ней:
-/// количество и цена пересчитываются в единицу карточки (остаток, партии и рецептуры — только в ней).
+/// количество и цена пересчитываются в единицу карточки (остаток и партии — только в ней).
 /// </summary>
 public class ProcurementItemUnit
 {
@@ -244,15 +244,6 @@ public enum ProcurementMovementKind
 
     /// <summary>Возврат поставщику забракованной или заблокированной партии (минус).</summary>
     SupplierReturn,
-
-    /// <summary>Выдача в производство по заданию на выпуск (минус): только годные партии.</summary>
-    ProductionIssue,
-
-    /// <summary>Возврат из производства по заданию (плюс): в ту же партию, не больше выданного.</summary>
-    ProductionReturn,
-
-    /// <summary>Приход выхода производства по заданию (плюс): новая партия полуфабриката или продукции.</summary>
-    ProductionOutput,
 }
 
 /// <summary>Состояние складского документа: приёмка по заказу сначала черновик (остатки не меняются) и проводится подтверждением.</summary>
@@ -284,15 +275,6 @@ public enum ProcurementStockDocumentKind
 
     /// <summary>Возврат поставщику забракованной или заблокированной партии (SRT-); не сторнируется.</summary>
     SupplierReturn,
-
-    /// <summary>Выдача в производство по заданию на выпуск (PIS-); не сторнируется — исправляет возврат из производства.</summary>
-    ProductionIssue,
-
-    /// <summary>Возврат из производства по заданию (PRT-); не сторнируется.</summary>
-    ProductionReturn,
-
-    /// <summary>Приход выхода производства (полуфабрикат или готовая продукция с позицией склада) по закрытому заданию (PRC-); не сторнируется.</summary>
-    ProductionOutput,
 }
 
 /// <summary>
@@ -330,9 +312,6 @@ public class ProcurementStockDocument : Entity
 
     /// <summary>Поставка по тендеру (приход): какой тендерной закупки — не сторнируется (поставленное уже в тендере).</summary>
     public Guid? TenderId { get; set; }
-
-    /// <summary>Выдача в производство и возврат из него: по какому заданию на выпуск (не сторнируются — выданное считается в задании).</summary>
-    public Guid? ProductionOrderId { get; set; }
 
     /// <summary>Отдел-получатель (выдача).</summary>
     public Guid? DepartmentId { get; set; }
@@ -563,11 +542,6 @@ public class ProcurementSettings
     /// отправленных до типов заявок.
     /// </summary>
     public string? RawRouteSteps { get; set; }
-
-    /// <summary>Перерасход сырья по заданию на выпуск, %, выше которого строка помечается и руководитель производства получает уведомление.</summary>
-    public decimal OverconsumptionPercent { get; set; } = DefaultOverconsumptionPercent;
-
-    public const decimal DefaultOverconsumptionPercent = 5m;
 
     public DateTimeOffset? UpdatedAt { get; set; }
     public Guid? UpdatedById { get; set; }

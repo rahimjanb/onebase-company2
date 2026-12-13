@@ -104,8 +104,6 @@ public static partial class CatalogRules
     };
 
     private const string ProcurementAny = Permissions.ProcurementRead + "|" + Permissions.ProcurementManage;
-    private const string ProductionAny = Permissions.ProductionRead + "|" + Permissions.ProductionManage;
-    private const string RecruitmentAny = Permissions.HrRecruitmentRead + "|" + Permissions.HrRecruitmentManage;
 
     /// <summary>Таблицы, закрытые для движка целиком: секреты, сессии, личная переписка и чаты, файлы с правами по папкам.</summary>
     private static readonly HashSet<string> ClosedTables = new(StringComparer.Ordinal)
@@ -118,8 +116,6 @@ public static partial class CatalogRules
         "telegram.Accounts", "telegram.LinkCodes", "telegram.ConversationMessages", "telegram.Conversations", "telegram.IncomingMessages",
         "telegram.OutgoingMessages", "telegram.Chats", "telegram.Materials", "telegram.MaterialChunks", "telegram.UserPermissions",
         "telegram.AgentExecutions", "telegram.CampaignAttachments",
-        "recruitment.HhConnection", "recruitment.CandidateContacts", "recruitment.CandidateResumes", "recruitment.CandidateConsents",
-        "recruitment.DialogReads", "recruitment.Leads",
         "work.PushKeys", "work.PushSubscriptions", "work.Notifications", "work.CalendarEvents", "work.CalendarEventParticipants",
         "sales.UserScopes",
     };
@@ -163,15 +159,11 @@ public static partial class CatalogRules
         ["battle"] = ("sales", Permissions.SalesRead),
         ["incentive"] = ("sales", Permissions.SalesRead),
         ["procurement"] = ("procurement", ProcurementAny),
-        ["production"] = ("production", ProductionAny),
-        ["hr"] = ("hr", Permissions.HrRead),
-        ["recruitment"] = ("hr", RecruitmentAny),
         // Задачи видны по отделам (WorkTaskService) — общий движок отдаёт их только управляющим Аналитиком.
         ["work"] = ("work", Permissions.AnalytikManage),
         ["telegram"] = ("telegram", Permissions.TelegramManage),
         ["ai"] = ("ai", Permissions.AiSettingsManage),
         ["public"] = ("system", Permissions.UsersManage),
-        ["twin"] = ("twin", null),
         ["analytik"] = ("analytik", Permissions.AnalytikManage),
     };
 
@@ -196,7 +188,7 @@ public static partial class CatalogRules
 
     /// <summary>Модули для фильтра каталога (подписи — в интерфейсе).</summary>
     public static readonly IReadOnlyList<string> Modules =
-        ["sales", "finance", "field", "procurement", "production", "hr", "work", "telegram", "ai", "system", "twin", "analytik", "other"];
+        ["sales", "finance", "field", "procurement", "work", "telegram", "ai", "system", "analytik", "other"];
 
     // ---- чувствительность колонок ----
 
@@ -209,7 +201,7 @@ public static partial class CatalogRules
     [GeneratedRegex(@"^(Phone|Phones|Email|ContactEmail|ServiceAccountEmail|Passport\w*|Pinfl|BirthDate|DateOfBirth|Username|FromUsername|ChatUsername|TelegramUserId|TelegramPeerId|PeerId|ChatPeerId|FromUserId|AccessHash|Lat|Lon|Latitude|Longitude)$")]
     private static partial Regex PersonalName();
 
-    private static readonly HashSet<string> PersonalSchemas = new(StringComparer.Ordinal) { "hr", "recruitment", "public", "telegram" };
+    private static readonly HashSet<string> PersonalSchemas = new(StringComparer.Ordinal) { "public", "telegram" };
 
     public static string SensitivityOf(string schema, string table, string column)
     {

@@ -15,18 +15,8 @@ import field from "./field";
 import fieldControl from "./fieldControl";
 import files from "./files";
 import home from "./home";
-import hr from "./hr";
-import hrOrg from "./hrOrg";
-import hrOrgPanel from "./hrOrgPanel";
-import hrVacancies from "./hrVacancies";
 import lib from "./lib";
 import myDay from "./myDay";
-import production from "./production";
-import recipeCards from "./recipeCards";
-import recruitment from "./recruitment";
-import screening from "./screening";
-import hhSearch from "./hhSearch";
-import vacancyHh from "./vacancyHh";
 import requests from "./requests";
 import crm from "./crm";
 import goods from "./goods";
@@ -43,9 +33,7 @@ import serverSales from "./serverSales";
 import serverSettings from "./serverSettings";
 import settings from "./settings";
 import tasks from "./tasks";
-import technologist from "./technologist";
 import telegramReports from "./telegramReports";
-import twin from "./twin";
 import whatsNew from "./whatsNew";
 import forecasts from "./forecasts";
 import telegramRecipients from "./telegramRecipients";
@@ -53,8 +41,6 @@ import telegramCategoryCards from "./telegramCategoryCards";
 import salesAgentDay from "./salesAgentDay";
 import salesBattle from "./salesBattle";
 import salesShipments from "./salesShipments";
-import recruitmentExtra from "./recruitmentExtra";
-import recruitmentKanban from "./recruitmentKanban";
 
 /**
  * Узбекский (латиница): ключ — русский текст интерфейса. Словари по разделам, чтобы их можно было вести независимо;
@@ -80,8 +66,6 @@ export const uz: Dict = {
   ...explore,
   // «Финансы» (факт 1С) и страница интеграции 1С: общие слова ниже перекрывают его.
   ...finance,
-  // Цифровой двойник: общие слова переведены так же, как в разделах; разделы ниже перекрывают его.
-  ...twin,
   ...whatsNew,
   ...forecasts,
   ...telegramRecipients,
@@ -89,13 +73,6 @@ export const uz: Dict = {
   ...salesAgentDay,
   ...salesBattle,
   ...salesShipments,
-  ...recruitmentExtra,
-  ...recruitmentKanban,
-  ...production,
-  // «Технолог» — после производства: его термины (замес, этап, брак) перекрывают общие.
-  ...technologist,
-  // Список техкарт с фото продукта.
-  ...recipeCards,
   // Поставки (приезд машины, качество до склада, приёмка) и главная по ролям.
   ...arrivals,
   // Права пользователя в разделах отделов и настройках.
@@ -106,14 +83,6 @@ export const uz: Dict = {
   ...serverField,
   ...serverAi,
   ...serverSettings,
-  ...hr,
-  ...hrOrg,
-  ...hrOrgPanel,
-  ...hrVacancies,
-  ...recruitment,
-  ...screening,
-  ...hhSearch,
-  ...vacancyHh,
   ...agents,
   ...lib,
   ...common,

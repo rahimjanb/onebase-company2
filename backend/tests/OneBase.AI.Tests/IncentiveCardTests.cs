@@ -75,9 +75,9 @@ public class IncentiveCardTests
             new(new IncentiveAgent(id, name, region), total, today, route, IncentiveRules.Progress(s, total, Day, Holidays), Math.Round(total / 39, 1), 1, wholesale);
         var samarkand = new IncentiveTeamRegion("Самарканд", "Азиз Каримов",
         [
-            Row(468, "Дилер Опт", "Самарканд", 515, 38.2m, 52.3m), Row(478, "Жавохир CandyGold", "Самарканд", 442, 21, 40),
-            Row(597, "Тимур CandyGold", "Самарканд", 375, 0, 38), Row(470, "Сухроб CandyGold", "Самарканд", 258, 12, 33),
-            Row(479, "Фарход (Алам) CandyGold", "Самарканд", 1260, 30, 45, wholesale: true),
+            Row(468, "Дилер Опт", "Самарканд", 515, 38.2m, 52.3m), Row(478, "Жавохир BestTrade", "Самарканд", 442, 21, 40),
+            Row(597, "Тимур BestTrade", "Самарканд", 375, 0, 38), Row(470, "Сухроб BestTrade", "Самарканд", 258, 12, 33),
+            Row(479, "Фарход (Алам) BestTrade", "Самарканд", 1260, 30, 45, wholesale: true),
         ]);
         var regions = role == "rm"
             ? new List<IncentiveTeamRegion>
@@ -145,7 +145,7 @@ public class IncentiveCardTests
             {
                 (string Name, string Region, decimal Kg)[] top =
                 [
-                    ("Дилер Опт", "Самарканд", 1515), ("Жавохир CandyGold", "Самарканд", 442), ("Тимур CandyGold", "Самарканд", 375), ("Сухроб CandyGold", "Самарканд", 258),
+                    ("Дилер Опт", "Самарканд", 1515), ("Жавохир BestTrade", "Самарканд", 442), ("Тимур BestTrade", "Самарканд", 375), ("Сухроб BestTrade", "Самарканд", 258),
                     ("Давлатжон Хусанов", "Коканд", 252), ("Фотима Абдумаликова GOOD FOOD", "Сырдарья", 241), ("Зилолахон Рахмонова", "Фаргона", 224),
                     ("Озода Иброхимова GOOD FOOD", "Сырдарья", 200), ("Абдуллох Рахимжонов GOOD FOOD", "Сырдарья", 169), ("Азизхужа Назирхужаев", "Коканд", 164),
                 ];
@@ -159,7 +159,7 @@ public class IncentiveCardTests
         var teamCards = team is null ? null : Team(s, team, slot);
         if (team is not null && IncentiveSlot.IsDay(slot) && team == "sv")
         {
-            agents.Add(Card(s, slot, date, today, Route(slot, date)) with { Agent = new IncentiveAgent(478, "Жавохир CandyGold", "Самарканд") });
+            agents.Add(Card(s, slot, date, today, Route(slot, date)) with { Agent = new IncentiveAgent(478, "Жавохир BestTrade", "Самарканд") });
         }
 
         return new IncentiveCards(slot, date, s, language, agents, teamCards, rating, IncentiveRules.MiddayShare(new(8, 30), new(13, 0), new(18, 0)),
@@ -270,7 +270,7 @@ public class IncentiveCardTests
     private static readonly IReadOnlyList<OneBase.Application.Sales.Metrics.ReportRegionTeam> Teams =
     [
         new(Region, "Самарканд", "Рустам Ахмедов", "Азиз Каримов", [new OneBase.Application.Sales.Metrics.ReportPerson(71, "Азиз Каримов")],
-            [new OneBase.Application.Sales.Metrics.ReportPerson(468, "Дилер Опт"), new OneBase.Application.Sales.Metrics.ReportPerson(478, "Жавохир CandyGold")]),
+            [new OneBase.Application.Sales.Metrics.ReportPerson(468, "Дилер Опт"), new OneBase.Application.Sales.Metrics.ReportPerson(478, "Жавохир BestTrade")]),
     ];
 
     private static readonly ReportScope TpScope = new(OneBase.Domain.Telegram.TelegramReportRoles.Tp, AgentId: 468);
@@ -323,7 +323,7 @@ public class IncentiveCardTests
         static bool Cyrillic(string s) => s.Any(ch => ch is >= 'А' and <= 'я' or 'Ё' or 'ё');
         string[] data =
         [
-            .. StoreNames, "Дилер Опт", "Жавохир CandyGold", "Тимур CandyGold", "Сухроб CandyGold", "Фарход (Алам) CandyGold", "Фотима Абдумаликова GOOD FOOD",
+            .. StoreNames, "Дилер Опт", "Жавохир BestTrade", "Тимур BestTrade", "Сухроб BestTrade", "Фарход (Алам) BestTrade", "Фотима Абдумаликова GOOD FOOD",
             "Абдуллох Рахимжонов GOOD FOOD", "Абдуллох Рахимжонов GOOD", "Давлатжон Хусанов", "Зилолахон Рахмонова", "Озода Иброхимова GOOD FOOD", "Азизхужа Назирхужаев",
             "534 ТП1 Дилмурод осдо", "Салохиддин Кодиров", "Супермаркет Тимур Бек Савдо Ма", "Коффе Тайм", "Тест Ака Кизил Кулок Кш", "Камаридин 888 Оптовик", "Самарканд · СВ Азиз Каримов", "РМ Рустам Ахмедов · Восток", "Самарканд", "Сырдарья", "Коканд", "Фаргона", "Ташкент", "Рустам Ахмедов", "Азиз Каримов", "Восток",
         ];

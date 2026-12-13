@@ -17,7 +17,7 @@ public enum AiAlertSeverity
 /// </summary>
 public class AiAlert : Entity
 {
-    /// <summary>Отдел: sales, supply, finance, marketing, hr, production.</summary>
+    /// <summary>Отдел: sales, supply, finance, marketing.</summary>
     public required string Category { get; set; }
 
     /// <summary>Правило, которое нашло: sales.region.drop, supply.stock.deficit…</summary>

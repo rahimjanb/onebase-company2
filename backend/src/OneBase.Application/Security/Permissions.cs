@@ -32,9 +32,6 @@ public static class Permissions
     /// </summary>
     public const string FinancePlan = "finance.plan";
 
-    /// <summary>Кадровые данные — в том числе в ответах AI.</summary>
-    public const string HrRead = "hr.read";
-
     /// <summary>«Настройки → AI»: провайдеры, ключи API, модели, агенты.</summary>
     public const string AiSettingsManage = "ai.settings.manage";
 
@@ -80,36 +77,6 @@ public static class Permissions
     /// </summary>
     public const string QualityCheck = "quality.check";
 
-    /// <summary>«Производство»: рецептуры, задания на выпуск, расход сырья и аналитика производства — просмотр.</summary>
-    public const string ProductionRead = "production.read";
-
-    /// <summary>Задания на выпуск (мастер, руководитель производства): создать, выпустить, закрыть с фактическим выходом, отменить.</summary>
-    public const string ProductionManage = "production.manage";
-
-    /// <summary>Рецептуры (технолог): создать, править черновик, ввести версию в действие, архивировать.</summary>
-    public const string ProductionRecipes = "production.recipes";
-
-    /// <summary>Подбор персонала — просмотр: заявки на сотрудников, вакансии, кандидаты (персональные данные — только с этим правом).</summary>
-    public const string HrRecruitmentRead = "hr.recruitment.read";
-
-    /// <summary>Подбор персонала — управление: вакансии, кандидаты, резюме, этапы, согласия, решения по заявкам, дубли, срок хранения.</summary>
-    public const string HrRecruitmentManage = "hr.recruitment.manage";
-
-    /// <summary>
-    /// Подбор персонала — открытие платных контактов HeadHunter («HeadHunter AI Search»): каждое открытие списывает контакт из услуги HH, только с
-    /// подтверждением. По умолчанию — только администратору; руководителю HR выдаётся отдельно (у роли «HR» его нет).
-    /// </summary>
-    public const string HrRecruitmentHhContacts = "hr.recruitment.hh_contacts";
-
-    /// <summary>
-    /// Подбор персонала — офферы: утвердить и отправить кандидату предложение (должность, зарплата, срок ответа), отметить ответ. HR и директору
-    /// по умолчанию; руководителю отдела выдаётся отдельно. AI-рекрутер офферы не утверждает.
-    /// </summary>
-    public const string HrRecruitmentOffers = "hr.recruitment.offers";
-
-    /// <summary>Ввод смены (оператор производства): замесы, выпечка, брак по этапам, упаковка, закрыть смену. Рецептуры и нормы не меняет.</summary>
-    public const string ProductionOperate = "production.operate";
-
     /// <summary>
     /// Раздел «Аналитик»: панель компании, AI-аналитик, аналитика отделов, прогнозы, риски, отчёты. Данные — только в пределах остальных прав
     /// пользователя (таблицы и показатели отдела без его права не видны, продажи — в пределах области продаж).
@@ -135,6 +102,9 @@ public static class Permissions
 
     /// <summary>«Товары»: закупочные цены, сроки поставки, минимумы, поставщики товаров; пересчёт склада — вести и проводить.</summary>
     public const string GoodsManage = "goods.manage";
+
+    /// <summary>«Товары»: пересчёт склада — создать, заполнить, провести и вернуть в работу (кладовщик). Цены и минимумы не меняет.</summary>
+    public const string GoodsCount = "goods.count";
 
     /// <summary>«Сервис»: заявки клиентов по оборудованию, план ТО, загрузка инженеров — смотреть; создавать заявки (принять обращение).</summary>
     public const string ServiceUse = "service.use";
@@ -175,6 +145,7 @@ public static class Permissions
         CrmManage,
         GoodsRead,
         GoodsManage,
+        GoodsCount,
         ServiceUse,
         ServiceEngineer,
         ServiceManage,
@@ -182,7 +153,6 @@ public static class Permissions
         IssuesManage,
         FinanceRead,
         FinancePlan,
-        HrRead,
         TelegramManage,
         TelegramCampaigns,
         WorkTasks,
@@ -192,14 +162,6 @@ public static class Permissions
         ProcurementSettings,
         ProcurementWarehouse,
         QualityCheck,
-        ProductionRead,
-        ProductionManage,
-        ProductionRecipes,
-        HrRecruitmentRead,
-        HrRecruitmentManage,
-        HrRecruitmentHhContacts,
-        HrRecruitmentOffers,
-        ProductionOperate,
         AnalytikUse,
         AnalytikManage,
     ];

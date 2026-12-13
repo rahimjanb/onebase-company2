@@ -15,7 +15,7 @@ import { sectionOf } from "./sections";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Счётчики разделов из /api/work/nav, /api/procurement/nav и /api/quality/nav; признаки руководителя и согласующего. */
+/** Счётчики разделов из /api/work/nav, /api/procurement/nav, /api/analytik/nav и /api/crm/nav; признаки руководителя и согласующего. */
 type WorkNav = {
   heads: boolean;
   pendingSuggestions?: number;
@@ -25,10 +25,6 @@ type WorkNav = {
   awaitingApproval?: number;
   toIssue?: number;
   toReceive?: number;
-  /** «Качество»: открытые проверки партий. */
-  open?: number;
-  /** «Производство → Задания»: выпущены и в работе. */
-  orders?: number;
   /** «Аналитик»: активные критические риски (/api/analytik/nav). */
   critical?: number;
   /** «CRM → Шаги»: мои просроченные шаги (/api/crm/nav). */
@@ -63,7 +59,7 @@ function useNavPrefs(moduleId: string | null, userId: string | null, keys: strin
 }
 
 /**
- * Навигация модуля в верхней панели — «Продажи», HR, «Задачи», «Заявки», «Снабжение» (разделы — sections.ts, права и логика разделов —
+ * Навигация модуля в верхней панели — «Продажи», «Задачи», «Заявки», «Снабжение» (разделы — sections.ts, права и логика разделов —
  * там же). Компьютер (от 1024 px): «‹ к отделам», название модуля и вкладки; что не помещается — в «Ещё» (закреплённые — первыми, открытый
  * раздел из меню показывает сама кнопка, вкладки не перескакивают). Ширины вкладок меряются в скрытом ряду; пересчёт — при изменении
  * ширины, языка, шрифтов, прав и закреплений. Телефон и планшет: строка чипов с прокруткой и кнопка «Все разделы» — шторка с сеткой и
@@ -91,13 +87,11 @@ export function ModuleNav({ permissions, userId, salesScope = null }: { permissi
         ? "/bff/api/work/nav"
         : sectionId === "requests" || sectionId === "procurement"
           ? "/bff/api/procurement/nav"
-          : sectionId === "production"
-            ? "/bff/api/production/nav"
-            : sectionId === "analytik"
-              ? "/bff/api/analytik/nav"
-              : sectionId === "crm"
-                ? "/bff/api/crm/nav"
-                : null;
+          : sectionId === "analytik"
+            ? "/bff/api/analytik/nav"
+            : sectionId === "crm"
+              ? "/bff/api/crm/nav"
+              : null;
     if (!url) return;
     let live = true;
     fetch(url)
@@ -137,15 +131,11 @@ export function ModuleNav({ permissions, userId, salesScope = null }: { permissi
                 ? work?.toIssue
                 : sectionId === "procurement" && key === "receipts"
                   ? work?.toReceive
-                  : sectionId === "production" && key === "quality"
-                    ? work?.open
-                    : sectionId === "production" && key === "orders"
-                      ? work?.orders
-                      : sectionId === "analytik" && key === "risks"
-                        ? work?.critical
-                        : sectionId === "crm" && key === "activities"
-                          ? work?.overdue
-                          : undefined;
+                  : sectionId === "analytik" && key === "risks"
+                    ? work?.critical
+                    : sectionId === "crm" && key === "activities"
+                      ? work?.overdue
+                      : undefined;
       return n && n > 0 ? n : undefined;
     },
     [sectionId, work],

@@ -15,7 +15,7 @@ function metricsFor(permissions: readonly string[], organization: boolean): Fore
   return [
     ...(has("sales.read") ? (["sales.revenue", "sales.kg", "sales.orders"] as const) : []),
     ...(has("finance.read") && organization ? (["finance.payments"] as const) : []),
-    ...(has("procurement.read", "procurement.manage", "procurement.warehouse", "production.read", "production.manage") ? (["procurement.consumption"] as const) : []),
+    ...(has("procurement.read", "procurement.manage", "procurement.warehouse") ? (["procurement.consumption"] as const) : []),
   ];
 }
 

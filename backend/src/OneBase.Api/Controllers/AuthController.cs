@@ -98,9 +98,7 @@ public sealed class AuthController(
     /// <summary>Текущий пользователь: профиль — из БД (правки видны сразу), роли и права — актуальные (см. AuthSetup).</summary>
     [HttpGet("me")]
     [Authorize]
-    public async Task<IActionResult> Me([FromServices] OneBase.Application.Hr.HrService hr, [FromServices] OneBase.Application.Recruitment.RecruitmentService recruitment,
-        [FromServices] OneBase.Application.Hr.HrOrgService org,
-        [FromServices] OneBase.Application.Agents.DialogAgentService agents,
+    public async Task<IActionResult> Me([FromServices] OneBase.Application.Agents.DialogAgentService agents,
         [FromServices] OneBase.Application.Sales.Access.SalesAccess salesAccess,
         [FromServices] OneBase.Application.Sales.Access.SalesScopeAdmin salesScopes,
         [FromServices] OneBase.Application.Work.WorkTaskService work,
@@ -138,14 +136,8 @@ public sealed class AuthController(
             // отдельного права (цифровой двойник). Права модулей уже убраны из permissions.
             AppModules.OffPages,
             CanOpenSettings = SystemRoles.SettingsPermissions.Any(permissions.Contains) || agentDepartments.Count > 0,
-            // «Настройки → ИИ-агенты»: отделы, агентами которых управляет пользователь (администратор AI, HR, Telegram, руководитель отдела).
+            // «Настройки → ИИ-агенты»: отделы, агентами которых управляет пользователь (администратор AI, Telegram, руководитель отдела).
             AgentDepartments = agentDepartments,
-            // Раздел HR: право «HR», интеграции или руководитель отдела, к которому привязаны подразделения Verifix.
-            HrAccess = await hr.HasAccessAsync(id, permissions.ToHashSet(), ct),
-            // Заявки на сотрудника (HR → «Подбор»): руководитель отдела или тот, кто ведёт подбор.
-            HiringRequests = (await recruitment.ContextAsync(id, permissions.ToHashSet(), ct)).SeesRequests,
-            // HR → «Оргструктура»: право «HR» или руководитель отдела.
-            HrOrg = await org.CanSeeAsync(id, permissions.ToHashSet(), ct),
             // Охват «Продаж»: уровень (Organization | Rm | Supervisor | Agent) и своя страница — вкладки раздела и вход в него. Проверяет каждый
             // запрос всё равно сервер; без раздела «Продажи» — null.
             SalesScope = permissions.Contains(Permissions.SalesRead) ? await SalesScopeOf(salesAccess, salesScopes, id, ct) : null,

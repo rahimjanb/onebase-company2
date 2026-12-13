@@ -26,7 +26,7 @@ public static class RelationInference
     /// <summary>Основы «…Id», которые указывают на пользователя OneBase (uuid).</summary>
     private static readonly HashSet<string> OneBaseUserStems = new(StringComparer.Ordinal)
     {
-        "Actor", "Author", "Owner", "OwnerUser", "Interviewer", "Recruiter", "AssignedUser", "FullAccessUser", "AuthorUser", "Head",
+        "Actor", "Author", "Owner", "OwnerUser", "AssignedUser", "FullAccessUser", "AuthorUser", "Head",
     };
 
     /// <summary>Основы «…Id» типа bigint, которые указывают на сотрудника Linko (ТП, супервайзер).</summary>

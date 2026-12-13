@@ -6,7 +6,6 @@ using OneBase.Application.Analytik.Forecasting;
 using OneBase.Application.Analytik.Query;
 using OneBase.Application.Analytik.Simulation;
 using OneBase.Application.Field;
-using OneBase.Application.Hr;
 using OneBase.Domain.Analytik;
 using OneBase.Domain.Audit;
 
@@ -66,7 +65,6 @@ public sealed class ScenarioService(
     IAnalytikDb adb,
     ScenarioBaselineBuilder builder,
     SalesAnalytik sales,
-    HrService hr,
     AnalytikOptions options,
     IAuditLogger audit,
     IMemoryCache cache,
@@ -173,7 +171,7 @@ public sealed class ScenarioService(
             .OrderByDescending(s => s.UpdatedAt ?? s.CreatedAt)
             .Take(300)
             .ToListAsync(ct);
-        var coverage = p.Manager ? await CoverageAsync(p, ct) : null;
+        var coverage = p.Manager ? CoverageOf(p) : null;
         return rows.Where(s => s.OwnerId == p.UserId || (coverage is not null && Covers(coverage, s.Baseline!)))
             .Select(s =>
             {
@@ -465,19 +463,15 @@ public sealed class ScenarioService(
     // ---------------- доступ ----------------
 
     /// <summary>Что видит пользователь: разделы и область продаж (для проверки «права покрывают снимок»).</summary>
-    internal sealed record Coverage(IReadOnlySet<string> Sections, AnalytikPrincipal Principal, bool HrAll);
+    internal sealed record Coverage(IReadOnlySet<string> Sections, AnalytikPrincipal Principal);
 
-    private async Task<Coverage> CoverageAsync(AnalytikPrincipal p, CancellationToken ct)
-    {
-        var ctx = p.UserId is { } uid && !p.System ? await hr.ContextAsync(uid, p.Permissions, ct) : null;
-        return new Coverage(ScenarioBaselineBuilder.SectionsOf(p, ctx?.HasAccess ?? p.System).ToHashSet(), p, p.System || ctx?.SeesAll == true);
-    }
+    private static Coverage CoverageOf(AnalytikPrincipal p) => new(ScenarioBaselineBuilder.SectionsOf(p).ToHashSet(), p);
 
-    /// <summary>Права пользователя покрывают снимок: все его разделы видны, область продаж не уже, персонал — весь (если в снимке персонал).</summary>
+    /// <summary>Права пользователя покрывают снимок: все его разделы видны, область продаж не уже.</summary>
     internal static bool Covers(Coverage c, AnalytikScenarioBaseline b)
     {
         var sections = b.Sections.Split(',', StringSplitOptions.RemoveEmptyEntries);
-        if (!sections.All(c.Sections.Contains) || (sections.Contains("workforce") && !c.HrAll))
+        if (!sections.All(c.Sections.Contains))
         {
             return false;
         }
@@ -503,7 +497,7 @@ public sealed class ScenarioService(
     {
         var q = track ? adb.Scenarios : adb.Scenarios.AsNoTracking();
         var s = await q.Include(x => x.Baseline).FirstOrDefaultAsync(x => x.Id == id && x.Tenant == options.Tenant, ct);
-        if (s is null || (s.OwnerId != p.UserId && !(p.Manager && Covers(await CoverageAsync(p, ct), s.Baseline!))))
+        if (s is null || (s.OwnerId != p.UserId && !(p.Manager && Covers(CoverageOf(p), s.Baseline!))))
         {
             // Чужой сценарий без права — как несуществующий: его существование не раскрывается.
             throw new KeyNotFoundException("Сценарий не найден.");
@@ -523,7 +517,7 @@ public sealed class ScenarioService(
     private async Task<(AnalytikScenarioBaseline Row, ScenarioBaselineData Data)> LoadBaselineAsync(AnalytikPrincipal p, Guid id, CancellationToken ct)
     {
         var row = await adb.ScenarioBaselines.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id && b.Tenant == options.Tenant, ct);
-        if (row is null || (row.CreatedById != p.UserId && !(p.Manager && Covers(await CoverageAsync(p, ct), row))))
+        if (row is null || (row.CreatedById != p.UserId && !(p.Manager && Covers(CoverageOf(p), row))))
         {
             throw new KeyNotFoundException("Снимок исходных данных не найден — обновите страницу.");
         }

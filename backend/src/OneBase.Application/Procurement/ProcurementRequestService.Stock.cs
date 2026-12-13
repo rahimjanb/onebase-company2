@@ -31,7 +31,6 @@ public sealed record ProcurementSettingsView(
     Guid? SupplyApproverId = null,
     string? SupplyApproverName = null,
     IReadOnlyList<string>? SupplyHeads = null,
-    decimal? OverconsumptionPercent = null,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? RawSteps = null);
 
 public sealed partial class ProcurementRequestService
@@ -164,8 +163,7 @@ public sealed partial class ProcurementRequestService
         return new ProcurementSettingsView(settings?.ReapprovalTolerancePercent ?? 0m, settings?.EscalateHeadDays ?? 1, settings?.EscalateDirectorDays ?? 3,
             settings?.FinanceApproverId, settings?.DirectorApproverId, settings?.DirectorLimit ?? ProcurementSettings.DefaultDirectorLimit,
             Name(settings?.FinanceApproverId), Name(settings?.DirectorApproverId), settings?.RawRouteEnabled ?? false, settings?.SupplyApproverId,
-            Name(settings?.SupplyApproverId), supplyHeads, settings?.OverconsumptionPercent ?? ProcurementSettings.DefaultOverconsumptionPercent,
-            ProcurementRawRoute.Parse(settings?.RawRouteSteps));
+            Name(settings?.SupplyApproverId), supplyHeads, ProcurementRawRoute.Parse(settings?.RawRouteSteps));
     }
 
     /// <summary>Наибольший лимит покупки без директора: 1 трлн сум.</summary>
@@ -201,11 +199,6 @@ public sealed partial class ProcurementRequestService
             throw new FieldValidationException("Лимит без директора — целая сумма больше нуля, до 1 трлн сум.");
         }
 
-        if (input.OverconsumptionPercent is { } over && (over < 0 || over > 100 || decimal.Round(over, 2) != over))
-        {
-            throw new FieldValidationException("Порог перерасхода сырья — от 0 до 100 %, не больше двух знаков после запятой.");
-        }
-
         if (input.RawSteps is { } rawSteps && ProcurementRawRoute.Check(rawSteps) is { } wrongRoute)
         {
             throw new FieldValidationException(wrongRoute);
@@ -227,7 +220,7 @@ public sealed partial class ProcurementRequestService
         object Snapshot() => new
         {
             settings.ReapprovalTolerancePercent, settings.EscalateHeadDays, settings.EscalateDirectorDays, settings.FinanceApproverId, settings.DirectorApproverId,
-            settings.DirectorLimit, settings.RawRouteEnabled, settings.SupplyApproverId, settings.OverconsumptionPercent, settings.RawRouteSteps,
+            settings.DirectorLimit, settings.RawRouteEnabled, settings.SupplyApproverId, settings.RawRouteSteps,
         };
         var before = Snapshot();
         settings.ReapprovalTolerancePercent = tolerance;
@@ -242,11 +235,6 @@ public sealed partial class ProcurementRequestService
             settings.RawRouteEnabled = raw;
             settings.SupplyApproverId = input.SupplyApproverId;
         }
-        if (input.OverconsumptionPercent is { } threshold)
-        {
-            settings.OverconsumptionPercent = threshold;
-        }
-
         if (input.RawSteps is { } route)
         {
             // Маршрут сырья по авторам: действует для заявок, отправленных после сохранения; заявки в пути идут своими шагами.

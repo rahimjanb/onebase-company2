@@ -1,4 +1,8 @@
-name: onebase
+# Отдельный проект company2: свои контейнеры, тома (company2_*) и сеть. Имя «onebase» занято OneBase №1 —
+# с ним compose на той же машине подключил бы его тома (базу, файлы, векторы). Не менять на «onebase».
+# Порты на 127.0.0.1 тоже свои и не пересекаются с OneBase №1 (5433/6379/6333-6334/9000-9001/8080):
+# PostgreSQL 55433, Redis 56379, Qdrant 56333-56334, MinIO 59000-59001, nginx 58080.
+name: company2
 
 services:
   postgres:
@@ -11,7 +15,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:55433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
@@ -25,7 +29,7 @@ services:
     volumes:
       - redis-data:/data
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:56379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
       interval: 10s
@@ -38,8 +42,8 @@ services:
     volumes:
       - qdrant-data:/qdrant/storage
     ports:
-      - "127.0.0.1:6333:6333" # REST
-      - "127.0.0.1:6334:6334" # gRPC
+      - "127.0.0.1:56333:6333" # REST
+      - "127.0.0.1:56334:6334" # gRPC
 
   minio:
     # Официальные образы minio/minio больше не публикуются; pgsty/minio — поддерживаемый форк community-версии.
@@ -52,8 +56,8 @@ services:
     volumes:
       - minio-data:/data
     ports:
-      - "127.0.0.1:9000:9000" # S3 API
-      - "127.0.0.1:9001:9001" # консоль
+      - "127.0.0.1:59000:9000" # S3 API
+      - "127.0.0.1:59001:9001" # консоль
 
   api:
     build: ./backend
@@ -73,8 +77,8 @@ services:
       # «Файлы отделов»: домен подключения папок к Windows (WebDAV). Пусто — подключение не настроено (сайт с файлами работает).
       # В Cloudflare Tunnel: этот домен → http://nginx:82.
       Files__PublicDomain: ${FILE_STORAGE_DOMAIN:-}
-      # Выключенные модули (через запятую): sales, production, quality, twin. Не задано — эти четыре; пустая строка — всё включено.
-      Modules__Disabled: ${ONEBASE_DISABLED_MODULES-sales,production,quality,twin}
+      # Выключенные модули (через запятую): sales, quality. Не задано — оба; пустая строка — всё включено.
+      Modules__Disabled: ${ONEBASE_DISABLED_MODULES-sales,quality}
       Qdrant__Host: qdrant
       Qdrant__Port: 6334
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL}
@@ -118,9 +122,9 @@ services:
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:-}
     # Снаружи сайт открывается через Cloudflare Tunnel (cloudflared → nginx по сети docker), порт наружу не нужен.
-    # 127.0.0.1:8080 — для проверки на самом сервере: curl http://127.0.0.1:8080/health
+    # 127.0.0.1:58080 — для проверки на самом сервере: curl http://127.0.0.1:58080/health
     ports:
-      - "${NGINX_BIND:-127.0.0.1:8080}:80"
+      - "${NGINX_BIND:-127.0.0.1:58080}:80"
     depends_on:
       - api
       - web

@@ -54,7 +54,7 @@ export function TelegramAgentForm({ account, onSaved }: { account: TelegramAccou
           label={t("Как агент представляется")}
           hint={t("На «кто ты?» агент отвечает от лица компании. На прямой вопрос «ты человек или бот?» он не выдаёт себя за человека — отвечает, что он виртуальный сотрудник.")}
         >
-          <input className={field} value={s.persona ?? ""} onChange={(e) => set("persona", e.target.value || null)} maxLength={1000} placeholder="сотрудник компании Candy Gold" />
+          <input className={field} value={s.persona ?? ""} onChange={(e) => set("persona", e.target.value || null)} maxLength={1000} placeholder="сотрудник компании" />
         </Field>
       </div>
 

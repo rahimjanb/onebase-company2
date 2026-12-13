@@ -107,7 +107,7 @@ public static partial class PeriodRanges
         return parts;
     }
 
-    /// <summary>Части не длиннее maxDays подряд (для сервисов с пределом периода, например HR — 92 дня).</summary>
+    /// <summary>Части не длиннее maxDays подряд (для сервисов с пределом периода).</summary>
     public static IReadOnlyList<DateRange> Chunks(DateRange range, int maxDays)
     {
         if (maxDays < 1)

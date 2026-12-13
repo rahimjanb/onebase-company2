@@ -31,16 +31,6 @@ const dict: Dict = {
   // Роли
   "Сервисный инженер": "Servis muhandisi",
   "Руководитель сервиса": "Servis rahbari",
-  "Сервисный инженер: свои заявки, выезды и запчасти, заявки без инженера; план ТО, остатки товаров, консультант, файлы.":
-    "Servis muhandisi: o'z arizalari, chiqishlari va ehtiyot qismlari, muhandissiz arizalar; TX rejasi, tovar qoldiqlari, maslahatchi, fayllar.",
-  "Руководитель сервиса: все сервисные заявки, назначение инженеров, выезды и запчасти, плановое ТО оборудования; CRM (клиенты и оборудование), остатки товаров, вопросы руководства, консультант, файлы.":
-    "Servis rahbari: barcha servis arizalari, muhandislarni tayinlash, chiqishlar va ehtiyot qismlar, uskunalarning rejali TXsi; CRM (mijozlar va uskunalar), tovar qoldiqlari, rahbariyat masalalari, maslahatchi, fayllar.",
-  "Сотрудник отдела продаж: CRM (свои клиенты и сделки), остатки товаров, сервисные заявки клиентов, раздел «Продажи», консультант, файлы.":
-    "Savdo bo'limi xodimi: CRM (o'z mijozlari va bitimlari), tovar qoldiqlari, mijozlarning servis arizalari, «Savdo» bo'limi, maslahatchi, fayllar.",
-  "Сотрудник снабжения: все заявки на закупку и их обработка, товары (остатки, закупочные цены, минимумы, план закупок, пересчёт склада), консультант, файлы.":
-    "Ta'minot xodimi: barcha xarid arizalari va ularni ishlash, tovarlar (qoldiqlar, xarid narxlari, minimumlar, xarid rejasi, ombor sanog'i), maslahatchi, fayllar.",
-  "Руководитель продаж: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники CRM, KPI и планы менеджеров; товары и план закупок; сервисные заявки; вопросы руководства; раздел «Продажи», консультант, файлы.":
-    "Savdo rahbari: CRM to'liq — barcha mijozlar va bitimlar, menejerlarni tayinlash, CRM ma'lumotnomalari, menejerlar KPI va rejalari; tovarlar va xarid rejasi; servis arizalari; rahbariyat masalalari; «Savdo» bo'limi, maslahatchi, fayllar.",
 
   // Виды, срочность, статусы
   "Пусконаладка": "Ishga tushirish",

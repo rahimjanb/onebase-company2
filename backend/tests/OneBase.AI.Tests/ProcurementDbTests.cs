@@ -366,7 +366,7 @@ public class ProcurementDbTests(DataManagerDb fixture) : IClassFixture<DataManag
         await Assert.ThrowsAsync<FieldValidationException>(() => Create(Input(org, items: new ProcurementItemInput(null, "Коробки", category, "шт", 10, null, null))));
         var form = await AsAsync(sp, org.Employee, EmployeePermissions, (s, c) => s.FormAsync(c, default));
         Assert.DoesNotContain(form.Categories, c => c.Id == category);
-        Assert.Equal(15, form.Categories.Count(c => c.Code is not null)); // категории из ТЗ
+        Assert.Equal(13, form.Categories.Count(c => c.Code is not null)); // категории из ТЗ без сырья и производственных материалов
         Assert.Equal(org.A.Id, form.DefaultDepartmentId);
         Assert.Equal([org.A.Id], form.Departments.Select(d => d.Id));
 
@@ -374,7 +374,7 @@ public class ProcurementDbTests(DataManagerDb fixture) : IClassFixture<DataManag
         using var scope = sp.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
         await DbSeeder.SeedProcurementAsync(db, CancellationToken.None);
-        Assert.Equal(15, await db.ProcurementCategories.CountAsync(c => c.Code != null));
+        Assert.Equal(13, await db.ProcurementCategories.CountAsync(c => c.Code != null)); // сырья и производственных материалов среди системных нет
     }
 
     [PostgresFact]

@@ -17,7 +17,7 @@ const week = (label: string) => label.replace(/^\D+/, "");
 const valueText = (s: TrendSeries, v: number, t: T) => (s.unit === "money" ? money(v, t) : `${fmt(v, 1)}%`);
 
 /**
- * «Динамика»: вкладки рядов (продажи к плану, выручка, явка — какие есть), три итога и 12 недель столбиками. Шкала — общая с компьютером
+ * «Динамика»: вкладки рядов (продажи к плану, выручка — какие есть), три итога и 12 недель столбиками. Шкала — общая с компьютером
  * (trendScale), без подписей оси. Линия цели — позади столбиков; у ряда без цели (выручка) линии нет, третий итог — сумма за период.
  * Столбики ниже цели — бледные, выше — ярче, текущая неделя — градиентом; неделя без данных — пустое место. Тап по столбику — значение.
  */
@@ -63,7 +63,7 @@ export function Dynamics({ series, days }: { series: TrendSeries[]; days: number
 
   return (
     <section className="flex flex-col gap-[12px]">
-      <SectionHeader title={t("Динамика")} href={trendHref(s)} action={t("Подробнее")} />
+      <SectionHeader title={t("Динамика")} href={trendHref} action={t("Подробнее")} />
       <div className={`${card} flex flex-col gap-[16px] p-[18px]`}>
         <div
           role="tablist"

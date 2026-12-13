@@ -207,7 +207,7 @@ export function acceptedSum(rows: { stock: number | null; price: number; factor:
   return money(rows.reduce((sum, r) => sum + (r.stock ? money(r.stock * money(r.price / (r.factor ?? 1))) : 0), 0));
 }
 
-/** Кто пользователь в снабжении и производстве — какие блоки главной показывать. */
+/** Кто пользователь в снабжении — какие блоки главной показывать. */
 export type HomeRoles = {
   warehouse: boolean;
   quality: boolean;

@@ -4,24 +4,22 @@ using OneBase.Application.Analytik.Catalog;
 using OneBase.Application.Analytik.Readiness;
 using OneBase.Application.Analytik.Risk;
 using OneBase.Application.Security;
-using OneBase.Domain.Production;
 
 namespace OneBase.Application.Analytik.Quality;
 
 /// <summary>
-/// Data Quality Engine: свежесть источников (синхронизация Linko по сущностям, Verifix), открытые конфликты Linko и Google Sheets (их находит
+/// Data Quality Engine: свежесть источников (синхронизация Linko по сущностям), открытые конфликты Linko и Google Sheets (их находит
 /// существующий контроль источников — здесь они только поднимаются в риски), ссылочная целостность подтверждённых связей каталога (доля значений
 /// без записи в целевой таблице), будущие даты, отрицательные остатки, дубли названий позиций, пробелы настроек, без которых часть аналитики
-/// не считается (минимумы, сроки поставки, связь техкарты с товаром продаж). Противоречивые данные не объединяются: владелец показателя —
+/// не считается (минимумы, сроки поставки). Противоречивые данные не объединяются: владелец показателя —
 /// SourceOfTruth, здесь — только сигнал.
 /// </summary>
 public sealed class DataQualityEngine(IAppDbContext db, CatalogService catalog, IAnalytikSql sql, DataReadiness readiness, TimeProvider clock)
 {
     public static readonly string[] Rules =
     [
-        "quality.linko_sync", "quality.verifix_sync", "quality.source_conflicts", "quality.orphans", "quality.future_dates", "quality.negative_stock",
-        "quality.duplicate_items", "quality.missing_minimums", "quality.missing_lead_time", "quality.recipe_product_link", "quality.hr_schedule",
-        "quality.sales_plan",
+        "quality.linko_sync", "quality.source_conflicts", "quality.orphans", "quality.future_dates", "quality.negative_stock",
+        "quality.duplicate_items", "quality.missing_minimums", "quality.missing_lead_time", "quality.sales_plan",
     ];
 
     /// <summary>Находки качества данных и правила, которые удалось проверить (непроверенное правило не закрывает свою прежнюю находку).</summary>
@@ -80,20 +78,7 @@ public sealed class DataQualityEngine(IAppDbContext db, CatalogService catalog, 
                 Href: "/settings/data-sources", RequiredPermission: Permissions.SalesRead));
         }
 
-        // 2. Свежесть Verifix.
-        var lastHr = await db.HrSyncRuns.AsNoTracking().Where(r => r.Status == "Succeeded" || r.Status == "Partial")
-            .MaxAsync(r => (DateTimeOffset?)r.FinishedAt, ct);
-        var anyHr = await db.HrSyncRuns.AnyAsync(ct);
-        if (anyHr && (lastHr is null || now - lastHr > TimeSpan.FromHours(6)))
-        {
-            found.Add(new InsightCandidate(InsightKinds.Quality, "hr", "quality.verifix_sync", "quality.verifix_sync", Severities.Warning,
-                "Данные Verifix не обновляются",
-                lastHr is { } h ? $"Последняя удачная синхронизация Verifix — {h.ToOffset(TimeSpan.FromHours(5)):dd.MM.yyyy HH:mm}." : "Удачной синхронизации Verifix нет.",
-                Consequences: "Посещаемость и опоздания в HR и Аналитике неполные.", Recommendations: ["Проверить «HR → Настройки → Verifix»."],
-                Href: "/hr", RequiredPermission: Permissions.HrRead));
-        }
-
-        // 2а. Планы продаж на текущий месяц не заведены (а в прошлом были): выполнение плана и его прогноз не считаются.
+        // 2. Планы продаж на текущий месяц не заведены (а в прошлом были): выполнение плана и его прогноз не считаются.
         if (report?.Datasets.FirstOrDefault(d => d.Code == "plans" && d.Status == ReadinessStatus.Missing) is { } plans)
         {
             found.Add(new InsightCandidate(InsightKinds.Quality, "sales", "quality.sales_plan", "quality.sales_plan", Severities.Warning,
@@ -153,40 +138,7 @@ public sealed class DataQualityEngine(IAppDbContext db, CatalogService catalog, 
                 Recommendations: ["Проверить дубли в каталоге склада и объединить или отключить лишние."], Impact: n, ImpactUnit: "названий",
                 Href: "/procurement/stock", RequiredPermission: "procurement.read|procurement.manage|procurement.warehouse") : null, ct);
 
-        // 8. Опоздания «на полсмены»: приход позже начала смены по графику больше чем на 4 часа. Обычно это не опоздание, а график, не
-        //    совпадающий с фактической сменой (ночная, вторая смена), — такие дни раздувают минуты опозданий в HR и Аналитике.
-        try
-        {
-            var late = await sql.QueryAsync(
-                """
-                SELECT count(*) FILTER (WHERE m > 240), count(*), coalesce(sum(m) FILTER (WHERE m > 240), 0), coalesce(sum(m), 0)
-                FROM (SELECT EXTRACT(EPOCH FROM ("FirstIn" - "PlanBegin")) / 60 AS m
-                      FROM "hr"."TimesheetDays"
-                      WHERE "Date" >= (now() AT TIME ZONE 'Asia/Tashkent')::date - 30 AND "FirstIn" > "PlanBegin") d
-                """, [], new SqlLimits(1, 10), ct);
-            var row = late.Rows[0];
-            long outliers = Convert.ToInt64(row[0] ?? 0), cases = Convert.ToInt64(row[1] ?? 0);
-            decimal outlierMinutes = Convert.ToDecimal(row[2] ?? 0), minutes = Convert.ToDecimal(row[3] ?? 0);
-            var share = minutes > 0 ? Math.Round(outlierMinutes / minutes * 100, 0) : 0;
-            if (outliers >= 20 && share >= 30)
-            {
-                found.Add(new InsightCandidate(InsightKinds.Quality, "hr", "quality.hr_schedule", "quality.hr_schedule", Severities.Warning,
-                    $"Опозданий больше 4 часов: {outliers} — {share:0}% всех минут опозданий",
-                    $"За 30 дней по табелю Verifix {outliers} из {cases} опозданий — приход позже начала смены по графику больше чем на 4 часа; " +
-                    $"на них приходится {share:0}% минут опозданий.",
-                    Hypotheses: ["График сотрудника не совпадает с фактической сменой (ночная или вторая смена)", "Сотрудник пришёл на часть дня по договорённости"],
-                    Consequences: "Минуты опозданий в HR и Аналитике завышены; сравнение подразделений по опозданиям искажено.",
-                    Recommendations: ["Проверить графики сотрудников с такими днями в Verifix и назначить правильную смену."],
-                    Impact: outliers, ImpactUnit: "дней", Evidence: new { Outliers = outliers, Cases = cases, OutlierMinutes = outlierMinutes, Minutes = minutes },
-                    Href: "/hr", RequiredPermission: Permissions.HrRead));
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            failed.Add("quality.hr_schedule");
-        }
-
-        // 9–11. Пробелы настроек, без которых часть аналитики не считается.
+        // 8–10. Пробелы настроек, без которых часть аналитики не считается.
         var items = await db.ProcurementItems.CountAsync(i => i.IsActive, ct);
         var withMin = await db.ProcurementItems.CountAsync(i => i.IsActive && i.MinQty > 0, ct);
         if (items > 0 && withMin < items / 2)
@@ -207,17 +159,6 @@ public sealed class DataQualityEngine(IAppDbContext db, CatalogService catalog, 
                 "Без срока поставки дата заказа в плане закупок считается по сроку по умолчанию — это допущение.",
                 Recommendations: ["Указать срок поставки в карточках основных поставщиков сырья."], Impact: suppliers - withLead, ImpactUnit: "поставщиков",
                 Href: "/procurement/suppliers", RequiredPermission: "procurement.read|procurement.manage"));
-        }
-
-        var activeRecipes = await db.ProductionRecipes.CountAsync(r => r.Status == ProductionRecipeStatus.Active, ct);
-        var linked = await db.ProductionRecipes.CountAsync(r => r.Status == ProductionRecipeStatus.Active && r.LinkoProductId != null, ct);
-        if (activeRecipes > 0 && linked < activeRecipes)
-        {
-            found.Add(new InsightCandidate(InsightKinds.Quality, "production", "quality.recipe_product_link", "quality.recipe_product_link", Severities.Info,
-                $"Действующих техкарт без товара продаж: {activeRecipes - linked} из {activeRecipes}",
-                "Без связи техкарты с товаром Linko потребность в сырье от плана продаж не рассчитывается — только от заданий и истории расхода.",
-                Recommendations: ["Указать товар Linko в карточке техкарты."], Impact: activeRecipes - linked, ImpactUnit: "техкарт",
-                Href: "/production/technologist", RequiredPermission: "production.read|production.manage|production.recipes"));
         }
 
         return (found, Rules.Where(r => !failed.Contains(r)).ToHashSet(StringComparer.Ordinal));

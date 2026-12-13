@@ -179,22 +179,6 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Procurement.ProcurementPurchaseOrderItem> ProcurementPurchaseOrderItems { get; }
     DbSet<OneBase.Domain.Procurement.ProcurementTender> ProcurementTenders { get; }
     DbSet<OneBase.Domain.Procurement.ProcurementSheetImport> ProcurementSheetImports { get; }
-    DbSet<OneBase.Domain.Production.ProductionRecipe> ProductionRecipes { get; }
-    DbSet<OneBase.Domain.Production.ProductionRecipeLine> ProductionRecipeLines { get; }
-    DbSet<OneBase.Domain.Production.ProductionRecipeStage> ProductionRecipeStages { get; }
-    DbSet<OneBase.Domain.Production.ProductionDefectType> ProductionDefectTypes { get; }
-    DbSet<OneBase.Domain.Production.ProductionShift> ProductionShifts { get; }
-    DbSet<OneBase.Domain.Production.ProductionShiftBatch> ProductionShiftBatches { get; }
-    DbSet<OneBase.Domain.Production.ProductionShiftStage> ProductionShiftStages { get; }
-    DbSet<OneBase.Domain.Production.ProductionShiftDefect> ProductionShiftDefects { get; }
-    DbSet<OneBase.Domain.Production.ProductionShiftMaterial> ProductionShiftMaterials { get; }
-    DbSet<OneBase.Domain.Production.ProductionOrder> ProductionOrders { get; }
-    DbSet<OneBase.Domain.Production.ProductionOrderLine> ProductionOrderLines { get; }
-    DbSet<OneBase.Domain.Production.ProductionRecipeImport> ProductionRecipeImports { get; }
-    DbSet<OneBase.Domain.Production.ProductionRecipeImportRecipe> ProductionRecipeImportRecipes { get; }
-    DbSet<OneBase.Domain.Production.ProductionRecipeImportLine> ProductionRecipeImportLines { get; }
-    DbSet<OneBase.Domain.Production.ProductionRecipeImportItemMap> ProductionRecipeImportItemMaps { get; }
-    DbSet<OneBase.Domain.Production.ProductionRecipePhoto> ProductionRecipePhotos { get; }
     DbSet<OneBase.Domain.Procurement.ProcurementStockImport> ProcurementStockImports { get; }
     DbSet<OneBase.Domain.Procurement.ProcurementStockImportRow> ProcurementStockImportRows { get; }
     DbSet<OneBase.Domain.Procurement.ProcurementTenderItem> ProcurementTenderItems { get; }
@@ -203,18 +187,6 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Procurement.ProcurementArrivalLine> ProcurementArrivalLines { get; }
     DbSet<OneBase.Domain.Work.PushSubscription> PushSubscriptions { get; }
     DbSet<OneBase.Domain.Work.PushKeys> PushKeys { get; }
-
-    // HR: сотрудники, справочники, отметки и табель из Verifix, журнал синхронизации.
-    DbSet<OneBase.Domain.Hr.HrEmployee> HrEmployees { get; }
-    DbSet<OneBase.Domain.Hr.HrReference> HrReferences { get; }
-    DbSet<OneBase.Domain.Hr.HrAttendanceEvent> HrAttendanceEvents { get; }
-    DbSet<OneBase.Domain.Hr.HrTimesheetDay> HrTimesheetDays { get; }
-    DbSet<OneBase.Domain.Hr.HrSyncRun> HrSyncRuns { get; }
-    DbSet<OneBase.Domain.Hr.HrSyncState> HrSyncStates { get; }
-
-    // HR: оргструктура — штатное расписание OneBase.
-    DbSet<OneBase.Domain.Hr.HrOrgNode> HrOrgNodes { get; }
-    DbSet<OneBase.Domain.Hr.HrReplacementDecision> HrReplacementDecisions { get; }
     DbSet<OneBase.Domain.Battle.BattleGoal> BattleGoals { get; }
 
     // Накопительные акции для ТП (Twizos): настройки акции и цели магазинов маршрута дня в кг.
@@ -257,67 +229,15 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Telegram.TelegramReportRun> TelegramReportRuns { get; }
     DbSet<OneBase.Domain.Telegram.TelegramReportDailyPlan> TelegramReportDailyPlans { get; }
 
-    // Цифровой двойник: здания модели территории и их привязки к отделам и складам.
-    DbSet<OneBase.Domain.Twin.TwinObject> TwinObjects { get; }
-    DbSet<OneBase.Domain.Twin.TwinObjectLink> TwinObjectLinks { get; }
-
-    // Подбор персонала: заявки, вакансии, кандидаты (контакты, источники, резюме, согласия, дубли), отклики и их история, настройки.
-    DbSet<OneBase.Domain.Recruitment.HiringRequest> HiringRequests { get; }
-    DbSet<OneBase.Domain.Recruitment.Vacancy> Vacancies { get; }
-    DbSet<OneBase.Domain.Recruitment.Candidate> Candidates { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateContact> CandidateContacts { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateSource> CandidateSources { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateResume> CandidateResumes { get; }
-    DbSet<OneBase.Domain.Recruitment.RecruitmentJob> RecruitmentJobs { get; }
-    DbSet<OneBase.Domain.Recruitment.VacancyInterviewSettings> VacancyInterviewSettings { get; }
-    DbSet<OneBase.Domain.Recruitment.InterviewFeedback> InterviewFeedback { get; }
-    DbSet<OneBase.Domain.Recruitment.DialogRead> DialogReads { get; }
-
     /// <summary>
     /// Транзакция с блокировками PostgreSQL на ключи (advisory, до конца транзакции, по возрастанию ключей — без взаимных блокировок): запись
-    /// собеседований без двойного бронирования, даже если серверов OneBase несколько. Без CommitAsync — откат.
+    /// очереди Telegram и импорта 1С без гонок, даже если серверов OneBase несколько. Без CommitAsync — откат.
     /// </summary>
     Task<IAppTransaction> LockedTransactionAsync(IReadOnlyCollection<long> keys, CancellationToken ct);
-    DbSet<OneBase.Domain.Recruitment.CandidateApplication> CandidateApplications { get; }
-    DbSet<OneBase.Domain.Recruitment.ContactSuppression> ContactSuppressions { get; }
-    DbSet<OneBase.Domain.Recruitment.VacancyQuestionSettings> VacancyQuestionSettings { get; }
-    DbSet<OneBase.Domain.Recruitment.VacancyQuestionSet> VacancyQuestionSets { get; }
-    DbSet<OneBase.Domain.Recruitment.VacancyQuestion> VacancyQuestions { get; }
-    DbSet<OneBase.Domain.Recruitment.AiInterviewItem> AiInterviewItems { get; }
-    DbSet<OneBase.Domain.Recruitment.AiInterviewReport> AiInterviewReports { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateIntentEvent> CandidateIntentEvents { get; }
-    DbSet<OneBase.Domain.Recruitment.ApplicationEvent> ApplicationEvents { get; }
-    DbSet<OneBase.Domain.Recruitment.ApplicationComment> ApplicationComments { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateOffer> CandidateOffers { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateInternship> CandidateInternships { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateConsent> CandidateConsents { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateDuplicate> CandidateDuplicates { get; }
-    DbSet<OneBase.Domain.Recruitment.RecruitmentSettings> RecruitmentSettings { get; }
-    DbSet<OneBase.Domain.Recruitment.RecruitmentConsentText> RecruitmentConsentTexts { get; }
-    DbSet<OneBase.Domain.Recruitment.VacancyPublication> VacancyPublications { get; }
-    DbSet<OneBase.Domain.Recruitment.RecruitmentSource> RecruitmentSources { get; }
-    DbSet<OneBase.Domain.Recruitment.TelegramLead> TelegramLeads { get; }
+
+    // Переписка отделов в Telegram (диалоги, общая очередь исходящих) и ИИ-агенты отделов.
     DbSet<OneBase.Domain.Telegram.TelegramConversationMessage> TelegramConversationMessages { get; }
     DbSet<OneBase.Domain.Telegram.TelegramOutgoingMessage> TelegramOutgoingMessages { get; }
-    DbSet<OneBase.Domain.Recruitment.HhConnection> HhConnections { get; }
-    DbSet<OneBase.Domain.Recruitment.VacancyHhEvent> VacancyHhEvents { get; }
-    DbSet<OneBase.Domain.Recruitment.HhNegotiation> HhNegotiations { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateScore> CandidateScores { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateSkill> CandidateSkills { get; }
-    DbSet<OneBase.Domain.Recruitment.CandidateComparison> CandidateComparisons { get; }
-    DbSet<OneBase.Domain.Recruitment.HhApiCall> HhApiCalls { get; }
-    DbSet<OneBase.Domain.Recruitment.HhSearchSettings> HhSearchSettings { get; }
-    DbSet<OneBase.Domain.Recruitment.HhVacancySearch> HhVacancySearches { get; }
-    DbSet<OneBase.Domain.Recruitment.HhSearchRun> HhSearchRuns { get; }
-    DbSet<OneBase.Domain.Recruitment.HhProspect> HhProspects { get; }
-    DbSet<OneBase.Domain.Recruitment.HhProspectResume> HhProspectResumes { get; }
-    DbSet<OneBase.Domain.Recruitment.HhMatch> HhMatches { get; }
-    DbSet<OneBase.Domain.Recruitment.HhMatchScore> HhMatchScores { get; }
-    DbSet<OneBase.Domain.Recruitment.HhContactOpening> HhContactOpenings { get; }
-    DbSet<OneBase.Domain.Recruitment.HhProspectEvent> HhProspectEvents { get; }
-    DbSet<OneBase.Domain.Recruitment.VacancyInterviewer> VacancyInterviewers { get; }
-    DbSet<OneBase.Domain.Recruitment.Interview> Interviews { get; }
-    DbSet<OneBase.Domain.Recruitment.RecruitmentException> RecruitmentExceptions { get; }
     DbSet<OneBase.Domain.AI.DialogAgent> DialogAgents { get; }
     DbSet<OneBase.Domain.AI.DialogAgentAnswer> DialogAgentAnswers { get; }
     DbSet<OneBase.Domain.AI.DialogAgentReply> DialogAgentReplies { get; }

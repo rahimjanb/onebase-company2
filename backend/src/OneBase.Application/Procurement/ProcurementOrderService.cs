@@ -224,11 +224,14 @@ public sealed partial class ProcurementOrderService(
             .ToListAsync(ct);
     }
 
-    /// <summary>Кого можно назначить ответственным: активные сотрудники с правом обработки заявок (роль или отмечено в карточке).</summary>
+    /// <summary>
+    /// Кого можно назначить ответственным: активные сотрудники с правом обработки заявок (роль или отмечено в карточке); администратор —
+    /// техническая роль со всеми правами — не предлагается.
+    /// </summary>
     public async Task<List<ProcurementUserOption>> ResponsiblesAsync(ProcurementContext ctx, CancellationToken ct)
     {
         RequireView(ctx);
-        var ids = await db.ActiveUsersWithAsync(Permissions.ProcurementManage, ct);
+        var ids = await db.ActiveUsersWithAsync(Permissions.ProcurementManage, ct, withoutAdmin: true);
         return await db.Users.AsNoTracking()
             .Where(u => ids.Contains(u.Id))
             .OrderBy(u => u.FullName)

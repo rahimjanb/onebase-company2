@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using OneBase.AI.Work;
 using OneBase.Api.Auth;
 using OneBase.Application.Field;
-using OneBase.Application.Hr;
 using OneBase.Application.Security;
 using OneBase.Application.Work;
 using OneBase.Infrastructure.Files;
@@ -18,7 +17,7 @@ namespace OneBase.Api.Controllers;
 [Authorize]
 [FieldErrors]
 [Route("api/me")]
-public sealed class MeController(HrService hr, WorkTaskService tasks, CalendarService calendar, DepartmentFilesService files, DailyPlanService plans)
+public sealed class MeController(WorkTaskService tasks, CalendarService calendar, DepartmentFilesService files, DailyPlanService plans)
     : ControllerBase
 {
     public const int DocumentsTake = 5;
@@ -29,10 +28,6 @@ public sealed class MeController(HrService hr, WorkTaskService tasks, CalendarSe
     private HashSet<string> MyPermissions() => User.FindAll(OneBaseClaims.Permission).Select(c => c.Value).ToHashSet();
 
     private Task<WorkContext> ContextAsync(CancellationToken ct) => tasks.ContextAsync(User.GetUserId(), MyPermissions(), ct);
-
-    /// <summary>Рабочий день и неделя из Verifix — по привязке пользователя к сотруднику.</summary>
-    [HttpGet("workday")]
-    public async Task<HrMyWorkday> Workday(CancellationToken ct) => await hr.MyWorkdayAsync(User.GetUserId(), ct);
 
     /// <summary>Мои задачи: счётчики, ближайшие сроки, эффективность за 6 недель.</summary>
     [HttpGet("tasks")]

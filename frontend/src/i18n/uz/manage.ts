@@ -106,6 +106,7 @@ const dict: Dict = {
   "Выберите менеджера.": "Menejerni tanlang.",
   "Укажите месяц.": "Oyni ko'rsating.",
   "Месяц плана — не дальше двух лет от текущего.": "Reja oyi — joriy oydan ikki yildan uzoq emas.",
+  "Сотрудник отключён — план ему не ставится.": "Xodim o'chirilgan — unga reja qo'yilmaydi.",
   "{what}: сумма указана неверно.": "{what}: summa noto'g'ri ko'rsatilgan.",
   "План выигранных сделок": "Yutilgan bitimlar rejasi",
   "План поступлений": "Tushumlar rejasi",

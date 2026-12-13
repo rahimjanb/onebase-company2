@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Имя cookie сессии — как SESSION_COOKIE в lib/server-api.ts (proxy не должен тянуть серверные модули). */
-const SESSION_COOKIE = "onebase_token";
+const SESSION_COOKIE = "company2_token";
 /** Срок cookie сессии — как SESSION_MAX_AGE в lib/server-api.ts: 400 дней, дольше браузеры не хранят. */
 const SESSION_MAX_AGE = 400 * 24 * 60 * 60;
 

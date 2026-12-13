@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Phone } from "lucide-react";
 import { button, field, primary } from "@/components/ai/form";
-import { Card, ErrorText, useAction } from "@/components/recruitment/ui";
+import { Card, ErrorText, useAction } from "@/components/agents/ui";
 import { useT } from "@/i18n/client";
 import { accountChange, accountLabel, agentsApi, type AgentView } from "@/lib/agents";
 

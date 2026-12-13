@@ -43,7 +43,7 @@ public sealed class AssistantTelegramHandler(IAppDbContext db, IEnumerable<IAssi
         }
     }
 
-    /// <summary>Повторная доставка — по уникальному ключу аккаунт × чат × сообщение (та же таблица, что у агента продаж и HR).</summary>
+    /// <summary>Повторная доставка — по уникальному ключу аккаунт × чат × сообщение (та же таблица, что у агента продаж).</summary>
     private async Task<bool> RegisterAsync(TelegramIncoming m, string department, CancellationToken ct)
     {
         if (await db.TelegramIncomingMessages.AnyAsync(x => x.AccountId == m.AccountId && x.PeerId == m.Chat.PeerId && x.MessageId == m.MessageId, ct))

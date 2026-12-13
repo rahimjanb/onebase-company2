@@ -1,7 +1,7 @@
 import type { Dict } from "../core";
 
 /**
- * «Мой день» сотрудника, календарь, срок задачи со временем и привязка пользователя к Verifix. Стоит первым в общем словаре: тот же русский
+ * «Мой день» сотрудника, календарь, срок задачи со временем и отдел пользователя. Стоит первым в общем словаре: тот же русский
  * текст в словарях разделов перекрывает перевод отсюда.
  */
 const dict: Dict = {
@@ -9,65 +9,15 @@ const dict: Dict = {
   "Мой день": "Mening kunim",
   "Мой день · OneBase": "Mening kunim · OneBase",
   "Сотрудник": "Xodim",
-  "На работе · пришли вовремя": "Ishda · o'z vaqtida keldingiz",
-  "Опоздание {n} мин": "Kechikish {n} daq",
-  "На перерыве": "Tanaffusda",
-  "Вышли в {time}": "{time} da chiqdingiz",
-  "Рабочий день завершён": "Ish kuni tugadi",
-  "Рабочий день не начат": "Ish kuni boshlanmagan",
-  "Рабочий день не начат · смена с {time}": "Ish kuni boshlanmagan · smena {time} dan",
-  "Выходной": "Dam olish kuni",
-  "Отсутствие по документу": "Hujjat bo'yicha yo'q",
-  "Нет прихода": "Kelmagan",
 
-  // Рабочий день
-  "Рабочий день": "Ish kuni",
-  "данные Verifix": "Verifix ma'lumotlari",
-  "данные Verifix обновлены в {time}": "Verifix ma'lumotlari {time} da yangilangan",
-  "смена {from}–{to}": "smena {from}–{to}",
-  "Приход": "Kelish",
-  "Уход": "Ketish",
-  "Перерыв": "Tanaffus",
-  "Опоздание": "Kechikish",
-  "вовремя": "o'z vaqtida",
-  "опоздание {n} мин": "kechikish {n} daq",
-  "смена с {time}": "smena {time} dan",
-  "раньше на {n} мин": "{n} daq erta",
-  "вышли в {time}": "{time} da chiqdingiz",
-  "ожидается {time}": "{time} da kutiladi",
-  "по графику, {d}": "jadval bo'yicha, {d}",
-  "за сегодня": "bugun uchun",
-  "{h} ч {m} м": "{h} s {m} d",
-  "{m} м": "{m} d",
+  // Время и сроки
   "{h} ч {m} мин": "{h} soat {m} daq",
   "{h} ч": "{h} soat",
   "{m} мин": "{m} daq",
   "{n} мин": "{n} daq",
-  "из {planned}": "{planned} dan",
-  "Отработано {worked} из {planned}": "{planned} dan {worked} ishlangan",
-  "Отработано {worked}": "{worked} ishlangan",
-  "По документу": "Hujjat bo'yicha",
-  "Сегодня выходной": "Bugun dam olish kuni",
-  "Прихода сегодня нет": "Bugun kelish qayd etilmagan",
-  "Неделя — ниже.": "Hafta — pastda.",
-  "За сегодня данных Verifix ещё нет.": "Bugun uchun Verifix ma'lumotlari hali yo'q.",
   "Неделя": "Hafta",
-  "Эта неделя": "Shu hafta",
-  "опоздание": "kechikish",
-  "опоздания": "kechikish",
-  "опозданий": "kechikish",
-  "ранний уход": "erta ketish",
-  "нет прихода": "kelmagan",
-  "неявка": "kelmadi",
-  "по документу": "hujjat bo'yicha",
-  "выходной": "dam olish",
-  "не начат": "boshlanmagan",
   "впереди": "oldinda",
   "нет данных": "ma'lumot yo'q",
-  "Учёт рабочего времени недоступен": "Ish vaqti hisobi mavjud emas",
-  "Учёт рабочего времени не подключён": "Ish vaqti hisobi ulanmagan",
-  "Ваш профиль не связан с сотрудником в Verifix. Обратитесь в HR.": "Profilingiz Verifix'dagi xodim bilan bog'lanmagan. HR bo'limiga murojaat qiling.",
-  "Данные Verifix в OneBase пока не загружаются.": "Verifix ma'lumotlari OneBase'ga hali yuklanmayapti.",
 
   // Задачи и эффективность
   "Мои задачи": "Mening vazifalarim",
@@ -169,8 +119,8 @@ const dict: Dict = {
   "Название события — от 1 до 300 символов.": "Tadbir nomi — 1 dan 300 belgigacha.",
   "Укажите время начала или отметьте «Весь день».": "Boshlanish vaqtini kiriting yoki «Kun bo'yi»ni belgilang.",
   "Окончание — позже начала.": "Tugashi boshlanishidan keyin bo'lishi kerak.",
-  "Событие для отдела создаёт руководитель отдела, HR или руководство.": "Bo'lim tadbirini bo'lim rahbari, HR yoki rahbariyat yaratadi.",
-  "Событие для всей компании создаёт HR или руководство.": "Butun kompaniya tadbirini HR yoki rahbariyat yaratadi.",
+  "Событие для отдела создаёт руководитель отдела или руководство.": "Bo'lim tadbirini bo'lim rahbari yoki rahbariyat yaratadi.",
+  "Событие для всей компании создаёт руководство.": "Butun kompaniya tadbirini rahbariyat yaratadi.",
   "Участники — действующие пользователи OneBase.": "Ishtirokchilar — OneBase'ning faol foydalanuvchilari.",
   "Событие не найдено.": "Tadbir topilmadi.",
   "Менять событие может его автор или руководство.": "Tadbirni muallifi yoki rahbariyat o'zgartirishi mumkin.",
@@ -206,21 +156,12 @@ const dict: Dict = {
   "Время срока задаётся вместе с датой.": "Muddat vaqti sana bilan birga beriladi.",
   "Время срока уже прошло — укажите более позднее.": "Muddat vaqti o'tib ketgan — kechroq vaqtni kiriting.",
 
-  // Пользователь и Verifix
-  "Сотрудник в Verifix": "Verifix'dagi xodim",
-  "ФИО или телефон": "F.I.Sh. yoki telefon",
-  "Без привязки к Verifix": "Verifix'ga bog'lamasdan",
-  "Убрать привязку": "Bog'lanishni olib tashlash",
+  // Пользователь
   "привязан к {name}": "{name}ga bog'langan",
-  "Работающих сотрудников с таким именем нет": "Bunday ismli ishlayotgan xodimlar yo'q",
   "Без отдела": "Bo'limsiz",
   "— выберите отдел —": "— bo'limni tanlang —",
   "По отделу сотрудник видит задачи и файлы отдела": "Bo'lim bo'yicha xodim bo'lim vazifalari va fayllarini ko'radi",
   "Выберите отдел сотрудника.": "Xodimning bo'limini tanlang.",
-  "Выберите сотрудника в Verifix или отметьте «Без привязки к Verifix».": "Verifix'dagi xodimni tanlang yoki «Verifix'ga bog'lamasdan»ni belgilang.",
-  "Этот сотрудник Verifix уже привязан к пользователю «{name}».": "Bu Verifix xodimi «{name}» foydalanuvchisiga allaqachon bog'langan.",
-  "Привязать можно только работающего сотрудника Verifix.": "Faqat ishlayotgan Verifix xodimini bog'lash mumkin.",
-  "Сотрудник Verifix не найден.": "Verifix xodimi topilmadi.",
   "Такого отдела нет.": "Bunday bo'lim yo'q.",
 };
 

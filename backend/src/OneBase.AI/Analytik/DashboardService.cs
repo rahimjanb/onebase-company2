@@ -28,7 +28,7 @@ public sealed record ForecastSummary(string Metric, string Title, string Unit, d
     decimal? Wape, bool Reliable, IReadOnlyList<Application.Analytik.Forecasting.ForecastPoint> Points);
 
 /// <summary>
-/// Свежесть набора данных: Code — набор (sales, payments, stock, plans, hr, onebase, catalog, risks), Origin — откуда (linko, verifix, onebase),
+/// Свежесть набора данных: Code — набор (sales, payments, stock, plans, onebase, catalog, risks), Origin — откуда (linko, onebase),
 /// Status — ReadinessStatus или ok/stale для служебных строк, Note — почему отстаёт, Action — что система уже сделала, CanRefresh — пользователь может
 /// запустить обновление, Href — настройки подключения (только тем, кто может его исправить).
 /// </summary>
@@ -52,8 +52,8 @@ public sealed record RiskCounts(int Critical, int Warning, int Info)
 /// (остальные показываются).
 /// </summary>
 public sealed record DashboardView(
-    AnalytikPeriod Period, DateTimeOffset At, CompanyHealth Health, SalesBlock? Sales, FinanceBlock? Finance, ProductionBlock? Production, SupplySummary? Supply,
-    HrBlock? Hr, WorkBlock? Work, IReadOnlyList<InsightView> Risks, IReadOnlyList<string> Recommendations, ForecastSummary? Forecast,
+    AnalytikPeriod Period, DateTimeOffset At, CompanyHealth Health, SalesBlock? Sales, FinanceBlock? Finance, SupplySummary? Supply,
+    WorkBlock? Work, IReadOnlyList<InsightView> Risks, IReadOnlyList<string> Recommendations, ForecastSummary? Forecast,
     IReadOnlyList<FreshnessRow> Freshness, IReadOnlyList<RecentAnalysis> Recent, string? Scope, IReadOnlyList<string> Errors, IReadOnlyList<DataGap> Gaps,
     RiskCounts? RiskCounts = null);
 
@@ -98,9 +98,7 @@ public sealed class DashboardService(
         var readiness = await Safe<ReadinessReport>("Свежесть данных", async () => await keeper.RunAsync("dashboard", ct));
         var salesBlock = await Safe("Продажи", () => sales.BlockAsync(period, principal, ct));
         var financeBlock = await Safe("Финансы", () => finance.BlockAsync(period, principal, salesBlock, ct));
-        var productionBlock = await Safe("Производство", () => operations.ProductionAsync(period, principal, ct, 10));
         var supplyPlan = SupplyPlanner.CanView(principal) ? await Safe("Склад и снабжение", () => supply.PlanAsync(principal, ct)) : null;
-        var hrBlock = await Safe("Персонал", () => operations.HrAsync(period, principal, ct));
         var workBlock = await Safe("Задачи", () => operations.WorkAsync(period, principal, ct));
         var insightList = await Safe("Риски", async () => (IReadOnlyList<InsightView>?)await risks.ListAsync(principal, null, false, 200, ct)) ?? [];
         var forecast = withForecast && SalesAnalytik.CanView(principal)
@@ -121,9 +119,9 @@ public sealed class DashboardService(
         var recommendations = insightList.Where(i => i.Recommendations.Count > 0 && i.Severity != Severities.Info)
             .Take(6).Select(i => $"{i.Title} — {i.Recommendations[0]}").ToList();
 
-        var health = Health(insightList, salesBlock, supplyPlan, productionBlock) with { Coverage = Coverage(principal, salesBlock, financeBlock, productionBlock, supplyPlan, hrBlock) };
-        return new DashboardView(period, clock.GetUtcNow(), health, salesBlock, financeBlock, productionBlock,
-            supplySummary, hrBlock, workBlock, top, recommendations, forecast, await FreshnessAsync(principal, readiness, ct), await RecentAsync(principal, ct),
+        var health = Health(insightList, salesBlock, supplyPlan) with { Coverage = Coverage(principal, salesBlock, financeBlock, supplyPlan) };
+        return new DashboardView(period, clock.GetUtcNow(), health, salesBlock, financeBlock,
+            supplySummary, workBlock, top, recommendations, forecast, await FreshnessAsync(principal, readiness, ct), await RecentAsync(principal, ct),
             principal.Sales.Restricted ? principal.Sales.Description : null, errors,
             readiness is null ? [] : DataReadiness.Gaps(readiness.Visible(principal), period, clock.GetUtcNow(), code => readiness.CanManage(code, principal)),
             RiskCounts.Of(insightList));
@@ -131,10 +129,10 @@ public sealed class DashboardService(
 
     /// <summary>
     /// Состояние компании: 100 минус снижения — критические риски (−12, не больше −36), предупреждения (−4, не больше −20), прогноз выполнения
-    /// плана продаж ниже 95 % (−7) или 80 % (−15), критичный дефицит сырья (−10), просроченные задания производства (−5). Учитывается только
+    /// плана продаж ниже 95 % (−7) или 80 % (−15), критичный дефицит сырья (−10). Учитывается только
     /// то, что пользователь видит.
     /// </summary>
-    internal static CompanyHealth Health(IReadOnlyList<InsightView> insights, SalesBlock? sales, SupplyPlanView? supply, ProductionBlock? production)
+    internal static CompanyHealth Health(IReadOnlyList<InsightView> insights, SalesBlock? sales, SupplyPlanView? supply)
     {
         var parts = new List<HealthComponent>();
         var critical = insights.Count(i => i.Severity == Severities.Critical && i.Kind != InsightKinds.Quality);
@@ -166,20 +164,15 @@ public sealed class DashboardService(
             parts.Add(new HealthComponent("Сырьё", -10, $"{shortage} позиций в критичном дефиците"));
         }
 
-        if (production?.Kpis.FirstOrDefault(k => k.Code == "production.overdue_orders")?.Value is > 0 and var overdue)
-        {
-            parts.Add(new HealthComponent("Производство", -5, $"{overdue:0} просроченных заданий"));
-        }
-
         var score = Math.Max(0, 100 + parts.Sum(p => p.Points));
         return new CompanyHealth(score, score >= 80 ? "good" : score >= 60 ? "attention" : "critical", parts);
     }
 
     /// <summary>
-    /// Что вошло в оценку, если пользователь видит не всю компанию: иначе «всё под контролем» у кадровика при критичных рисках продаж вводило бы
+    /// Что вошло в оценку, если пользователь видит не всю компанию: иначе «всё под контролем» у снабженца при критичных рисках продаж вводило бы
     /// в заблуждение. Null — видны все разделы по всей организации.
     /// </summary>
-    internal static string? Coverage(AnalytikPrincipal principal, SalesBlock? sales, FinanceBlock? finance, ProductionBlock? production, SupplyPlanView? supply, HrBlock? hr)
+    internal static string? Coverage(AnalytikPrincipal principal, SalesBlock? sales, FinanceBlock? finance, SupplyPlanView? supply)
     {
         var seen = new List<string>();
         if (sales is not null)
@@ -192,22 +185,12 @@ public sealed class DashboardService(
             seen.Add("финансы");
         }
 
-        if (production is not null)
-        {
-            seen.Add("производство");
-        }
-
         if (supply is not null)
         {
             seen.Add("склад и снабжение");
         }
 
-        if (hr is not null)
-        {
-            seen.Add("персонал");
-        }
-
-        var full = !principal.Sales.Restricted && sales is not null && finance is not null && production is not null && supply is not null && hr is not null;
+        var full = !principal.Sales.Restricted && sales is not null && finance is not null && supply is not null;
         return full ? null : seen.Count == 0 ? "Оценка без данных разделов: вам не доступен ни один раздел." : $"Только по доступным вам данным: {string.Join(", ", seen)}.";
     }
 

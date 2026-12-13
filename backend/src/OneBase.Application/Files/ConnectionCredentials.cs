@@ -16,7 +16,7 @@ public static class ConnectionCredentials
     // Без похожих символов (0/O, 1/l/I): пароль иногда переписывают руками.
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
-    /// <summary>«production_8f3a1»: код отдела латиницей и 5 случайных шестнадцатеричных знаков.</summary>
+    /// <summary>«sales_8f3a1»: код отдела латиницей и 5 случайных шестнадцатеричных знаков.</summary>
     public static string NewUsername(string departmentCode)
     {
         var code = new string(departmentCode.ToLowerInvariant().Where(c => c is >= 'a' and <= 'z' or >= '0' and <= '9').ToArray());
@@ -59,7 +59,7 @@ public static class ConnectionCredentials
     // Только строчные буквы и цифры без похожих (l, o, 0, 1): регистр в адресах Windows может меняться, код иногда переписывают.
     private const string LinkAlphabet = "abcdefghijkmnpqrstuvwxyz23456789";
 
-    /// <summary>Код секретной ссылки отдела — адреса без пароля «https://files.example.com/k/{код}/production».</summary>
+    /// <summary>Код секретной ссылки отдела — адреса без пароля «https://files.example.com/k/{код}/sales».</summary>
     public static string NewLinkToken() => RandomNumberGenerator.GetString(LinkAlphabet, LinkTokenLength);
 
     /// <summary>Хэш кода ссылки для поиска в базе (SHA-256, hex): сам код в базе только зашифрованным. null — код не той формы.</summary>

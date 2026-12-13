@@ -89,8 +89,8 @@ public sealed class AnalytikProactiveDbTests(DataManagerDb fixture) : IClassFixt
 
         var guess = new OneBase.Domain.Analytik.AnalytikInsight
         {
-            Kind = InsightKinds.Risk, Module = "hr", Rule = "hr.lateness_growth", Key = "k2", Severity = Severities.Warning, Title = "t", Description = "d",
-            Hypotheses = "[\"Смена графика\"]",
+            Kind = InsightKinds.Risk, Module = "procurement", Rule = "supply.writeoffs", Key = "k2", Severity = Severities.Warning, Title = "t", Description = "d",
+            Hypotheses = "[\"Смена поставщика\"]",
         };
         await investigator.InvestigateAsync(guess, DateTimeOffset.UtcNow, default);
         Assert.Equal(0.3m, guess.Confidence);

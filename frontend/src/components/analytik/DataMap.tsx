@@ -125,7 +125,7 @@ export function DataMapView({ status, graph, tables }: { status: AnalytikStatus;
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[240px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-4" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Найти по смыслу: «продажи по точкам», «расход сырья», «опоздания», «xodimlar»…")} className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-4" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Найти по смыслу: «продажи по точкам», «расход сырья», «остатки», «xodimlar»…")} className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-4" />
         </div>
         <label className="inline-flex items-center gap-1.5 text-xs text-ink-3">
           <input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} />

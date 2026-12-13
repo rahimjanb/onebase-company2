@@ -30,7 +30,7 @@ public sealed record ConnectionView(
     bool CanManage,
     IReadOnlyList<string> Guide,
     IReadOnlyList<string> Notes,
-    // Адрес без пароля со скрытым кодом («https://files.example.com/k/••••••••/production»); сам адрес — по «Показать» (POST …/link).
+    // Адрес без пароля со скрытым кодом («https://files.example.com/k/••••••••/sales»); сам адрес — по «Показать» (POST …/link).
     string? LinkAddress = null,
     DateTimeOffset? LinkExpiresAt = null,
     // Общие папки, выданные отделу: их открывает та же ссылка (адрес — с именем папки вместо кода отдела).

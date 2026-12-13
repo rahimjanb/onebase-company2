@@ -1,8 +1,9 @@
 namespace OneBase.Application.Security;
 
 /// <summary>
-/// Роли OneBase: администратор, директор, рядовой сотрудник и по роли на каждый отдел. Создаются при запуске, если их нет.
-/// Назначить роль может только тот, у кого есть все её права, — так директор не выдаст себе права администратора.
+/// Роли OneBase: администратор, директор, рядовой сотрудник и роли отделов (продажи, сервис, снабжение и склад, финансы, маркетинг).
+/// Создаются при запуске, если их нет. Назначить роль может только тот, у кого есть все её права, — так директор не выдаст себе права
+/// администратора. У роли с отделом отдел сотрудника — по роли.
 /// </summary>
 public static class SystemRoles
 {
@@ -14,54 +15,54 @@ public static class SystemRoles
     public const string Director = "Директор";
 
     /// <summary>
-    /// Администратор данных продаж: файлы отдела продаж и AI Data Manager (отчёты → планы, цели, дилеры — с подтверждением).
-    /// Без пользователей, интеграций, настроек AI и разделов аналитики.
-    /// </summary>
-    public const string DataAdmin = "Админ 2";
-
-    /// <summary>
-    /// Рядовой сотрудник: главная — «Мой день» (рабочее время из Verifix, свои задачи, календарь, документы, AI-план). Отдел у роли не задан —
+    /// Рядовой сотрудник: главная — «Мой день» (свои задачи, календарь, документы, AI-план). Отдел у роли не задан —
     /// выбирается в карточке пользователя.
     /// </summary>
     public const string EmployeeRole = "Сотрудник";
 
-    /// <summary>
-    /// Кладовщик склада снабжения: каталог, остатки, приход, выдача, списание, инвентаризация; свои заявки. Отдел у роли не задан —
-    /// выбирается в карточке пользователя. Утверждать закупки и менять утверждённые цены не может.
-    /// </summary>
+    /// <summary>Кладовщик: склад снабжения (остатки, приход, выдача, инвентаризация), пересчёт склада в «Товарах»; свои заявки.</summary>
     public const string WarehouseRole = "Кладовщик";
 
     /// <summary>
-    /// Лаборатория: контроль качества сырья — проверка документов и показателей партий, пробы, спецификации; видит склад и партии. Допускать
-    /// и браковать партии может только назначенный в настройках качества. Отдел — в карточке пользователя.
-    /// </summary>
-    public const string LabRole = "Лаборатория";
-
-    /// <summary>Технолог: рецептуры и их версии, просмотр заданий на выпуск и аналитики производства. Отдел — в карточке пользователя.</summary>
-    public const string TechnologistRole = "Технолог";
-
-    /// <summary>Оператор производства: ввод сменных отчётов (замесы, выпечка, брак, упаковка); рецептуры, нормы и задания не меняет. Отдел — в карточке пользователя.</summary>
-    public const string OperatorRole = "Оператор производства";
-
-    /// <summary>Роль отдела «Производство».</summary>
-    public const string ProductionRole = "Производство";
-
-    /// <summary>
-    /// Аналитик закупок: создаёт заявки на закупку сырья и согласует их на шаге «аналитик» (маршрут сырья — «Настройки → Отделы → Снабжение»);
-    /// видит все отправленные заявки, склад и производство — для оценки потребности. Отдел — в карточке пользователя.
+    /// Аналитик закупок сырья: шаг «аналитик» маршрута сырья (категории «Сырьё»). В этой компании роль не создаётся — категорий сырья нет;
+    /// название нужно маршруту заявок, если роль заведут вручную.
     /// </summary>
     public const string AnalystRole = "Аналитик";
 
     /// <summary>
-    /// Раздел «Продажи» OneBase по своим регионам: РМ и супервайзер продаж. Регионы выбираются в окне пользователя (обязательно) — охват
-    /// продаж (Sales.Access): в разделе видны только данные этих регионов.
+    /// Раздел «Продажи» (Linko) по своим регионам: РМ и супервайзер продаж. Модуль продаж Linko здесь выключен, роли не создаются;
+    /// названия нужны охвату продаж (Sales.Access), если модуль включат.
     /// </summary>
     public const string SalesRm = "РМ";
 
     public const string SalesSupervisor = "Супервайзер продаж";
 
-    /// <summary>Руководитель продаж: CRM целиком — все клиенты и сделки, менеджеры, справочники CRM.</summary>
+    /// <summary>Руководитель продаж (коммерческий директор): CRM целиком — все клиенты и сделки, менеджеры, справочники, KPI и планы.</summary>
     public const string SalesHead = "Руководитель продаж";
+
+    /// <summary>Менеджер по оборудованию: свои клиенты и сделки по оборудованию, сервисные заявки клиентов.</summary>
+    public const string EquipmentManager = "Менеджер по оборудованию";
+
+    /// <summary>Менеджер по клипсам и петлям: свои клиенты, отгрузки расходников, оплаты и запросы.</summary>
+    public const string ClipsManager = "Менеджер по клипсам и петлям";
+
+    /// <summary>Менеджер по запчастям: свои клиенты и запросы, товары (цены, минимумы, план закупок), сервисные заявки.</summary>
+    public const string PartsManager = "Менеджер по запчастям";
+
+    /// <summary>Менеджер по сырью (курица): партии сырья и свои клиенты.</summary>
+    public const string RawManager = "Менеджер по сырью";
+
+    /// <summary>Финансист: факт 1С, план (бюджет, платёжный календарь, кредиты, наличные); финансист маршрута заявок по умолчанию.</summary>
+    public const string FinanceRole = "Финансы";
+
+    /// <summary>Бухгалтер и касса: факт 1С, план и наличные, остатки товаров.</summary>
+    public const string AccountantRole = "Бухгалтер";
+
+    /// <summary>Снабжение: заявки на закупку и их обработка, товары и план закупок.</summary>
+    public const string SupplyRole = "Снабжение";
+
+    /// <summary>Маркетинг и сайт: клиенты в CRM (свои лиды), консультант, файлы.</summary>
+    public const string MarketingRole = "Маркетинг";
 
     /// <summary>Сервисный инженер: свои заявки, выезды и запчасти; заявки без инженера может взять на себя; остатки товаров — просмотр.</summary>
     public const string ServiceEngineerRole = "Сервисный инженер";
@@ -76,57 +77,63 @@ public static class SystemRoles
         [Permissions.AgentsRun, Permissions.FilesRead, Permissions.FilesWrite, Permissions.WorkTasks, Permissions.ProcurementRequest];
 
     /// <summary>Роли, у которых есть свои заявки на закупку (Employee) — для прав существующих баз.</summary>
-    private static readonly string[] RequestRoles = [EmployeeRole, "Продажи", "Финансы", "HR", "Производство", "Снабжение", "Маркетинг"];
+    private static readonly string[] RequestRoles =
+    [
+        EmployeeRole, SalesHead, EquipmentManager, ClipsManager, PartsManager, RawManager, FinanceRole, AccountantRole, SupplyRole, WarehouseRole,
+        MarketingRole, ServiceHeadRole, ServiceEngineerRole,
+    ];
+
+    /// <summary>Продавцы: свои клиенты и сделки, вопросы руководства, консультант, файлы, задачи, свои заявки.</summary>
+    private static readonly string[] Seller = [Permissions.CrmUse, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee];
 
     public static readonly IReadOnlyList<Definition> All =
     [
         new(Admin, "Полный доступ: все данные, пользователи и роли, интеграции и настройки AI.", null, Permissions.All),
-        new(Director, "Все данные отделов, консультант, журнал аудита, пользователи и роли. Интеграции и настройки AI — у администратора.", null,
+        new(Director, "Руководитель компании: все данные отделов, CRM и справочники, товары, сервис, финансы и план, заявки и их согласование, "
+                      + "вопросы руководства, аналитик, журнал аудита, пользователи и роли. Интеграции и настройки AI — у администратора.", null,
         [
-            Permissions.UsersManage, Permissions.SalesRead, Permissions.SalesExport, Permissions.FinanceRead, Permissions.HrRead, Permissions.FilesRead,
-            Permissions.FilesWrite, Permissions.FilesReadAll,
+            Permissions.UsersManage, Permissions.FinanceRead, Permissions.FinancePlan, Permissions.FilesRead, Permissions.FilesWrite, Permissions.FilesReadAll,
             Permissions.AgentsRun, Permissions.ApprovalsDecide, Permissions.AuditRead, Permissions.WorkTasks,
-            Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings, Permissions.HrRecruitmentRead,
+            Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings,
             Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse, Permissions.ServiceManage,
-            Permissions.FinancePlan, Permissions.IssuesUse, Permissions.IssuesManage,
+            Permissions.IssuesUse, Permissions.IssuesManage, Permissions.AnalytikUse, Permissions.AnalytikManage,
         ]),
-        new(DataAdmin, "Файлы отдела продаж и AI Data Manager: загрузка отчётов, изменение планов, целей и дилеров регионов с подтверждением. "
-                       + "В «Настройках» — только AI Data Manager.", "sales",
-            [Permissions.FilesRead, Permissions.FilesWrite, Permissions.DataManage]),
+        new(SalesHead, "Коммерческий директор: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники, KPI и планы менеджеров; "
+                       + "товары и план закупок; сервисные заявки клиентов; вопросы руководства; консультант, файлы.", "sales",
+            [Permissions.CrmManage, Permissions.GoodsManage, Permissions.ServiceUse, .. Seller]),
+        new(EquipmentManager, "Продажа оборудования: свои клиенты, сделки и установленное оборудование, сервисные заявки клиентов, остатки товаров, "
+                              + "вопросы руководства; консультант, файлы.", "sales",
+            [Permissions.ServiceUse, .. Seller]),
+        new(ClipsManager, "Продажа клипс и петель: свои клиенты, отгрузки, оплаты и долги, запросы на расходники, остатки товаров, вопросы руководства; "
+                          + "консультант, файлы.", "sales",
+            Seller),
+        new(PartsManager, "Продажа запчастей: свои клиенты и запросы, товары (цены, минимумы, план закупок), сервисные заявки клиентов, "
+                          + "вопросы руководства; консультант, файлы.", "sales",
+            [Permissions.GoodsManage, Permissions.ServiceUse, .. Seller]),
+        new(RawManager, "Продажа сырья (курица): свои клиенты, партии сырья, отгрузки и оплаты, вопросы руководства; консультант, файлы.", "sales",
+            Seller),
+        new(ServiceHeadRole, "Руководитель сервиса: все сервисные заявки, назначение инженеров, выезды и запчасти, плановое ТО оборудования; "
+                             + "клиенты и оборудование в CRM, остатки товаров, вопросы руководства; консультант, файлы.", "service",
+            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage, Permissions.CrmUse, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
+        new(ServiceEngineerRole, "Сервисный инженер: свои заявки, выезды и запчасти, заявки без инженера; план ТО, остатки товаров, вопросы руководства; "
+                                 + "консультант, файлы.", "service",
+            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
+        new(SupplyRole, "Снабжение: все заявки на закупку и их обработка, товары (остатки, закупочные цены, минимумы, план закупок, пересчёт склада), "
+                        + "вопросы руководства; консультант, файлы.", "supply",
+            [Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.IssuesUse, .. Employee]),
+        new(WarehouseRole, "Склад: остатки, приход, выдача отделам и по заявкам, списание, инвентаризация; пересчёт склада в «Товарах»; "
+                           + "вопросы руководства; консультант, файлы.", "supply",
+            [Permissions.ProcurementWarehouse, Permissions.GoodsRead, Permissions.GoodsCount, Permissions.IssuesUse, .. Employee]),
+        new(FinanceRole, "Финансы: оплаты и расходы по 1С, план (бюджет, платёжный календарь, кредиты, наличные), согласование заявок на шаге "
+                         + "финансиста, вопросы руководства; консультант, файлы.", "finance",
+            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.IssuesUse, .. Employee]),
+        new(AccountantRole, "Бухгалтерия и касса: оплаты и расходы по 1С, наличные и план, остатки товаров, вопросы руководства; консультант, файлы.",
+            "finance",
+            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
+        new(MarketingRole, "Маркетинг и сайт: клиенты и лиды в CRM, вопросы руководства; консультант, файлы.", "marketing",
+            [Permissions.CrmUse, Permissions.IssuesUse, .. Employee]),
         new(EmployeeRole, "Рядовой сотрудник: «Мой день», свои задачи, календарь, файлы своего отдела, консультант. Отдел — в карточке пользователя.", null,
             Employee),
-        new("Продажи", "Сотрудник отдела продаж: CRM (свои клиенты и сделки), остатки товаров, сервисные заявки клиентов, раздел «Продажи», консультант, файлы.", "sales",
-            [Permissions.CrmUse, Permissions.GoodsRead, Permissions.ServiceUse, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
-        new("Финансы", "Сотрудник финансового отдела: оплаты и продажи, план (бюджет, платёжный календарь, кредиты, наличные), вопросы руководства, консультант, файлы.", "finance",
-            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.IssuesUse, Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
-        new("HR", "Сотрудник HR: кадровые данные, подбор персонала (заявки, вакансии, кандидаты), консультант, файлы.", "hr",
-            [Permissions.HrRead, Permissions.HrRecruitmentRead, Permissions.HrRecruitmentManage, .. Employee]),
-        new(ProductionRole, "Сотрудник производства: задания на выпуск (создать, выпустить, закрыть), рецептуры и расход сырья — просмотр; остатки и продажи товаров (раздел «Продажи»), консультант, файлы.", "production",
-            [Permissions.SalesRead, Permissions.SalesExport, Permissions.ProductionRead, Permissions.ProductionManage, .. Employee]),
-        new("Снабжение", "Сотрудник снабжения: все заявки на закупку и их обработка, товары (остатки, закупочные цены, минимумы, план закупок, пересчёт склада), консультант, файлы.", "supply",
-            [Permissions.SalesRead, Permissions.SalesExport, Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.GoodsRead, Permissions.GoodsManage, .. Employee]),
-        new("Маркетинг", "Сотрудник маркетинга: продажи, ассортимент и клиенты (раздел «Продажи»), консультант, файлы.", "marketing", [Permissions.SalesRead, Permissions.SalesExport, .. Employee]),
-        new(WarehouseRole, "Склад снабжения: каталог, остатки, приход, выдача отделам и по заявкам, списание, инвентаризация; консультант, файлы.", null,
-            [Permissions.ProcurementWarehouse, .. Employee]),
-        new(LabRole, "Контроль качества сырья: проверка документов и показателей партий, пробы, спецификации материалов; склад и партии — просмотр; консультант, файлы.", null,
-            [Permissions.QualityCheck, .. Employee]),
-        new(AnalystRole, "Закупка сырья: заявки на сырьё и их согласование на шаге «аналитик»; все заявки, склад и производство — просмотр; консультант, файлы.", null,
-            [Permissions.ProcurementRead, Permissions.ProductionRead, .. Employee]),
-        new(TechnologistRole, "Рецептуры: состав продукции, нормы и потери, версии; задания на выпуск и расход сырья — просмотр; консультант, файлы.", null,
-            [Permissions.ProductionRecipes, Permissions.ProductionRead, .. Employee]),
-        new(OperatorRole, "Ввод сменных отчётов производства: фактические замесы, выпечка, брак по этапам, упаковка, закрытие смены; рецептуры и задания — просмотр; консультант, файлы.", null,
-            [Permissions.ProductionOperate, Permissions.ProductionRead, .. Employee]),
-        new(SalesRm, "Региональный менеджер: раздел «Продажи» по своим регионам (выбираются в окне пользователя) — СВР, ТП, магазины, продажи, планы и KPI; консультант, файлы.",
-            "sales", [Permissions.SalesRead, .. Employee]),
-        new(SalesSupervisor, "Супервайзер продаж: раздел «Продажи» по своим регионам (выбираются в окне пользователя) — ТП региона, магазины, продажи, планы и KPI; консультант, файлы.",
-            "sales", [Permissions.SalesRead, .. Employee]),
-        new(SalesHead, "Руководитель продаж: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники CRM, KPI и планы менеджеров; товары и план закупок; сервисные заявки; вопросы руководства; раздел «Продажи», консультант, файлы.",
-            "sales", [Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse, Permissions.IssuesUse, Permissions.SalesRead,
-                Permissions.SalesExport, .. Employee]),
-        new(ServiceHeadRole, "Руководитель сервиса: все сервисные заявки, назначение инженеров, выезды и запчасти, плановое ТО оборудования; CRM (клиенты и оборудование), остатки товаров, вопросы руководства, консультант, файлы.", null,
-            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage, Permissions.CrmUse, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
-        new(ServiceEngineerRole, "Сервисный инженер: свои заявки, выезды и запчасти, заявки без инженера; план ТО, остатки товаров, консультант, файлы.", null,
-            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.GoodsRead, .. Employee]),
     ];
 
     /// <summary>
@@ -135,71 +142,41 @@ public static class SystemRoles
     /// </summary>
     public static readonly IReadOnlyList<(string Role, string Permission)> Upgrades =
     [
-        // Выгрузки Excel «Продаж» стали отдельным правом — у кого был раздел «Продажи», у того выгрузки остаются.
-        (Director, Permissions.SalesExport),
-        ("Продажи", Permissions.SalesExport),
-        ("Финансы", Permissions.SalesExport),
-        (ProductionRole, Permissions.SalesExport),
-        ("Снабжение", Permissions.SalesExport),
-        ("Маркетинг", Permissions.SalesExport),
         (Director, Permissions.FilesReadAll),
-        // «Задачи» стали отдельным правом (раньше их видели все с общими разделами) — у кого раздел был, у того и остаётся.
         (Director, Permissions.WorkTasks),
-        ("Продажи", Permissions.WorkTasks),
-        ("Финансы", Permissions.WorkTasks),
-        ("HR", Permissions.WorkTasks),
-        ("Производство", Permissions.WorkTasks),
-        ("Снабжение", Permissions.WorkTasks),
-        ("Маркетинг", Permissions.WorkTasks),
         // «Заявки» (снабжение): свои заявки — всем ролям отделов, все заявки и обработка — снабжению, категории — директору.
         .. RequestRoles.Select(r => (r, Permissions.ProcurementRequest)),
         (Director, Permissions.ProcurementRequest),
         (Director, Permissions.ProcurementRead),
         (Director, Permissions.ProcurementSettings),
-        ("Снабжение", Permissions.ProcurementRead),
-        ("Снабжение", Permissions.ProcurementManage),
-        // «Производство» (этапы 5–6): задания на выпуск — отделу производства; рецептуры и расход — смотрят директор и снабжение.
-        (ProductionRole, Permissions.ProductionRead),
-        (ProductionRole, Permissions.ProductionManage),
-        (Director, Permissions.ProductionRead),
-        ("Снабжение", Permissions.ProductionRead),
-        // Подбор персонала (HR Recruitment, этап 2): HR ведёт подбор, директор видит.
-        ("HR", Permissions.HrRecruitmentRead),
-        ("HR", Permissions.HrRecruitmentManage),
-        (Director, Permissions.HrRecruitmentRead),
-        // Офферы (доска подбора): утверждает HR или директор; руководителю отдела право выдают отдельно.
-        ("HR", Permissions.HrRecruitmentOffers),
-        (Director, Permissions.HrRecruitmentOffers),
+        (SupplyRole, Permissions.ProcurementRead),
+        (SupplyRole, Permissions.ProcurementManage),
         // «Аналитик» (OneBase Intelligence) по умолчанию — только директору (раздел и управление каталогом). Остальным его открывают в окне
-        // пользователя: раздел «Аналитик» (UserSections). Данные в нём — по остальным правам и области продаж пользователя.
+        // пользователя: раздел «Аналитик» (UserSections). Данные в нём — по остальным правам пользователя.
         (Director, Permissions.AnalytikUse),
         (Director, Permissions.AnalytikManage),
-        // CRM: менеджеры продаж ведут своих клиентов и сделки, директор — все и справочники.
-        ("Продажи", Permissions.CrmUse),
         (Director, Permissions.CrmUse),
         (Director, Permissions.CrmManage),
-        // «Товары» (склад и закупки по 1С): продажи смотрят, снабжение, руководитель продаж и директор ведут.
-        ("Продажи", Permissions.GoodsRead),
-        ("Снабжение", Permissions.GoodsRead),
-        ("Снабжение", Permissions.GoodsManage),
+        // «Товары» (склад и закупки по 1С): снабжение, руководитель продаж и директор ведут; кладовщик пересчитывает склад.
+        (SupplyRole, Permissions.GoodsRead),
+        (SupplyRole, Permissions.GoodsManage),
         (SalesHead, Permissions.GoodsRead),
         (SalesHead, Permissions.GoodsManage),
         (Director, Permissions.GoodsRead),
         (Director, Permissions.GoodsManage),
-        // «Сервис»: продажи принимают обращения клиентов, директор ведёт всё. Инженеры и руководитель сервиса — свои роли.
-        ("Продажи", Permissions.ServiceUse),
+        (WarehouseRole, Permissions.GoodsRead),
+        (WarehouseRole, Permissions.GoodsCount),
         (SalesHead, Permissions.ServiceUse),
         (Director, Permissions.ServiceUse),
         (Director, Permissions.ServiceManage),
-        // «Финансы: план»: бюджет, платёжный календарь, кредиты, наличные расходы — финансы и директор.
-        ("Финансы", Permissions.FinancePlan),
+        (FinanceRole, Permissions.FinancePlan),
         (Director, Permissions.FinancePlan),
-        // «Управление» (вопросы руководства и утренняя сводка): директор ведёт все вопросы, руководители продаж и сервиса и финансы — участвуют.
+        // «Управление» (вопросы руководства и утренняя сводка): директор ведёт все вопросы, отделы участвуют.
         (Director, Permissions.IssuesUse),
         (Director, Permissions.IssuesManage),
         (SalesHead, Permissions.IssuesUse),
         (ServiceHeadRole, Permissions.IssuesUse),
-        ("Финансы", Permissions.IssuesUse),
+        (FinanceRole, Permissions.IssuesUse),
     ];
 
     /// <summary>Права, с которыми виден раздел «Настройки»; без них раздел скрыт.</summary>
@@ -236,6 +213,7 @@ public static class SystemRoles
         [Permissions.CrmManage] = "CRM: все клиенты, менеджеры и справочники",
         [Permissions.GoodsRead] = "Товары: остатки и план закупок",
         [Permissions.GoodsManage] = "Товары: цены, минимумы, пересчёт склада",
+        [Permissions.GoodsCount] = "Товары: пересчёт склада",
         [Permissions.ServiceUse] = "Сервис: заявки и план ТО",
         [Permissions.ServiceEngineer] = "Сервис: инженер (свои заявки и выезды)",
         [Permissions.ServiceManage] = "Сервис: все заявки, инженеры, интервалы ТО",
@@ -243,7 +221,6 @@ public static class SystemRoles
         [Permissions.IssuesManage] = "Управление: все вопросы, ответственные, закрытие",
         [Permissions.FinanceRead] = "Финансы",
         [Permissions.FinancePlan] = "Финансы: план (бюджет, календарь платежей, кредиты, наличные)",
-        [Permissions.HrRead] = "HR",
         [Permissions.FilesRead] = "Файлы: просмотр",
         [Permissions.FilesWrite] = "Файлы: загрузка",
         [Permissions.AgentsRun] = "AI-консультант",
@@ -258,14 +235,6 @@ public static class SystemRoles
         [Permissions.ProcurementSettings] = "Заявки: категории и правила закупок",
         [Permissions.ProcurementWarehouse] = "Склад снабжения: остатки, приход, выдача, списание",
         [Permissions.QualityCheck] = "Качество сырья: проверки партий и спецификации",
-        [Permissions.ProductionRead] = "Производство: рецептуры, задания и расход — просмотр",
-        [Permissions.ProductionManage] = "Производство: задания на выпуск",
-        [Permissions.ProductionRecipes] = "Производство: рецептуры",
-        [Permissions.HrRecruitmentRead] = "Подбор персонала: просмотр",
-        [Permissions.HrRecruitmentManage] = "Подбор персонала: управление",
-        [Permissions.HrRecruitmentHhContacts] = "Подбор персонала: открытие платных контактов HH",
-        [Permissions.HrRecruitmentOffers] = "Подбор персонала: офферы — утвердить и отправить",
-        [Permissions.ProductionOperate] = "Производство: ввод смены",
         [Permissions.AnalytikUse] = "Аналитик: панель, AI-аналитик, прогнозы и отчёты",
         [Permissions.AnalytikManage] = "Аналитик: каталог базы и журнал запросов",
     };

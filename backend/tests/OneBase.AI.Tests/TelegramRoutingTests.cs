@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -17,8 +17,8 @@ using Xunit;
 namespace OneBase.AI.Tests;
 
 /// <summary>
-/// Маршрутизация входящих Telegram по подразделениям (этап 1 HR Recruitment): аккаунт без подразделений — всё у продаж, как раньше;
-/// номер HR не доходит до агента продаж; «не распределён» — без ответа; признаки подразделения, конфликт и люди из списка продаж — к
+/// Маршрутизация входящих Telegram по подразделениям: аккаунт без подразделений — всё у продаж, как раньше;
+/// номер снабжения не доходит до агента продаж; «не распределён» — без ответа; признаки подразделения, конфликт и люди из списка продаж — к
 /// человеку; хозяина меняет только человек, с аудитом; очередь чата строго по порядку, слоты подразделений не общие. Telegram и модель —
 /// подставные: ничего не уходит наружу.
 /// </summary>
@@ -62,7 +62,7 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
     /// <summary>Подразделения OneBase, как их создаёт DbSeeder (в тестовой базе их нет).</summary>
     private static async Task DepartmentsAsync(OneBaseDbContext db)
     {
-        foreach (var (code, name) in new[] { ("sales", "Продажи"), ("hr", "HR"), ("production", "Производство") })
+        foreach (var (code, name) in new[] { ("sales", "Продажи"), ("supply", "Снабжение"), ("marketing", "Маркетинг") })
         {
             if (!await db.Departments.AnyAsync(d => d.Code == code))
             {
@@ -94,7 +94,7 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
         Assert.Equal(0, worker.Pending);
     }
 
-    // ---------- аккаунт без подразделений и номер HR ----------
+    // ---------- аккаунт без подразделений и номер снабжения ----------
 
     [PostgresFact]
     public async Task Account_without_departments_keeps_every_message_with_the_sales_agent()
@@ -120,46 +120,46 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
     }
 
     [PostgresFact]
-    public async Task Hr_number_never_reaches_the_sales_agent_and_is_hidden_from_sales_pickers()
+    public async Task Supply_number_never_reaches_the_sales_agent_and_is_hidden_from_sales_pickers()
     {
         await fixture.ResetAsync();
         using var scope = fixture.Services.CreateScope();
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<OneBaseDbContext>();
         var salesId = await ConnectAsync(sp, "Отдел продаж", 777_000_111);
-        var hrId = await ConnectAsync(sp, "HR", 777_000_222);
-        await SetDepartmentsAsync(sp, hrId, "hr", "hr");
+        var supplyId = await ConnectAsync(sp, "Снабжение", 777_000_222);
+        await SetDepartmentsAsync(sp, supplyId, "supply", "supply");
 
-        // Агент продаж на номере HR включён и «отвечает всем» — и всё равно не получает сообщений: их получает обработчик HR (AI-рекрутер по
-        // умолчанию выключен — никто не отвечает автоматически).
+        // Агент продаж на номере снабжения включён и «отвечает всем» — и всё равно не получает сообщений: их получает обработчик отдела (ИИ-агент
+        // отдела не создан — никто не отвечает автоматически).
         var worker = Worker(fixture.Services.GetRequiredService<IServiceScopeFactory>());
-        await worker.EnqueueAsync(Msg(hrId, Dealer, 1, 5002, "Здравствуйте, я по вакансии"), default);
-        await worker.EnqueueAsync(Msg(hrId, Dealer, 2, 5002, "Вы тут?"), default);
+        await worker.EnqueueAsync(Msg(supplyId, Dealer, 1, 5002, "Здравствуйте, я по поставке"), default);
+        await worker.EnqueueAsync(Msg(supplyId, Dealer, 2, 5002, "Вы тут?"), default);
         await DrainAsync(worker);
 
         Assert.Empty(fixture.Telegram.Sent);
-        Assert.All(await db.TelegramIncomingMessages.AsNoTracking().Where(m => m.AccountId == hrId).ToListAsync(), m => Assert.Equal("hr", m.Reason));
-        Assert.False(await db.TelegramAgentExecutions.AnyAsync(e => e.AccountId == hrId));
-        var conversation = await db.TelegramConversations.AsNoTracking().SingleAsync(c => c.AccountId == hrId);
-        Assert.Equal(("hr", "default", 5002L), (conversation.Department, conversation.RouteReason, conversation.TelegramUserId));
+        Assert.All(await db.TelegramIncomingMessages.AsNoTracking().Where(m => m.AccountId == supplyId).ToListAsync(), m => Assert.Equal("supply", m.Reason));
+        Assert.False(await db.TelegramAgentExecutions.AnyAsync(e => e.AccountId == supplyId));
+        var conversation = await db.TelegramConversations.AsNoTracking().SingleAsync(c => c.AccountId == supplyId);
+        Assert.Equal(("supply", "default", 5002L), (conversation.Department, conversation.RouteReason, conversation.TelegramUserId));
         Assert.NotNull(conversation.LastInboundAt);
 
-        // Настройки: HR включён и по умолчанию, обработчика у него пока нет; продажи — с обработчиком.
-        var view = await sp.GetRequiredService<TelegramDepartmentService>().GetAsync(hrId);
+        // Настройки: снабжение включено и по умолчанию, но без AI-обработчика (ИИ-агент отдела не создан); продажи — с обработчиком.
+        var view = await sp.GetRequiredService<TelegramDepartmentService>().GetAsync(supplyId);
         Assert.True(view.Configured);
-        Assert.Equal((true, true, true), view.Departments.Where(d => d.Code == "hr").Select(d => (d.Enabled, d.IsDefault, d.HasHandler)).Single());
+        Assert.Equal((true, true, false), view.Departments.Where(d => d.Code == "supply").Select(d => (d.Enabled, d.IsDefault, d.HasHandler)).Single());
         Assert.Equal((false, true), view.Departments.Where(d => d.Code == "sales").Select(d => (d.Enabled, d.HasHandler)).Single());
         var legacy = await sp.GetRequiredService<TelegramDepartmentService>().GetAsync(salesId);
         Assert.False(legacy.Configured);
         Assert.True(legacy.Departments.Single(d => d.Code == "sales").IsDefault);
 
-        // Рассылки и автоотчёты продаж номер HR не предлагают и не принимают.
+        // Рассылки и автоотчёты продаж номер снабжения не предлагают и не принимают.
         var campaigns = sp.GetRequiredService<TelegramCampaignService>();
         Assert.Equal([salesId], (await campaigns.AccountsAsync()).Select(a => a.Id));
-        await Assert.ThrowsAsync<TelegramException>(() => campaigns.CreateAsync(new CampaignInput(hrId, "Акция", null, "Текст", false, null, 5), fixture.AdminId));
+        await Assert.ThrowsAsync<TelegramException>(() => campaigns.CreateAsync(new CampaignInput(supplyId, "Акция", null, "Текст", false, null, 5), fixture.AdminId));
         var reports = sp.GetRequiredService<TelegramReportService>();
         Assert.Equal([salesId], (await reports.OverviewAsync(false, default)).Accounts.Select(a => a.Id));
-        await Assert.ThrowsAsync<ReportValidationException>(() => reports.SaveSettingsAsync(new ReportSettingsInput(hrId, "ru", 30, true), fixture.AdminId, default));
+        await Assert.ThrowsAsync<ReportValidationException>(() => reports.SaveSettingsAsync(new ReportSettingsInput(supplyId, "ru", 30, true), fixture.AdminId, default));
         await reports.SaveSettingsAsync(new ReportSettingsInput(salesId, "ru", 30, true), fixture.AdminId, default);
     }
 
@@ -170,17 +170,17 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
         using var scope = fixture.Services.CreateScope();
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<OneBaseDbContext>();
-        var hrId = await ConnectAsync(sp, "HR", 777_000_222);
-        await SetDepartmentsAsync(sp, hrId, "hr", "hr");
+        var supplyId = await ConnectAsync(sp, "Снабжение", 777_000_222);
+        await SetDepartmentsAsync(sp, supplyId, "supply", "supply");
         var worker = Worker(fixture.Services.GetRequiredService<IServiceScopeFactory>());
-        await worker.EnqueueAsync(Msg(hrId, Dealer, 1, 5002, "Здравствуйте"), default);
+        await worker.EnqueueAsync(Msg(supplyId, Dealer, 1, 5002, "Здравствуйте"), default);
         await DrainAsync(worker);
 
-        // HR взял диалог — следующее сообщение кандидата всё равно попадает в историю OneBase (раньше терялось), AI молчит.
-        await sp.GetRequiredService<TelegramConversationService>().SetModeAsync(hrId, Dealer.PeerId, TelegramConversationMode.Manual, fixture.AdminId);
-        await worker.EnqueueAsync(Msg(hrId, Dealer, 2, 5002, "Когда собеседование?"), default);
+        // Сотрудник взял диалог — следующее сообщение собеседника всё равно попадает в историю OneBase (раньше терялось), AI молчит.
+        await sp.GetRequiredService<TelegramConversationService>().SetModeAsync(supplyId, Dealer.PeerId, TelegramConversationMode.Manual, fixture.AdminId);
+        await worker.EnqueueAsync(Msg(supplyId, Dealer, 2, 5002, "Когда поставка?"), default);
         await DrainAsync(worker);
-        Assert.Contains("Когда собеседование?", await db.TelegramConversationMessages.AsNoTracking().Select(m => m.Text).ToListAsync());
+        Assert.Contains("Когда поставка?", await db.TelegramConversationMessages.AsNoTracking().Select(m => m.Text).ToListAsync());
         Assert.Empty(fixture.Telegram.Sent);
         Assert.Empty(await db.TelegramOutgoingMessages.AsNoTracking().ToListAsync());
     }
@@ -193,7 +193,7 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<OneBaseDbContext>();
         var accountId = await ConnectAsync(sp, "Общий номер", 777_000_111);
-        await SetDepartmentsAsync(sp, accountId, null, "sales", "hr");
+        await SetDepartmentsAsync(sp, accountId, null, "sales", "supply");
 
         var worker = Worker(fixture.Services.GetRequiredService<IServiceScopeFactory>());
         await worker.EnqueueAsync(Msg(accountId, Dealer, 1, 5002, "Добрый день"), default);
@@ -229,33 +229,33 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<OneBaseDbContext>();
         var accountId = await ConnectAsync(sp, "Общий номер", 777_000_111);
-        await SetDepartmentsAsync(sp, accountId, "sales", "sales", "hr");
+        await SetDepartmentsAsync(sp, accountId, "sales", "sales", "supply");
         var router = new TelegramMessageRouter(db,
-            [new CodeClaim("hr", "#V12"), new CodeClaim("sales", "#PRICE"), new CodeClaim("production", "#PROD")], NullLogger<TelegramMessageRouter>.Instance);
+            [new CodeClaim("supply", "#SUP"), new CodeClaim("sales", "#PRICE"), new CodeClaim("marketing", "#MKT")], NullLogger<TelegramMessageRouter>.Instance);
 
-        // Признак HR в первом сообщении → диалог у HR; дальше и без признака — у HR, признак продаж хозяина не меняет.
+        // Признак снабжения в первом сообщении → диалог у снабжения; дальше и без признака — у снабжения, признак продаж хозяина не меняет.
         var stranger = new TelegramPeerRef(6001, TelegramChatType.Private, false, 61);
-        Assert.Equal(("hr", "claim"), Pair(await router.RouteAsync(Msg(accountId, stranger, 1, 6001, "Здравствуйте, #V12"), default)));
-        Assert.Equal(("hr", "claim"), Pair(await router.RouteAsync(Msg(accountId, stranger, 2, 6001, "А цены? #PRICE"), default)));
+        Assert.Equal(("supply", "claim"), Pair(await router.RouteAsync(Msg(accountId, stranger, 1, 6001, "Здравствуйте, #SUP"), default)));
+        Assert.Equal(("supply", "claim"), Pair(await router.RouteAsync(Msg(accountId, stranger, 2, 6001, "А цены? #PRICE"), default)));
         Assert.Equal(1, await db.TelegramConversations.CountAsync(c => c.PeerId == 6001));
 
         // Признаки двух подразделений — «не распределён»; признак выключенного подразделения не считается.
         var both = new TelegramPeerRef(6002, TelegramChatType.Private, false, 62);
-        Assert.Equal(((string?)null, "conflict"), Pair(await router.RouteAsync(Msg(accountId, both, 1, 6002, "#V12 и #PRICE"), default)));
+        Assert.Equal(((string?)null, "conflict"), Pair(await router.RouteAsync(Msg(accountId, both, 1, 6002, "#SUP и #PRICE"), default)));
         var prod = new TelegramPeerRef(6003, TelegramChatType.Private, false, 63);
-        Assert.Equal(("sales", "default"), Pair(await router.RouteAsync(Msg(accountId, prod, 1, 6003, "#PROD"), default)));
+        Assert.Equal(("sales", "default"), Pair(await router.RouteAsync(Msg(accountId, prod, 1, 6003, "#MKT"), default)));
 
-        // Человек из списка агента продаж (по Telegram ID и ожидающий — по username) к HR сам не уходит — остаётся у продаж.
+        // Человек из списка агента продаж (по Telegram ID и ожидающий — по username) к снабжению сам не уходит — остаётся у продаж.
         var accounts = sp.GetRequiredService<TelegramAccountService>();
         await accounts.SavePermissionAsync(accountId, null, new TelegramPermissionInput(5001, null, "Иван", TelegramAccessMode.SentOnly, null, false, true), fixture.AdminId);
         db.TelegramUserPermissions.Add(new TelegramUserPermission { AccountId = accountId, Username = "olga", CreatedById = fixture.AdminId });
         await db.SaveChangesAsync();
-        Assert.Equal(("sales", "sales_user"), Pair(await router.RouteAsync(Msg(accountId, Ivan, 1, 5001, "#V12 хочу к вам"), default)));
-        Assert.Equal(("sales", "sales_user"), Pair(await router.RouteAsync(Msg(accountId, Olga, 1, 5004, "#V12", username: "@Olga"), default)));
+        Assert.Equal(("sales", "sales_user"), Pair(await router.RouteAsync(Msg(accountId, Ivan, 1, 5001, "#SUP хочу к вам"), default)));
+        Assert.Equal(("sales", "sales_user"), Pair(await router.RouteAsync(Msg(accountId, Olga, 1, 5004, "#SUP", username: "@Olga"), default)));
 
         // Свои исходящие и боты диалог не открывают.
         var quiet = new TelegramPeerRef(6004, TelegramChatType.Private, false, 64);
-        Assert.Equal(("sales", "service"), Pair(await router.RouteAsync(Msg(accountId, quiet, 1, 777_000_111, "#V12", outgoing: true), default)));
+        Assert.Equal(("sales", "service"), Pair(await router.RouteAsync(Msg(accountId, quiet, 1, 777_000_111, "#SUP", outgoing: true), default)));
         Assert.False(await db.TelegramConversations.AnyAsync(c => c.PeerId == 6004));
     }
 
@@ -273,29 +273,29 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
         var since = await db.AuditLogs.MaxAsync(a => (long?)a.Id) ?? 0;
         var legacyId = await ConnectAsync(sp, "Отдел продаж", 777_000_111);
         var accountId = await ConnectAsync(sp, "Общий номер", 777_000_222);
-        await SetDepartmentsAsync(sp, accountId, "sales", "sales", "hr");
+        await SetDepartmentsAsync(sp, accountId, "sales", "sales", "supply");
         var conversations = sp.GetRequiredService<TelegramConversationService>();
         var router = sp.GetRequiredService<TelegramMessageRouter>();
 
         // Аккаунт без подразделений — назначать некому; подразделение не этого аккаунта — отказ; неизвестный чат — не найден.
-        await Assert.ThrowsAsync<TelegramException>(() => conversations.AssignAsync(legacyId, Dealer.PeerId, "hr", fixture.AdminId));
-        await Assert.ThrowsAsync<TelegramException>(() => conversations.AssignAsync(accountId, Dealer.PeerId, "production", fixture.AdminId));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => conversations.AssignAsync(accountId, 424242, "hr", fixture.AdminId));
+        await Assert.ThrowsAsync<TelegramException>(() => conversations.AssignAsync(legacyId, Dealer.PeerId, "supply", fixture.AdminId));
+        await Assert.ThrowsAsync<TelegramException>(() => conversations.AssignAsync(accountId, Dealer.PeerId, "marketing", fixture.AdminId));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => conversations.AssignAsync(accountId, 424242, "supply", fixture.AdminId));
 
-        // Передать HR чат, где ещё не писали; остановить AI — AI не отвечает; вернуть — отвечает.
-        var assigned = await conversations.AssignAsync(accountId, Dealer.PeerId, "hr", fixture.AdminId);
-        Assert.Equal(("hr", "manual"), (assigned.Department, assigned.RouteReason));
+        // Передать снабжению чат, где ещё не писали; остановить AI — AI не отвечает; вернуть — отвечает.
+        var assigned = await conversations.AssignAsync(accountId, Dealer.PeerId, "supply", fixture.AdminId);
+        Assert.Equal(("supply", "manual"), (assigned.Department, assigned.RouteReason));
         Assert.True((await router.RouteAsync(Msg(accountId, Dealer, 1, 5002, "Привет"), default)).AutoReply);
         await conversations.SetModeAsync(accountId, Dealer.PeerId, TelegramConversationMode.Manual, fixture.AdminId);
         var manual = await router.RouteAsync(Msg(accountId, Dealer, 2, 5002, "Привет"), default);
-        Assert.Equal(("hr", false), (manual.Department, manual.AutoReply));
+        Assert.Equal(("supply", false), (manual.Department, manual.AutoReply));
         await conversations.SetModeAsync(accountId, Dealer.PeerId, TelegramConversationMode.Ai, fixture.AdminId);
         Assert.True((await router.RouteAsync(Msg(accountId, Dealer, 3, 5002, "Привет"), default)).AutoReply);
 
-        // HR больше не работает с аккаунтом — его диалоги «не распределены», пока человек не решит.
+        // Снабжение больше не работает с аккаунтом — его диалоги «не распределены», пока человек не решит.
         await SetDepartmentsAsync(sp, accountId, "sales", "sales");
         Assert.Equal(((string?)null, "department_disabled"), Pair(await router.RouteAsync(Msg(accountId, Dealer, 4, 5002, "Привет"), default)));
-        await Assert.ThrowsAsync<TelegramException>(() => conversations.AssignAsync(accountId, Dealer.PeerId, "hr", fixture.AdminId));
+        await Assert.ThrowsAsync<TelegramException>(() => conversations.AssignAsync(accountId, Dealer.PeerId, "supply", fixture.AdminId));
         await conversations.AssignAsync(accountId, Dealer.PeerId, null, fixture.AdminId);
 
         var actions = await db.AuditLogs.AsNoTracking()
@@ -312,19 +312,19 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
         using var scope = fixture.Services.CreateScope();
         var sp = scope.ServiceProvider;
         await DepartmentsAsync(sp.GetRequiredService<OneBaseDbContext>());
-        var accountId = await ConnectAsync(sp, "HR", 777_000_222);
+        var accountId = await ConnectAsync(sp, "Снабжение", 777_000_222);
         var departments = sp.GetRequiredService<TelegramDepartmentService>();
 
         await Assert.ThrowsAsync<TelegramException>(() => departments.SaveAsync(accountId, new TelegramDepartmentsInput([], null), fixture.AdminId));
         await Assert.ThrowsAsync<TelegramException>(() => departments.SaveAsync(accountId, new TelegramDepartmentsInput(["marketing-x"], null), fixture.AdminId));
-        await Assert.ThrowsAsync<TelegramException>(() => departments.SaveAsync(accountId, new TelegramDepartmentsInput(["hr"], "sales"), fixture.AdminId));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => departments.SaveAsync(Guid.NewGuid(), new TelegramDepartmentsInput(["hr"], "hr"), fixture.AdminId));
+        await Assert.ThrowsAsync<TelegramException>(() => departments.SaveAsync(accountId, new TelegramDepartmentsInput(["supply"], "sales"), fixture.AdminId));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => departments.SaveAsync(Guid.NewGuid(), new TelegramDepartmentsInput(["supply"], "supply"), fixture.AdminId));
 
-        // Смена «по умолчанию» с продаж на HR в одном сохранении; по умолчанию — не больше одного.
-        await departments.SaveAsync(accountId, new TelegramDepartmentsInput(["sales", "hr"], "sales"), fixture.AdminId);
-        var view = await departments.SaveAsync(accountId, new TelegramDepartmentsInput(["hr", "sales", "hr"], "hr"), fixture.AdminId);
-        Assert.Equal(["hr"], view.Departments.Where(d => d.IsDefault).Select(d => d.Code));
-        Assert.Equal(["hr", "sales"], view.Departments.Where(d => d.Enabled).Select(d => d.Code).Order());
+        // Смена «по умолчанию» с продаж на снабжение в одном сохранении; по умолчанию — не больше одного.
+        await departments.SaveAsync(accountId, new TelegramDepartmentsInput(["sales", "supply"], "sales"), fixture.AdminId);
+        var view = await departments.SaveAsync(accountId, new TelegramDepartmentsInput(["supply", "sales", "supply"], "supply"), fixture.AdminId);
+        Assert.Equal(["supply"], view.Departments.Where(d => d.IsDefault).Select(d => d.Code));
+        Assert.Equal(["sales", "supply"], view.Departments.Where(d => d.Enabled).Select(d => d.Code).Order());
     }
 
     // ---------- очередь чата и слоты подразделений ----------
@@ -395,19 +395,19 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
         using var scope = fixture.Services.CreateScope();
         var sp = scope.ServiceProvider;
         var salesId = await ConnectAsync(sp, "Отдел продаж", 777_000_111);
-        var hrId = await ConnectAsync(sp, "HR", 777_000_222);
-        await SetDepartmentsAsync(sp, hrId, "hr", "hr");
+        var supplyId = await ConnectAsync(sp, "Снабжение", 777_000_222);
+        await SetDepartmentsAsync(sp, supplyId, "supply", "supply");
         var sales = new RecordingHandler("sales");
-        var hr = new RecordingHandler("hr") { Release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
-        var worker = Worker(new FakeHandlers(fixture.Services.GetRequiredService<IServiceScopeFactory>(), sales, hr));
+        var supplyHandler = new RecordingHandler("supply") { Release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var worker = Worker(new FakeHandlers(fixture.Services.GetRequiredService<IServiceScopeFactory>(), sales, supplyHandler));
 
-        // HR занят: три кандидата пишут, HR думает — работают ровно 2 слота HR, третий ждёт.
+        // Снабжение занято: три собеседника пишут, обработчик думает — работают ровно 2 слота снабжения, третий ждёт.
         for (var i = 0; i < 3; i++)
         {
-            await worker.EnqueueAsync(Msg(hrId, new TelegramPeerRef(7000 + i, TelegramChatType.Private, false, 70 + i), 1, 7000 + i, "Здравствуйте"), default);
+            await worker.EnqueueAsync(Msg(supplyId, new TelegramPeerRef(7000 + i, TelegramChatType.Private, false, 70 + i), 1, 7000 + i, "Здравствуйте"), default);
         }
 
-        for (var i = 0; i < 200 && hr.Running < 2; i++)
+        for (var i = 0; i < 200 && supplyHandler.Running < 2; i++)
         {
             await Task.Delay(25);
         }
@@ -425,13 +425,13 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
 
         Assert.Equal(Enumerable.Range(1, 10), sales.Handled.Select(h => h.Message));
         Assert.Equal(1, sales.MaxConcurrent);
-        Assert.Equal(2, hr.Running);
-        Assert.Empty(hr.Handled);
+        Assert.Equal(2, supplyHandler.Running);
+        Assert.Empty(supplyHandler.Handled);
 
-        hr.Release.SetResult();
+        supplyHandler.Release.SetResult();
         await DrainAsync(worker);
-        Assert.Equal(3, hr.Handled.Count);
-        Assert.Equal(2, hr.MaxConcurrent);
+        Assert.Equal(3, supplyHandler.Handled.Count);
+        Assert.Equal(2, supplyHandler.MaxConcurrent);
     }
 
     [PostgresFact]
@@ -440,17 +440,17 @@ public class TelegramRoutingTests(DataManagerDb fixture) : IClassFixture<DataMan
         await fixture.ResetAsync();
         using var scope = fixture.Services.CreateScope();
         var sp = scope.ServiceProvider;
-        var hrId = await ConnectAsync(sp, "HR", 777_000_222);
-        await SetDepartmentsAsync(sp, hrId, "hr", "hr");
+        var supplyId = await ConnectAsync(sp, "Снабжение", 777_000_222);
+        await SetDepartmentsAsync(sp, supplyId, "supply", "supply");
         var sales = new RecordingHandler("sales");
-        var hr = new RecordingHandler("hr");
-        var worker = Worker(new FakeHandlers(fixture.Services.GetRequiredService<IServiceScopeFactory>(), sales, hr), routing: false);
+        var supplyHandler = new RecordingHandler("supply");
+        var worker = Worker(new FakeHandlers(fixture.Services.GetRequiredService<IServiceScopeFactory>(), sales, supplyHandler), routing: false);
 
-        await worker.EnqueueAsync(Msg(hrId, Dealer, 1, 5002, "Здравствуйте"), default);
+        await worker.EnqueueAsync(Msg(supplyId, Dealer, 1, 5002, "Здравствуйте"), default);
         await DrainAsync(worker);
 
         Assert.Single(sales.Handled);
-        Assert.Empty(hr.Handled);
+        Assert.Empty(supplyHandler.Handled);
         Assert.False(await sp.GetRequiredService<OneBaseDbContext>().TelegramConversations.AnyAsync());
     }
 

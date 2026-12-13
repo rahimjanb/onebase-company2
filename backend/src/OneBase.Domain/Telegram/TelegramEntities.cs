@@ -113,7 +113,7 @@ public class TelegramAgentSettings
     /// </summary>
     public Guid? FullAccessUserId { get; set; }
 
-    /// <summary>Кем агент представляется («сотрудник компании Candy Gold…»); пусто — стандартное представление.</summary>
+    /// <summary>Кем агент представляется («сотрудник компании…»); пусто — стандартное представление.</summary>
     public string? Persona { get; set; }
 
     public DateTimeOffset? UpdatedAt { get; set; }

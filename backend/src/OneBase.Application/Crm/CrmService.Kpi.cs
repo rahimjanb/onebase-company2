@@ -214,6 +214,12 @@ public sealed partial class CrmService
         }
         else
         {
+            // Новый план — только работающему сотруднику; уже заданный план уволенного можно снять (выше), но не завести заново.
+            if (target is null && !await db.Users.AnyAsync(u => u.Id == userId && u.IsActive, ct))
+            {
+                throw new FieldValidationException("Сотрудник отключён — план ему не ставится.");
+            }
+
             if (target is null)
             {
                 target = new CrmManagerTarget { UserId = userId, Month = month };

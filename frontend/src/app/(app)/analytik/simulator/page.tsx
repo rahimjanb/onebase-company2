@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const catalog = await apiGet<SimulatorCatalog>("/api/analytik/simulator/catalog", "/analytik/simulator");
   const scenario = id ? await apiGetOrNull<ScenarioView>(`/api/analytik/simulator/scenarios/${encodeURIComponent(id)}`, "/analytik/simulator") : null;
   const draft = decodeDraft(one(sp, "draft"));
-  // Палитра макета (как «Вторичка» и «Технолог»): непрозрачные карточки, свечение сверху справа и снизу слева. На телефоне и планшете
+  // Палитра макета (как «Вторичка» и «Аналитик»): непрозрачные карточки, свечение сверху справа и снизу слева. На телефоне и планшете
   // общая шапка скрыта (TopbarFrame) — свою рисует SimulatorView.
   return (
     <div data-palette="sales-secondary" data-glow="both" className="min-h-full">
@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
               <span className="rounded-[7px] bg-violet-soft px-2 py-0.5 text-[11px] font-bold tracking-normal text-violet">What-If</span>
             </span>
           }
-          subtitle={t("Что будет с продажами, производством, сырьём, закупками, деньгами и персоналом, если изменить параметры — по реальным данным OneBase")}
+          subtitle={t("Что будет с продажами, сырьём, закупками и деньгами, если изменить параметры — по реальным данным OneBase")}
           breadcrumbs={[{ label: "OneBase", href: "/" }, { label: t("Аналитик"), href: "/analytik" }, { label: t("Симулятор") }]}
         />
       </div>

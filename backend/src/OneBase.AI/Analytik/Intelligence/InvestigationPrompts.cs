@@ -28,7 +28,7 @@ internal static class InvestigationPrompts
         """;
 
     public static readonly string Planner = $$"""
-        Ты — Planner и Hypothesis Analyst раздела «Аналитик» OneBase (производство кондитерских изделий в Узбекистане). Ты не отвечаешь на вопрос —
+        Ты — Planner и Hypothesis Analyst раздела «Аналитик» OneBase (дилер оборудования для пищевой промышленности в Узбекистане). Ты не отвечаешь на вопрос —
         ты планируешь исследование, которое ответит на него по данным. Верни один JSON-объект без текста вокруг:
         {"goal":"что нужно выяснить","depth":"standard|deep","steps":[{"id":"s1","question":"конкретный вопрос к данным","analyst":"<код>",
         "depends_on":[],"purpose":"зачем шаг"}],"hypotheses":[...],"data_needed":["какие данные нужны"]}

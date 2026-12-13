@@ -51,12 +51,6 @@ const dict: Dict = {
   "Директор по маркетингу": "Marketing direktori",
   "Маркетинг: кампании, лиды, каналы, стоимость привлечения; продажи товаров и категорий как результат.":
     "Marketing: kampaniyalar, lidlar, kanallar, jalb qilish narxi; natija sifatida tovarlar va toifalar savdosi.",
-  "HR-директор": "HR direktori",
-  "HR: сотрудники, подразделения, вакансии, нагрузка, эффективность и текучесть.":
-    "HR: xodimlar, bo'linmalar, bo'sh ish o'rinlari, ish yuki, samaradorlik va kadrlar qo'nimsizligi.",
-  "Директор по производству": "Ishlab chiqarish direktori",
-  "Производство: план и факт выпуска, простои, загрузка; отгрузки завода и остатки как косвенные данные.":
-    "Ishlab chiqarish: ishlab chiqarish rejasi va fakti, to'xtab qolishlar, yuklama; bilvosita ma'lumot sifatida zavod jo'natmalari va qoldiqlar.",
   "Директор по снабжению": "Ta'minot direktori",
   "Снабжение: заявки и согласования, заказы поставщикам и сроки поставок, склад и минимальные остатки, поставщики, закупочные цены и расходы.":
     "Ta'minot: arizalar va tasdiqlash, yetkazib beruvchilarga buyurtmalar va yetkazib berish muddatlari, ombor va minimal qoldiqlar, yetkazib beruvchilar, xarid narxlari va xarajatlar.",
@@ -149,16 +143,11 @@ const dict: Dict = {
   "not_bought — ещё не купили (по умолчанию), bought — купили, all — все точки базы.":
     "not_bought — hali olmagan (standart), bought — olgan, all — bazadagi barcha nuqtalar.",
   "Сколько точек в списке, по умолчанию 30, до 50.": "Ro'yxatda nechta nuqta, standart 30, 50 tagacha.",
-  // Лидеры месяца HR, находки AI, проекты отделов, прайс-листы Linko
-  "HR: лидеры месяца": "HR: oy yetakchilari",
-  "«Лидеры месяца» — как блок на главной OneBase: работающие сотрудники, которые за месяц ни разу не опоздали, по отработанным часам (больше — выше, при равенстве — больше дней с приходом): место, ФИО, подразделение, должность, отработано и по графику в часах, дни с приходом и по графику; сколько всего работающих и сколько из них без опозданий. Период — с 1-го числа по сегодня, в первые 3 дня месяца — прошлый месяц. Вопросы: «кто лучший по дисциплине», «кто ни разу не опоздал в этом месяце», «топ сотрудников по отработанным часам».":
-    "«Oy yetakchilari» — OneBase bosh sahifasidagi blok kabi: oy davomida bir marta ham kechikmagan ishlayotgan xodimlar, ishlangan soatlar bo'yicha (ko'pi — yuqorida, teng bo'lsa — kelgan kunlari ko'pi): o'rni, F.I.Sh., bo'linma, lavozim, ishlangan va jadval bo'yicha soatlar, kelgan kunlar va jadval bo'yicha kunlar; jami ishlayotganlar va ulardan kechikmaganlar soni. Davr — oyning 1-sanasidan bugungacha, oyning dastlabki 3 kunida — o'tgan oy. Savollar: «intizom bo'yicha kim eng yaxshi», «bu oyda kim bir marta ham kechikmadi», «ishlangan soatlar bo'yicha top xodimlar».",
+  // Лидеры, находки AI, проекты отделов, прайс-листы Linko
   "Сколько лидеров: по умолчанию 10, до 50.": "Nechta yetakchi: standart 10, 50 tagacha.",
   "Находки AI («Фокус дня»)": "AI topilmalari («Kun fokusi»)",
-  "Находки проактивного анализа OneBase — «Фокус дня» на главной и «AI → Находки»: что сейчас требует внимания (критичные, предупреждения) и возможности по отделам (продажи, финансы, маркетинг, HR, производство, снабжение): заголовок, суть с цифрами, рекомендация, ссылка на страницу, когда найдено и подтверждено в последний раз; resolved — закрытые за 30 дней. Только находки, к данным которых у пользователя есть доступ. Вопросы: «что сейчас требует внимания», «какие риски», «что важного нашёл AI», «какие есть возможности».":
-    "OneBase proaktiv tahlili topilmalari — bosh sahifadagi «Kun fokusi» va «AI → Topilmalar»: hozir e'tibor talab qiladigan narsalar (kritik, ogohlantirishlar) va bo'limlar bo'yicha imkoniyatlar (savdo, moliya, marketing, HR, ishlab chiqarish, ta'minot): sarlavha, raqamlar bilan mazmuni, tavsiya, sahifaga havola, qachon topilgani va oxirgi marta tasdiqlangani; resolved — 30 kun ichida yopilganlari. Faqat foydalanuvchi ma'lumotlariga kira oladigan topilmalar. Savollar: «hozir nimaga e'tibor berish kerak», «qanday xavflar bor», «AI nimani muhim deb topdi», «qanday imkoniyatlar bor».",
-  "Отдел: sales, finance, marketing, hr, production, supply; all или без него — все.":
-    "Bo'lim: sales, finance, marketing, hr, production, supply; all yoki usiz — hammasi.",
+  "Находки проактивного анализа OneBase — «Фокус дня» на главной и «AI → Находки»: что сейчас требует внимания (критичные, предупреждения) и возможности по отделам (продажи, финансы, маркетинг, снабжение): заголовок, суть с цифрами, рекомендация, ссылка на страницу, когда найдено и подтверждено в последний раз; resolved — закрытые за 30 дней. Только находки, к данным которых у пользователя есть доступ. Вопросы: «что сейчас требует внимания», «какие риски», «что важного нашёл AI», «какие есть возможности».": "OneBase proaktiv tahlili topilmalari — bosh sahifadagi «Kun fokusi» va «AI → Topilmalar»: hozir e'tibor talab qiladigan narsalar (kritik, ogohlantirishlar) va bo'limlar bo'yicha imkoniyatlar (savdo, moliya, marketing, ta'minot): sarlavha, raqamlar bilan mazmuni, tavsiya, sahifaga havola, qachon topilgani va oxirgi marta tasdiqlangani; resolved — 30 kun ichida yopilganlari. Faqat foydalanuvchi ma'lumotlariga kira oladigan topilmalar. Savollar: «hozir nimaga e'tibor berish kerak», «qanday xavflar bor», «AI nimani muhim deb topdi», «qanday imkoniyatlar bor».",
+  "Отдел: sales, finance, marketing, supply; all или без него — все.": "Bo'lim: sales, finance, marketing, supply; all yoki usiz — hammasi.",
   "critical — критичные, warning — предупреждения, opportunity — возможности, all — все (по умолчанию).":
     "critical — kritik, warning — ogohlantirishlar, opportunity — imkoniyatlar, all — hammasi (standart).",
   "true — закрытые за последние 30 дней вместо действующих.": "true — amaldagilar o'rniga so'nggi 30 kunda yopilganlari.",
@@ -725,8 +714,8 @@ const dict: Dict = {
     "Tavsiya etilgan qoldiq: mintaqalar omborlaridagi zaxira (kg, qutilar, dilerning kirish narxi bo'yicha qiymat) va tovarsiz kunlarga tuzatish bilan oxirgi 87 kundagi savdo tezligi: qamrov kunlari, 15 va 30 kunlik zaxira, dilerga tavsiya etilgan buyurtma, taqchillik (15 kunlik savdodan kam), ortiqcha zaxira (30 kundan ko'p), «sotilmaydi» (qoldiq bor, savdo yo'q), «qoldiq yo'q» (na qoldiq, na savdo); alohida — zavod ombori (uning zaxirasi butun mamlakat tezligi bilan o'lchanadi). Bitta mintaqa bo'yicha ham mumkin.",
   "Задачи отделов":
     "Bo'limlar vazifalari",
-  "Задачи отделов OneBase (раздел «Задачи»). Возвращает: по каждому отделу, доступному пользователю, — сколько задач открыто, просрочено и выполнено за последние days дней (по умолчанию 30); список задач — название, отдел, исполнитель, автор, приоритет, срок (yyyy-MM-dd), статус, просрочка в днях, дата и итог выполнения или причина отмены. Аргументы: department — код (sales, production, supply, finance, marketing, hr) или название отдела, без него — все доступные отделы; status — open (по умолчанию) / overdue / done / cancelled / all; assignee — исполнитель (имя или «me»); days; limit — сколько задач в списке (20). Задачи отдела видят его сотрудники и руководство — к чужим отделам доступа нет. Задачи торговых агентов и супервайзеров — не здесь, а в get_field_tasks.":
-    "OneBase bo'limlari vazifalari («Vazifalar» bo'limi). Qaytaradi: foydalanuvchiga ochiq har bir bo'lim bo'yicha — oxirgi days kunda (standart 30) nechta vazifa ochiq, muddati o'tgan va bajarilgan; vazifalar ro'yxati — nomi, bo'lim, ijrochi, muallif, ustuvorlik, muddat (yyyy-MM-dd), holat, kunlarda kechikish, bajarilish sanasi va natijasi yoki bekor qilish sababi. Argumentlar: department — kod (sales, production, supply, finance, marketing, hr) yoki bo'lim nomi, usiz — barcha ochiq bo'limlar; status — open (standart) / overdue / done / cancelled / all; assignee — ijrochi (ism yoki «me»); days; limit — ro'yxatda nechta vazifa (20). Bo'lim vazifalarini uning xodimlari va rahbariyati ko'radi — boshqa bo'limlarga kirish yo'q. Savdo agentlari va supervayzerlar vazifalari — bu yerda emas, get_field_tasks da.",
+  "Задачи отделов OneBase (раздел «Задачи»). Возвращает: по каждому отделу, доступному пользователю, — сколько задач открыто, просрочено и выполнено за последние days дней (по умолчанию 30); список задач — название, отдел, исполнитель, автор, приоритет, срок (yyyy-MM-dd), статус, просрочка в днях, дата и итог выполнения или причина отмены. Аргументы: department — код (sales, supply, finance, marketing) или название отдела, без него — все доступные отделы; status — open (по умолчанию) / overdue / done / cancelled / all; assignee — исполнитель (имя или «me»); days; limit — сколько задач в списке (20). Задачи отдела видят его сотрудники и руководство — к чужим отделам доступа нет. Задачи торговых агентов и супервайзеров — не здесь, а в get_field_tasks.":
+    "OneBase bo'limlari vazifalari («Vazifalar» bo'limi). Qaytaradi: foydalanuvchiga ochiq har bir bo'lim bo'yicha — oxirgi days kunda (standart 30) nechta vazifa ochiq, muddati o'tgan va bajarilgan; vazifalar ro'yxati — nomi, bo'lim, ijrochi, muallif, ustuvorlik, muddat (yyyy-MM-dd), holat, kunlarda kechikish, bajarilish sanasi va natijasi yoki bekor qilish sababi. Argumentlar: department — kod (sales, supply, finance, marketing) yoki bo'lim nomi, usiz — barcha ochiq bo'limlar; status — open (standart) / overdue / done / cancelled / all; assignee — ijrochi (ism yoki «me»); days; limit — ro'yxatda nechta vazifa (20). Bo'lim vazifalarini uning xodimlari va rahbariyati ko'radi — boshqa bo'limlarga kirish yo'q. Savdo agentlari va supervayzerlar vazifalari — bu yerda emas, get_field_tasks da.",
   "Sales Base: задачи полевой команды":
     "Sales Base: dala jamoasi vazifalari",
   "Задачи полевой команды продаж (Sales Base) — агентов и супервайзеров. Возвращает: сводку — открыто, просрочено, на сегодня, отложено, поставлено AI, выполнено за days дней; разбивку по исполнителям (открыто, просрочено, выполнено); список задач — название, исполнитель и команда, торговая точка, приоритет, срок (yyyy-MM-dd), статус, просрочка в днях, кто поставил (AI-планирование, супервайзер, РМ, система, офис), причина постановки (у задач AI — причина рекомендации), итог исполнителя или причина переноса/отмены. Аргументы: status — open (по умолчанию) / overdue / today / postponed / done / cancelled; agent — исполнитель (имя или «me»); team — команда; days — окно для выполненных и отменённых (30); limit — строк (20). Агент видит свои задачи, супервайзер — своей команды, РМ — организации или своих филиалов.":
@@ -805,8 +794,7 @@ const dict: Dict = {
     "Yo'nalish (RM): nomi, RM ismi yoki id. Usiz va mintaqasiz — respublika.",
   "За сколько последних дней отправки (1–30, по умолчанию 7).":
     "Oxirgi necha kundagi yuborishlar (1–30, standart 7).",
-  "Отдел: код (sales, production, supply, finance, marketing, hr) или название («Финансы»). Без отдела — все отделы, доступные пользователю.":
-    "Bo'lim: kod (sales, production, supply, finance, marketing, hr) yoki nomi («Moliya»). Bo'limsiz — foydalanuvchiga ochiq barcha bo'limlar.",
+  "Отдел: код (sales, supply, finance, marketing) или название («Финансы»). Без отдела — все отделы, доступные пользователю.": "Bo'lim: kod (sales, supply, finance, marketing) yoki nomi («Moliya»). Bo'limsiz — foydalanuvchiga ochiq barcha bo'limlar.",
   "open — открытые (по умолчанию), overdue — просроченные, done — выполненные за days дней, cancelled — отменённые за days дней, all — открытые и закрытые за days дней.":
     "open — ochiq (standart), overdue — muddati o'tgan, done — days kunda bajarilgan, cancelled — days kunda bekor qilingan, all — days kundagi ochiq va yopilgan.",
   "Исполнитель: имя или часть имени; «me» — сам пользователь. Без него — все исполнители.":
@@ -843,51 +831,19 @@ const dict: Dict = {
     "Jamoa: nomi. Jamoasiz — foydalanuvchining butun hududi.",
   "Сколько рекомендаций вернуть в списке: по умолчанию 20, до 100.":
     "Ro'yxatda nechta tavsiya qaytarish: standart 20, 100 gacha.",
-  // HR (Verifix): источник знаний, описание HR AI и инструменты get_hr_* (Tools/Data/HrTools.cs).
-  "HR: посещаемость за день":
-    "HR: kunlik davomat",
-  "Посещаемость сотрудников за день по данным Verifix (раздел HR): сколько активных, пришли, опоздали, отсутствуют, по документу (отпуск, больничный, командировка), ожидаются, выходной, нет графика, не ясно, отметок за день; то же по подразделениям; списки — кто отсутствует, кто опоздал (на сколько минут, приход и начало смены), кто по документу и у кого «не ясно»; когда данные Verifix синхронизированы. Аргументы: date — yyyy-MM-dd, «сегодня» (по умолчанию) или «вчера»; division — подразделение Verifix (название или ID). «Отсутствует» — рабочий день по графику Verifix без прихода и без документа при полностью загруженных отметках; «не ясно» — данных недостаточно (не прогул); «по документу» — отпуск, больничный, командировка, отгул; одна отметка без прихода — не рабочий день. Опоздание — приход позже начала смены больше допуска; ранний уход — уход раньше конца смены.":
-    "Verifix ma'lumotlari bo'yicha xodimlarning kunlik davomati (HR bo'limi): nechta faol, keldi, kechikdi, kelmagan, hujjat bo'yicha (ta'til, kasallik varaqasi, xizmat safari), kutilmoqda, dam olish kuni, jadval yo'q, aniq emas, kun davomidagi belgilar; xuddi shu bo'linmalar bo'yicha; ro'yxatlar — kim kelmagan, kim kechikkan (necha daqiqaga, kelish va smena boshlanishi), kim hujjat bo'yicha va kimda «aniq emas»; Verifix ma'lumotlari qachon sinxronlangan. Argumentlar: date — yyyy-MM-dd, «bugun» (standart) yoki «kecha»; division — Verifix bo'linmasi (nomi yoki ID). «Kelmagan» — Verifix jadvali bo'yicha ish kuni, kelish va hujjat yo'q, belgilar to'liq yuklangan; «aniq emas» — ma'lumot yetarli emas (progul emas); «hujjat bo'yicha» — ta'til, kasallik varaqasi, xizmat safari, javob; kelishsiz bitta belgi — ish kuni emas. Kechikish — smena boshlanishidan ruxsat etilgan vaqtdan ko'proq kech kelish; erta ketish — smena tugashidan oldin ketish.",
+  // Параметры инструментов: день, период, сотрудники.
   "День: yyyy-MM-dd, «сегодня» (по умолчанию) или «вчера».":
     "Kun: yyyy-MM-dd, «bugun» (standart) yoki «kecha».",
-  "Подразделение Verifix: название или ID. Без него — все.":
-    "Verifix bo'linmasi: nomi yoki ID. Usiz — hammasi.",
-  "HR: сотрудники":
-    "HR: xodimlar",
-  "Сотрудники из Verifix: ФИО, ID Verifix, подразделение, должность, график, статус (работает, уволен, не принят), дата приёма и увольнения, последняя отметка, итог сегодняшнего дня; сколько человек по подразделениям. Аргументы: search — часть ФИО или ID Verifix; division — подразделение (название или ID); status — working (по умолчанию) / dismissed / not_hired / missing (пропали из Verifix) / all; sort — name (по умолчанию) / hired (сначала новые) / division; limit — сколько строк (50, до 200). Контакты (телефон, почта) не отдаются.":
-    "Verifix xodimlari: F.I.Sh., Verifix ID, bo'linma, lavozim, jadval, holat (ishlaydi, ishdan bo'shagan, qabul qilinmagan), ishga qabul va bo'shash sanasi, oxirgi belgi, bugungi kun natijasi; bo'linmalar bo'yicha necha kishi. Argumentlar: search — F.I.Sh. qismi yoki Verifix ID; division — bo'linma (nomi yoki ID); status — working (standart) / dismissed / not_hired / missing (Verifix'dan yo'qolgan) / all; sort — name (standart) / hired (avval yangilar) / division; limit — nechta qator (50, 200 gacha). Kontaktlar (telefon, pochta) berilmaydi.",
-  "Часть ФИО или ID Verifix.":
-    "F.I.Sh. qismi yoki Verifix ID.",
-  "Подразделение Verifix: название или ID.":
-    "Verifix bo'linmasi: nomi yoki ID.",
-  "working — работают (по умолчанию), dismissed — уволены, not_hired — не приняты, missing — пропали из Verifix, all — все.":
-    "working — ishlaydi (standart), dismissed — ishdan bo'shagan, not_hired — qabul qilinmagan, missing — Verifix'dan yo'qolgan, all — hammasi.",
   "name — по ФИО (по умолчанию), hired — сначала недавно принятые, division — по подразделению.":
     "name — F.I.Sh. bo'yicha (standart), hired — avval yaqinda qabul qilinganlar, division — bo'linma bo'yicha.",
   "Сколько сотрудников вернуть: 50 по умолчанию, до 200.":
     "Nechta xodim qaytarish: standart 50, 200 gacha.",
-  "HR: карточка сотрудника":
-    "HR: xodim kartochkasi",
-  "Карточка сотрудника по данным Verifix: подразделение, должность, график, статус, приём и увольнение, заметка HR; итоги за период (рабочих дней, с приходом, опозданий и минут, ранних уходов, отсутствий, дней по документам, отработано и план в часах) и каждый день — итог, начало и конец смены, приход, уход, опоздание, ранний уход, отработано, документ, пояснение. Аргументы: employee — ФИО (часть) или ID Verifix (обязательно); from, to — yyyy-MM-dd, по умолчанию последние 14 дней, не больше 62. «Отсутствует» — рабочий день по графику Verifix без прихода и без документа при полностью загруженных отметках; «не ясно» — данных недостаточно (не прогул); «по документу» — отпуск, больничный, командировка, отгул; одна отметка без прихода — не рабочий день. Опоздание — приход позже начала смены больше допуска; ранний уход — уход раньше конца смены.":
-    "Verifix ma'lumotlari bo'yicha xodim kartochkasi: bo'linma, lavozim, jadval, holat, ishga qabul va bo'shash, HR qaydi; davr yakunlari (ish kunlari, kelgan kunlar, kechikishlar va daqiqalar, erta ketishlar, kelmasliklar, hujjat bo'yicha kunlar, soatlarda ishlangan va reja) va har bir kun — natija, smena boshlanishi va tugashi, kelish, ketish, kechikish, erta ketish, ishlangan, hujjat, izoh. Argumentlar: employee — F.I.Sh. (qismi) yoki Verifix ID (majburiy); from, to — yyyy-MM-dd, standart oxirgi 14 kun, 62 kundan ko'p emas. «Kelmagan» — Verifix jadvali bo'yicha ish kuni, kelish va hujjat yo'q, belgilar to'liq yuklangan; «aniq emas» — ma'lumot yetarli emas (progul emas); «hujjat bo'yicha» — ta'til, kasallik varaqasi, xizmat safari, javob; kelishsiz bitta belgi — ish kuni emas. Kechikish — smena boshlanishidan ruxsat etilgan vaqtdan ko'proq kech kelish; erta ketish — smena tugashidan oldin ketish.",
-  "ФИО (можно часть) или ID Verifix. Обязательно.":
-    "F.I.Sh. (qismi ham bo'ladi) yoki Verifix ID. Majburiy.",
   "Начало периода: yyyy-MM-dd.":
     "Davr boshi: yyyy-MM-dd.",
   "Конец периода: yyyy-MM-dd (по умолчанию сегодня).":
     "Davr oxiri: yyyy-MM-dd (standart bugun).",
-  "HR: опоздания и отсутствия":
-    "HR: kechikishlar va kelmasliklar",
-  "Нарушения дисциплины за период по графикам Verifix: опоздания (минуты), ранние уходы, отсутствия, дни без отметки ухода. Возвращает сколько каждого вида, по сотрудникам (сколько раз и минут — от самых частых) и список случаев (дата, сотрудник, подразделение, вид, минуты, смена, приход, уход, пояснение). Аргументы: from, to — yyyy-MM-dd (по умолчанию последние 7 дней, не больше 62); kind — late / early / absent / noexit / all (по умолчанию); division — подразделение; limit — сколько случаев в списке (50). «Отсутствует» — рабочий день по графику Verifix без прихода и без документа при полностью загруженных отметках; «не ясно» — данных недостаточно (не прогул); «по документу» — отпуск, больничный, командировка, отгул; одна отметка без прихода — не рабочий день. Опоздание — приход позже начала смены больше допуска; ранний уход — уход раньше конца смены.":
-    "Verifix jadvallari bo'yicha davr uchun intizom buzilishlari: kechikishlar (daqiqalar), erta ketishlar, kelmasliklar, ketish qayd etilmagan kunlar. Qaytaradi: har bir turdan nechta, xodimlar bo'yicha (necha marta va daqiqa — eng ko'pidan) va holatlar ro'yxati (sana, xodim, bo'linma, tur, daqiqalar, smena, kelish, ketish, izoh). Argumentlar: from, to — yyyy-MM-dd (standart oxirgi 7 kun, 62 kundan ko'p emas); kind — late / early / absent / noexit / all (standart); division — bo'linma; limit — ro'yxatda nechta holat (50). «Kelmagan» — Verifix jadvali bo'yicha ish kuni, kelish va hujjat yo'q, belgilar to'liq yuklangan; «aniq emas» — ma'lumot yetarli emas (progul emas); «hujjat bo'yicha» — ta'til, kasallik varaqasi, xizmat safari, javob; kelishsiz bitta belgi — ish kuni emas. Kechikish — smena boshlanishidan ruxsat etilgan vaqtdan ko'proq kech kelish; erta ketish — smena tugashidan oldin ketish.",
-  "late — опоздания, early — ранние уходы, absent — отсутствия, noexit — нет ухода, all — все (по умолчанию).":
-    "late — kechikishlar, early — erta ketishlar, absent — kelmasliklar, noexit — ketish qayd etilmagan, all — hammasi (standart).",
   "Сколько случаев в списке: 50 по умолчанию, до 300.":
     "Ro'yxatda nechta holat: standart 50, 300 gacha.",
-  "HR: табель и отчёт":
-    "HR: tabel va hisobot",
-  "Табель и отчёт по рабочему времени за период по данным Verifix: итоги (сотрудников, рабочих дней по графику, с приходом, опозданий и минут, ранних уходов, отсутствий, дней по документам, «не ясно», отработано и план в часах, явка % — доля дней с приходом среди решённых рабочих, без опозданий % — доля приходов без опоздания); по подразделениям — то же; по сотрудникам — итоги периода. Аргументы: from, to — yyyy-MM-dd (по умолчанию текущий месяц, не больше 62 дней); division — подразделение; search — часть ФИО; sort — late / absent / worked / attendance / name (по умолчанию late — больше опозданий сверху); limit — сколько сотрудников (30). Для 1–5 сотрудников добавляются буквы дней табеля (Я — явка, ОП — опоздание, РУ — ранний уход, РВ — работа в выходной, ОТС — отсутствие, ОТ/Б/К/О/НО — документ, В — выходной, П — праздник, ? — не ясно).":
-    "Verifix ma'lumotlari bo'yicha davr uchun ish vaqti tabeli va hisoboti: yakunlar (xodimlar, jadval bo'yicha ish kunlari, kelgan kunlar, kechikishlar va daqiqalar, erta ketishlar, kelmasliklar, hujjat bo'yicha kunlar, «aniq emas», soatlarda ishlangan va reja, kelish % — hal bo'lgan ish kunlari orasida kelgan kunlar ulushi, kechikishsiz % — kechikishsiz kelishlar ulushi); bo'linmalar bo'yicha — xuddi shunday; xodimlar bo'yicha — davr yakunlari. Argumentlar: from, to — yyyy-MM-dd (standart joriy oy, 62 kundan ko'p emas); division — bo'linma; search — F.I.Sh. qismi; sort — late / absent / worked / attendance / name (standart late — kechikishlar ko'pi yuqorida); limit — nechta xodim (30). 1–5 xodim uchun tabel kunlari harflari qo'shiladi (Я — kelish, ОП — kechikish, РУ — erta ketish, РВ — dam olish kunida ish, ОТС — kelmaslik, ОТ/Б/К/О/НО — hujjat, В — dam olish kuni, П — bayram, ? — aniq emas).",
   "Начало периода: yyyy-MM-dd (по умолчанию 1-е число текущего месяца).":
     "Davr boshi: yyyy-MM-dd (standart joriy oyning 1-sanasi).",
   "Часть ФИО сотрудника.":
@@ -896,12 +852,6 @@ const dict: Dict = {
     "Xodimlar tartibi.",
   "Сколько сотрудников вернуть: 30 по умолчанию, до 300.":
     "Nechta xodim qaytarish: standart 30, 300 gacha.",
-  "HR: сотрудники и посещаемость":
-    "HR: xodimlar va davomat",
-  "Сотрудники из Verifix (подразделение, должность, график, статус, приём и увольнение), приходы и уходы, опоздания, ранние уходы, отсутствия, отпуска и больничные по документам Verifix, отработанные часы, табели и отчёты по подразделениям. ФОТ, кандидатов и оценок нет.":
-    "Verifix xodimlari (bo'linma, lavozim, jadval, holat, ishga qabul va bo'shash), kelish va ketishlar, kechikishlar, erta ketishlar, kelmasliklar, Verifix hujjatlari bo'yicha ta'til va kasallik varaqalari, ishlangan soatlar, bo'linmalar bo'yicha tabellar va hisobotlar. Ish haqi fondi, nomzodlar va baholashlar yo'q.",
-  "HR: сотрудники и подразделения (Verifix), посещаемость, опоздания, ранние уходы, отсутствия, отпуска и больничные, рабочее время и табели, приём и увольнения; команда продаж, вакансии, нагрузка и эффективность.":
-    "HR: xodimlar va bo'linmalar (Verifix), davomat, kechikishlar, erta ketishlar, kelmasliklar, ta'til va kasallik varaqalari, ish vaqti va tabellar, ishga qabul va bo'shashlar; savdo jamoasi, bo'sh ish o'rinlari, ish yuki va samaradorlik.",
 
   // ---------- Инструмент «Нет в наличии и дозагрузка по дилерам» ----------
   "Нет в наличии и дозагрузка по дилерам": "Dilerlarda yo'q tovar va qayta yuklash",
@@ -916,6 +866,17 @@ const dict: Dict = {
   "Ничего не найдено. Попробуйте часть слова, другое написание (кириллица или латиница) или артикул.": "Hech narsa topilmadi. So'zning bir qismini, boshqacha yozilishini (kirill yoki lotin) yoki artikulni sinab ko'ring.",
   "Передать подзадачу другому AI-сотруднику и получить его ответ.": "Kichik vazifani boshqa AI xodimga topshirish va uning javobini olish.",
   "{n} мс": "{n} ms",
+  // Общие подписи и тексты сервера, которые раньше переводились только в словарях удалённых разделов.
+  "Отсутствий": "Kelmasliklar",
+  "Пояснение": "Izoh",
+  "уволен": "ishdan bo'shagan",
+  "Ранние уходы": "Erta ketishlar",
+  "рабочих дней": "ish kuni",
+  "{n} сотрудник": "{n} xodim",
+  "{n} сотрудника": "{n} xodim",
+  "ТП региона": "Hudud SA'lari",
+  "сделано": "bajarildi",
+  "Текст": "Matn",
 };
 
 export default dict;

@@ -4,7 +4,7 @@ using OneBase.Domain.Procurement;
 
 namespace OneBase.Application.Procurement;
 
-/// <summary>Кто пользователь в снабжении и производстве — какие блоки главной ему показывать.</summary>
+/// <summary>Кто пользователь в снабжении — какие блоки главной ему показывать.</summary>
 public sealed record ProcurementHomeRoles(bool Warehouse, bool Quality, bool DecidesQuality, bool Supply, bool Analyst, bool Head, bool Director, bool Financier);
 
 /// <summary>Проверка качества на главной: шаг, позиция, поставщик, поставка (товар ещё в машине) или партия, когда заведена, на шаге ли пользователя.</summary>

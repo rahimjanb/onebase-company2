@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { Factory, Megaphone, ShoppingCart, TrendingDown, TrendingUp, Truck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Factory, Megaphone, ShoppingCart, TrendingDown, TrendingUp, Truck, Wallet, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { fmt, signed, type MobileDepartment } from "@/lib/dashboard-mobile";
 import { useHomeFilters } from "./Filters";
 import m from "./mobile.module.css";
 import { card, focusRing, press, SectionHeader } from "./ui";
 
-const icons: Record<string, LucideIcon> = { finance: Wallet, sales: ShoppingCart, production: Factory, supply: Truck, hr: Users, marketing: Megaphone };
+const icons: Record<string, LucideIcon> = { finance: Wallet, sales: ShoppingCart, supply: Truck, marketing: Megaphone };
 
 /**
  * «Отделы»: одна карточка со списком — ключевая метрика, изменение за неделю, полоса выполнения и статус словами (не только цветом).
- * Пока — отделы с данными: «Продажи» (план месяца) и HR (явка). Сначала те, кому нужно внимание, затем остальные; внутри — от слабого
+ * Пока — отделы с данными: «Продажи» (план месяца). Сначала те, кому нужно внимание, затем остальные; внутри — от слабого
  * показателя к сильному. Тап — раздел отдела.
  */
 export function DepartmentsCard({ departments }: { departments: MobileDepartment[] }) {

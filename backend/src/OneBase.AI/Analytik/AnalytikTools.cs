@@ -92,7 +92,7 @@ public sealed class FindTablesTool(QueryEngine engine, CatalogService catalog) :
         "пользователю; и показатели компании с их инструментом-владельцем. Первый шаг исследования, если готового инструмента нет.";
 
     public override JsonElement InputSchema { get; } = Schema(
-        ("q", new { type = "string", description = "Что ищем: «продажи по точкам», «расход сырья», «опоздания»." }),
+        ("q", new { type = "string", description = "Что ищем: «продажи по точкам», «расход сырья», «просроченные задачи»." }),
         ("module", new { type = "string", @enum = CatalogRules.Modules, description = "Модуль (необязательно)." }));
 
     protected override async Task<ToolResult> RunAsync(ToolContext context, ToolArgs args, CancellationToken ct)
@@ -300,7 +300,7 @@ public sealed class EntityTool(QueryEngine engine) : AnalytikTool(engine)
 
     public override string Description =>
         "Всё о записи по ключу: сама запись, записи, на которые она ссылается (с названиями), и связанные записи других таблиц — сколько и последние " +
-        "(например, точка → её заказы, визиты, оплаты; сотрудник → табель). Только доступное пользователю.";
+        "(например, точка → её заказы, визиты, оплаты; сотрудник → его задачи). Только доступное пользователю.";
 
     public override JsonElement InputSchema { get; } = Schema(("table", new { type = "string" }), ("key", new { type = "string", description = "Значение первичного ключа." }));
 
@@ -330,7 +330,7 @@ public sealed class DashboardTool(QueryEngine engine, DashboardService dashboard
 
     public override string Description =>
         "Состояние компании за период по всем отделам, доступным пользователю: оценка 0–100 и из чего она сложилась, ключевые показатели продаж, " +
-        "финансов, производства, склада и снабжения, персонала, критические риски, рекомендации, прогноз выручки и свежесть данных.";
+        "финансов, склада и снабжения, задач отделов, критические риски, рекомендации, прогноз выручки и свежесть данных.";
 
     public override JsonElement InputSchema { get; } = Schema(PeriodArg, FromArg, ToArg);
 
@@ -341,7 +341,7 @@ public sealed class DashboardTool(QueryEngine engine, DashboardService dashboard
         return Data(new
         {
             Period = new { d.Period.Label, From = d.Period.From, To = d.Period.To, Compare = d.Period.PreviousLabel },
-            d.Health, Sales = Block(d.Sales), SalesPlan = d.Sales?.Plan, Finance = Block(d.Finance), Production = Block(d.Production), Hr = Block(d.Hr), Work = Block(d.Work),
+            d.Health, Sales = Block(d.Sales), SalesPlan = d.Sales?.Plan, Finance = Block(d.Finance), Work = Block(d.Work),
             Supply = d.Supply is null ? null : new { d.Supply.Risks, d.Supply.Horizons, Top = d.Supply.Top.Select(r => new { r.Name, r.Risk, r.ShortageDate, Need30 = r.Horizon(30)?.Required, r.Unit }) },
             Risks = d.Risks.Take(10).Select(r => new { r.Severity, r.Module, r.Title, r.Description }),
             d.Recommendations,
@@ -385,7 +385,7 @@ public sealed class ProcurementPlanTool(QueryEngine engine, SupplyPlanner planne
     public override string Title => "План закупок сырья";
 
     public override string Description =>
-        "Что, сколько и когда закупить: по каждой позиции — остаток (физический, резерв, доступный), средний расход, открытые задания производства, " +
+        "Что, сколько и когда закупить: по каждой позиции — остаток (физический, резерв, доступный), средний расход, плановая потребность, " +
         "подтверждённые поставки, страховой запас, потребность на 7/14/30/60/90 дней, дата дефицита, срок заказа, поставщик, цена и стоимость, риск, " +
         "обоснование и допущения; итоги по горизонтам и поставщикам. Формула: спрос + страховой запас − доступный остаток − подтверждённые поставки.";
 
@@ -450,50 +450,6 @@ public sealed class WarehouseTool(QueryEngine engine, SupplyPlanner planner) : A
     }
 }
 
-public sealed class ProductionTool(QueryEngine engine, OperationsAnalytik operations, OneBase.Application.Procurement.ProcurementRequestService requests) : AnalytikTool(engine)
-{
-    public override string Name => "analytik_production";
-    public override string Title => "Производство (Аналитик)";
-
-    public override string Description =>
-        "Производство за период: план и факт выпуска по заданиям, выпуск и брак по сменам, расход против нормы и перерасход, просроченные задания, " +
-        "рост цен сырья, дни запаса; сколько можно произвести по действующим техкартам из доступного сырья, что ограничивает, себестоимость сырья на " +
-        "базу техкарты и её состав. price_change_percent — как изменится себестоимость сырья при изменении цен (например 10).";
-
-    public override JsonElement InputSchema { get; } = Schema(PeriodArg, FromArg, ToArg,
-        ("price_change_percent", new { type = "integer", description = "Изменение цен сырья в % для сценария себестоимости (например 10 или -5)." }));
-
-    protected override async Task<ToolResult> RunAsync(ToolContext context, ToolArgs args, CancellationToken ct)
-    {
-        var principal = await PrincipalAsync(context, ct);
-        var block = await operations.ProductionAsync(PeriodOf(args), principal, ct);
-        if (block is null)
-        {
-            return ToolResult.Failure(Name, ToolFailures.Forbidden, "Нет доступа к производству.");
-        }
-
-        object? scenario = null;
-        if (args.Int("price_change_percent", -90, 500) is { } change && change != 0 && principal.UserId is not null)
-        {
-            var ctx = await requests.ContextAsync(principal.UserId!.Value, principal.Permissions, ct);
-            var changed = await operations.ProducibleAsync(ctx, 30, ct, change / 100m);
-            scenario = new
-            {
-                PriceChangePercent = change,
-                Recipes = changed.Select(c => new { c.Code, c.Name, MaterialCost = c.MaterialCost, Before = block.Producible.FirstOrDefault(b => b.RecipeId == c.RecipeId)?.MaterialCost, c.CostComplete }),
-            };
-        }
-
-        return Data(new
-        {
-            Period = block.Period.Label, Kpis = block.Kpis.Select(k => new { k.Code, k.Title, k.Value, k.Unit, k.Previous, k.Kind, k.Note }),
-            Orders = args.Top(block.Orders, 30, "orders"), Producible = block.Producible, Deviations = args.Top(block.Deviations, 20, "deviations"),
-            Prices = block.Prices, LowDays = block.LowDays, Scenario = scenario, block.Notes,
-        }, new DataSource("OneBase → Производство", block.Period.Label, "/analytik/production"));
-    }
-
-}
-
 public sealed class FinanceTool(QueryEngine engine, FinanceAnalytik finance, SalesAnalytik sales, DataReadiness readiness) : AnalytikTool(engine)
 {
     public override string Name => "analytik_finance";
@@ -518,38 +474,6 @@ public sealed class FinanceTool(QueryEngine engine, FinanceAnalytik finance, Sal
                     block.Notes, DataGaps = await GapsAsync(readiness, period, principal, ct, "finance"),
                 },
                 new DataSource("OneBase → Финансы", block.Period.Label, "/analytik/finance"));
-    }
-}
-
-public sealed class HrTool(QueryEngine engine, OperationsAnalytik operations, DataReadiness readiness) : AnalytikTool(engine)
-{
-    public override string Name => "analytik_hr";
-    public override string Title => "Персонал и задачи (Аналитик)";
-
-    public override string Description =>
-        "Персонал за период с сравнением: работает, пришли и отсутствуют сегодня, опоздания (случаи и минуты), отсутствия, ранние уходы — по " +
-        "подразделениям; задачи отделов — открыто, просрочено, выполнено, в срок (управляющему Аналитиком).";
-
-    public override JsonElement InputSchema { get; } = Schema(PeriodArg, FromArg, ToArg);
-
-    protected override async Task<ToolResult> RunAsync(ToolContext context, ToolArgs args, CancellationToken ct)
-    {
-        var principal = await PrincipalAsync(context, ct);
-        var period = PeriodOf(args);
-        var hr = await operations.HrAsync(period, principal, ct);
-        var work = await operations.WorkAsync(period, principal, ct);
-        if (hr is null && work is null)
-        {
-            return ToolResult.Failure(Name, ToolFailures.Forbidden, "Нет доступа к данным HR и задач.");
-        }
-
-        return Data(new
-        {
-            Period = period.Label,
-            Hr = hr is null ? null : new { Kpis = hr.Kpis.Select(k => new { k.Code, k.Title, k.Value, k.Unit, k.Previous, k.ChangePercent }), Divisions = args.Top(hr.Divisions, 30, "divisions"), hr.Notes },
-            Work = work is null ? null : new { Kpis = work.Kpis.Select(k => new { k.Code, k.Title, k.Value, k.Unit }), work.Departments },
-            DataGaps = hr is null ? null : await GapsAsync(readiness, period, principal, ct, "hr"),
-        }, new DataSource("OneBase → HR и задачи", period.Label, "/analytik/hr"));
     }
 }
 
@@ -603,7 +527,7 @@ public sealed class RisksTool(QueryEngine engine, RiskEngine risks) : AnalytikTo
         "последствия, рекомендации, доказательства; включая находки проактивного анализа продаж. Только доступные пользователю.";
 
     public override JsonElement InputSchema { get; } = Schema(
-        ("module", new { type = "string", @enum = new[] { "sales", "finance", "procurement", "production", "hr", "system" } }),
+        ("module", new { type = "string", @enum = new[] { "sales", "finance", "procurement", "system" } }),
         ("kind", new { type = "string", @enum = new[] { InsightKinds.Risk, InsightKinds.Anomaly, InsightKinds.Quality, InsightKinds.Opportunity } }));
 
     protected override async Task<ToolResult> RunAsync(ToolContext context, ToolArgs args, CancellationToken ct)
@@ -630,8 +554,8 @@ public sealed class DataQualityTool(QueryEngine engine, RiskEngine risks, Catalo
     public override string Title => "Качество данных";
 
     public override string Description =>
-        "Качество данных OneBase: свежесть источников (Linko, Verifix), конфликты источников, доля «висящих» ссылок, будущие даты, дубли, пробелы " +
-        "настроек (минимумы, сроки поставки, связь техкарт с товаром); каталог базы — таблиц, связей, подтверждённых данными.";
+        "Качество данных OneBase: свежесть источников (Linko), конфликты источников, доля «висящих» ссылок, будущие даты, дубли, пробелы " +
+        "настроек (минимумы, сроки поставки); каталог базы — таблиц, связей, подтверждённых данными.";
 
     public override JsonElement InputSchema { get; } = Schema();
 
@@ -662,7 +586,7 @@ public sealed class ManagementReportTool(QueryEngine engine, AnalytikReportServi
     public override int Level => ToolLevels.Prepare;
 
     public override string Description =>
-        "Сформировать управленческий отчёт (Excel и PDF) по данным OneBase: daily, weekly, monthly, sales, production, inventory, procurement, finance, hr, " +
+        "Сформировать управленческий отчёт (Excel и PDF) по данным OneBase: daily, weekly, monthly, sales, inventory, procurement, finance, " +
         "health — за период. Вызывай, только если пользователь просит отчёт. Возвращает ссылку и краткий вывод.";
 
     public override JsonElement InputSchema { get; } = Schema(("kind", new { type = "string", @enum = AnalytikReportService.Kinds.Keys.ToArray() }), PeriodArg, FromArg, ToArg);

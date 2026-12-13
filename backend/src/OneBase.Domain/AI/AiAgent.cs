@@ -1,7 +1,7 @@
 namespace OneBase.Domain.AI;
 
 /// <summary>
-/// Настройки AI-сотрудника (Finance, Sales, Marketing, HR, Production, Supply) или главного консультанта (director).
+/// Настройки AI-сотрудника (Finance, Sales, Marketing, Supply) или главного консультанта (director).
 /// Пустые поля модели — берётся основная модель из общих настроек AI.
 /// </summary>
 public class AiAgent

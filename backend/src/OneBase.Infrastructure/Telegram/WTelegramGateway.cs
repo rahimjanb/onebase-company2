@@ -72,7 +72,7 @@ internal sealed class WTelegramGateway(
         public UpdateManager? Manager { get; set; }
         public ConcurrentDictionary<(long Peer, int Message), Document> Documents { get; } = new();
 
-        /// <summary>Фото входящих сообщений — скачиваются по запросу (фото резюме), как документы.</summary>
+        /// <summary>Фото входящих сообщений — скачиваются по запросу, как документы.</summary>
         public ConcurrentDictionary<(long Peer, int Message), Photo> Photos { get; } = new();
         public DateTimeOffset LastActivitySaved { get; set; }
 
@@ -439,7 +439,7 @@ internal sealed class WTelegramGateway(
             }
             else
             {
-                // Фото — в самом большом размере (null), чтобы текст на фото резюме читался.
+                // Фото — в самом большом размере (null), чтобы текст на фото читался.
                 await Limited(session.Client.DownloadFileAsync(photo!, buffer, (PhotoSizeBase?)null), SendTimeout);
             }
 

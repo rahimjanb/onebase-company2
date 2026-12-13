@@ -2,19 +2,16 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OneBase.AI.DialogAgents;
-using OneBase.AI.Documents;
 using OneBase.AI.Llm;
 using OneBase.AI.Providers;
 using OneBase.Application.Agents;
 using OneBase.Application.Field;
-using OneBase.Application.Recruitment;
 using OneBase.Application.Security;
 using OneBase.Application.Telegram;
 using OneBase.Application.Telegram.Outbox;
 using OneBase.Application.Telegram.Routing;
 using OneBase.Domain.AI;
 using OneBase.Domain.Identity;
-using OneBase.Domain.Recruitment;
 using OneBase.Domain.Telegram;
 using OneBase.Domain.Work;
 using OneBase.Infrastructure.Persistence;
@@ -23,7 +20,7 @@ using Xunit;
 
 namespace OneBase.AI.Tests;
 
-/// <summary>Правила ИИ-агентов отделов без базы: ограничения ответа, деление на сообщения, рабочее время, разбор распознанного документа, тело запроса с фото.</summary>
+/// <summary>Правила ИИ-агентов отделов без базы: ограничения ответа, деление на сообщения, рабочее время, выбор агента номера, тело запроса с фото.</summary>
 public class DialogAgentRulesTests
 {
     private static DialogAgent Agent() => DialogAgentService.Defaults("supply", DialogAgentKinds.Assistant, "Снабжение");
@@ -64,27 +61,6 @@ public class DialogAgentRulesTests
     public void Agent_of_the_number_answers_there_and_agents_bound_elsewhere_do_not()
     {
         Guid number1 = Guid.NewGuid(), number2 = Guid.NewGuid();
-        DialogAgent Recruiter(string name, bool isDefault, Guid? account, bool enabled = true)
-        {
-            var a = DialogAgentService.Defaults("hr", DialogAgentKinds.Recruiter, name);
-            (a.IsDefault, a.AccountId, a.Enabled) = (isDefault, account, enabled);
-            return a;
-        }
-
-        var main = Recruiter("По умолчанию", true, null);
-        var first = Recruiter("Номер 1", false, number1);
-        var second = Recruiter("Номер 2", false, number2);
-        var all = new[] { main, first, second };
-
-        Assert.Same(first, DialogAgentPick.Recruiter(all, null, number1)); // агент номера — раньше агента по умолчанию
-        Assert.Same(main, DialogAgentPick.Recruiter(all, null, Guid.NewGuid())); // на номере без своего агента — агент без номера
-        Assert.Same(first, DialogAgentPick.Recruiter(all, main.Id, number1)); // у номера свой агент — отвечает он, а не агент вакансии
-        Assert.Same(main, DialogAgentPick.Recruiter(all, main.Id, Guid.NewGuid())); // агент вакансии (без номера) — на номерах без своего агента
-        Assert.Same(first, DialogAgentPick.Recruiter(all, second.Id, number1)); // агент вакансии с другим номером здесь не отвечает
-        Assert.Same(main, DialogAgentPick.Recruiter(all, null, null)); // номер не известен — по умолчанию, как раньше
-        main.AccountId = number2;
-        Assert.Null(DialogAgentPick.Recruiter([main, second], null, number1)); // все агенты на других номерах — на этом номере некому
-
         DialogAgent Assistant(string name, bool isDefault, Guid? account)
         {
             var a = DialogAgentService.Defaults("supply", DialogAgentKinds.Assistant, name);
@@ -97,17 +73,6 @@ public class DialogAgentRulesTests
         Assert.Same(bound, DialogAgentPick.Assistant([supply, bound], number2));
         Assert.Same(supply, DialogAgentPick.Assistant([supply, bound], number1));
         Assert.Null(DialogAgentPick.Assistant([bound], number1));
-    }
-
-    [Fact]
-    public void Recognized_id_document_keeps_no_text_and_resume_keeps_its_text()
-    {
-        var passport = DocumentVisionReader.Parse("{\"document_type\":\"id_document\",\"text\":\"AA1234567 Каримов\"}")!;
-        Assert.Null(passport.Text);
-        Assert.Contains("удостоверяющий личность", passport.Error);
-        var resume = DocumentVisionReader.Parse("```json\n{\"document_type\":\"resume\",\"text\":\"Водитель категории C, 6 лет\"}\n```")!;
-        Assert.Equal(("resume", "Водитель категории C, 6 лет", (string?)null), (resume.DocumentType, resume.Text, resume.Error));
-        Assert.Null(DocumentVisionReader.Parse("не JSON"));
     }
 
     [Fact]
@@ -131,7 +96,7 @@ public class DialogAgentRulesTests
 }
 
 /// <summary>
-/// ИИ-агенты отделов на PostgreSQL: распознавание фото и сканов резюме (подставная модель), черновики «С проверкой», запрещённые фразы, помощник
+/// ИИ-агенты отделов на PostgreSQL: черновики «С проверкой», запрещённые фразы, помощник
 /// отдела в Telegram (подставной Telegram), передача человеку, права по отделам. Ни одного настоящего сообщения и платного вызова.
 /// </summary>
 public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
@@ -143,12 +108,8 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
         await fixture.ResetAsync();
         var scope = fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
-        await db.RecruitmentExceptions.ExecuteDeleteAsync();
-        await db.Candidates.ExecuteDeleteAsync();
-        await db.Vacancies.ExecuteDeleteAsync();
-        await db.RecruitmentSettings.ExecuteDeleteAsync();
         await db.WorkDepartmentHeads.ExecuteDeleteAsync();
-        foreach (var (code, name) in new[] { ("sales", "Продажи"), ("hr", "HR"), ("supply", "Снабжение") })
+        foreach (var (code, name) in new[] { ("sales", "Продажи"), ("supply", "Снабжение"), ("marketing", "Маркетинг") })
         {
             if (!await db.Departments.AnyAsync(d => d.Code == code))
             {
@@ -160,7 +121,7 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
         return (scope, db);
     }
 
-    private AgentAccess Admin => new(fixture.AdminId, new HashSet<string> { "sales", "hr", "supply" }, true);
+    private AgentAccess Admin => new(fixture.AdminId, new HashSet<string> { "sales", "supply", "marketing" }, true);
 
     private async Task<Guid> AccountAsync(IServiceProvider sp, string department)
     {
@@ -186,13 +147,6 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
         await handler.HandleAsync(m, route, default);
     }
 
-    /// <summary>Документы обрабатываются в фоне: выполнить очереди и перечитать карточку.</summary>
-    private async Task<CandidateCard> ProcessedAsync(RecruitmentService service, RecruitmentContext hr, Guid candidateId)
-    {
-        await fixture.Services.GetRequiredService<OneBase.Application.Recruitment.Jobs.RecruitmentJobRunner>().DrainAsync(default);
-        return await service.CandidateAsync(hr, candidateId, default);
-    }
-
     private static async Task<DialogAgent> SupplyAgentAsync(IServiceProvider sp, AgentAccess access, Action<DialogAgent>? configure = null)
     {
         var view = await sp.GetRequiredService<DialogAgentService>().CreateAsync(access, new AgentCreateInput("supply", DialogAgentKinds.Assistant, "Снабжение"), default);
@@ -208,64 +162,6 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
 
     // ---------- Фото и сканы резюме ----------
 
-    [PostgresFact]
-    public async Task Photo_and_scanned_pdf_resumes_are_read_by_the_model_and_can_be_switched_off()
-    {
-        var (scope, db) = await StartAsync();
-        using var _ = scope;
-        var sp = scope.ServiceProvider;
-        var service = sp.GetRequiredService<RecruitmentService>();
-        var hr = new RecruitmentContext(fixture.AdminId, true, true, []);
-        var candidate = await service.CreateCandidateAsync(hr, new CandidateInput("Нодира Алиева", null, null, null, [], "manual", null, null, "written"), default);
-
-        // Фото резюме — модель читает изображение (блок image/jpeg), текст сохраняется с пометкой «распознал AI».
-        fixture.Gateway.Script.Enqueue(m =>
-        {
-            var file = Assert.Single(m[^1].Attachments!);
-            Assert.Equal("image/jpeg", file.MediaType);
-            return "{\"document_type\":\"resume\",\"text\":\"Нодира Алиева. Бухгалтер, 7 лет. 1С, Excel.\"}";
-        });
-        await service.UploadResumeAsync(hr, candidate.CandidateId, Upload("cv.jpg", [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3], "image/jpeg"), default);
-        var card = await ProcessedAsync(service, hr, candidate.CandidateId);
-        var photo = card.Resumes.Single(r => r.FileName == "cv.jpg");
-        Assert.True(photo.HasText && photo.TextByAi);
-        Assert.Contains("Бухгалтер, 7 лет", photo.TextPreview);
-        Assert.Contains(fixture.Gateway.Calls, c => c.Options.Context.Purpose == "hr.resume.read");
-
-        // PDF с текстовым слоем — без модели; скан (PDF без текста) — модель читает документ application/pdf.
-        var calls = fixture.Gateway.Calls.Count;
-        await service.UploadResumeAsync(hr, candidate.CandidateId, Upload("cv.pdf", RecruitmentTests.Pdf("Accountant with 7 years of experience in 1C and Excel, IFRS reports, tax audits and payroll for FMCG distributors"), "application/pdf"), default);
-        fixture.Gateway.Script.Enqueue(_ => "{\"summary\":\"Бухгалтер\"}"); // разбор резюме (поля) — после текста
-        await ProcessedAsync(service, hr, candidate.CandidateId);
-        Assert.Equal(calls + 1, fixture.Gateway.Calls.Count);
-        Assert.Equal("hr.resume.analysis", fixture.Gateway.Calls[^1].Options.Context.Purpose); // текстовый слой — без OCR моделью
-        fixture.Gateway.Script.Enqueue(m =>
-        {
-            Assert.Equal(LlmAttachment.Pdf, Assert.Single(m[^1].Attachments!).MediaType);
-            return "{\"document_type\":\"certificate\",\"text\":\"Диплом. Ташкентский финансовый институт, 2015.\"}";
-        });
-        await service.UploadResumeAsync(hr, candidate.CandidateId, Upload("diploma.pdf", RecruitmentTests.Pdf(" "), "application/pdf"), default);
-        card = await ProcessedAsync(service, hr, candidate.CandidateId);
-        Assert.Contains("финансовый институт", card.Resumes.Single(r => r.FileName == "diploma.pdf").TextPreview);
-
-        // Паспорт — текст не сохраняется.
-        fixture.Gateway.Script.Enqueue(_ => "{\"document_type\":\"id_document\",\"text\":\"AA1234567\"}");
-        await service.UploadResumeAsync(hr, candidate.CandidateId, Upload("passport.png", [0x89, 0x50, 0x4E, 0x47, 9], "image/png"), default);
-        card = await ProcessedAsync(service, hr, candidate.CandidateId);
-        var passport = card.Resumes.Single(r => r.FileName == "passport.png");
-        Assert.False(passport.HasText);
-        Assert.Equal("id_document", passport.DocumentType);
-
-        // Распознавание выключено в настройках подбора — модель не вызывается, причина видна HR.
-        await db.RecruitmentSettings.ExecuteUpdateAsync(u => u.SetProperty(s => s.ReadScans, false));
-        calls = fixture.Gateway.Calls.Count;
-        await service.UploadResumeAsync(hr, candidate.CandidateId, Upload("cv2.jpg", [0xFF, 0xD8, 0xFF, 0xE0, 7], "image/jpeg"), default);
-        card = await ProcessedAsync(service, hr, candidate.CandidateId);
-        Assert.Equal(calls, fixture.Gateway.Calls.Count);
-        Assert.Contains("Распознавать фото и сканы", card.Resumes.Single(r => r.FileName == "cv2.jpg").TextError);
-    }
-
-    private static RecruitmentUpload Upload(string name, byte[] content, string type) => new(name, type, content.Length, new MemoryStream(content));
 
     // ---------- Помощник отдела ----------
 
@@ -442,11 +338,11 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
         Assert.Equal(first.Id, (await db.DialogAgentReplies.AsNoTracking().SingleAsync(r => r.AccountId == number1)).AgentId);
         Assert.Equal(second.Id, (await db.DialogAgentReplies.AsNoTracking().SingleAsync(r => r.AccountId == number2)).AgentId);
 
-        // Номер агента снабжения рекрутеру HR не выбрать.
-        var recruiter = await agents.EnsureRecruiterAsync(default);
-        var taken = await Assert.ThrowsAsync<FieldValidationException>(() => choose.SetAsync(admin, recruiter.Id, new AgentAccountInput(number1), default));
+        // Номер агента снабжения агенту другого отдела не выбрать.
+        var marketing = await agents.CreateAsync(admin, new AgentCreateInput("marketing", DialogAgentKinds.Assistant, "Маркетинг"), default);
+        var taken = await Assert.ThrowsAsync<FieldValidationException>(() => choose.SetAsync(admin, marketing.Id, new AgentAccountInput(number1), default));
         Assert.Contains("уже выбран у агента", taken.Message);
-        Assert.Equal("Снабжение", (await agents.GetAsync(admin, recruiter.Id, default)).Accounts!.Single(a => a.Id == number1).TakenBy);
+        Assert.Equal("Снабжение", (await agents.GetAsync(admin, marketing.Id, default)).Accounts!.Single(a => a.Id == number1).TakenBy);
 
         // Убрали номер — агент снова отвечает на любом номере отдела; настройки номера не меняются.
         view = await choose.SetAsync(admin, second.Id, new AgentAccountInput(null), default);
@@ -567,18 +463,15 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
 
         var head = await agents.AccessAsync(fixture.ViewerId, new HashSet<string>(), default);
         Assert.Equal(["supply"], head.Departments);
-        var hrManager = await agents.AccessAsync(fixture.ViewerId, new HashSet<string> { Permissions.HrRecruitmentManage }, default);
-        Assert.Contains("hr", hrManager.Departments);
         var admin = await agents.AccessAsync(fixture.AdminId, new HashSet<string> { Permissions.AiSettingsManage }, default);
-        Assert.Superset(new HashSet<string> { "sales", "hr", "supply" }, admin.Departments.ToHashSet());
+        Assert.Superset(new HashSet<string> { "sales", "supply", "marketing" }, admin.Departments.ToHashSet());
 
-        // Руководитель снабжения создаёт агента своего отдела; к HR доступа нет; в продажах агентов не создают (агент продаж — у номера).
+        // Руководитель снабжения создаёт агента своего отдела; к маркетингу доступа нет; в продажах агентов не создают (агент продаж — у номера).
         var created = await agents.CreateAsync(head, new AgentCreateInput("supply", DialogAgentKinds.Assistant, "Снабжение"), default);
         Assert.True(created.IsDefault);
         Assert.False(created.Enabled); // новый агент выключен
-        await Assert.ThrowsAsync<FieldForbiddenException>(() => agents.CreateAsync(head, new AgentCreateInput("hr", DialogAgentKinds.Recruiter, "Рекрутер"), default));
+        await Assert.ThrowsAsync<FieldForbiddenException>(() => agents.CreateAsync(head, new AgentCreateInput("marketing", DialogAgentKinds.Assistant, "Маркетинг"), default));
         await Assert.ThrowsAsync<FieldValidationException>(() => agents.CreateAsync(admin, new AgentCreateInput("sales", DialogAgentKinds.Assistant, "Продажи"), default));
-        Assert.Contains((await agents.DepartmentsAsync(admin, default)).Single(d => d.Code == "hr").Agents, a => a.Kind == DialogAgentKinds.Recruiter && a.IsDefault);
 
         var input = Input(created) with { MaxReplyChars = 50 };
         await Assert.ThrowsAsync<FieldValidationException>(() => agents.SaveAsync(head, created.Id, input, default));
@@ -588,9 +481,8 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
     }
 
     private static AgentInput Input(AgentView v) => new(v.Name, v.Enabled, v.Mode, v.DisplayName, v.Intro, v.Tone, v.Language, v.Length, v.Emoji, v.SplitMessages,
-        v.Instructions, v.ScreeningQuestions, v.AllowedTopics, v.ForbiddenTopics, v.ForbiddenPhrases, v.HandoffPhrases, v.MaxReplyChars, v.MaxRepliesPerHour,
-        v.MaxRepliesPerDay, v.CanDiscussSalary, v.CanScheduleInterviews, v.HandoffReply, v.WorkFrom, v.WorkTo, v.WorkDays, v.FollowUpHours,
-        v.ModelProvider, v.Model);
+        v.Instructions, v.AllowedTopics, v.ForbiddenTopics, v.ForbiddenPhrases, v.HandoffPhrases, v.MaxReplyChars, v.MaxRepliesPerHour,
+        v.MaxRepliesPerDay, v.HandoffReply, v.WorkFrom, v.WorkTo, v.WorkDays, v.ModelProvider, v.Model);
 
     [PostgresFact]
     public async Task Test_tab_shows_what_the_agent_would_answer_without_sending_anything()
@@ -604,7 +496,7 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
             Assert.Contains("<message>Когда оплата?</message>", m[^1].Content);
             return "{\"action\":\"reply\",\"messages\":[\"Оплату гарантирую завтра.\"]}";
         });
-        var result = await sp.GetRequiredService<DialogAgentTester>().TestAsync(agent, new AgentTestInput([new AgentTestMessage("user", "Когда оплата?")], null),
+        var result = await sp.GetRequiredService<DialogAgentTester>().TestAsync(agent, new AgentTestInput([new AgentTestMessage("user", "Когда оплата?")]),
             fixture.AdminId, default);
         Assert.Equal("reply", result.Action);
         Assert.Contains("гарантирую", result.Blocked);
@@ -614,7 +506,7 @@ public class DialogAgentTests(DataManagerDb fixture) : IClassFixture<DataManager
 
         // Фраза «сразу к человеку» — без модели.
         var calls = fixture.Gateway.Calls.Count;
-        var handoff = await sp.GetRequiredService<DialogAgentTester>().TestAsync(agent, new AgentTestInput([new AgentTestMessage("user", "Это жалоба")], null),
+        var handoff = await sp.GetRequiredService<DialogAgentTester>().TestAsync(agent, new AgentTestInput([new AgentTestMessage("user", "Это жалоба")]),
             fixture.AdminId, default);
         Assert.Equal("handoff", handoff.Action);
         Assert.Equal(calls, fixture.Gateway.Calls.Count);

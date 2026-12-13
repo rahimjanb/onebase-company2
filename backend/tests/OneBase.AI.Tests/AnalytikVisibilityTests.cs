@@ -60,10 +60,10 @@ public sealed class AnalytikVisibilityTests
     public void Health_coverage_says_when_score_is_not_for_the_whole_company()
     {
         var period = AnalytikPeriod.Of("month", null, null, new DateOnly(2026, 11, 11));
-        var hr = new HrBlock(period, [], [], [], []);
-        var hrUser = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse }, SalesRowScope.Organization);
+        var finance = new FinanceBlock(period, [], [], [], []);
+        var financeUser = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse }, SalesRowScope.Organization);
 
-        Assert.Equal("Только по доступным вам данным: персонал.", DashboardService.Coverage(hrUser, null, null, null, null, hr));
-        Assert.Contains("ни один раздел", DashboardService.Coverage(hrUser, null, null, null, null, null));
+        Assert.Equal("Только по доступным вам данным: финансы.", DashboardService.Coverage(financeUser, null, finance, null));
+        Assert.Contains("ни один раздел", DashboardService.Coverage(financeUser, null, null, null));
     }
 }

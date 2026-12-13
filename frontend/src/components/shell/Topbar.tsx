@@ -35,11 +35,11 @@ export function Topbar({ me, permissions }: { me: Me | null; permissions: readon
         </div>
         <Breadcrumbs />
         <Suspense fallback={null}>
-          {/* Права с признаками из /api/auth/me (hr.department, hr.requests) — вкладки HR и подбора по ним. */}
+          {/* Права с признаками из /api/auth/me (departments.open, выключенные модули) — по ним вкладки разделов. */}
           <ModuleNav permissions={permissions ? [...permissions] : (me?.permissions ?? null)} userId={me?.id ?? null} salesScope={me?.salesScope ?? null} />
         </Suspense>
         <TopbarSearch />
-        {/* Справа всегда у края: в разделах с кнопками в шапке (Продажи, HR, Задачи) поиска нет, и без ml-auto блок вставал сразу за кнопками. */}
+        {/* Справа всегда у края: в разделах с кнопками в шапке (Продажи, Задачи) поиска нет, и без ml-auto блок вставал сразу за кнопками. */}
         <div className="ml-auto flex h-[52px] shrink-0 items-center gap-[6px] lg:h-16 lg:gap-1.5">
           <MobileSearch permissions={permissions} departments={openDepartments} />
           <span className="hidden lg:contents">

@@ -65,8 +65,8 @@ public sealed record ProcurementStockSummary(int Items, int Low, int Empty, int 
 public sealed record ProcurementMinimumSearch(string? Search = null, Guid? CategoryId = null, IReadOnlyList<Guid>? Items = null, int Take = 200);
 
 /// <summary>
-/// Позиция в «Задать минимумы»: остаток по всем складам; Issued30 и Issued90 — расход за 30 и 90 дней (выдачи отделам и в производство минус
-/// возвраты из производства и сторно выдач); Moving — ходовая, было движение за 90 дней; Suggested — предложение минимума: расход за 30 дней
+/// Позиция в «Задать минимумы»: остаток по всем складам; Issued30 и Issued90 — расход за 30 и 90 дней (выдачи отделам минус
+/// сторно выдач); Moving — ходовая, было движение за 90 дней; Suggested — предложение минимума: расход за 30 дней
 /// вверх до целых (нет расхода — нет предложения).
 /// </summary>
 public sealed record ProcurementMinimumRow(Guid ItemId, string Sku, string Name, string CategoryName, string UnitCode, decimal OnHand, decimal MinQty, decimal Issued30,
@@ -307,9 +307,6 @@ public sealed class ProcurementStockService(IAppDbContext db, ProcurementStockLe
         ProcurementMovementKind.BatchEntry => L("Ввод партий", "Partiyalarni kiritish"),
         ProcurementMovementKind.Reversal => L("Сторно", "Storno"),
         ProcurementMovementKind.SupplierReturn => L("Возврат поставщику", "Yetkazib beruvchiga qaytarish"),
-        ProcurementMovementKind.ProductionIssue => L("Выдача в производство", "Ishlab chiqarishga berish"),
-        ProcurementMovementKind.ProductionReturn => L("Возврат из производства", "Ishlab chiqarishdan qaytarish"),
-        ProcurementMovementKind.ProductionOutput => L("Приход из производства", "Ishlab chiqarishdan kirim"),
         _ => kind.ToString(),
     };
 
@@ -513,12 +510,12 @@ public sealed class ProcurementStockService(IAppDbContext db, ProcurementStockLe
     public const int MaxMinimums = 500;
 
     /// <summary>
-    /// Расход позиций: выдачи отделам и в производство (минус), возвраты из производства и сторно выдач (плюс). Перемещения и списания —
+    /// Расход позиций: выдачи отделам (минус) и сторно выдач (плюс). Перемещения и списания —
     /// не расход.
     /// </summary>
     private IQueryable<ProcurementStockMovement> Consumption() =>
         db.ProcurementStockMovements.AsNoTracking().Where(m =>
-            m.Kind == ProcurementMovementKind.Issue || m.Kind == ProcurementMovementKind.ProductionIssue || m.Kind == ProcurementMovementKind.ProductionReturn
+            m.Kind == ProcurementMovementKind.Issue
             || (m.Kind == ProcurementMovementKind.Reversal
                 && db.ProcurementStockDocuments.Any(d => d.Id == m.Document!.ReversesDocumentId && d.Kind == ProcurementStockDocumentKind.Issue)));
 
@@ -1368,7 +1365,7 @@ public sealed class ProcurementStockService(IAppDbContext db, ProcurementStockLe
             || original.QualityCheckId is not null || original.TenderId is not null)
         {
             throw new FieldConflictException(
-                $"Документ {original.Number} так не исправить: приёмку по заказу, «Куплено», поставку по тендеру, выдачу по заявке и по заданию на выпуск, возврат из производства, ввод партий, пробы лаборатории, возврат поставщику и сторно не сторнируют.");
+                $"Документ {original.Number} так не исправить: приёмку по заказу, «Куплено», поставку по тендеру, выдачу по заявке, ввод партий, пробы лаборатории, возврат поставщику и сторно не сторнируют.");
         }
 
         var store = await ledger.WarehouseAsync(ctx, original.WarehouseId, ct);

@@ -138,10 +138,10 @@ public class VoiceTests
     [Fact]
     public async Task Silence_that_echoes_the_prompt_is_treated_as_no_speech()
     {
-        var (service, _, _) = Create(body: "{\"text\":\"Кекс, Бамбук, Помадка, Трубочки.\"}");
+        var (service, _, _) = Create(body: "{\"text\":\"клипсы, петли, клипсатор, запчасти.\"}");
 
         Assert.Equal("", await service.TranscribeAsync(Context, [1, 2, 3], "audio/webm"));
-        Assert.False(VoiceService.IsPromptEcho("Как продажи Кекса в Хоразме?", new VoiceOptions().TranscribePrompt));
+        Assert.False(VoiceService.IsPromptEcho("Сколько клипс отгрузили в Хоразм?", new VoiceOptions().TranscribePrompt));
     }
 
     [Theory]

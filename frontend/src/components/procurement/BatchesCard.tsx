@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ban, Loader2, LockOpen, ShieldAlert, ShieldCheck, Undo2 } from "lucide-react";
 import { Sheet } from "@/components/Sheet";
@@ -133,7 +132,7 @@ export function BatchCardView({ card }: { card: BatchCard }) {
               <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
                 {card.checks!.map((c) => (
                   <li key={c.id}>
-                    <Link href={`/production/quality/${c.id}`} className="flex items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-muted/60">
+                    <div className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                       <span className="min-w-0">
                         <span className="block font-medium text-ink">{c.number}</span>
                         <span className="block text-xs text-ink-3">{[stampRu(c.createdAt), c.decidedByName].filter(Boolean).join(" · ")}</span>
@@ -141,7 +140,7 @@ export function BatchCardView({ card }: { card: BatchCard }) {
                       <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${c.decision ? batchQualityTone[c.decision] : "bg-warn-soft text-warn"}`}>
                         {c.decision ? t(batchQualityLabel[c.decision]) : t(qualityCheckStatusLabel[c.status])}
                       </span>
-                    </Link>
+                    </div>
                   </li>
                 ))}
               </ul>

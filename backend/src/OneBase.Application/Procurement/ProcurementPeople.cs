@@ -39,7 +39,7 @@ internal static class ProcurementPeople
     }
 
     /// <summary>Роль финансового отдела.</summary>
-    public const string FinanceRole = "Финансы";
+    public const string FinanceRole = SystemRoles.FinanceRole;
 
     /// <summary>Руководство закупок: директор и руководитель снабжения.</summary>
     public static async Task<List<Guid>> LeadersAsync(IAppDbContext db, CancellationToken ct) =>

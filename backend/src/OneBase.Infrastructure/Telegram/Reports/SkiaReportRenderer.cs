@@ -484,7 +484,7 @@ public sealed class SkiaReportRenderer : IReportRenderer
             return data.ToArray();
         }
 
-        /// <summary>Шапка: ONEBASE · Candy Gold, отчёт и запуск, область и РМ; справа — дата (период), срез данных, страница; ниже — полоса роли.</summary>
+        /// <summary>Шапка: ONEBASE, отчёт и запуск, область и РМ; справа — дата (период), срез данных, страница; ниже — полоса роли.</summary>
         private void Band(SKCanvas c, int index, int count)
         {
             using (var paint = new SKPaint { IsAntialias = true })
@@ -501,7 +501,7 @@ public sealed class SkiaReportRenderer : IReportRenderer
             }
 
             const float rightWidth = 250;
-            Spaced(c, "ONEBASE · CANDY GOLD", Pad, 11, 9.5f, faces.Bold, SKColors.White.WithAlpha(180), 1.8f);
+            Spaced(c, "ONEBASE", Pad, 11, 9.5f, faces.Bold, SKColors.White.WithAlpha(180), 1.8f);
             var roleLabel = T(doc.Role switch { TelegramReportRoles.Rm => "РМ", TelegramReportRoles.Tp => "ТП", _ => "СВ" });
             var chipWidth = Measure(roleLabel, faces.Bold, 11) + 16;
             using (var chip = Fill(role))
@@ -549,7 +549,7 @@ public sealed class SkiaReportRenderer : IReportRenderer
         private void Footer(SKCanvas c, int index, int count)
         {
             var y = Height - FooterHeight + 6;
-            Text(c, $"OneBase · Candy Gold · {doc.GeneratedAt:dd.MM.yyyy HH:mm}", Pad, y, 9.5f, faces.Medium, Palette.Ink3);
+            Text(c, $"OneBase · {doc.GeneratedAt:dd.MM.yyyy HH:mm}", Pad, y, 9.5f, faces.Medium, Palette.Ink3);
             if (count > 1)
             {
                 TextRight(c, $"{T("стр.")} {index + 1} / {count}", Width - Pad, y, 9.5f, faces.Medium, Palette.Ink3);

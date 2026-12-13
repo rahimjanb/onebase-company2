@@ -83,12 +83,12 @@ public sealed partial class CrmService
                     diff is { } d && b.UnitCost is { } c ? Math.Round(d * c, 2) : null, l.Note);
             })
             .OrderBy(l => l.Name).ThenBy(l => l.ItemId).ToList();
-        return new GoodsCountCard(await CountRowAsync(count, lines, book, ct), result, ctx.Manages);
+        return new GoodsCountCard(await CountRowAsync(count, lines, book, ct), result, ctx.Counts || ctx.Manages);
     }
 
     public async Task<Guid> CreateCountAsync(GoodsContext ctx, GoodsCountInput input, CancellationToken ct)
     {
-        RequireGoods(ctx);
+        RequireCount(ctx);
         var date = input.Date ?? Today;
         if (date > Today)
         {
@@ -122,7 +122,7 @@ public sealed partial class CrmService
 
     private async Task<CrmStockCount> DraftAsync(GoodsContext ctx, Guid id, CancellationToken ct)
     {
-        RequireGoods(ctx);
+        RequireCount(ctx);
         var count = await db.CrmStockCounts.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Пересчёт не найден.");
         return count.Status == CrmStockCountStatus.Draft ? count : throw new FieldConflictException("Пересчёт проведён — сначала верните его в черновик.");
     }
@@ -207,7 +207,7 @@ public sealed partial class CrmService
     /// <summary>Вернуть проведённый пересчёт в черновик: сохранённые остатки 1С сбрасываются, при показе снова считаются по 1С.</summary>
     public async Task ReopenCountAsync(GoodsContext ctx, Guid id, CancellationToken ct)
     {
-        RequireGoods(ctx);
+        RequireCount(ctx);
         var count = await db.CrmStockCounts.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Пересчёт не найден.");
         if (count.Status == CrmStockCountStatus.Draft)
         {
@@ -226,7 +226,7 @@ public sealed partial class CrmService
 
     public async Task DeleteCountAsync(GoodsContext ctx, Guid id, CancellationToken ct)
     {
-        RequireGoods(ctx);
+        RequireCount(ctx);
         var count = await db.CrmStockCounts.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Пересчёт не найден.");
         db.CrmStockCounts.Remove(count);
         Audit(new CrmContext(ctx.UserId, ctx.Manages), "goods.count.delete", "goods.count", count.Id, new { count.Date, Status = count.Status.ToString() });

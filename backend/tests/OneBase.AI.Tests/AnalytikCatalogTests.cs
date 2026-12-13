@@ -35,9 +35,13 @@ public sealed class AnalytikCatalogTests
     [Fact]
     public void New_table_of_known_schema_inherits_schema_policy_and_unknown_schema_is_closed()
     {
-        var added = CatalogRules.Policy("production", "CapacityLines");
-        Assert.Equal("production", added.Module);
+        var added = CatalogRules.Policy("procurement", "CapacityLines");
+        Assert.Equal("procurement", added.Module);
         Assert.Equal(CatalogAccess.Open, added.Access);
+
+        // Схем производства и цифрового двойника в этой версии нет — оставшаяся в старой базе таблица закрыта.
+        Assert.True(CatalogRules.Policy("production", "Recipes").Closed);
+        Assert.True(CatalogRules.Policy("twin", "Objects").Closed);
 
         var unknown = CatalogRules.Policy("finance_new", "Expenses");
         Assert.Equal("other", unknown.Module);
@@ -48,10 +52,9 @@ public sealed class AnalytikCatalogTests
     [InlineData("public", "Users", "PasswordHash", Sensitivity.Secret)]
     [InlineData("ai", "Providers", "ProtectedApiKey", Sensitivity.Secret)]
     [InlineData("public", "FileLocks", "Token", Sensitivity.Secret)]
-    [InlineData("recruitment", "HhConnection", "TokenExpiresAt", Sensitivity.None)]
     [InlineData("ai", "Usage", "InputTokens", Sensitivity.None)]
-    [InlineData("hr", "Employees", "Phone", Sensitivity.Personal)]
-    [InlineData("hr", "Employees", "Note", Sensitivity.Personal)]
+    [InlineData("public", "Users", "Phone", Sensitivity.Personal)]
+    [InlineData("public", "Users", "Note", Sensitivity.Personal)]
     [InlineData("procurement", "Suppliers", "Email", Sensitivity.Personal)]
     [InlineData("linko", "Markets", "Lat", Sensitivity.None)]
     [InlineData("field", "Visits", "Lat", Sensitivity.Personal)]
@@ -102,7 +105,7 @@ public sealed class AnalytikCatalogTests
             Table("linko", "StockTransfers", [("Id", "bigint"), ("FromStockId", "bigint"), ("ToStockId", "bigint")]),
             Table("sales", "Regions", [("Id", "uuid"), ("LinkoBranchId", "bigint")]),
             Table("public", "Users", [("Id", "uuid"), ("Login", "text")]),
-            Table("hr", "Employees", [("Id", "uuid"), ("UserId", "uuid"), ("NoteUpdatedById", "uuid")]),
+            Table("work", "Notes", [("Id", "uuid"), ("UserId", "uuid"), ("NoteUpdatedById", "uuid")]),
             Table("procurement", "Items", [("Id", "uuid")]),
             Table("procurement", "Warehouses", [("Id", "uuid")]),
             Table("procurement", "StockMovements", [("Id", "uuid"), ("ItemId", "uuid"), ("WarehouseId", "uuid"), ("ActorId", "uuid"), ("TaskId", "uuid")]),
@@ -123,8 +126,8 @@ public sealed class AnalytikCatalogTests
         Assert.Equal("sales.Regions.LinkoBranchId:manual", Target("linko.Orders.BranchId"));
         // Пользователь Linko (bigint), а не OneBase (uuid).
         Assert.Equal("linko.Users.Id:manual", Target("linko.Visits.UserId"));
-        Assert.Equal("public.Users.Id:inferred", Target("hr.Employees.UserId"));
-        Assert.Equal("public.Users.Id:inferred", Target("hr.Employees.NoteUpdatedById"));
+        Assert.Equal("public.Users.Id:inferred", Target("work.Notes.UserId"));
+        Assert.Equal("public.Users.Id:inferred", Target("work.Notes.NoteUpdatedById"));
         Assert.Equal("public.Users.Id:inferred", Target("procurement.StockMovements.ActorId"));
         Assert.Equal("linko.ProductTypes.Id:inferred", Target("linko.Products.TypeId"));
         Assert.Equal("linko.ProductTypes.Id:inferred", Target("linko.ProductTypes.ParentId"));
@@ -149,9 +152,8 @@ public sealed class AnalytikCatalogTests
     [Theory]
     [InlineData("сколько сырья на складе", "procurement.StockBalances")]
     [InlineData("продажи по регионам за месяц", "linko.Orders")]
-    [InlineData("xodimlar kechikishi", "hr.TimesheetDays")]
     [InlineData("какие поставщики срывают сроки", "procurement.Suppliers")]
-    [InlineData("техкарты и нормы расхода", "production.Recipes")]
+    [InlineData("партии сырья и сроки годности", "procurement.Batches")]
     public void Search_finds_tables_by_business_words(string question, string expected)
     {
         var model = new CatalogModel(CatalogKnowledge.Tables.Select(k =>

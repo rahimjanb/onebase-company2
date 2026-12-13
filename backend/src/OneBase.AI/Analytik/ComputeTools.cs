@@ -287,12 +287,12 @@ public sealed class MethodsTool(QueryEngine engine) : AnalytikTool(engine)
     public override string Title => "Методы анализа по отделам";
 
     public override string Description =>
-        "Методы анализа отделов (продажи, финансы, производство, снабжение, склад, персонал, маркетинг): чем считается каждый — методом " +
+        "Методы анализа отделов (продажи, финансы, снабжение, склад, маркетинг): чем считается каждый — методом " +
         "analytik_compute, готовым инструментом OneBase или не считается из-за отсутствия данных (с причиной). Вызови, чтобы выбрать метод, и " +
         "прежде чем сказать, что анализ невозможен.";
 
     public override JsonElement InputSchema { get; } = Schema(
-        ("domain", new { type = "string", @enum = new[] { "sales", "finance", "production", "supply", "warehouse", "hr", "marketing" }, description = "Отдел (пусто — все)." }));
+        ("domain", new { type = "string", @enum = new[] { "sales", "finance", "supply", "warehouse", "marketing" }, description = "Отдел (пусто — все)." }));
 
     protected override async Task<ToolResult> RunAsync(ToolContext context, ToolArgs args, CancellationToken ct)
     {

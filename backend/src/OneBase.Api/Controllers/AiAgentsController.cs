@@ -51,7 +51,6 @@ public sealed class AiAgentsController(
     {
         [Permissions.SalesRead] = "Просмотр продаж",
         [Permissions.FinanceRead] = "Финансовые данные",
-        [Permissions.HrRead] = "Кадровые данные",
         [Permissions.FilesRead] = "Просмотр файлов",
         [Permissions.AuditRead] = "Журнал аудита",
     };

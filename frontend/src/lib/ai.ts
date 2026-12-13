@@ -202,7 +202,6 @@ export type KnowledgeList = {
 export const permissionLabels: Record<string, string> = {
   "sales.read": "Просмотр продаж",
   "finance.read": "Финансовые данные",
-  "hr.read": "Кадровые данные",
   "files.read": "Просмотр файлов",
 };
 
@@ -238,8 +237,6 @@ export const categoryNames: Record<string, string> = {
   finance: "Финансы",
   sales: "Продажи",
   marketing: "Маркетинг",
-  hr: "HR",
-  production: "Производство",
   supply: "Снабжение",
 };
 

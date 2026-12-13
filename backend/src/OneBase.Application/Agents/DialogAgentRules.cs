@@ -38,6 +38,22 @@ public static partial class DialogAgentRules
     /// <summary>Фраза «сразу к человеку» в сообщении собеседника; null — нет.</summary>
     public static string? HandoffIn(string message, string? phrases) => ForbiddenIn(message, phrases);
 
+    // Только явные просьбы: «работал менеджером» или «оператор колл-центра» в рассказе об опыте — не просьба.
+    private static readonly string[] HumanPhrases =
+    [
+        "позовите человека", "позовите сотрудника", "позовите менеджера", "соедините с", "живой человек", "живым человеком", "с живым",
+        "поговорить с человеком", "поговорить с сотрудником", "поговорить с менеджером", "хочу к человеку",
+        "inson bilan gaplash", "odam bilan gaplash", "jonli odam", "operator bilan gaplash", "xodim bilan gaplash",
+        "инсон билан гаплаш", "одам билан гаплаш", "жонли одам", "оператор билан гаплаш", "ходим билан гаплаш",
+    ];
+
+    /// <summary>Собеседник явно просит человека — передать сотруднику без модели, не спорить.</summary>
+    public static bool AsksForHuman(string? text)
+    {
+        var lower = (text ?? string.Empty).ToLowerInvariant();
+        return HumanPhrases.Any(p => lower.Contains(p, StringComparison.Ordinal));
+    }
+
     private static string Fold(string text) => text.ToLowerInvariant().Replace('ё', 'е').Trim();
 
     /// <summary>Текст для Telegram без разметки: модель иногда пишет **жирный**, # заголовки и ``` — в обычном сообщении это мусор.</summary>

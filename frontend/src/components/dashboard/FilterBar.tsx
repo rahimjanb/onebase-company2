@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, RefreshCw, Users } from "lucide-react";
+import { Building2, RefreshCw } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { periods, type PeriodKey } from "@/lib/dashboard.mock";
 
@@ -10,21 +10,17 @@ const selectClass =
   "h-[38px] appearance-auto rounded-[10px] border border-line bg-surface pl-9 pr-3 text-[13px] font-medium text-ink-2 transition-colors duration-150 hover:border-line-strong focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
 
 /**
- * Панель фильтров: период (сегмент-контрол), отделы и сотрудники (списки), справа — свежесть данных и обновление. Выбор пока
+ * Панель фильтров: период (сегмент-контрол), отделы (список), справа — свежесть данных и обновление. Выбор пока
  * хранится в состоянии страницы: данные — из макета, при подключении API период и фильтры уйдут параметрами запроса.
  */
 export function FilterBar({
   departments,
-  people = [],
-  employees = true,
-  updatedMinutesAgo,
+  updatedMinutesAgo = 0,
 }: {
   /** Отделы — только доступные пользователю; нет ни одного — списка нет. */
   departments: string[];
-  people?: string[];
-  /** Доступ к HR: без него списка сотрудников нет. */
-  employees?: boolean;
-  updatedMinutesAgo: number;
+  /** Сколько минут назад обновлены данные (данные страницы читаются при открытии — по умолчанию 0). */
+  updatedMinutesAgo?: number;
 }) {
   const t = useT();
   const router = useRouter();
@@ -67,19 +63,6 @@ export function FilterBar({
             {departments.map((d) => (
               <option key={d} value={d}>
                 {t(d)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {employees && (
-        <label className="relative block">
-          <Users className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" strokeWidth={1.75} />
-          <select className={selectClass} aria-label={t("Сотрудник")} defaultValue="">
-            <option value="">{t("Все сотрудники")}</option>
-            {people.map((p) => (
-              <option key={p} value={p}>
-                {p}
               </option>
             ))}
           </select>

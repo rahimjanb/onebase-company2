@@ -15,18 +15,21 @@ public static class DbSeeder
 {
     public const string AdminRole = SystemRoles.Admin;
 
+    /// <summary>Отделы компании: продажи, сервис (инженеры и плановое ТО), снабжение и склад, финансы и бухгалтерия, маркетинг.</summary>
     private static readonly (string Code, string Name)[] Departments =
     [
-        ("hr", "HR"),
         ("sales", "Продажи"),
-        ("production", "Производство"),
-        ("finance", "Финансы"),
+        ("service", "Сервис"),
         ("supply", "Снабжение"),
+        ("finance", "Финансы"),
         ("marketing", "Маркетинг"),
     ];
 
-    /// <summary>Коды агентов, которым выдаётся инструмент delegate_to_agent (Agent-to-Agent).</summary>
-    private static readonly string[] AgentCodes = ["director", .. Departments.Select(d => d.Code)];
+    /// <summary>
+    /// Коды агентов, которым выдаётся инструмент delegate_to_agent (Agent-to-Agent): директор и AI-агенты отделов (AgentDefaults).
+    /// У сервиса своего AI-агента нет — его вопросы ведут агенты продаж и снабжения.
+    /// </summary>
+    private static readonly string[] AgentCodes = ["director", "sales", "finance", "supply", "marketing"];
 
     public static async Task SeedAsync(IServiceProvider rootServices, CancellationToken cancellationToken = default)
     {
@@ -118,6 +121,13 @@ public static class DbSeeder
 
         await SeedProcurementAsync(db, cancellationToken);
 
+        // Справочники CRM (направления, сегменты, источники, регионы, причины проигрыша, производители) — при первом запуске, чтобы в формах
+        // клиента и сделки было что выбрать. Дальше их ведёт руководитель продаж: удалённые значения не возвращаются.
+        if (!await db.CrmDictionary.AnyAsync(cancellationToken))
+        {
+            await OneBase.Application.Crm.CrmService.AddDictionaryDefaultsAsync(db, cancellationToken);
+        }
+
         var targetKeys = await db.SalesTargets.Select(t => t.Key).ToListAsync(cancellationToken);
         foreach (var (key, value) in SalesTargetKeys.Defaults.Where(t => !targetKeys.Contains(t.Key)))
         {
@@ -150,8 +160,6 @@ public static class DbSeeder
     /// <summary>Категории закупок из ТЗ снабжения (дальше настраиваются в разделе «Заявки»).</summary>
     private static readonly (string Code, string Name)[] ProcurementCategories =
     [
-        ("raw_materials", "Сырьё"),
-        ("production_materials", "Производственные материалы"),
         ("components", "Комплектующие"),
         ("equipment", "Оборудование"),
         ("spare_parts", "Запасные части"),
@@ -188,11 +196,7 @@ public static class DbSeeder
             var (code, name) = ProcurementCategories[i];
             if (!codes.Contains(code) && !names.Contains(name.ToLowerInvariant()))
             {
-                // Сырьё и производственные материалы — категории маршрута сырья (сам маршрут включается в настройках снабжения).
-                db.ProcurementCategories.Add(new OneBase.Domain.Procurement.ProcurementCategory
-                {
-                    Code = code, Name = name, SortOrder = (i + 1) * 10, IsProduction = code is "raw_materials" or "production_materials",
-                });
+                db.ProcurementCategories.Add(new OneBase.Domain.Procurement.ProcurementCategory { Code = code, Name = name, SortOrder = (i + 1) * 10 });
             }
         }
 

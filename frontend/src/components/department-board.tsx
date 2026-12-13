@@ -12,7 +12,6 @@ import {
   CircleCheck,
   CircleDashed,
   CircleX,
-  Factory,
   Info,
   LayoutGrid,
   List,
@@ -22,9 +21,8 @@ import {
   ShoppingBag,
   ShoppingCart,
   TriangleAlert,
-  UserCheck,
-  Users,
   Wallet,
+  Wrench,
   Building2,
   type LucideIcon,
 } from "lucide-react";
@@ -35,8 +33,8 @@ import { barAriaLabel, cardAriaLabel, type DeptCard, type DeptDetailIcon, type D
 export type BoardCard = DeptCard & { href: string };
 
 /** Иконки отделов (ТЗ); неизвестный отдел — здание. */
-const icons: Record<string, LucideIcon> = { production: Factory, finance: Wallet, sales: ShoppingCart, marketing: Megaphone, supply: Package, hr: Users };
-const detailIcons: Record<DeptDetailIcon, LucideIcon> = { cart: ShoppingCart, attendance: UserCheck, info: Info };
+const icons: Record<string, LucideIcon> = { finance: Wallet, sales: ShoppingCart, marketing: Megaphone, supply: Package, service: Wrench };
+const detailIcons: Record<DeptDetailIcon, LucideIcon> = { cart: ShoppingCart, info: Info };
 
 type Tone = "ok" | "warn" | "bad" | "none";
 

@@ -67,7 +67,7 @@ public class FileSharingTests(DataManagerDb fixture) : IClassFixture<DataManager
         Assert.Equal(207, root.Status);
         Assert.False(root.Headers.ContainsKey("WWW-Authenticate"));
         Assert.Single(System.Xml.Linq.XDocument.Parse(root.Body).Descendants(DavXml.D + "response"));
-        Assert.Equal(401, (await DavAsync(scope.ServiceProvider, "PROPFIND", "/production/", agent: Explorer)).Status);
+        Assert.Equal(401, (await DavAsync(scope.ServiceProvider, "PROPFIND", "/finance/", agent: Explorer)).Status);
     }
 
     [PostgresFact]

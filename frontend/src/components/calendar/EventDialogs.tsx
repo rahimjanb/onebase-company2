@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Clock, Loader2, MapPin, Pencil, Trash2, Users, X } from "lucide-react";
 import { Modal } from "@/components/files/Modal";
-import { NewInterviewForm } from "@/components/recruitment/NewInterview";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import { KIND_LABELS, timeOf, type CalendarAbilities, type CalendarEventInput, type CalendarEventView, type CalendarKind, type CalendarPerson } from "@/lib/calendar";
@@ -82,11 +81,6 @@ export function EventDialog({ id, locale, abilities, onClose }: { id: string; lo
             </ul>
             {event.description && <p className="whitespace-pre-wrap text-ink">{event.description}</p>}
             {event.organizer && <p className="text-[12.5px] text-ink-3">{t("Организатор: {name}", { name: event.organizer.name })}</p>}
-            {event.managedBy === "recruitment" && (
-              <p className="rounded-md bg-surface-2 px-3 py-2 text-[12.5px] text-ink-2">
-                {t("Это собеседование подбора. Перенести или отменить его можно в HR → «Подбор» → «Собеседования» — тогда изменится и запись о собеседовании, и кандидату придёт сообщение.")}
-              </p>
-            )}
             {event.canEdit && (
               <div className="flex justify-end gap-2 border-t border-line pt-4">
                 <button type="button" onClick={remove} disabled={busy} className={`${button} text-bad hover:bg-bad-soft`}>
@@ -162,30 +156,23 @@ function People({ value, onChange }: { value: CalendarPerson[]; onChange: (v: Ca
 
 /**
  * Новое событие или правка: название, вид (встреча, срок отчёта, важное событие), дата, время или «весь день», место, описание,
- * участники и аудитория — только участники, отдел (свой — руководителю, любой — HR и руководству) или вся компания. Кто ведёт подбор
- * (canInterview), у нового события выбирает вид «Собеседование с кандидатом» — форма собеседования на этот день (запись подбора, а не
- * просто встреча); onInterview — что получилось.
+ * участники и аудитория — только участники, отдел (свой — руководителю, любой — руководству) или вся компания.
  */
 export function EventForm({
   date,
   event,
   abilities,
   onClose,
-  canInterview = false,
-  onInterview,
 }: {
   date: string;
   event?: CalendarEventView;
   abilities: CalendarAbilities | null;
   onClose: () => void;
-  canInterview?: boolean;
-  onInterview?: (message: string) => void;
 }) {
   const t = useT();
   const router = useRouter();
   const [title, setTitle] = useState(event?.title ?? "");
   const [kind, setKind] = useState<CalendarKind>(event?.kind ?? "Meeting");
-  const [interview, setInterview] = useState(false);
   const [day, setDay] = useState(event?.date ?? date);
   const [allDay, setAllDay] = useState(event?.allDay ?? false);
   const [start, setStart] = useState(timeOf(event?.start) ?? "10:00");
@@ -234,11 +221,8 @@ export function EventForm({
   const kindSelect = (
     <select
       id="ev-kind"
-      value={interview ? "interview" : kind}
-      onChange={(e) => {
-        setInterview(e.target.value === "interview");
-        if (e.target.value !== "interview") setKind(e.target.value as CalendarKind);
-      }}
+      value={kind}
+      onChange={(e) => setKind(e.target.value as CalendarKind)}
       className={field}
     >
       {(Object.keys(KIND_LABELS) as CalendarKind[]).map((k) => (
@@ -246,33 +230,8 @@ export function EventForm({
           {t(KIND_LABELS[k])}
         </option>
       ))}
-      {canInterview && !event && <option value="interview">{t("Собеседование с кандидатом")}</option>}
     </select>
   );
-
-  if (interview) {
-    return (
-      <Modal title={t("Новое собеседование")} onClose={onClose}>
-        <div className="me-ui space-y-4 px-5 py-4">
-          <div>
-            <label htmlFor="ev-kind" className={label}>
-              {t("Вид")}
-            </label>
-            {kindSelect}
-          </div>
-          <NewInterviewForm
-            date={day}
-            onCancel={onClose}
-            onDone={(message) => {
-              router.refresh();
-              onInterview?.(message);
-              onClose();
-            }}
-          />
-        </div>
-      </Modal>
-    );
-  }
 
   return (
     <Modal title={event ? t("Изменить событие") : t("Новое событие")} onClose={onClose}>

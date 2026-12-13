@@ -16,7 +16,7 @@ public class CatalogTable : Entity
     /// <summary>table | view | matview | partitioned.</summary>
     public required string Kind { get; set; }
 
-    /// <summary>Бизнес-модуль: sales, finance, field, procurement, production, hr, recruitment, work, telegram, ai, system, twin, incentive, other.</summary>
+    /// <summary>Бизнес-модуль: sales, finance, field, procurement, work, telegram, ai, system, incentive, other.</summary>
     public required string Module { get; set; }
 
     public string? Title { get; set; }
@@ -322,7 +322,7 @@ public class AnalytikForecast : Entity
 /// </summary>
 public class AnalytikReport : Entity
 {
-    /// <summary>daily | weekly | monthly | sales | production | inventory | procurement | finance | hr | health.</summary>
+    /// <summary>daily | weekly | monthly | sales | inventory | procurement | finance | health.</summary>
     public required string Kind { get; set; }
 
     public required string Title { get; set; }
@@ -383,7 +383,7 @@ public class AnalytikScenarioBaseline : Entity
     public DateOnly AsOf { get; set; }
     public required string FormulaVersion { get; set; }
 
-    /// <summary>Разделы, вошедшие в снимок (sales, production, materials, finance, workforce), через запятую.</summary>
+    /// <summary>Разделы, вошедшие в снимок (sales, materials, finance; в старых снимках — production, workforce), через запятую.</summary>
     public required string Sections { get; set; }
 
     /// <summary>Область продаж автора: «организация», регионы или агент — ключ для проверки, покрывают ли права другого пользователя снимок.</summary>

@@ -13,12 +13,12 @@ using OneBase.Infrastructure.Persistence;
 
 namespace OneBase.AI.Tests;
 
-/// <summary>Инструменты к данным, которых AI раньше не видел: лидеры месяца HR, находки AI, проекты отделов, прайс-листы Linko.</summary>
+/// <summary>Инструменты к данным, которых AI раньше не видел: находки AI, проекты отделов, прайс-листы Linko.</summary>
 public class GapToolsTests
 {
     private static DataTool[] Tools() =>
     [
-        new GetHrLeadersTool(null!, null!), new GetAiAlertsTool(null!, null!), new GetWorkProjectsTool(null!, null!, null!), new GetPricesTool(null!, new SalesOptions()),
+        new GetAiAlertsTool(null!, null!), new GetWorkProjectsTool(null!, null!, null!), new GetPricesTool(null!, new SalesOptions()),
     ];
 
     [Fact]
@@ -26,7 +26,6 @@ public class GapToolsTests
     {
         Assert.Equal(
             [
-                ("get_hr_leaders", KnowledgeSources.HrAttendance, Permissions.HrRead),
                 ("get_ai_alerts", KnowledgeSources.AiAlerts, Permissions.AgentsRun),
                 ("get_work_projects", KnowledgeSources.WorkTasks, Permissions.WorkTasks),
                 ("get_prices", KnowledgeSources.SalesPrimary, Permissions.SalesRead),

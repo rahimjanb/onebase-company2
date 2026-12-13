@@ -9,8 +9,8 @@ public enum TelegramMessageDirection
 }
 
 /// <summary>
-/// Сообщение диалога подразделения (входящее и исходящее) — история переписки там, где подразделение её ведёт (HR: переписка с кандидатом).
-/// Агент продаж сюда не пишет. Удаляется вместе с данными того, с кем переписка (у HR — с данными кандидата).
+/// Сообщение диалога подразделения (входящее и исходящее) — история переписки там, где подразделение её ведёт (отделы с ИИ-агентами).
+/// Агент продаж сюда не пишет. Удаляется вместе с диалогом.
 /// </summary>
 public class TelegramConversationMessage
 {
@@ -26,10 +26,7 @@ public class TelegramConversationMessage
     public string? Text { get; set; }
     public string? FileName { get; set; }
 
-    /// <summary>Файл сохранён как резюме кандидата.</summary>
-    public Guid? ResumeId { get; set; }
-
-    /// <summary>candidate, ai, user (сотрудник из OneBase), phone (с телефона аккаунта), system.</summary>
+    /// <summary>contact (собеседник), ai, user (сотрудник из OneBase), phone (с телефона аккаунта), system.</summary>
     public required string Author { get; set; }
 
     public Guid? AuthorUserId { get; set; }
@@ -51,7 +48,7 @@ public enum TelegramOutboxStatus
 }
 
 /// <summary>
-/// Очередь исходящих подразделений (HR: ответы рекрутера, ручные сообщения, публикации вакансий, напоминания). Один ключ идемпотентности —
+/// Очередь исходящих подразделений (ответы ИИ-агентов отделов, ручные сообщения). Один ключ идемпотентности —
 /// одна отправка: повтор того же действия дубля не даёт. Статусы и повторы — как у рассылок: «неизвестно, дошло ли» — без автоповтора.
 /// </summary>
 public class TelegramOutgoingMessage : Entity
@@ -85,7 +82,7 @@ public class TelegramOutgoingMessage : Entity
     /// <summary>ai, user, system.</summary>
     public required string Author { get; set; }
 
-    /// <summary>Файл к сообщению (отправил HR из OneBase): ключ в хранилище, имя, тип, размер; текст — подпись (может быть пустым).</summary>
+    /// <summary>Файл к сообщению (отправил сотрудник из OneBase): ключ в хранилище, имя, тип, размер; текст — подпись (может быть пустым).</summary>
     public string? FileKey { get; set; }
 
     public string? FileName { get; set; }

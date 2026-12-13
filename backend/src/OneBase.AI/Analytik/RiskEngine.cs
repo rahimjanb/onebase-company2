@@ -9,13 +9,10 @@ using OneBase.Application.Analytik.Query;
 using OneBase.Application.Analytik.Risk;
 using OneBase.Application.Analytik.Supply;
 using OneBase.Application.Field;
-using OneBase.Application.Hr;
 using OneBase.Application.Procurement;
-using OneBase.Application.Production;
 using OneBase.Application.Sales;
 using OneBase.Application.Security;
 using OneBase.Domain.AI;
-using OneBase.Domain.Production;
 
 namespace OneBase.AI.Analytik;
 
@@ -23,8 +20,8 @@ public sealed record RiskRunResult(InsightRunResult Insights, IReadOnlyList<stri
 
 /// <summary>
 /// Anomaly Detection &amp; Risk Engine — правила кодом, без модели: отклонение дневной выручки (с разбором по регионам — какой регион дал
-/// отклонение, это подтверждено данными; остальное — гипотезы), риск остановки производства из-за сырья (план закупок), просрочки и перерасход
-/// производства, рост цен сырья, сроки годности, брак, опоздания и отсутствия, отклонение оплат, качество данных. Находки продаж, которые уже
+/// отклонение, это подтверждено данными; остальное — гипотезы), дефицит сырья и товаров склада (план закупок), неликвид, просроченные поставки,
+/// отклонение оплат, качество данных. Находки продаж, которые уже
 /// ищет проактивный анализ AI (ai.Alerts: падение регионов, план, первичка, проблемные агенты, остатки дилеров), здесь не дублируются —
 /// раздел «Риски» показывает их рядом.
 /// </summary>
@@ -33,18 +30,12 @@ public sealed class RiskEngine(
     SalesAnalytik sales,
     SalesDataLoader loader,
     SupplyPlanner supply,
-    ProductionAnalyticsService production,
-    HrService hr,
     DataQualityEngine quality,
     InsightStore store,
     TimeProvider clock,
     ILogger<RiskEngine> logger)
 {
     private static readonly AnalytikPrincipal SystemUser = AnalytikPrincipal.SystemPrincipal;
-
-    private static readonly ProcurementContext SystemProcurement =
-        new(Guid.Empty, new HashSet<string> { Permissions.ProductionRead, Permissions.ProcurementRead, Permissions.ProcurementManage }, null, new HashSet<Guid>(),
-            IsDirector: true);
 
     public async Task<RiskRunResult> RunAsync(bool notify, CancellationToken ct)
     {
@@ -71,9 +62,6 @@ public sealed class RiskEngine(
         await Rule("Продажи по дням", async () => found.AddRange(await SalesAnomalyAsync(today, ct)), "sales.daily_anomaly");
         await Rule("Оплаты по дням", async () => found.AddRange(await PaymentsAnomalyAsync(today, ct)), "finance.payments_anomaly");
         await Rule("Сырьё и закупки", async () => found.AddRange(await SupplyAsync(ct)), "supply.stockout", "supply.dead_stock", "supply.overdue_delivery");
-        await Rule("Производство", async () => found.AddRange(await ProductionAsync(today, ct)),
-            "production.overdue_orders", "production.overconsumption", "production.price_growth", "production.expiring", "production.expired", "production.defects");
-        await Rule("Персонал", async () => found.AddRange(await HrAsync(today, ct)), "hr.lateness_growth", "hr.absence_growth");
         await Rule("Качество данных", async () =>
         {
             var (q, rules) = await quality.RunAsync(ct);
@@ -189,7 +177,7 @@ public sealed class RiskEngine(
     internal async Task<IReadOnlyList<InsightCandidate>> SupplyAsync(CancellationToken ct)
     {
         var plan = await supply.PlanAsync(SystemUser, ct);
-        const string permission = "procurement.read|procurement.manage|procurement.warehouse|production.read|production.manage";
+        const string permission = "procurement.read|procurement.manage|procurement.warehouse";
         var found = new List<InsightCandidate>();
         foreach (var r in plan.Items.Where(r => r.Risk is "critical" or "high").Take(40))
         {
@@ -201,11 +189,11 @@ public sealed class RiskEngine(
                 r.ShortageDate is { } d ? $"{r.Name}: запас закончится {d:dd.MM}" : $"{r.Name}: запаса нет",
                 string.Join(" ", r.Reasons),
                 Cause: r.ShortageDate is null ? null : $"Доступно {r.Available:N2} {r.Unit} при расходе {r.AvgDailyConsumption:N2} {r.Unit}/день" +
-                                                       (r.CommittedTotal > 0 ? $" и заданиях на {r.CommittedTotal:N2} {r.Unit}" : ""),
+                                                       (r.CommittedTotal > 0 ? $" и плановой потребности {r.CommittedTotal:N2} {r.Unit}" : ""),
                 CauseConfirmed: r.ShortageDate is not null,
                 Impact: need.Required, ImpactUnit: r.Unit,
                 Consequences: r.Risk == "critical"
-                    ? $"Поставка не успеет до дефицита (срок {r.LeadTimeDays} дн.) — производство с этим сырьём может остановиться."
+                    ? $"Поставка не успеет до дефицита (срок {r.LeadTimeDays} дн.) — позиции не будет на складе."
                     : "Без заказа в ближайшие дни возникнет дефицит.",
                 Recommendations: [recommendation, .. r.Assumptions.Take(2)],
                 Evidence: new { r.Sku, r.OnHand, r.Reserved, r.Available, r.AvgDailyConsumption, r.ShortageDate, r.OrderBy, r.LeadTimeDays, r.LeadTimeAssumed, Need30 = need },
@@ -219,7 +207,7 @@ public sealed class RiskEngine(
             found.Add(new InsightCandidate(InsightKinds.Risk, "procurement", "supply.dead_stock", "supply.dead_stock", Severities.Info,
                 $"Сырьё без расхода 90 дней: {dead.Count} позиций",
                 $"{dead.Count} позиций лежат на складе без выдачи 90 дней" + (value > 0 ? $" на {value:N0} сум (по известным ценам)." : "."),
-                Hypotheses: ["Позиции больше не используются в техкартах", "Расход не проводится через склад"],
+                Hypotheses: ["Позиции больше не нужны", "Расход не проводится через склад"],
                 Recommendations: ["Проверить, нужны ли позиции; неиспользуемые — вернуть поставщику, продать или списать по решению"],
                 Impact: dead.Count, ImpactUnit: "позиций", Evidence: new { Items = dead.Take(15).Select(w => new { w.Sku, w.Name, w.OnHand, w.Unit, w.Value }) },
                 Href: "/analytik/warehouse", RequiredPermission: permission));
@@ -232,104 +220,6 @@ public sealed class RiskEngine(
                 $"Просроченные поставки сырья: {overdue.Count} позиций", "Ожидаемая дата поставки прошла, а сырьё не принято на склад.",
                 Recommendations: ["Связаться с поставщиками и уточнить новую дату", "При риске дефицита — заказать у другого поставщика"],
                 Evidence: new { Items = overdue.Take(15).Select(r => r.Name) }, Href: "/procurement", RequiredPermission: permission));
-        }
-
-        return found;
-    }
-
-    // ---- производство ----
-
-    internal async Task<IReadOnlyList<InsightCandidate>> ProductionAsync(DateOnly today, CancellationToken ct)
-    {
-        const string permission = "production.read|production.manage|procurement.read|procurement.manage";
-        var overview = await production.OverviewAsync(SystemProcurement, new ProcurementFilter(today.AddDays(-30), today), null, ct);
-        var found = new List<InsightCandidate>();
-        if (overview.OverdueOrders > 0)
-        {
-            found.Add(new InsightCandidate(InsightKinds.Risk, "production", "production.overdue_orders", "production.overdue_orders",
-                overview.OverdueOrders >= 3 ? Severities.Critical : Severities.Warning,
-                $"Просрочены производственные задания: {overview.OverdueOrders}", "Плановая дата заданий прошла, а они не закрыты.",
-                Hypotheses: ["Не хватило сырья", "Загрузка линий", "Задание выполнено, но не закрыто в OneBase"],
-                Recommendations: ["Разобрать просроченные задания в «Производство → Задания»"], Impact: overview.OverdueOrders, ImpactUnit: "заданий",
-                Href: "/production/orders", RequiredPermission: permission));
-        }
-
-        var over = overview.Deviations.Where(d => d.Overconsumed).ToList();
-        if (over.Count > 0)
-        {
-            found.Add(new InsightCandidate(InsightKinds.Anomaly, "production", "production.overconsumption", "production.overconsumption", Severities.Warning,
-                $"Перерасход сырья против нормы: {over.Count} строк заданий",
-                "Выдано больше нормы техкарты: " + string.Join("; ", over.Take(5).Select(d => $"{d.Item} в {d.OrderNumber}: +{d.Deviation:N2} {d.UnitCode}" +
-                                                                                               (d.Percent is { } p ? $" ({p:+0.#}%)" : ""))) + ".",
-                Hypotheses: ["Потери выше нормы", "Норма техкарты занижена", "Выдача под несколько заданий"],
-                Recommendations: ["Проверить нормы и фактические потери с технологом"], Impact: over.Sum(d => d.Deviation), ImpactUnit: "ед. сырья",
-                Evidence: new { Lines = over.Take(10) }, Href: "/production/reports", RequiredPermission: permission));
-        }
-
-        foreach (var p in overview.Prices.Where(p => p.ChangePercent >= 15).Take(10))
-        {
-            found.Add(new InsightCandidate(InsightKinds.Anomaly, "procurement", "production.price_growth", $"production.price_growth:{p.Name}", Severities.Warning,
-                $"{p.Name} подорожало на {p.ChangePercent:0.#}%", $"Цена прихода выросла с {p.FirstPrice:N0} до {p.LastPrice:N0} сум за {p.UnitCode} за 30 дней.",
-                Hypotheses: ["Сменился поставщик", "Срочная закупка без сравнения предложений", "Рост рыночной цены"],
-                Consequences: "Себестоимость продукции с этим сырьём растёт.", Recommendations: ["Сравнить предложения поставщиков (Supply Analyst)"],
-                Impact: p.ChangePercent, ImpactUnit: "%", Evidence: p, Href: "/production", RequiredPermission: "procurement.read|procurement.manage"));
-        }
-
-        if (overview.Expired.Count > 0)
-        {
-            found.Add(new InsightCandidate(InsightKinds.Risk, "production", "production.expired", "production.expired", Severities.Critical,
-                $"На складе просроченное сырьё: {overview.Expired.Count} партий", $"Партий с истёкшим сроком годности: {overview.Expired.Count} на {overview.Expired.Value:N0} сум.",
-                Recommendations: ["Заблокировать и списать или вернуть просроченные партии"], Impact: overview.Expired.Value, ImpactUnit: "сум",
-                Href: "/production/quality", RequiredPermission: permission));
-        }
-
-        if (overview.Expiring7.Count > 0)
-        {
-            found.Add(new InsightCandidate(InsightKinds.Risk, "production", "production.expiring", "production.expiring", Severities.Warning,
-                $"Срок годности истекает в течение 7 дней: {overview.Expiring7.Count} партий", $"На {overview.Expiring7.Value:N0} сум.",
-                Recommendations: ["Использовать эти партии в первую очередь (FEFO)"], Impact: overview.Expiring7.Value, ImpactUnit: "сум",
-                Href: "/production/quality", RequiredPermission: permission));
-        }
-
-        var since = today.AddDays(-7);
-        var shifts = await db.ProductionShifts.AsNoTracking().Where(s => s.ShiftDate >= since && s.Status == ProductionShiftStatus.Approved)
-            .Select(s => new { s.GoodOutput, Defects = s.Defects.Sum(d => (decimal?)d.QuantityKg) ?? 0 }).ToListAsync(ct);
-        var good = shifts.Sum(s => s.GoodOutput ?? 0);
-        var defects = shifts.Sum(s => s.Defects);
-        if (good + defects > 0 && defects / (good + defects) > 0.05m)
-        {
-            var rate = Math.Round(defects / (good + defects) * 100, 1);
-            found.Add(new InsightCandidate(InsightKinds.Anomaly, "production", "production.defects", "production.defects", Severities.Warning,
-                $"Брак за 7 дней {rate}%", $"Брак {defects:N1} кг при выпуске годного {good:N1} кг по утверждённым сменам.",
-                Hypotheses: ["Нарушение режима этапа", "Качество сырья партии"], Recommendations: ["Разобрать брак по этапам в «Производство → Смены»"],
-                Impact: rate, ImpactUnit: "%", Href: "/production/shifts", RequiredPermission: permission));
-        }
-
-        return found;
-    }
-
-    // ---- персонал ----
-
-    internal async Task<IReadOnlyList<InsightCandidate>> HrAsync(DateOnly today, CancellationToken ct)
-    {
-        var ctx = new HrContext(Guid.Empty, true, false, null, []);
-        var current = await hr.DeviationsAsync(ctx, today.AddDays(-7), today.AddDays(-1), null, null, null, ct);
-        var previous = await hr.DeviationsAsync(ctx, today.AddDays(-14), today.AddDays(-8), null, null, null, ct);
-        var found = new List<InsightCandidate>();
-        foreach (var (kind, rule, title) in new[] { ("late", "hr.lateness_growth", "Опозданий"), ("absent", "hr.absence_growth", "Отсутствий") })
-        {
-            var now = current.Count(d => d.Kind == kind);
-            var before = previous.Count(d => d.Kind == kind);
-            if (now >= 10 && before > 0 && now >= before * 1.3m)
-            {
-                var top = current.Where(d => d.Kind == kind).GroupBy(d => d.Division ?? "—").OrderByDescending(g => g.Count()).Take(3)
-                    .Select(g => $"{g.Key} — {g.Count()}");
-                found.Add(new InsightCandidate(InsightKinds.Anomaly, "hr", rule, rule, Severities.Warning,
-                    $"{title} за неделю больше на {(now - before) * 100m / before:0}%", $"{title} за 7 дней: {now} против {before} неделей раньше. Больше всего: {string.Join("; ", top)}.",
-                    Hypotheses: ["Изменился график", "Сбой терминалов Verifix", "Сезонные причины"],
-                    Recommendations: ["Разобрать отклонения по подразделениям в «HR → Отклонения»"], Impact: now - before, ImpactUnit: "случаев",
-                    Href: "/hr", RequiredPermission: Permissions.HrRead));
-            }
         }
 
         return found;

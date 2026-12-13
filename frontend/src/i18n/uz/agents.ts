@@ -2,7 +2,7 @@ import type { Dict } from "../core";
 
 /**
  * «Настройки → ИИ-агенты»: агенты отделов, их вкладки (основное, как пишет, ограничения, когда отвечает, готовые ответы, ответы, диалоги,
- * проверка), агент продаж в разделе и распознавание фото и сканов резюме. Основные подписи и кнопки; длинные пояснения без перевода — по-русски.
+ * проверка), агент продаж в разделе. Основные подписи и кнопки; длинные пояснения без перевода — по-русски.
  */
 const dict: Dict = {
   // ---------- Раздел ----------
@@ -51,7 +51,6 @@ const dict: Dict = {
   "С проверкой": "Tekshiruv bilan",
   "Сделать агентом отдела по умолчанию": "Bo'limning standart agenti qilish",
   "Удалить агента": "Agentni o'chirish",
-  "Вакансии этого рекрутера": "Shu rekruterning vakansiyalari",
   "агент отдела по умолчанию": "bo'limning standart agenti",
   "у отдела нет номера Telegram": "bo'limda Telegram raqami yo'q",
 
@@ -71,7 +70,6 @@ const dict: Dict = {
   "Несколько коротких сообщений вместо одного длинного (до трёх)": "Bitta uzun xabar o'rniga bir nechta qisqa xabar (uchtagacha)",
   "Уместные эмодзи (не больше одного)": "O'rinli emoji (bittadan ko'p emas)",
   "Инструкция: миссия и как работать": "Ko'rsatma: vazifa va qanday ishlash",
-  "Вопросы кандидатам": "Nomzodlarga savollar",
 
   // ---------- Ограничения ----------
   "О чём можно говорить": "Nima haqida gapirish mumkin",
@@ -82,14 +80,11 @@ const dict: Dict = {
   "Длина ответа, не больше (символов)": "Javob uzunligi, ko'pi bilan (belgi)",
   "Ответов одному в час": "Bir kishiga soatiga javoblar",
   "в сутки": "sutkasiga",
-  "Может называть вилку зарплаты из вакансии": "Vakansiyadagi maosh oralig'ini ayta oladi",
-  "Сам приглашает на собеседование": "Suhbatga o'zi taklif qiladi",
 
   // ---------- Когда отвечает ----------
   "Рабочее время: с": "Ish vaqti: dan",
   "до": "gacha",
   "Рабочие дни": "Ish kunlari",
-  "Напомнить не ответившему кандидату через, часов": "Javob bermagan nomzodga eslatish, soatdan keyin",
   "Есть несохранённые изменения.": "Saqlanmagan o'zgarishlar bor.",
 
   // ---------- Готовые ответы и журнал ----------
@@ -110,7 +105,6 @@ const dict: Dict = {
   "Отклонён": "Rad etildi",
   "Остановлен ограничением": "Cheklov bilan to'xtatildi",
   "Заменён новым": "Yangisi bilan almashtirildi",
-  "Приглашение на собеседование": "Suhbatga taklif",
   "Передал сотруднику": "Xodimga topshirdi",
   "Просьба о согласии (раньше)": "Rozilik so'rovi (avval)",
   "Агент отвечает сразу — без паузы, в любое время. Рабочее время он учитывает в словах («коллеги ответят утром»).": "Agent darhol javob beradi — pauzasiz, istalgan vaqtda. Ish vaqtini u javoblarida hisobga oladi («hamkasblar ertalab javob berishadi»).",
@@ -133,7 +127,6 @@ const dict: Dict = {
   "Проверка агента": "Agentni tekshirish",
   "Начать заново": "Qaytadan boshlash",
   "Сообщение собеседника…": "Suhbatdosh xabari…",
-  "Кандидат ещё не выбрал вакансию": "Nomzod hali vakansiya tanlamagan",
   "Действие": "Harakat",
   "токенов": "token",
 
@@ -144,21 +137,6 @@ const dict: Dict = {
   "Агент продаж · Настройки · OneBase": "Savdo agenti · Sozlamalar · OneBase",
 
   // ---------- Подбор: агент и резюме ----------
-  "AI-рекрутер": "AI-rekruter",
-  "Настроить AI-рекрутера": "AI-rekruterni sozlash",
-  "Собеседования и резюме": "Suhbatlar va rezyume",
-  "Распознавать фото и сканы резюме": "Rezyume rasmlari va skanlarini tanish",
-  "Какой AI-рекрутер ведёт вакансию": "Vakansiyani qaysi AI-rekruter yuritadi",
-  "Вопросы кандидатам этой вакансии": "Shu vakansiya nomzodlariga savollar",
-  "распознал AI": "AI tanidi",
-  "Распознать (AI)": "Tanish (AI)",
-  "Распознать снова (AI)": "Qayta tanish (AI)",
-  "Ответы на вопросы отбора (AI-рекрутер)": "Saralash savollariga javoblar (AI-rekruter)",
-  "Резюме": "Rezyume",
-  "Диплом или сертификат": "Diplom yoki sertifikat",
-  "Документ личности": "Shaxsni tasdiqlovchi hujjat",
-  "Другой документ": "Boshqa hujjat",
-  "Нужно решение HR": "HR qarori kerak",
   "Ответ AI остановлен ограничением": "AI javobi cheklov bilan to'xtatildi",
 
   // ---------- Номер Telegram у агента ----------
@@ -188,6 +166,14 @@ const dict: Dict = {
   "для сведения": "ma'lumot uchun",
   "внимание": "diqqat",
   "мешает ответу": "javobga xalaqit beradi",
+  // Общие подписи и тексты сервера, которые раньше переводились только в словарях удалённых разделов.
+  "Диалог": "Muloqot",
+  "Выберите диалог слева.": "Chapdan suhbatni tanlang.",
+  "Взять на себя (AI не отвечает)": "O'zimga olish (AI javob bermaydi)",
+  "Вернуть AI": "AI ga qaytarish",
+  "с телефона": "telefondan",
+  "в очереди": "navbatda",
+  "не отправлено": "yuborilmadi",
 };
 
 export default dict;

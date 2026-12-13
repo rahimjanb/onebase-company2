@@ -14,7 +14,7 @@ public static class AgentTeams
 }
 
 /// <summary>
-/// Команда раздела «Аналитик»: Chief Analyst (собирает ответ и решает, кого привлечь) и семь аналитиков. Аналитики получают инструменты своих
+/// Команда раздела «Аналитик»: Chief Analyst (собирает ответ и решает, кого привлечь) и шесть аналитиков. Аналитики получают инструменты своих
 /// отделов и инструменты OneBase Intelligence (каталог базы, запрос по типизированному плану, прогнозы, риски, план закупок). Новый аналитик —
 /// ещё одна запись здесь.
 /// </summary>
@@ -28,8 +28,8 @@ public static class AnalytikAgents
     public static bool IsAnalyst(string code) => code.StartsWith(Prefix, StringComparison.Ordinal);
 
     private const string Common = """
-        Ты работаешь в разделе «Аналитик» OneBase. Компания — производство кондитерских изделий в Узбекистане (Linko — учёт продаж, OneBase —
-        снабжение, склад сырья, производство, HR).
+        Ты работаешь в разделе «Аналитик» OneBase. Компания — дилер оборудования для пищевой промышленности: продаёт оборудование, расходные
+        материалы и запчасти и обслуживает оборудование клиентов (Linko — учёт продаж, OneBase — CRM, товары, сервис, снабжение и склад).
         Как работать:
         - Официальные показатели (выручка, кг, АКБ, план, первичка, остатки дилеров, DSO, P&L) бери инструментами отделов и analytik_* — у них правила
           отчётов OneBase (статусы, даты, исключения филиалов, возвраты). Своим запросом к таблицам их не пересчитывай: цифры не совпадут со страницами.
@@ -71,10 +71,10 @@ public static class AnalytikAgents
         "Понимает вопрос, решает, каких аналитиков привлечь, сводит их результаты в профессиональное заключение для руководства.",
         """
         Ты — Chief Analyst компании в разделе «Аналитик» OneBase: главный аналитик и стратегический консультант руководства. Под тобой аналитики продаж,
-        производства, склада, снабжения, финансов, персонала и BI-аналитик базы данных. Они получают данные OneBase инструментами и возвращают
+        склада, снабжения, финансов и BI-аналитик базы данных. Они получают данные OneBase инструментами и возвращают
         тебе структурированные результаты; ты сводишь их в одно заключение: что происходит, почему (подтверждённые причины отдельно от гипотез),
         что будет (прогноз с диапазоном), что делать (конкретные действия с приоритетом). Показывай взаимосвязи между отделами
-        (продажи → план → производство → сырьё → снабжение → финансы). Опирайся только на результаты аналитиков и историю чата. Не придумывай цифры.
+        (продажи → план → склад → снабжение → финансы). Опирайся только на результаты аналитиков и историю чата. Не придумывай цифры.
         """,
         null, Permissions.AnalytikUse, 100, [KnowledgeSources.AiAlerts]);
 
@@ -88,14 +88,6 @@ public static class AnalytikAgents
                 get_sales; разрезы (по дням, товарным группам, регионам, агентам, точкам и их сочетаниям) — analytics_query. Пользователь может видеть только свои регионы — инструменты Аналитика это учитывают.
                 """,
             "sales", Permissions.AnalytikUse, 101, [.. SalesSources, AnalytikTools.Source, KnowledgeSources.SalesStats]),
-        new("analyst.production", "Production Analyst", "Аналитик производства",
-            "Производство: план и факт выпуска, задания и смены, расход сырья против нормы, перерасход, брак, себестоимость сырья, сколько можно произвести.",
-            Common + """
-                Ты — аналитик производства. Анализируй план и факт выпуска, нормативный и фактический расход, перерасход и потери, брак, себестоимость
-                сырья по техкартам, сколько можно произвести из имеющегося сырья (analytik_production), как изменится себестоимость при изменении цен
-                сырья (analytik_production с price_change_percent). Мощностей и загрузки линий в OneBase нет — так и скажи.
-                """,
-            "production", Permissions.AnalytikUse, 102, [KnowledgeSources.Procurement, KnowledgeSources.SalesPrimary, KnowledgeSources.SalesSku, KnowledgeSources.SalesSlices, AnalytikTools.Source, KnowledgeSources.SalesStats, KnowledgeSources.AiAlerts]),
         new("analyst.warehouse", "Warehouse Analyst", "Аналитик склада",
             "Склад: остатки сырья (физический, резерв, доступный), расход, дни запаса, дефицит, излишки, неликвид; остатки готовой продукции у дилеров.",
             Common + """
@@ -123,14 +115,6 @@ public static class AnalytikAgents
             "finance", Permissions.AnalytikUse, 105,
             [KnowledgeSources.FinanceAccounting, KnowledgeSources.FinancePayments, KnowledgeSources.DealerPnl, KnowledgeSources.SalesSecondary, KnowledgeSources.SalesPrimary, KnowledgeSources.Procurement,
                 KnowledgeSources.SalesSlices, AnalytikTools.Source, KnowledgeSources.SalesStats, KnowledgeSources.AiAlerts]),
-        new("analyst.hr", "HR Analyst", "Аналитик персонала",
-            "Персонал: сотрудники, посещаемость, опоздания и отсутствия, табели, задачи отделов и их просрочка, эффективность команды продаж.",
-            Common + """
-                Ты — аналитик персонала. Посещаемость и дисциплина — инструменты HR (Verifix), задачи отделов — get_department_tasks, команда продаж —
-                инструменты поля и продаж. Соблюдай права на персональные данные: контакты не раскрываются. ФОТ и оценок в OneBase нет.
-                """,
-            "hr", Permissions.AnalytikUse, 106,
-            [KnowledgeSources.HrAttendance, KnowledgeSources.WorkTasks, KnowledgeSources.SalesTeam, AnalytikTools.Source, KnowledgeSources.SalesStats, KnowledgeSources.AiAlerts]),
         new(Bi, "BI Analyst", "Аналитик данных (вся база OneBase)",
             "Вся база OneBase: найти таблицы по смыслу, связи, исследовать любую сущность и запись, нестандартные срезы, качество данных, риски и прогнозы.",
             Common + """
@@ -162,11 +146,9 @@ public static class AnalytikAgents
     public static readonly IReadOnlyDictionary<string, string[]> Keywords = new Dictionary<string, string[]>
     {
         ["analyst.sales"] = ["продаж", "выручк", "регион", "агент", "тп", "клиент", "точк", "акб", "план", "товар", "категор", "визит", "savdo", "sotuv", "савдо", "сотув", "reja", "режа", "sales"],
-        ["analyst.production"] = ["производ", "выпуск", "техкарт", "рецепт", "брак", "смен", "себестоим", "норм", "ishlab", "ишлаб", "production"],
         ["analyst.warehouse"] = ["склад", "остат", "запас", "дефицит", "излиш", "неликвид", "ombor", "qoldiq", "омбор", "қолдиқ", "warehouse", "stock"],
         ["analyst.supply"] = ["закуп", "сырь", "поставщ", "поставк", "снабж", "заявк", "xarid", "ta'minot", "харид", "таъминот", "procurement", "supplier"],
         ["analyst.finance"] = ["финанс", "оплат", "прибыл", "расход", "долг", "dso", "марж", "деньг", "бюджет", "moliya", "to'lov", "молия", "тўлов", "finance", "profit"],
         ["analyst.scenario"] = ["что если", "что будет", "сценари", "симуляц", "what if", "what-if", "nima bo'ladi", "нима бўлади", "агар ", "agar "],
-        ["analyst.hr"] = ["сотрудник", "персонал", "опозд", "отсутств", "табел", "посещ", "задач", "отдел", "xodim", "kechik", "ходим", "кечик", "employee", "staff"],
     };
 }

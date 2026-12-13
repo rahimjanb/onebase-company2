@@ -125,7 +125,7 @@ public sealed class ForecastService(IAppDbContext db, IAnalytikDb adb, SalesAnal
     private static IReadOnlyList<string> SourcesOf(string metric) => metric switch
     {
         "finance.payments" => ["OneBase → Linko: оплаты точек (принятые)"],
-        "procurement.consumption" => ["OneBase → Снабжение → Склад: движения (выдачи и выдачи в производство минус возвраты)"],
+        "procurement.consumption" => ["OneBase → Снабжение → Склад: движения (выдачи минус сторно выдач)"],
         _ => ["OneBase → Продажи (Linko): по правилам отчётов продаж"],
     };
 
@@ -173,13 +173,13 @@ public sealed class ForecastService(IAppDbContext db, IAnalytikDb adb, SalesAnal
             {
                 if (!SupplyPlanner.CanView(p))
                 {
-                    throw new QueryPlanException(QueryErrors.Denied, "Прогноз расхода сырья — снабжению, складу, производству и директору.");
+                    throw new QueryPlanException(QueryErrors.Denied, "Прогноз расхода сырья — снабжению, складу и директору.");
                 }
 
                 var since = FieldClock.DayStartUtc(from);
                 var used = await db.ProcurementStockMovements.AsNoTracking()
                     .Where(m => m.CreatedAt >= since && (itemId == null || m.ItemId == itemId)
-                        && (m.Kind == ProcurementMovementKind.Issue || m.Kind == ProcurementMovementKind.ProductionIssue || m.Kind == ProcurementMovementKind.ProductionReturn))
+                        && m.Kind == ProcurementMovementKind.Issue)
                     .Select(m => new { m.CreatedAt, m.Quantity })
                     .ToListAsync(ct);
                 var byDay = used.GroupBy(m => FieldClock.LocalDate(m.CreatedAt)).ToDictionary(g => g.Key, g => -g.Sum(m => m.Quantity));

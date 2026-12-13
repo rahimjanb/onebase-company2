@@ -10,8 +10,8 @@ public sealed class JwtOptions
 {
     public const string Section = "Jwt";
 
-    public string Issuer { get; set; } = "onebase";
-    public string Audience { get; set; } = "onebase";
+    public string Issuer { get; set; } = "company2";
+    public string Audience { get; set; } = "company2";
     public string SigningKey { get; set; } = string.Empty;
     /// <summary>
     /// Срок токена входа: сеанс длится, пока пользователь сам не выйдет, поэтому срок долгий (10 лет). Отзыв — на сервере:

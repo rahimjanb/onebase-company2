@@ -854,7 +854,7 @@ public partial class TelegramReportDbTests(DataManagerDb fixture) : IClassFixtur
         var tp = await service.SaveRecipientAsync(null, Tp(61, s.OtherChatId, "battle.evening", "incentive.evening", "incentive.rating"), true, s.AdminId, default);
         Assert.Equal(["battle.evening", "incentive.evening"], tp.Reports);
         await service.SaveRecipientAsync(null, Sv(s, [s.GroupChatId], "incentive.evening", "incentive.rating"), true, s.AdminId, default);
-        await service.SaveRecipientAsync(null, new ReportRecipientInput(TelegramReportRoles.Rm, "Канал Candy Gold | Agent", null, null, null, null, [s.PrivateChatId],
+        await service.SaveRecipientAsync(null, new ReportRecipientInput(TelegramReportRoles.Rm, "Канал продаж | Agent", null, null, null, null, [s.PrivateChatId],
             ["incentive.rating"], true), true, s.AdminId, default);
 
         fixture.Clock.Now = Utc(s.Today, 16, 30);

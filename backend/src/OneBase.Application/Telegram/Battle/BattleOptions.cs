@@ -25,7 +25,7 @@ public sealed class BattleOptions
     /// <summary>Окно среднего закупа: последние N месяцев, включая текущий.</summary>
     public int WindowMonths { get; set; } = 4;
 
-    /// <summary>Активная база: средний закуп Candy Gold, сум/мес, не меньше.</summary>
+    /// <summary>Активная база: средний закуп нашей продукции, сум/мес, не меньше.</summary>
     public decimal ActiveBaseMinAvg { get; set; } = 50_000;
 
     /// <summary>Цель Твизос не ставится ТТ со средним закупом меньше: набор больше её месячного закупа.</summary>

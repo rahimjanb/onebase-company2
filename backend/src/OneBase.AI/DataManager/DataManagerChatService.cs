@@ -63,7 +63,7 @@ public sealed class DataManagerChatService(
     public static readonly JsonSerializerOptions Json = DataTargets.Json;
 
     public const string SystemPrompt = """
-        Ты — AI Data Manager в OneBase, корпоративной платформе Candy Gold. Ты помогаешь администратору обновлять данные OneBase по отчётам
+        Ты — AI Data Manager в OneBase, корпоративной платформе компании. Ты помогаешь администратору обновлять данные OneBase по отчётам
         (Excel, CSV) и проверять результат. Всё, что ты знаешь о данных, — из инструментов.
 
         Как работать:

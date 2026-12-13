@@ -249,7 +249,7 @@ body:has([data-palette="sales-secondary"]) :is([data-topbar], [data-sales-bar]) 
   /* Основа фона «Выполнения плана» под градиентом статуса: доля цвета статуса и с чем он смешан (в тёмной — bg, как #1A0E14 макета). */
   --sec-panel-tint: 3%;
   --sec-panel-base: var(--color-surface);
-  /* Тень плавающих кнопок («Технолог»: Техкарты / Смены / Отчёты): в светлой — лёгкая, в тёмной — как в макете (0 4 12 #00000040). */
+  /* Тень плавающих кнопок: в светлой — лёгкая, в тёмной — как в макете (0 4 12 #00000040). */
   --sec-float-shadow: 0 2px 8px rgb(14 19 34 / 0.06);
 }
 
@@ -329,7 +329,7 @@ body:has([data-palette="sales-secondary"]) {
     background-image: radial-gradient(65% 60% at 85% 0%, rgb(27 63 160 / 0.18), rgb(6 9 20 / 0));
   }
 }
-/* «Технолог» (data-glow="both"): второе свечение — снизу слева, как в макете kPu1u. */
+/* «Аналитик» (data-glow="both"): второе свечение — снизу слева, как в макете kPu1u. */
 :root[data-theme="dark"] body:has([data-palette="sales-secondary"][data-glow="both"]),
 :root[data-brand="onebase"]:not([data-theme="light"]) body:has([data-palette="sales-secondary"][data-glow="both"]) {
   background-image:

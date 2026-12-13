@@ -59,9 +59,9 @@ test("колокольчик: точка до 9 непрочитанных, «9+
 
 test("вкладки разделов — только при доступе; числа — у «Все» и «Непрочитанные»", () => {
   assert.deepEqual(filtersFor(["work.tasks"]), ["all", "unread", "tasks"]);
-  assert.deepEqual(filtersFor(["work.tasks", "ai.agents.run", "hr.read"]), ["all", "unread", "tasks", "ai", "hr"]);
-  assert.deepEqual(filtersFor(["hr.department"]), ["all", "unread", "hr"]);
-  const counts = { all: 12, unread: 4, tasks: 5, ai: 3, hr: 1 };
+  assert.deepEqual(filtersFor(["work.tasks", "ai.agents.run"]), ["all", "unread", "tasks", "ai"]);
+  assert.deepEqual(filtersFor(["files.read"]), ["all", "unread"]);
+  const counts = { all: 12, unread: 4, tasks: 5, ai: 3 };
   assert.equal(filterCount("all", counts), 12);
   assert.equal(filterCount("unread", counts), 4);
   assert.equal(filterCount("tasks", counts), null);
@@ -85,14 +85,14 @@ test("карточка push: default — показать; включено и �
 
 test("прочитано, удаление и «прочитать все» обновляют счётчики сразу", () => {
   const item = (id, read, category = "tasks") => ({ id, read, readAt: null, category, type: "task_assigned", kind: "", title: id, body: null, href: null, createdAt: at(30, 9, 0), severity: "info", actions: [] });
-  const page = { items: [item("a", false), item("b", true), item("c", false, "ai")], nextCursor: null, counts: { all: 3, unread: 2, tasks: 2, ai: 1, hr: 0 }, unread: 2 };
+  const page = { items: [item("a", false), item("b", true), item("c", false, "ai")], nextCursor: null, counts: { all: 3, unread: 2, tasks: 2, ai: 1 }, unread: 2 };
   const read = applyRead(page, "a", true);
   assert.equal(read.counts.unread, 1);
   assert.equal(read.items[0].read, true);
   assert.equal(applyRead(read, "a", false).counts.unread, 2);
   assert.equal(applyRead(page, "b", true), page); // уже прочитано — без изменений
   const removed = applyRemove(page, "c");
-  assert.deepEqual(removed.counts, { all: 2, unread: 1, tasks: 2, ai: 0, hr: 0 });
+  assert.deepEqual(removed.counts, { all: 2, unread: 1, tasks: 2, ai: 0 });
   assert.equal(applyReadAll(page).counts.unread, 0);
   assert.ok(applyReadAll(page).items.every((n) => n.read));
   assert.deepEqual(freshIds([item("a", false)], [item("n", false), item("a", false)]), ["n"]);

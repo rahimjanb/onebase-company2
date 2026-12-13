@@ -12,17 +12,15 @@ export async function generateMetadata() {
 
 /**
  * Календарь: неделя (с понедельника) — встречи, сроки отчётов, важные события и сроки моих задач. ?date — любой день недели,
- * ?event — открыть событие (ссылка из уведомления или «Моего дня»). Что видно и что можно менять — решает сервер; собеседование с кандидатом
- * в форме — тем, кто ведёт подбор.
+ * ?event — открыть событие (ссылка из уведомления или «Моего дня»). Что видно и что можно менять — решает сервер.
  */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ date?: string; event?: string }> }) {
   const params = await searchParams;
   const today = todayIn(new Date());
   const week = weekOf(parseDate(params.date) ?? today);
-  const [items, abilities, recruitment, locale] = await Promise.all([
+  const [items, abilities, locale] = await Promise.all([
     apiTry<CalendarItem[]>(`/api/calendar?from=${week[0]}&to=${week[6]}`),
     apiTry<CalendarAbilities>("/api/calendar/abilities"),
-    apiTry<{ canManage: boolean }>("/api/hr/recruitment/context"),
     getLocale(),
   ]);
   return (
@@ -33,7 +31,6 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       abilities={abilities}
       openEvent={params.event ?? null}
       locale={locale}
-      canInterview={recruitment?.canManage ?? false}
     />
   );
 }

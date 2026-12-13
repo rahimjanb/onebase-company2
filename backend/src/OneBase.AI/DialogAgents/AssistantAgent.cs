@@ -37,7 +37,7 @@ public sealed class AssistantAgent(
         await delivery.SupersedeAsync(turn.ConversationId, "Собеседник написал ещё — ответ AI заменён новым", ct);
         var uzbek = DialogAgentPrompt.Uzbek(agent, turn.Text, null);
         var phrase = DialogAgentRules.HandoffIn(turn.Text, agent.HandoffPhrases);
-        if (phrase is not null || Recruitment.RecruiterRules.AsksForHuman(turn.Text))
+        if (phrase is not null || DialogAgentRules.AsksForHuman(turn.Text))
         {
             await HandoffAsync(agent, turn, phrase is null ? "Собеседник просит человека." : $"В сообщении — фраза «{phrase}» (по настройкам — сразу к сотруднику).",
                 [HandoffText(agent, uzbek)], template: true, ct);

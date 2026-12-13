@@ -67,15 +67,11 @@ test("изменение всегда со знаком", () => {
   assert.equal(signed("−15,2 п.п."), "−15,2 п.п.");
 });
 
-test("быстрые вопросы и источники — по правам: без HR — без вопроса об опозданиях", () => {
+test("быстрые вопросы и источники — по правам", () => {
   const sales = quickQuestions(["sales.read"]);
-  assert.ok(!sales.some((q) => q.text.includes("опаздывает")));
   assert.equal(sales.length, 6);
-  assert.ok(quickQuestions(["sales.read", "hr.read"]).some((q) => q.text === "Кто чаще всех опаздывает?"));
-  assert.ok(quickQuestions(["hr.department"]).some((q) => q.text === "Кто чаще всех опаздывает?"));
   assert.deepEqual(quickQuestions([]), []);
-  assert.deepEqual(sourceLabels(["sales.read", "finance.read", "hr.read"]), ["продажи", "финансы", "склад", "HR"]);
-  assert.deepEqual(sourceLabels(["hr.department"]), ["HR"]);
+  assert.deepEqual(sourceLabels(["sales.read", "finance.read"]), ["продажи", "финансы", "склад"]);
   // Снабжение: снабженцу — вопросы о поставках, переплатах и ценах; сотруднику — о своих заявках.
   const buyer = quickQuestions(["procurement.read", "procurement.request"]).map((q) => q.text);
   assert.ok(buyer.includes("Где мы переплачиваем поставщикам?") && buyer.includes("Какие поставки поставщиков просрочены?"));
@@ -128,7 +124,7 @@ test("строка статуса — по шагу, который идёт с�
     agentName: "Sales AI",
   });
   assert.equal(currentStep([{ stage: "compose", agent: null, agentName: null, status: "Running", note: null }]).key, "Формирую ответ");
-  // Аналитик перед ответом ждёт обновления отстающих данных (Linko, Verifix) — пользователь видит, что идёт.
+  // Аналитик перед ответом ждёт обновления отстающих данных (Linko) — пользователь видит, что идёт.
   assert.equal(currentStep([{ stage: "data", agent: null, agentName: null, status: "Running", note: "обновляю данные: Linko" }]).key,
     "Обновляю данные из источников перед ответом");
 });

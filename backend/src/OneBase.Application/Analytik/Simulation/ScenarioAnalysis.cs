@@ -268,7 +268,7 @@ public static class ScenarioAnalysis
             products.Add((p, p.Revenue / p.Kg, cost, baseKg * (1 + demandGrowthPercent / 100), baseKg));
         }
 
-        StatMath.Require(products.Count > 0, "Ни у одного проданного товара нет техкарты с ценами сырья — оптимальный выпуск не считается. " +
+        StatMath.Require(products.Count > 0, "Ни у одного проданного товара нет норм расхода сырья с ценами — оптимальный выпуск не считается. " +
                                              string.Join("; ", excluded.Take(5)));
         var vars = products.Select(x => new LpVariable(x.P.Name, (double)(x.Price - x.Cost), 0, (double)x.Cap)).ToList();
         var constraints = new List<LpConstraint>();
@@ -288,7 +288,7 @@ public static class ScenarioAnalysis
         }
         else
         {
-            notes.Add("Мощность неизвестна (нет утверждённых смен и не введена) — ограничение мощности не учтено.");
+            notes.Add("Мощность неизвестна (не введена) — ограничение мощности не учтено.");
         }
 
         var lp = LinearProgram.Maximize(vars, constraints);

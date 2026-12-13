@@ -17,7 +17,6 @@ const dict: Dict = {
   "остатки сырья, расход, дни запаса, дефицит": "xomashyo qoldiqlari, sarf, zaxira kunlari, taqchillik",
   "что, сколько и когда закупить": "nima, qancha va qachon xarid qilish",
   "оплаты, расходы на закупки": "to'lovlar, xarid xarajatlari",
-  "посещаемость, отклонения, задачи отделов": "davomat, chetlanishlar, bo'lim vazifalari",
   "прогнозы со сценариями и точностью": "ssenariylar va aniqlik bilan prognozlar",
   "риски, отклонения, качество данных": "xavflar, chetlanishlar, ma'lumotlar sifati",
   "управленческие отчёты Excel и PDF": "boshqaruv hisobotlari Excel va PDF",
@@ -34,8 +33,6 @@ const dict: Dict = {
   "Отчёты · OneBase": "Hisobotlar · OneBase",
   "История аналитики · OneBase": "Tahlil tarixi · OneBase",
   "Аналитика продаж · OneBase": "Savdo tahlili · OneBase",
-  "Аналитика производства · OneBase": "Ishlab chiqarish tahlili · OneBase",
-  "Аналитика персонала · OneBase": "Xodimlar tahlili · OneBase",
   "Финансовая аналитика · OneBase": "Moliyaviy tahlil · OneBase",
   "Склад сырья · OneBase": "Xomashyo ombori · OneBase",
   "План закупок · OneBase": "Xarid rejasi · OneBase",
@@ -50,8 +47,6 @@ const dict: Dict = {
     "7–90 kunga nima, qancha va qachon xarid qilish: talab, sug'urta zaxirasi, mavjud qoldiq, tasdiqlangan yetkazib berishlar, byudjet va xavf",
   "Оплаты точек, оплаты к выручке, расходы на закупки — и каких финансовых данных в OneBase нет":
     "Savdo nuqtalari to'lovlari, to'lovlarning tushumga nisbati, xarid xarajatlari — va OneBase'da qaysi moliyaviy ma'lumotlar yo'q",
-  "Посещаемость, опоздания и отсутствия по подразделениям, задачи отделов и их просрочка":
-    "Bo'linmalar bo'yicha davomat, kechikishlar va kelmaslik, bo'lim vazifalari va ularning kechiktirilishi",
   "Продажи, оплаты и расход сырья: прогноз с диапазоном, сценарии «что если», точность на истории и прошлых прогнозов":
     "Savdo, to'lovlar va xomashyo sarfi: diapazonli prognoz, «agar» ssenariylari, tarix va oldingi prognozlar bo'yicha aniqlik",
   "Что требует внимания: риски, отклонения, качество данных и возможности — с причинами, гипотезами и рекомендациями":
@@ -104,12 +99,11 @@ const dict: Dict = {
   "Какие проблемы сейчас требуют вмешательства директора?": "Hozir qaysi muammolar direktor aralashuvini talab qiladi?",
   "Почему снизились продажи?": "Savdo nega pasaydi?",
   "Сколько сырья необходимо закупить на следующие 30 дней?": "Keyingi 30 kunga qancha xomashyo xarid qilish kerak?",
-  "Какой объём продукции можно произвести из текущих остатков?": "Joriy qoldiqlardan qancha mahsulot ishlab chiqarish mumkin?",
-  "Сравни продажи, производство и расходы за последние три месяца": "So'nggi uch oydagi savdo, ishlab chiqarish va xarajatlarni solishtir",
+  "Сравни продажи, закупки и расходы за последние три месяца": "So'nggi uch oydagi savdo, xaridlar va xarajatlarni solishtir",
   "Какие отделы не выполняют свои показатели?": "Qaysi bo'limlar o'z ko'rsatkichlarini bajarmayapti?",
   "Найди все риски, которые могут привести к финансовым потерям": "Moliyaviy yo'qotishga olib kelishi mumkin bo'lgan barcha xavflarni top",
 
-  // Продажи, производство, финансы, персонал
+  // Продажи и финансы
   "Показана ваша область продаж": "Sizning savdo hududingiz ko'rsatilgan",
   "Нет продаж по дням за период": "Davr uchun kunlik savdo yo'q",
   "Выручка по регионам": "Hududlar bo'yicha tushum",
@@ -123,15 +117,10 @@ const dict: Dict = {
   "Выполнение, %": "Bajarilish, %",
   "Прогноз, %": "Prognoz, %",
   "Сколько можно произвести из доступного сырья": "Mavjud xomashyodan qancha ishlab chiqarish mumkin",
-  "По действующим техкартам: выпуск ограничивает позиция с наименьшим запасом; * — не у всех позиций есть цена":
-    "Amaldagi texkartalar bo'yicha: chiqarishni eng kam zaxirali pozitsiya cheklaydi; * — hamma pozitsiyalarda narx yo'q",
-  "Действующих техкарт нет": "Amaldagi texkartalar yo'q",
-  "Утвердите техкарты в «Производство → Технолог».": "Texkartalarni «Ishlab chiqarish → Texnolog»da tasdiqlang.",
   "Техкарта": "Texkarta",
   "Можно произвести": "Ishlab chiqarish mumkin",
   "Ограничивает": "Cheklaydi",
   "Сырьё на базу, сум": "Bazaga xomashyo, so'm",
-  "База техкарты": "Texkarta bazasi",
   "нет цен": "narx yo'q",
   "Перерасход сырья против нормы": "Me'yordan ortiqcha xomashyo sarfi",
   "Перерасхода в периоде нет": "Davrda ortiqcha sarf yo'q",
@@ -143,7 +132,6 @@ const dict: Dict = {
   "Оплат за период нет или они вам не видны": "Davr uchun to'lovlar yo'q yoki ular sizga ko'rinmaydi",
   "оплат": "to'lov",
   "Чего нет в финансовых данных OneBase": "OneBase moliyaviy ma'lumotlarida nimalar yo'q",
-  "Минут опозданий": "Kechikish daqiqalari",
   "Сотрудников с отклонениями": "Chetlanishli xodimlar",
   "Отклонения по подразделениям": "Bo'linmalar bo'yicha chetlanishlar",
   "Отклонений за период нет": "Davr uchun chetlanishlar yo'q",
@@ -151,7 +139,6 @@ const dict: Dict = {
   "Выполнено за период": "Davr ichida bajarildi",
   "В срок, %": "Muddatida, %",
   "Задачи по отделам": "Bo'limlar bo'yicha vazifalar",
-  "Нет доступа к данным персонала и задач": "Xodimlar va vazifalar ma'lumotlariga kirish yo'q",
 
   // Склад и снабжение
   "Горизонт": "Gorizont",
@@ -247,8 +234,8 @@ const dict: Dict = {
   // Карта данных
   "Модули базы": "Baza modullari",
   "Таблиц, строк и доступно вам; связи между модулями — подтверждённые": "Jadvallar, qatorlar va sizga ochiqlari; modullar orasidagi bog'lanishlar — tasdiqlangan",
-  "Найти по смыслу: «продажи по точкам», «расход сырья», «опоздания», «xodimlar»…":
-    "Ma'no bo'yicha topish: «nuqtalar bo'yicha savdo», «xomashyo sarfi», «kechikishlar», «xodimlar»…",
+  "Найти по смыслу: «продажи по точкам», «расход сырья», «остатки», «xodimlar»…":
+    "Ma'no bo'yicha topish: «nuqtalar bo'yicha savdo», «xomashyo sarfi», «qoldiqlar», «xodimlar»…",
   "Только доступные мне": "Faqat menga ochiqlari",
   "Таблиц не найдено": "Jadvallar topilmadi",
   "Колонок": "Ustunlar",
@@ -331,8 +318,7 @@ const dict: Dict = {
   "Аналитик следит за обменом и обновляет отстающие данные сам": "Tahlilchi almashuvni kuzatadi va orqada qolgan ma'lumotlarni o'zi yangilaydi",
   "Продажи: заказы, возвраты, визиты": "Sotuvlar: buyurtmalar, qaytarishlar, tashriflar",
   "Остатки у дилеров и на складах": "Dilerlar va omborlardagi qoldiqlar",
-  "Посещаемость и опоздания": "Davomat va kechikishlar",
-  "Производство, склад сырья, снабжение": "Ishlab chiqarish, xomashyo ombori, ta'minot",
+  "Склад сырья, снабжение": "Xomashyo ombori, ta'minot",
   "Каталог базы": "Baza katalogi",
   "Поиск рисков": "Xavflarni qidirish",
   "обновляется": "yangilanmoqda",
@@ -465,6 +451,26 @@ const dict: Dict = {
   "Прогноз 30 дней": "30 kunlik prognoz",
   "Прогноз 4 нед.": "4 haftalik prognoz",
   "Точность": "Aniqlik",
+  // Общие подписи и тексты сервера, которые раньше переводились только в словарях удалённых разделов.
+  "другое": "boshqa",
+  "Строк": "Qatorlar",
+  "новых {c}, изменённых {u}": "yangi {c}, o'zgargan {u}",
+  "доступна": "mavjud",
+  "{n} мес.": "{n} oy",
+  "Прочие": "Boshqalar",
+  "{m} мин {s} с": "{m} daq. {s} s",
+  "Решено": "Hal qilindi",
+  "Источники": "Manbalar",
+  "не подтверждено": "tasdiqlanmagan",
+  "{n} из 100": "100 dan {n}",
+  "Сложность": "Murakkablik",
+  "Почему": "Nega",
+  // План закупок: плановая потребность и доступ (тексты сервера).
+  "Нет истории расхода и плановой потребности.": "Sarf tarixi va rejali ehtiyoj yo'q.",
+  "План закупок и склад сырья видят снабжение, склад и директор.": "Xaridlar rejasi va xomashyo omborini ta'minot, ombor va direktor ko'radi.",
+  "Склад сырья и закупки видят снабжение, склад и директор.": "Xomashyo ombori va xaridlarni ta'minot, ombor va direktor ko'radi.",
+  "Поставка не успеет до дефицита (срок {n} дн.) — позиции не будет на складе.": "Yetkazib berish taqchillikkacha ulgurmaydi (muddat {n} kun) — pozitsiya omborda bo'lmaydi.",
+  "Позиции больше не нужны": "Pozitsiyalar endi kerak emas",
 };
 
 export default dict;

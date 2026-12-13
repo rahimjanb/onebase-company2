@@ -6,8 +6,8 @@ import type { DepartmentTasks, WorkOverview } from "@/lib/tasks";
 
 /**
  * Вид главной из настоящих данных (lib/dashboard-data): что показывают блоки телефона и компьютера. Главный показатель — выполнение
- * плана продаж; нет доступа к продажам — явка; три колонки под ним — из того, что есть (прогноз, явка, задачи). Отделы — те, по которым
- * есть данные: «Продажи» (план месяца) и HR (явка за месяц). Строки уже переведены (t) — клиентские блоки выводят их как есть.
+ * плана продаж; три колонки под ним — из того, что есть (прогноз, задачи, выручка). Отделы — те, по которым есть данные: «Продажи»
+ * (план месяца). Строки уже переведены (t) — клиентские блоки выводят их как есть.
  */
 
 export type HomeTone = "success" | "warning" | "danger";
@@ -34,12 +34,12 @@ export type HomeStat = {
   href: string;
 };
 
-export type HomeHeadline = { kind: "sales" | "attendance"; label: string; value: number; tone: HomeTone };
+export type HomeHeadline = { kind: "sales"; label: string; value: number; tone: HomeTone };
 
 export type HomeView = {
   hero: HomeHero | null;
   stats: HomeStat[];
-  /** «План выполнен на 60,6%» / «Явка сегодня 71,4%» в приветствии. */
+  /** «План выполнен на 60,6%» в приветствии. */
   headline: HomeHeadline | null;
   /** Задачи: null — раздел недоступен. */
   tasks: MobileTasks | null;
@@ -49,8 +49,6 @@ export type HomeView = {
 /** Уровень продаж с сервера: от 90% — зелёный, от 60% — оранжевый, ниже — красный. */
 const salesTone = (level: string | null, value: number): HomeTone =>
   level === "Good" ? "success" : level === "Warning" ? "warning" : level === "Bad" ? "danger" : value >= 90 ? "success" : value >= 60 ? "warning" : "danger";
-/** Явка — как в HR: от 80% — зелёный, 70–79% — жёлтый, ниже — красный. */
-export const attendanceTone = (value: number): HomeTone => (value >= 80 ? "success" : value >= 70 ? "warning" : "danger");
 
 /** Задачи для кольца: выполненные за месяц, в работе (новые и в работе), на проверке; просроченные — часть открытых. */
 export function homeTasks(tasks: WorkOverview | null): MobileTasks | null {
@@ -70,10 +68,8 @@ export function homeTasks(tasks: WorkOverview | null): MobileTasks | null {
 }
 
 export function homeView(data: HomeFast, t: T): HomeView {
-  const { sales, hr, tasks } = data;
+  const { sales, tasks } = data;
   const execution = sales?.execution != null ? 100 * sales.execution : null;
-  const present = hr?.presentPct ?? null;
-  const presentDelta = present != null && hr?.comparePct != null ? present - hr.comparePct : null;
 
   let hero: HomeHero | null = null;
   if (sales && execution != null) {
@@ -84,14 +80,6 @@ export function homeView(data: HomeFast, t: T): HomeView {
       delta: vs != null ? { value: vs, text: `${signed(vs, 1)}%`, hint: t("к тем же дням прошлого месяца") } : null,
       ring: { value: execution, target: 90, tone: salesTone(sales.level, execution), label: t("цель") },
       href: "/sales",
-    };
-  } else if (present != null) {
-    hero = {
-      label: t("Явка сегодня"),
-      value: present,
-      delta: presentDelta != null ? { value: presentDelta, text: `${signed(presentDelta, 1)} ${t("п.п.")}`, hint: t("к прошлому рабочему дню") } : null,
-      ring: { value: present, target: 80, tone: attendanceTone(present), label: t("норма") },
-      href: "/hr",
     };
   }
 
@@ -108,18 +96,6 @@ export function homeView(data: HomeFast, t: T): HomeView {
           href: "/sales",
         }
       : null,
-    present != null && hero?.href !== "/hr"
-      ? {
-          key: "attendance",
-          label: t("Явка сегодня"),
-          value: present,
-          format: "pct1",
-          tone: attendanceTone(present) === "success" ? "text" : "warning",
-          sub: presentDelta != null ? `${signed(presentDelta, 1)} ${t("п.п.")}` : null,
-          subTone: presentDelta == null ? "muted" : presentDelta >= 0 ? "success" : "danger",
-          href: "/hr",
-        }
-      : null,
     tasks
       ? {
           key: "tasks",
@@ -132,21 +108,13 @@ export function homeView(data: HomeFast, t: T): HomeView {
           href: tasks.overdue > 0 ? "/tasks/all?status=overdue" : "/tasks",
         }
       : null,
-    hr?.monthRate != null
-      ? { key: "month", label: t("Явка за месяц"), value: hr.monthRate, format: "pct1", tone: "text", sub: null, subTone: "muted", href: "/hr/reports" }
-      : null,
     sales ? { key: "revenue", label: t("Выручка"), value: sales.revenue, format: "money", tone: "text", sub: t("за месяц"), subTone: "muted", href: "/sales" } : null,
   ];
 
   return {
     hero,
     stats: candidates.filter((s): s is HomeStat => s !== null).slice(0, 3),
-    headline:
-      execution != null
-        ? { kind: "sales", label: t("План выполнен на"), value: execution, tone: salesTone(sales?.level ?? null, execution) }
-        : present != null
-          ? { kind: "attendance", label: t("Явка сегодня"), value: present, tone: attendanceTone(present) }
-          : null,
+    headline: execution != null ? { kind: "sales", label: t("План выполнен на"), value: execution, tone: salesTone(sales?.level ?? null, execution) } : null,
     tasks: homeTasks(tasks),
     activeTasks: tasks?.open ?? null,
   };
@@ -159,7 +127,7 @@ function weekChange(values: (number | null)[] | null): number | null {
   return known.length > 1 ? known[known.length - 1] - known[known.length - 2] : null;
 }
 
-/** Отделы с данными: «Продажи» — выполнение плана месяца, HR — явка с начала месяца. Без доступа к разделу — строки нет. */
+/** Отделы с данными: «Продажи» — выполнение плана месяца. Без доступа к разделу — строки нет. */
 export function homeDepartments(data: HomeFast, trends: HomeTrends | null, t: T): MobileDepartment[] {
   const rows: MobileDepartment[] = [];
   const overdue = (code: string) => data.tasks?.departments.find((d) => d.code === code)?.overdue ?? 0;
@@ -177,28 +145,15 @@ export function homeDepartments(data: HomeFast, trends: HomeTrends | null, t: T)
       href: "/sales",
     });
   }
-  if (data.hr?.monthRate != null) {
-    rows.push({
-      code: "hr",
-      name: t("HR"),
-      metric: t("Явка с начала месяца"),
-      value: data.hr.monthRate,
-      trendWeek: weekChange(trends?.attendance ?? null),
-      status: data.hr.monthRate >= 80 ? "ok" : "attention",
-      overdue: overdue("hr"),
-      href: "/hr",
-    });
-  }
   return rows;
 }
 
-/** Недельные ряды для графика динамики: продажи к плану (цель 90%), выручка (без цели), явка (норма 80%). Ряда нет — вкладки нет. */
+/** Недельные ряды для графика динамики: продажи к плану (цель 90%), выручка (без цели). Ряда нет — вкладки нет. */
 export function homeSeries(trends: HomeTrends, t: T): TrendSeries[] {
   const weeks = trends.weeks.map((w) => t("Н{n}", { n: w.week }));
   const series: TrendSeries[] = [];
   if (trends.sales?.some((v) => v != null)) series.push({ key: "sales", label: t("Продажи"), weeks, values: trends.sales, target: 90, unit: "pct" });
   if (trends.revenue?.some((v) => v != null)) series.push({ key: "revenue", label: t("Выручка"), weeks, values: trends.revenue, unit: "money" });
-  if (trends.attendance?.some((v) => v != null)) series.push({ key: "attendance", label: t("Явка"), weeks, values: trends.attendance, target: 80, unit: "pct" });
   return series;
 }
 
@@ -207,10 +162,10 @@ export function homeSeries(trends: HomeTrends, t: T): TrendSeries[] {
 const toneOf: Record<HomeTone, Tone> = { success: "ok", warning: "warn", danger: "bad" };
 const bars = (values: (number | null)[] | null | undefined) => (values ?? []).map((v) => Math.max(0, Math.min(100, v ?? 0)));
 
-/** Четыре карточки KPI: план продаж, явка сегодня, активные задачи, просрочено — те, по которым есть данные. */
+/** Карточки KPI: план продаж, активные задачи, просрочено — те, по которым есть данные. */
 export function desktopKpis(data: HomeFast, trends: HomeTrends | null, t: T): Kpi[] {
   const list: Kpi[] = [];
-  const { sales, hr, tasks } = data;
+  const { sales, tasks } = data;
   if (sales?.execution != null) {
     const value = 100 * sales.execution;
     const vs = sales.vsPrevMonth != null ? 100 * sales.vsPrevMonth : null;
@@ -225,21 +180,6 @@ export function desktopKpis(data: HomeFast, trends: HomeTrends | null, t: T): Kp
           ? { tone: vs >= 0 ? "ok" : "bad", icon: vs >= 0 ? "up" : "down", text: `${signed(vs, 1)}%`, hint: t("к тем же дням прошлого месяца") }
           : { tone: "muted", icon: "plus", text: "—", hint: t("нет данных прошлого месяца") },
       bars: bars(trends?.sales),
-    });
-  }
-  if (hr?.presentPct != null) {
-    const delta = hr.comparePct != null ? hr.presentPct - hr.comparePct : null;
-    list.push({
-      id: "attendance",
-      label: t("Явка сегодня"),
-      value: `${fmt(hr.presentPct, 1)}%`,
-      tone: toneOf[attendanceTone(hr.presentPct)],
-      icon: "gauge",
-      change:
-        delta != null
-          ? { tone: delta >= 0 ? "ok" : "bad", icon: delta >= 0 ? "up" : "down", text: `${signed(delta, 1)} ${t("п.п.")}`, hint: t("к прошлому рабочему дню") }
-          : { tone: "muted", icon: "plus", text: "—", hint: t("сравнить не с чем") },
-      bars: bars(trends?.attendance),
     });
   }
   if (tasks) {
@@ -268,7 +208,7 @@ export function desktopKpis(data: HomeFast, trends: HomeTrends | null, t: T): Kp
 /** Строки таблицы «Состояние отделов»: показатель, тренд по неделям с данными (до 8), задачи и просрочки отдела. */
 export function desktopDepartments(rows: MobileDepartment[], trends: HomeTrends | null, work: DepartmentTasks[] | null): DepartmentRow[] {
   const trendOf = (code: string) =>
-    ((code === "sales" ? trends?.sales : code === "hr" ? trends?.attendance : null) ?? []).filter((v): v is number => v != null).slice(-8).map((v) => Math.round(v));
+    ((code === "sales" ? trends?.sales : null) ?? []).filter((v): v is number => v != null).slice(-8).map((v) => Math.round(v));
   return rows.map((r) => {
     const real = work?.find((d) => d.code === r.code);
     return {
@@ -286,11 +226,6 @@ export function desktopDepartments(rows: MobileDepartment[], trends: HomeTrends 
       href: r.href,
     };
   });
-}
-
-/** Сколько минут назад обновлены данные HR (последняя синхронизация с Verifix); нет — 0. */
-export function minutesSince(iso: string | null | undefined, now: Date): number {
-  return iso ? Math.max(0, Math.round((now.getTime() - Date.parse(iso)) / 60_000)) : 0;
 }
 
 // ---------- График динамики: общая шкала и итоги для телефона и компьютера ----------
@@ -330,5 +265,5 @@ export function trendStats(series: TrendSeries) {
   };
 }
 
-/** Куда ведёт «Подробнее» у ряда: продажи — в раздел продаж, явка — в отчёты HR. */
-export const trendHref = (series: TrendSeries) => (series.key === "attendance" ? "/hr/reports" : "/sales");
+/** Куда ведёт «Подробнее» у ряда: продажи и выручка — в раздел продаж. */
+export const trendHref = "/sales";

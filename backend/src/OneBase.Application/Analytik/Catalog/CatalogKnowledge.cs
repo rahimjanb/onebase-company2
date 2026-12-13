@@ -80,13 +80,13 @@ public static class CatalogKnowledge
             "учёт партий и срок годности. Цены, срока поставки и поставщика по умолчанию у позиции нет."),
         new("procurement.StockBalances", "Остатки склада снабжения",
             "Остаток позиции на складе в базовой единице: OnHand — физически, Reserved — зарезервировано заявками. Доступно = OnHand − Reserved " +
-            "(для производства — ещё без просроченных и непроверенных партий)."),
+            "(у позиций с партиями — ещё без просроченных и непроверенных партий)."),
         new("procurement.StockMovements", "Движения склада снабжения",
             "Журнал движений (не меняется задним числом): Quantity со знаком (+ приход, − расход). Kind: Receipt (приход), Issue (выдача отделу), " +
-            "WriteOff (списание), Adjustment (инвентаризация), TransferOut/TransferIn, ProductionIssue (выдача в производство), ProductionReturn " +
-            "(возврат из производства), ProductionOutput (выпуск на склад), SupplierReturn, Reversal (сторно). Расход = Issue + ProductionIssue − ProductionReturn.",
+            "WriteOff (списание), Adjustment (инвентаризация), TransferOut/TransferIn, BatchEntry (ввод партий), SupplierReturn, Reversal (сторно). " +
+            "Расход = Issue минус сторно выдач.",
             "CreatedAt"),
-        new("procurement.StockDocuments", "Складские документы", "Приходы, выдачи, списания, инвентаризации, перемещения: номер, вид, статус (Draft/Posted), связи с заказом, тендером, заданием."),
+        new("procurement.StockDocuments", "Складские документы", "Приходы, выдачи, списания, инвентаризации, перемещения: номер, вид, статус (Draft/Posted), связи с заказом и тендером."),
         new("procurement.Batches", "Партии сырья", "Партии: поставщик, даты изготовления, поступления и срока годности, цена единицы, статус качества (Approved/Pending/Rejected/Blocked)."),
         new("procurement.Requests", "Заявки на закупку", "Заявки отделов: вид (обычная, сырьё), статус, желаемая дата, автор и отдел."),
         new("procurement.RequestItems", "Позиции заявок", "Что просят: позиция, количество, со склада (FromStock), к закупке, заказано, получено, выдано, ориентировочная цена."),
@@ -97,27 +97,6 @@ public static class CatalogKnowledge
         new("procurement.Arrivals", "Приезды машин", "Машина с сырьём на территории: качество → вес → склад; статусы Quality/Ready — ещё не на складе."),
         new("procurement.Suppliers", "Поставщики", "Поставщики: название, юрлицо, условия оплаты, срок поставки (LeadTimeDays, дни), что поставляет, активен ли."),
         new("procurement.Warehouses", "Склады снабжения", "Склады: код, вид (центральный, сырьё, цех), по умолчанию."),
-
-        // ---- производство ----
-        new("production.Recipes", "Техкарты (рецептуры)",
-            "Версии техкарт: код, версия, статус (Draft/PendingApproval/Active/Archived; одна Active на код), выпуск (OutputName, OutputUnit, " +
-            "OutputQuantity — нормы даны на это количество), связь с товаром Linko (LinkoProductId) и с позицией склада (OutputItemId)."),
-        new("production.RecipeLines", "Нормы расхода техкарт", "Сырьё техкарты: позиция (ItemId → procurement.Items), норма на базу (Basis), потери (LossPercent)."),
-        new("production.RecipeStages", "Этапы техкарт", "Этапы производства: выход (YieldPercent), брак, влажность."),
-        new("production.Orders", "Производственные задания (план выпуска)",
-            "Задания: техкарта, план (PlannedQty в единице выпуска), дата, статус (Draft/Released/InProgress/Completed/Cancelled), факт выпуска (OutputQty).",
-            "PlannedDate"),
-        new("production.OrderLines", "Сырьё заданий", "Потребность задания по сырью: норма, потери, нужно (RequiredQty), выдано, возвращено; факт = выдано − возвращено."),
-        new("production.Shifts", "Смены производства", "Смены: выпуск годного (GoodOutput), упаковки, коробки; в расчёт идут только утверждённые (Approved)."),
-        new("production.ShiftDefects", "Брак смен", "Брак по видам в кг."),
-        new("production.ShiftMaterials", "Сырьё смен", "Взвешенное сырьё и брак сырья в единице позиции."),
-        new("production.RecipeImportRecipes", "Импорт техкарт (черновики разбора)", "Техкарты из Excel до утверждения: статус разбора, база 1000 кг, предложенный товар Linko."),
-
-        // ---- HR ----
-        new("hr.Employees", "Сотрудники (Verifix)", "Все сотрудники компании из Verifix: ФИО, подразделение, должность, график, статус, даты приёма и увольнения. Контакты скрыты."),
-        new("hr.TimesheetDays", "Табель по дням (Verifix)", "День сотрудника: план и факт часов, опоздание и ранний уход в минутах, отсутствие, документ.", "Date"),
-        new("hr.AttendanceEvents", "Приходы и уходы (Verifix)", "События прохода сотрудников (терминалы Verifix)."),
-        new("hr.References", "Справочники Verifix", "Подразделения (division), должности (job), графики (schedule), места (location): ключ — вид (Kind) + VerifixId."),
 
         // ---- задачи, AI, система ----
         new("work.Tasks", "Задачи отделов", "Задачи: отдел, исполнитель, срок, статус, приоритет, проект; закрытие и причина отмены."),
@@ -153,10 +132,6 @@ public static class CatalogKnowledge
         new("procurement.StockMovements.Quantity", "Количество (+ приход, − расход)", ColumnRoles.Quantity),
         new("procurement.StockMovements.UnitCost", "Цена единицы, сум", ColumnRoles.Money),
         new("procurement.Suppliers.LeadTimeDays", "Срок поставки, дней", ColumnRoles.Count),
-        new("production.Orders.PlannedQty", "План выпуска", ColumnRoles.Quantity),
-        new("production.Orders.OutputQty", "Факт выпуска", ColumnRoles.Quantity),
-        new("production.Shifts.GoodOutput", "Выпуск годного", ColumnRoles.Quantity),
-        new("hr.TimesheetDays.LateMinutes", "Опоздание, мин", ColumnRoles.Count),
     ];
 
     public static readonly IReadOnlyList<RelationKnowledge> Relations =
@@ -174,20 +149,9 @@ public static class CatalogKnowledge
         new("sales.StaffPlans.LinkoUserId", "linko.Users.Id"),
         new("sales.AgentPlans.LinkoUserId", "linko.Users.Id"),
         new("linko.Visits.UserId", "linko.Users.Id"),
-        new("production.Recipes.LinkoProductId", "linko.Products.Id"),
-        new("production.RecipeImportRecipes.LinkoProductId", "linko.Products.Id"),
-        new("twin.ObjectLinks.LinkoStockId", "linko.Stocks.Id"),
         new("sales.RegionPlans.CategoryId", "linko.ProductTypes.Id"),
         new("sales.FactoryPlans.CategoryId", "linko.ProductTypes.Id"),
         new("sales.AgentPlans.CategoryId", "linko.ProductTypes.Id"),
-        new("hr.Employees.DivisionId", "hr.References.VerifixId", "Kind=division"),
-        new("hr.Employees.JobId", "hr.References.VerifixId", "Kind=job"),
-        new("hr.Employees.ScheduleId", "hr.References.VerifixId", "Kind=schedule"),
-        new("hr.TimesheetDays.DivisionId", "hr.References.VerifixId", "Kind=division"),
-        new("hr.TimesheetDays.JobId", "hr.References.VerifixId", "Kind=job"),
-        new("hr.TimesheetDays.VerifixEmployeeId", "hr.Employees.VerifixId"),
-        new("hr.AttendanceEvents.VerifixEmployeeId", "hr.Employees.VerifixId"),
-        new("hr.AttendanceEvents.DivisionId", "hr.References.VerifixId", "Kind=division"),
     ];
 
     public static readonly IReadOnlyList<MetricKnowledge> Metrics =
@@ -210,17 +174,13 @@ public static class CatalogKnowledge
             "sales.DealerLedger, sales.DealerTerms"),
         new("finance.dealer_pnl", "P&L дилеров", "finance", "Прибыль завода на дилерах по месяцам (загружается через AI Data Manager).", "get_dealer_pnl", "sales.PnlValues"),
         new("procurement.available", "Доступный остаток сырья", "procurement",
-            "OnHand − Reserved; для производства — только годные партии (качество Approved, срок не истёк) минус резерв.", "analytik_warehouse, get_warehouse_stock",
+            "OnHand − Reserved; у позиций с партиями — только годные партии (качество Approved, срок не истёк) минус резерв.", "analytik_warehouse, get_warehouse_stock",
             "procurement.StockBalances, procurement.BatchBalances, procurement.Batches"),
-        new("procurement.consumption", "Расход сырья", "procurement", "Выдачи отделам и в производство минус возвраты из производства (движения Issue, ProductionIssue, ProductionReturn).",
+        new("procurement.consumption", "Расход сырья", "procurement", "Выдачи отделам минус сторно выдач (движения Issue, Reversal).",
             "analytik_warehouse", "procurement.StockMovements"),
         new("procurement.need", "Потребность в закупке", "procurement",
             "Прогноз спроса за горизонт + страховой запас − доступный остаток − подтверждённые поставки (заказы и тендеры в работе, машины на территории).",
-            "analytik_procurement_plan", "procurement.*, production.Orders, production.OrderLines"),
-        new("production.plan_fact", "План и факт выпуска", "production", "План — PlannedQty заданий, факт — OutputQty и выпуск утверждённых смен.", "analytik_production",
-            "production.Orders, production.Shifts"),
-        new("hr.attendance", "Посещаемость и дисциплина", "hr", "Опоздания, ранние уходы, отсутствия, часы против плана по табелю Verifix.", "get_hr_timesheet, get_hr_deviations",
-            "hr.TimesheetDays"),
+            "analytik_procurement_plan", "procurement.*"),
     ];
 
     private static readonly Dictionary<string, TableKnowledge> TableIndex = Tables.ToDictionary(t => t.Target, StringComparer.Ordinal);

@@ -33,23 +33,23 @@ public sealed class FilesOptions
         string.IsNullOrWhiteSpace(PublicDomain) ? null : $"{PublicScheme.Trim()}://{PublicDomain.Trim().Trim('/')}";
 
     /// <summary>
-    /// Адрес без пароля — секретная ссылка отдела: «https://files.example.com/k/{код}/production». Word и Excel (Microsoft 365) блокируют
+    /// Адрес без пароля — секретная ссылка отдела: «https://files.example.com/k/{код}/sales». Word и Excel (Microsoft 365) блокируют
     /// вход по логину и паролю (Basic) на любой сервер, пока это не разрешено на компьютере; по ссылке пароль не спрашивается вовсе.
     /// </summary>
     /// <remarks>folder — код отдела, имя общей папки («Общие файлы») или пусто: личная ссылка открывает всё доступное сразу.</remarks>
     public string? LinkUrl(string token, string folder) =>
         PublicRoot() is { } root ? $"{root}/k/{token}" + (folder.Length > 0 ? "/" + Uri.EscapeDataString(folder) : "") : null;
 
-    /// <summary>Тот же адрес путём Windows: «\\files.example.com@SSL\k\{код}\production».</summary>
+    /// <summary>Тот же адрес путём Windows: «\\files.example.com@SSL\k\{код}\sales».</summary>
     public string? LinkUncPath(string token, string folder) => UncPath(folder.Length > 0 ? $@"k\{token}\{folder}" : $@"k\{token}");
 
     /// <summary>«Мои файлы» по логину и паролю OneBase: «https://files.example.com/my» — папки отделов сотрудника и выданные ему общие папки.</summary>
     public string? MyUrl() => PublicRoot() is { } root ? $"{root}/my" : null;
 
-    /// <summary>Адрес папки отдела для «Подключить сетевой диск»: «https://files.example.com/production».</summary>
+    /// <summary>Адрес папки отдела для «Подключить сетевой диск»: «https://files.example.com/sales».</summary>
     public string? FolderUrl(string departmentCode) => PublicRoot() is { } root ? $"{root}/{departmentCode}" : null;
 
-    /// <summary>Тот же адрес в виде пути Windows: «\\files.example.com@SSL\production».</summary>
+    /// <summary>Тот же адрес в виде пути Windows: «\\files.example.com@SSL\sales».</summary>
     public string? UncPath(string departmentCode)
     {
         if (string.IsNullOrWhiteSpace(PublicDomain))
@@ -57,7 +57,7 @@ public sealed class FilesOptions
             return null;
         }
 
-        // Порт в пути Windows пишется через «@»: \\host@SSL@8443\production.
+        // Порт в пути Windows пишется через «@»: \\host@SSL@8443\sales.
         var parts = PublicDomain.Trim().Trim('/').Split(':', 2);
         var ssl = PublicScheme.Trim().Equals("https", StringComparison.OrdinalIgnoreCase) ? "@SSL" : "";
         var port = parts.Length == 2 ? "@" + parts[1] : "";

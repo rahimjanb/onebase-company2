@@ -58,9 +58,8 @@ public class SalesAccessDbTests(DataManagerDb fixture) : IClassFixture<DataManag
     [Fact]
     public void Sales_roles_open_sales_by_regions_and_sales_base_rm_does_not_open_sales()
     {
-        var all = Application.Security.SystemRoles.All.ToDictionary(r => r.Name);
-        Assert.Contains(Application.Security.Permissions.SalesRead, all[Application.Security.SystemRoles.SalesRm].Permissions);
-        Assert.Contains(Application.Security.Permissions.SalesRead, all[Application.Security.SystemRoles.SalesSupervisor].Permissions);
+        // Модуль продаж Linko здесь выключен: роли РМ и супервайзера не создаются, но охват по их названиям работает, если роли заведут.
+        Assert.DoesNotContain(Application.Security.SystemRoles.All, r => r.Name is Application.Security.SystemRoles.SalesRm or Application.Security.SystemRoles.SalesSupervisor);
         Assert.Equal(SalesScopeLevel.Rm, SalesScopeAdmin.LevelOfRole("РМ"));
         Assert.Equal(SalesScopeLevel.Supervisor, SalesScopeAdmin.LevelOfRole("Супервайзер продаж"));
         Assert.Null(SalesScopeAdmin.LevelOfRole("Супервайзер")); // Sales Base
@@ -243,7 +242,7 @@ public class SalesAccessDbTests(DataManagerDb fixture) : IClassFixture<DataManag
         }
 
         Api.Controllers.UsersController.UserInput Input(Guid role, IReadOnlyList<Guid>? regions) =>
-            new($"rm-new-{org.S}", "Рустам", "Каримов", null, null, "РМ", role, "Pass-12345", NoVerifix: true, SalesRegionIds: regions);
+            new($"rm-new-{org.S}", "Рустам", "Каримов", null, null, "РМ", role, "Pass-12345", SalesRegionIds: regions);
 
         var rejected = await Users().Create(Input(rmRole.Id, []), default);
         var error = ((Microsoft.AspNetCore.Mvc.ObjectResult)rejected).Value!;

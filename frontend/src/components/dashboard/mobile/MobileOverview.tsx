@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import ts from "@/components/hr/timesheet/timesheet.module.css";
+import ts from "./tokens.module.css";
 import { getT } from "@/i18n/server";
 import type { AiAlertsView } from "@/lib/ai";
 import type { HomeFast, HomeTrends } from "@/lib/dashboard-data";
@@ -32,8 +32,6 @@ type Props = {
   departments: { code: string; name: string }[];
   /** Есть право на консультанта: без него «Фокуса дня» и AI-отчёта нет. */
   consultant: boolean;
-  /** Доступ к HR: без него фильтра по сотрудникам нет. */
-  employees: boolean;
   alerts: Promise<AiAlertsView | null>;
   home: Home;
   /** Что ждёт решения пользователя (согласования, «можно получить», принято на склад) — под приветствием; нет дел — ничего. */
@@ -42,10 +40,10 @@ type Props = {
 
 /**
  * Мобильный «Обзор» (< 768): приветствие, фильтры, KPI, быстрые действия, «Фокус дня», динамика, задачи, отделы, AI-отчёт и свежесть
- * данных. Цифры — настоящие (lib/dashboard-data): продажи, HR и задачи. Каждый блок ждёт только свои данные и до тех пор показывает
+ * данных. Цифры — настоящие (lib/dashboard-data): продажи и задачи. Каждый блок ждёт только свои данные и до тех пор показывает
  * заготовку: медленная динамика (прошлые месяцы продаж) не держит остальную страницу.
  */
-export async function MobileOverview({ name, now, locale, apiOk, departments, consultant, employees, alerts, home, attention }: Props) {
+export async function MobileOverview({ name, now, locale, apiOk, departments, consultant, alerts, home, attention }: Props) {
   const t = await getT();
   const loading = t("Загрузка");
   const at = now.toISOString();
@@ -63,7 +61,7 @@ export async function MobileOverview({ name, now, locale, apiOk, departments, co
           <Head name={name} now={now} locale={locale} fast={home.fast} />
         </Suspense>
         {attention}
-        <Filters departments={departments.map((d) => ({ code: d.code, name: d.name }))} employees={employees} />
+        <Filters departments={departments.map((d) => ({ code: d.code, name: d.name }))} />
         <Suspense fallback={<KpiSkeleton label={loading} />}>
           <Kpi fast={home.fast} />
         </Suspense>

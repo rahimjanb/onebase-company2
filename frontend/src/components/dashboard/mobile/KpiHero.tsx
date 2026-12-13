@@ -49,7 +49,7 @@ const ringColor: Record<HomeTone, string> = { success: "var(--ts-success)", warn
 export const formatStat = (value: number, format: HomeFormat, t: T) =>
   format === "pct1" ? `${fmt(value, 1)}%` : format === "money" ? money(value, t) : fmt(Math.round(value));
 
-/** Кольцо цели 72×72: прогресс — значение, цвет — по правилам раздела (продажи, явка); в центре — «цель 90%». */
+/** Кольцо цели 72×72: прогресс — значение, цвет — по правилам раздела продаж; в центре — «цель 90%». */
 function GoalRing({ ring, label }: { ring: HomeHero["ring"]; label: string }) {
   const share = Math.max(0, Math.min(1, ring.value / 100));
   return (
@@ -103,8 +103,8 @@ function Stat({ stat, first }: { stat: HomeStat; first: boolean }) {
 }
 
 /**
- * Главная карточка: главный показатель крупно (выполнение плана продаж; нет доступа — явка), изменение к прошлому периоду и кольцо цели;
- * ниже — до трёх колонок из того, что есть (прогноз, явка, задачи), тап ведёт в раздел. Нет ни одного показателя — карточки нет.
+ * Главная карточка: главный показатель крупно (выполнение плана продаж), изменение к прошлому периоду и кольцо цели;
+ * ниже — до трёх колонок из того, что есть (прогноз, задачи), тап ведёт в раздел. Нет ни одного показателя — карточки нет.
  */
 export function KpiHero({ hero, stats }: { hero: HomeHero | null; stats: HomeStat[] }) {
   const t = useT();

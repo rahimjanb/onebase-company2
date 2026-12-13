@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Bot, Plus, Send } from "lucide-react";
 import { button, field, primary } from "@/components/ai/form";
-import { Badge, Card, ErrorText, useAction } from "@/components/recruitment/ui";
+import { Badge, Card, ErrorText, useAction } from "@/components/agents/ui";
 import { useT } from "@/i18n/client";
 import { agentsApi, kindLabel, type AgentDepartment, type AgentKind } from "@/lib/agents";
 
@@ -24,7 +24,7 @@ export function AgentsOverview({ initial }: { initial: AgentDepartment[] }) {
     <div className="space-y-4">
       <p className="max-w-3xl text-sm text-ink-2">
         {t(
-          "ИИ-агенты ведут переписку в Telegram от имени отдела: отвечают кандидатам, клиентам и поставщикам как опытный сотрудник — сразу, коротко и по делу. Все настройки агента — внутри него: как представляется и пишет, что ему можно и нельзя, рабочее время, готовые ответы, журнал ответов и проверка. Представляется именем и ролью, но на прямой вопрос «вы бот?» честно говорит, что он виртуальный помощник.",
+          "ИИ-агенты ведут переписку в Telegram от имени отдела: отвечают клиентам и поставщикам как опытный сотрудник — сразу, коротко и по делу. Все настройки агента — внутри него: как представляется и пишет, что ему можно и нельзя, рабочее время, готовые ответы, журнал ответов и проверка. Представляется именем и ролью, но на прямой вопрос «вы бот?» честно говорит, что он виртуальный помощник.",
         )}
       </p>
       <div className="grid gap-4 lg:grid-cols-2">

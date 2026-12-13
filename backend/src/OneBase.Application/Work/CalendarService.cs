@@ -60,8 +60,7 @@ public sealed record CalendarEventView(
     bool ForEveryone,
     CalendarPerson? Organizer,
     IReadOnlyList<CalendarPerson> Participants,
-    bool CanEdit,
-    string? ManagedBy = null);
+    bool CanEdit);
 
 /// <summary>Что может пользователь в календаре: события отдела (его код) и всей компании.</summary>
 public sealed record CalendarAbilities(IReadOnlyList<CalendarDepartmentOption> Departments, bool CanAddForEveryone);
@@ -70,7 +69,7 @@ public sealed record CalendarDepartmentOption(string Code, string Name);
 
 /// <summary>
 /// Календарь OneBase: встречи, сроки отчётов, важные события и сроки моих задач. Кто видит событие — автор, участники, сотрудники отдела
-/// события, все (событие компании). Событие отдела создаёт руководитель отдела, HR или руководство; событие компании — HR или руководство.
+/// события, все (событие компании). Событие отдела создаёт руководитель отдела или руководство; событие компании — руководство.
 /// Менять и удалять — автор или руководство. Участникам приходит уведомление о приглашении и о переносе.
 /// </summary>
 public sealed class CalendarService(IAppDbContext db, UserNotifier notifier, IAuditLogger audit)
@@ -82,7 +81,7 @@ public sealed class CalendarService(IAppDbContext db, UserNotifier notifier, IAu
 
     // ---------- Правила (чистые функции) ----------
 
-    public static bool CanAddForEveryone(WorkContext ctx) => ctx.SeesAll || ctx.Permissions.Contains(Permissions.HrRead);
+    public static bool CanAddForEveryone(WorkContext ctx) => ctx.SeesAll;
 
     public static bool CanAddForDepartment(WorkContext ctx, Guid departmentId) => CanAddForEveryone(ctx) || ctx.Heads(departmentId);
 
@@ -156,19 +155,7 @@ public sealed class CalendarService(IAppDbContext db, UserNotifier notifier, IAu
         return new CalendarEventView(e.Id, e.Title, e.Description, e.Kind, DateOnly.FromDateTime(start.DateTime), e.AllDay ? null : TimeOnly.FromDateTime(start.DateTime),
             e.AllDay || e.EndsAt is null ? null : TimeOnly.FromDateTime(e.EndsAt.Value.ToOffset(Offset).DateTime), e.AllDay, e.Location, e.Department?.Code,
             e.Department?.Name, e.ForEveryone, Person(e.CreatedBy),
-            e.Participants.Select(p => Person(p.User)).OfType<CalendarPerson>().OrderBy(p => p.Name).ToList(), CanEdit(ctx, e) && !await InterviewAsync(id, ct),
-            await InterviewAsync(id, ct) ? "recruitment" : null);
-    }
-
-    /// <summary>Событие — отражение собеседования подбора: меняется только вместе с ним (HR → «Подбор» → «Собеседования»).</summary>
-    private Task<bool> InterviewAsync(Guid eventId, CancellationToken ct) => db.Interviews.AnyAsync(i => i.CalendarEventId == eventId, ct);
-
-    private async Task GuardInterviewAsync(Guid eventId, CancellationToken ct)
-    {
-        if (await InterviewAsync(eventId, ct))
-        {
-            throw new FieldConflictException("Это собеседование подбора — перенести или отменить его можно в HR → «Подбор» → «Собеседования»: так изменится и запись о собеседовании, и кандидату придёт сообщение.");
-        }
+            e.Participants.Select(p => Person(p.User)).OfType<CalendarPerson>().OrderBy(p => p.Name).ToList(), CanEdit(ctx, e));
     }
 
     /// <summary>Кого можно пригласить: действующие пользователи по имени (до 30).</summary>
@@ -224,8 +211,6 @@ public sealed class CalendarService(IAppDbContext db, UserNotifier notifier, IAu
             throw new FieldForbiddenException("Менять событие может его автор или руководство.");
         }
 
-        await GuardInterviewAsync(id, ct);
-
         var (startsAt, endsAt, allDay) = (e.StartsAt, e.EndsAt, e.AllDay);
         var participants = await ApplyAsync(ctx, e, input, ct);
         var before = e.Participants.Select(p => p.UserId).ToHashSet();
@@ -264,8 +249,6 @@ public sealed class CalendarService(IAppDbContext db, UserNotifier notifier, IAu
         {
             throw new FieldForbiddenException("Удалить событие может его автор или руководство.");
         }
-
-        await GuardInterviewAsync(id, ct);
 
         db.CalendarEvents.Remove(e);
         await db.SaveChangesAsync(ct);
@@ -312,10 +295,10 @@ public sealed class CalendarService(IAppDbContext db, UserNotifier notifier, IAu
         if (!string.IsNullOrWhiteSpace(input.Department))
         {
             var found = await db.Departments.AsNoTracking().FirstOrDefaultAsync(d => d.Code == input.Department, ct) ?? throw new FieldValidationException("Отдел не найден.");
-            // Прежний отдел события можно оставить; новый — только свой (руководитель), HR или руководство.
+            // Прежний отдел события можно оставить; новый — только свой (руководитель) или руководство.
             if (found.Id != e.DepartmentId && !CanAddForDepartment(ctx, found.Id))
             {
-                throw new FieldForbiddenException("Событие для отдела создаёт руководитель отдела, HR или руководство.");
+                throw new FieldForbiddenException("Событие для отдела создаёт руководитель отдела или руководство.");
             }
 
             department = found.Id;
@@ -323,7 +306,7 @@ public sealed class CalendarService(IAppDbContext db, UserNotifier notifier, IAu
 
         if (input.ForEveryone && !e.ForEveryone && !CanAddForEveryone(ctx))
         {
-            throw new FieldForbiddenException("Событие для всей компании создаёт HR или руководство.");
+            throw new FieldForbiddenException("Событие для всей компании создаёт руководство.");
         }
 
         var ids = (input.Participants ?? []).Distinct().ToList();

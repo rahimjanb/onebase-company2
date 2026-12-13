@@ -209,7 +209,7 @@ public class TelegramTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         var turn = Assert.Single(fixture.Consultant.Turns);
         Assert.Equal(manager, turn.UserId);
         Assert.Equal("telegram", turn.Channel!.Name);
-        Assert.Contains("Candy Gold", turn.Channel.Instructions);
+        Assert.Contains("сотрудник компании", turn.Channel.Instructions);
         Assert.True(fixture.Telegram.Typing > 0); // пока готовился ответ — «печатает…»
         Assert.Contains("<b>Продажи</b>", fixture.Telegram.Sent[^1].Message.Text);
         var conversation = await db.AiConversations.AsNoTracking().SingleAsync(c => c.UserId == manager);
@@ -262,10 +262,10 @@ public class TelegramTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
 
         await accounts.StartLoginAsync(accountId, "+998901234567", fixture.AdminId);
         await accounts.SubmitCodeAsync(accountId, fixture.Telegram.Code, fixture.AdminId);
-        fixture.Gateway.Script.Enqueue(_ => "Здравствуйте! Я сотрудник компании Candy Gold, помогаю с отчётами.");
+        fixture.Gateway.Script.Enqueue(_ => "Здравствуйте! Я сотрудник компании, помогаю с отчётами.");
         await agent.ProcessAsync(Msg(accountId, Olga, 1, 5004, "Привет, ты кто?", username: "Olga"), default);
         Assert.Equal(5004, (await db.TelegramUserPermissions.AsNoTracking().SingleAsync(p => p.Id == olga.Id)).TelegramUserId);
-        Assert.Contains("Candy Gold", fixture.Telegram.Sent[^1].Message.Text);
+        Assert.Contains("сотрудник компании", fixture.Telegram.Sent[^1].Message.Text);
 
         // Username потом занял другой человек — права остались за Telegram ID Ольги.
         var stranger = new TelegramPeerRef(5005, TelegramChatType.Private, false, 55);
@@ -597,7 +597,7 @@ public class TelegramTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         Assert.Equal(0, await db.TelegramAgentExecutions.CountAsync());
         var call = fixture.Gateway.Calls[^1].Messages;
         var system = call[0].Content;
-        Assert.Contains("сотрудник компании Candy Gold", system);
+        Assert.Contains("Кто ты: сотрудник компании.", system);
         Assert.Contains("не утверждай, что ты человек", system);
         Assert.Contains("насколько всё хорошо или плохо", system);
         Assert.Contains("«Отчёт за октябрь» — 18.10.2026 14:00", system);
@@ -605,10 +605,10 @@ public class TelegramTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         Assert.Equal(("Привет", "Здравствуйте!", "Когда будет следующий отчёт?"), (call[1].Content, call[2].Content, call[3].Content));
 
         // Своё представление агента — из настроек.
-        await accounts.SaveSettingsAsync(accountId, Settings(replyToUnknown: true) with { Persona = "Анна, менеджер Candy Gold" }, fixture.AdminId);
-        fixture.Gateway.Script.Enqueue(_ => "Я Анна, менеджер Candy Gold.");
+        await accounts.SaveSettingsAsync(accountId, Settings(replyToUnknown: true) with { Persona = "Анна, менеджер отдела продаж" }, fixture.AdminId);
+        fixture.Gateway.Script.Enqueue(_ => "Я Анна, менеджер отдела продаж.");
         await agent.SimulateAsync(accountId, new AgentTestInput(chats[Ivan.PeerId], null, "Ты кто?"), default);
-        Assert.Contains("Анна, менеджер Candy Gold", fixture.Gateway.Calls[^1].Messages[0].Content);
+        Assert.Contains("Анна, менеджер отдела продаж", fixture.Gateway.Calls[^1].Messages[0].Content);
 
         // Без чата — по примеру отчёта из запроса (в базу не пишется).
         fixture.Gateway.Script.Enqueue(_ => "Выполнение 70% — заметно ниже плана.");

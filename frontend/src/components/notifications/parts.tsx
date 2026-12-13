@@ -27,7 +27,6 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
-  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -59,7 +58,6 @@ const icons: Record<string, LucideIcon> = {
   "message-square-text": MessageSquareText,
   "square-check-big": SquareCheckBig,
   "at-sign": AtSign,
-  users: Users,
   "trending-down": TrendingDown,
   "trending-up": TrendingUp,
   "refresh-cw": RefreshCw,
@@ -79,7 +77,7 @@ const toneTile: Record<Tone, string> = {
 };
 
 /** Разделы «Что присылать»: код сервера → подпись. */
-export const categoryLabel: Record<string, string> = { tasks: "Задачи", ai: "AI", hr: "HR", sales: "Продажи", system: "Система" };
+export const categoryLabel: Record<string, string> = { tasks: "Задачи", ai: "AI", sales: "Продажи", system: "Система" };
 
 export function TypeTile({ n, size }: { n: Pick<NotificationItem, "type" | "severity">; size: "sm" | "md" }) {
   const view = typeOf(n);
@@ -597,7 +595,7 @@ export function EmptyNotifications({ compact }: { compact?: boolean }) {
         </span>
       </span>
       <h2 className={`mt-5 font-bold text-ink ${compact ? "text-base" : "text-xl"}`}>{t("Уведомлений пока нет")}</h2>
-      <p className={`mt-2 max-w-[300px] text-ink-3 ${compact ? "text-[13px]" : "text-sm"}`}>{t("Здесь появятся просрочки задач, упоминания, инсайты AI и события HR")}</p>
+      <p className={`mt-2 max-w-[300px] text-ink-3 ${compact ? "text-[13px]" : "text-sm"}`}>{t("Здесь появятся просрочки задач, упоминания и инсайты AI")}</p>
     </div>
   );
 }

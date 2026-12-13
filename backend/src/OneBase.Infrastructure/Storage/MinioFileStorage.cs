@@ -8,7 +8,7 @@ public sealed class MinioOptions
 {
     public const string Section = "Minio";
 
-    public string Endpoint { get; set; } = "localhost:9000";
+    public string Endpoint { get; set; } = "127.0.0.1:59000"; // MinIO company2 (не 9000 — это OneBase №1)
     public string AccessKey { get; set; } = string.Empty;
     public string SecretKey { get; set; } = string.Empty;
     public string Bucket { get; set; } = "onebase-files";

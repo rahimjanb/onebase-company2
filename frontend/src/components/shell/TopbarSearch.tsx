@@ -10,7 +10,7 @@ import { isActive, navLabel, settings, workspace } from "./Sidebar";
 
 /**
  * Поиск в шапке (ТЗ dashboard): 420×38, подсказка «⌘K»; Ctrl/⌘+K ставит курсор в поле, Esc убирает. Сам поиск по данным — следующий шаг.
- * В модулях с вкладками («Продажи», HR, «Задачи», «Заявки», «Снабжение») шапку занимают вкладки (ModuleNav) — поиска там нет.
+ * В модулях с вкладками («Продажи», «Задачи», «Заявки», «Снабжение») шапку занимают вкладки (ModuleNav) — поиска там нет.
  */
 export function TopbarSearch() {
   const t = useT();
@@ -37,7 +37,7 @@ export function TopbarSearch() {
         <input
           ref={input}
           type="search"
-          placeholder={t("Поиск по задачам, отделам, сотрудникам…")}
+          placeholder={t("Поиск по задачам и отделам…")}
           aria-label={t("Поиск")}
           onKeyDown={(e) => e.key === "Escape" && e.currentTarget.blur()}
           className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-4 [&::-webkit-search-cancel-button]:hidden"

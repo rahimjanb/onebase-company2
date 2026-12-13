@@ -8,7 +8,7 @@ const ev = (id, level, department, extra = {}) => ({
   key: id,
   level,
   department,
-  departmentName: { sales: "Продажи", hr: "HR", finance: "Финансы", tasks: "Задачи" }[department] ?? department,
+  departmentName: { sales: "Продажи", finance: "Финансы", tasks: "Задачи" }[department] ?? department,
   departmentIcon: "chart-line",
   title: `Событие ${id}`,
   metric: { value: "1 т", delta: "+5%" },
@@ -27,7 +27,7 @@ test("порядок «сначала важные»: уровень, срочн
   const list = [
     ev("a", "info", "sales", { score: 9 }),
     ev("b", "warning", "sales", { fresh: false, score: 5 }),
-    ev("c", "warning", "hr", { score: 1 }),
+    ev("c", "warning", "warehouse", { score: 1 }),
     ev("d", "critical", "finance", { score: 0.5 }),
     ev("e", "critical", "sales", { urgent: true, score: 0.1 }),
   ];
@@ -38,12 +38,12 @@ test("порядок «сначала важные»: уровень, срочн
 });
 
 test("фильтры и счётчики отделов и уровней", () => {
-  const list = [ev("a", "critical", "sales"), ev("b", "good", "hr"), ev("c", "good", "sales"), ev("d", "info", "custom")];
+  const list = [ev("a", "critical", "sales"), ev("b", "good", "finance"), ev("c", "good", "sales"), ev("d", "info", "custom")];
   assert.deepEqual(filterEvents(list, "sales", null).map((e) => e.id), ["a", "c"]);
   assert.deepEqual(filterEvents(list, null, "good").map((e) => e.id), ["b", "c"]);
   assert.deepEqual(departmentCounts(list), [
     { code: "sales", name: "Продажи", count: 2 },
-    { code: "hr", name: "HR", count: 1 },
+    { code: "finance", name: "Финансы", count: 1 },
     { code: "custom", name: "custom", count: 1 },
   ]);
   assert.deepEqual(levelCounts(list), { critical: 1, warning: 0, good: 2, info: 1, total: 4 });
@@ -78,11 +78,11 @@ test("вопрос AI-аналитику: день, кратко и событи
 
 test("отдел задачи: отдел события, иначе свой, иначе первый", () => {
   const creatable = [
-    { code: "hr", isMine: false },
+    { code: "supply", isMine: false },
     { code: "sales", isMine: true },
   ];
-  assert.equal(taskDepartmentFor({ taskDepartment: "hr" }, creatable), "hr");
+  assert.equal(taskDepartmentFor({ taskDepartment: "supply" }, creatable), "supply");
   assert.equal(taskDepartmentFor({ taskDepartment: "finance" }, creatable), "sales");
-  assert.equal(taskDepartmentFor(null, [{ code: "hr", isMine: false }]), "hr");
+  assert.equal(taskDepartmentFor(null, [{ code: "supply", isMine: false }]), "supply");
   assert.equal(taskDepartmentFor(null, []), null);
 });

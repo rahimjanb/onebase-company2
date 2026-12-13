@@ -29,9 +29,9 @@ public class UserSectionsTests
     [Fact]
     public void Chosen_sections_replace_the_role_sections_and_keep_role_only_rights()
     {
-        var effective = UserSections.Effective(SalesRole, [UserSections.Hr, UserSections.Consultant]);
+        var effective = UserSections.Effective(SalesRole, [UserSections.Finance, UserSections.Consultant]);
 
-        Assert.Contains(Permissions.HrRead, effective); // у роли HR нет — выдаётся право раздела
+        Assert.Contains(Permissions.FinanceRead, effective); // у роли финансов нет — выдаётся право раздела
         Assert.Contains(Permissions.AgentsRun, effective);
         Assert.Contains(Permissions.UsersManage, effective); // право управления — от роли, не раздел
         foreach (var removed in new[] { Permissions.SalesRead, Permissions.SalesManage, Permissions.FilesRead, Permissions.FilesWrite, Permissions.WorkTasks })
@@ -39,7 +39,7 @@ public class UserSectionsTests
             Assert.DoesNotContain(removed, effective);
         }
 
-        Assert.Equal([UserSections.Hr, UserSections.Consultant], UserSections.Of(effective));
+        Assert.Equal([UserSections.Finance, UserSections.Consultant], UserSections.Of(effective));
         Assert.Empty(UserSections.Of(UserSections.Effective(SalesRole, [])));
     }
 
@@ -80,7 +80,7 @@ public class UserSectionsTests
     [Fact]
     public void Normalize_keeps_known_keys_once_in_catalog_order()
     {
-        Assert.Equal([UserSections.Sales, UserSections.Hr], UserSections.Normalize([" hr", "sales", "sales", "bogus"]));
+        Assert.Equal([UserSections.Sales, UserSections.Finance], UserSections.Normalize([" finance", "sales", "sales", "bogus"]));
     }
 
     [Fact]
@@ -117,22 +117,22 @@ public class UserSectionsDbTests(DataManagerDb fixture) : IClassFixture<DataMana
                 role.Permissions.Add(new RolePermission { Code = code });
             }
 
-            var customUser = new User { Login = $"sec-hr-{Guid.NewGuid():N}"[..20], FullName = "Раздел HR", Sections = [UserSections.Hr, UserSections.Consultant] };
+            var customUser = new User { Login = $"sec-fin-{Guid.NewGuid():N}"[..20], FullName = "Раздел финансов", Sections = [UserSections.Finance, UserSections.Consultant] };
             customUser.Roles.Add(new UserRole { Role = role });
             var roleUser = new User { Login = $"sec-role-{Guid.NewGuid():N}"[..20], FullName = "Как у роли" };
             roleUser.Roles.Add(new UserRole { Role = role });
-            var offUser = new User { Login = $"sec-off-{Guid.NewGuid():N}"[..20], FullName = "Отключён", IsActive = false, Sections = [UserSections.Hr] };
+            var offUser = new User { Login = $"sec-off-{Guid.NewGuid():N}"[..20], FullName = "Отключён", IsActive = false, Sections = [UserSections.Finance] };
             offUser.Roles.Add(new UserRole { Role = role });
             db.Users.AddRange(customUser, roleUser, offUser);
 
             await db.AgentToolGrants.Where(g => g.AgentCode == Agent).ExecuteDeleteAsync();
             await db.AiAgentKnowledgeSources.Where(s => s.AgentCode == Agent).ExecuteDeleteAsync();
-            foreach (var tool in new[] { "get_sales", "get_hr_employees", "get_department_tasks" })
+            foreach (var tool in new[] { "get_sales", "get_payments", "get_department_tasks" })
             {
                 db.AgentToolGrants.Add(new AgentToolGrant { AgentCode = Agent, ToolName = tool });
             }
 
-            foreach (var source in new[] { KnowledgeSources.SalesSecondary, KnowledgeSources.HrAttendance, KnowledgeSources.WorkTasks })
+            foreach (var source in new[] { KnowledgeSources.SalesSecondary, KnowledgeSources.FinancePayments, KnowledgeSources.WorkTasks })
             {
                 db.AiAgentKnowledgeSources.Add(new AiAgentKnowledgeSource { AgentCode = Agent, SourceCode = source });
             }
@@ -145,16 +145,16 @@ public class UserSectionsDbTests(DataManagerDb fixture) : IClassFixture<DataMana
         {
             var permissions = scope.ServiceProvider.GetRequiredService<IUserPermissions>();
             var mine = await permissions.GetAsync(custom);
-            Assert.Contains(Permissions.HrRead, mine);
+            Assert.Contains(Permissions.FinanceRead, mine);
             Assert.Contains(Permissions.AgentsRun, mine);
             Assert.DoesNotContain(Permissions.SalesRead, mine);
             Assert.DoesNotContain(Permissions.WorkTasks, mine);
             Assert.Contains(Permissions.SalesRead, await permissions.GetAsync(asRole));
             Assert.Empty(await permissions.GetAsync(inactive));
 
-            // Инструменты агента: HR — да, продажи и задачи — нет (разделы сняты); у «как у роли» — наоборот.
+            // Инструменты агента: финансы — да, продажи и задачи — нет (разделы сняты); у «как у роли» — наоборот.
             var tools = scope.ServiceProvider.GetRequiredService<ToolExecutor>();
-            Assert.Equal(["get_hr_employees"], (await tools.GetAllowedToolsAsync(Agent, custom)).Select(t => t.Name));
+            Assert.Equal(["get_payments"], (await tools.GetAllowedToolsAsync(Agent, custom)).Select(t => t.Name));
             Assert.Equal(["get_department_tasks", "get_sales"], (await tools.GetAllowedToolsAsync(Agent, asRole)).Select(t => t.Name).Order());
 
             using var args = JsonDocument.Parse("{}");
@@ -162,10 +162,10 @@ public class UserSectionsDbTests(DataManagerDb fixture) : IClassFixture<DataMana
             Assert.False(denied.Success, denied.Content);
 
             var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
-            var hr = await db.ActiveUsersWithAsync(Permissions.HrRead, CancellationToken.None);
-            Assert.Contains(custom, hr);
-            Assert.DoesNotContain(asRole, hr);
-            Assert.DoesNotContain(inactive, hr);
+            var finance = await db.ActiveUsersWithAsync(Permissions.FinanceRead, CancellationToken.None);
+            Assert.Contains(custom, finance);
+            Assert.DoesNotContain(asRole, finance);
+            Assert.DoesNotContain(inactive, finance);
             Assert.Contains(asRole, await db.ActiveUsersWithAsync(Permissions.SalesRead, CancellationToken.None));
             Assert.DoesNotContain(custom, await db.ActiveUsersWithAsync(Permissions.SalesRead, CancellationToken.None));
         }

@@ -42,22 +42,22 @@ public class AiAgentsListDbTests(DataManagerDb fixture) : IClassFixture<DataMana
             all = await scope.ServiceProvider.GetRequiredService<AiAgentStore>().ListAsync(default);
         }
 
-        // Со всеми правами — полный список; с правом только на HR — те же агенты без тех, кому нужно другое право.
+        // Со всеми правами — полный список; с правом только на финансы — те же агенты без тех, кому нужно другое право.
         var required = all.ToDictionary(a => a.Code, a => a.RequiredPermission);
         var full = await ListAsync([.. Permissions.All]);
-        var hrOnly = await ListAsync(Permissions.AgentsRun, Permissions.HrRead);
+        var financeOnly = await ListAsync(Permissions.AgentsRun, Permissions.FinanceRead);
         Assert.Equal(
-            full.Where(a => required[a.Code] is null || required[a.Code] == Permissions.HrRead).Select(a => a.Code).Order().ToList(),
-            hrOnly.Select(a => a.Code).Order().ToList());
+            full.Where(a => required[a.Code] is null || required[a.Code] == Permissions.FinanceRead).Select(a => a.Code).Order().ToList(),
+            financeOnly.Select(a => a.Code).Order().ToList());
         var sales = all.First(a => a.RequiredPermission == Permissions.SalesRead && full.Any(f => f.Code == a.Code));
-        Assert.DoesNotContain(hrOnly, a => a.Code == sales.Code);
+        Assert.DoesNotContain(financeOnly, a => a.Code == sales.Code);
 
         // С правом «Продажи» агент продаж есть; «доступен» — значит включён.
         var withSales = await ListAsync(Permissions.AgentsRun, Permissions.SalesRead);
         Assert.Contains(withSales, a => a.Code == sales.Code && a.Available == sales.Enabled);
     }
 
-    /// <summary>Сводка находок (GET /api/ai/alerts): отделов, данные которых закрыты, в разбивке по отделам нет — не «HR · 0».</summary>
+    /// <summary>Сводка находок (GET /api/ai/alerts): отделов, данные которых закрыты, в разбивке по отделам нет — не «Финансы · 0».</summary>
     [PostgresFact]
     public async Task Alerts_summary_lists_only_departments_whose_data_the_user_may_read()
     {
@@ -81,13 +81,13 @@ public class AiAgentsListDbTests(DataManagerDb fixture) : IClassFixture<DataMana
         }
 
         var everything = await CategoriesAsync([.. Permissions.All]);
-        Assert.Equal(["finance", "sales", "marketing", "hr", "production", "supply"], everything);
-        var hrOnly = await CategoriesAsync(Permissions.AgentsRun, Permissions.HrRead);
-        Assert.Contains("hr", hrOnly);
+        Assert.Equal(["finance", "sales", "marketing", "supply"], everything);
+        var financeOnly = await CategoriesAsync(Permissions.AgentsRun, Permissions.FinanceRead);
+        Assert.Contains("finance", financeOnly);
         // AI-сотрудник отдела — тот, чей код совпадает с кодом отдела; его право решает, виден ли отдел в сводке.
-        foreach (var closed in agents.Where(a => a.Code == a.DepartmentCode && a.RequiredPermission is { } p && p != Permissions.HrRead && p != Permissions.AgentsRun))
+        foreach (var closed in agents.Where(a => a.Code == a.DepartmentCode && a.RequiredPermission is { } p && p != Permissions.FinanceRead && p != Permissions.AgentsRun))
         {
-            Assert.DoesNotContain(closed.DepartmentCode!, hrOnly);
+            Assert.DoesNotContain(closed.DepartmentCode!, financeOnly);
         }
     }
 }

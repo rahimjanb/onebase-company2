@@ -155,8 +155,6 @@ public static class MetricPassports
     private const string Promo = "Промо";
     private const string Finance = "Финансы";
     private const string Warehouse = "Склад";
-    private const string Production = "Производство";
-    private const string Hr = "HR";
 
     /// <summary>Карта показателей отделов из ТЗ: что из перечня есть в OneBase и где, чего нет и какой модуль должен это дать.</summary>
     public static readonly IReadOnlyList<BusinessMetric> Business =
@@ -200,17 +198,5 @@ public static class MetricPassports
         new(Warehouse, "Оборачиваемость, дни запаса", "engine", "cover_days; compute stock_health", "linko.ProductBalances", null, ""),
         new(Warehouse, "Дефицит и излишки", "compute", "stock_health, need_units", "linko.ProductBalances", null, ""),
         new(Warehouse, "Неликвиды", "compute", "stock_health (без продаж 30/90 дней)", "linko.ProductBalances", null, ""),
-        new(Production, "Выпуск", "tool", "analytik_production", "production.Orders, production.Shifts", null, ""),
-        new(Production, "Выполнение плана производства", "tool", "analytik_production", "production.Orders", null, ""),
-        new(Production, "Загрузка линий, производительность", "missing", "", "production.Shifts", "Производство (учёт смен и мощности линий)",
-            "Мощности линий в OneBase не заведены"),
-        new(Production, "Брак", "tool", "analytik_production", "production.ShiftDefects", null, ""),
-        new(Production, "Простои", "missing", "", "", "Производство (журнал простоев)", "Простои не учитываются"),
-        new(Production, "Себестоимость", "tool", "analytik_production (сырьё по техкартам)", "production.Recipes, procurement.Items", null, "Только сырьё по техкартам"),
-        new(Hr, "Численность", "tool", "get_hr_employees", "hr.Employees", null, "Verifix"),
-        new(Hr, "Посещаемость", "tool", "get_hr_timesheet", "hr.TimesheetDays, hr.AttendanceEvents", null, ""),
-        new(Hr, "Опоздания", "tool", "get_hr_timesheet", "hr.TimesheetDays", null, ""),
-        new(Hr, "Отсутствия", "tool", "get_hr_timesheet", "hr.TimesheetDays", null, ""),
-        new(Hr, "Производительность сотрудников", "compute", "unit_economics (продажи на ТП)", OrderLines, "HR (выработка цехов)", "Только у ТП; выработки цехов нет"),
     ];
 }

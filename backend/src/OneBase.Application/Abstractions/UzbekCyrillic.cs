@@ -17,7 +17,7 @@ public static partial class UzbekCyrillic
     private static readonly HashSet<string> Keep = new(StringComparer.OrdinalIgnoreCase)
     {
         "onebase", "linko", "telegram", "excel", "word", "pdf", "png", "jpg", "jpeg", "csv", "xlsx", "docx", "kpi", "dso", "sku", "id", "api", "url",
-        "ai", "gpt", "openai", "claude", "anthropic", "google", "gmail", "verifix", "windows", "android", "ios", "iphone", "bitrix", "bitrix24", "qr",
+        "ai", "gpt", "openai", "claude", "anthropic", "google", "gmail", "windows", "android", "ios", "iphone", "bitrix", "bitrix24", "qr",
         "sms", "pin", "ip", "http", "https", "pwa", "json", "sql", "markdown", "twizos", "email", "vpn", "usb", "docker", "chrome", "safari",
         "edge", "yandex", "cloudflare", "webdav", "smb", "nas", "mp3", "mp4", "zip", "html", "ssl", "dns", "utc", "gmt", "wi", "fi",
         "fcm", "apns", "macos", "linux", "nginx", "minio", "postgres", "postgresql", "sheets", "drive", "outlook", "whatsapp", "instagram",

@@ -130,7 +130,7 @@ public static class ScenarioCatalog
 
         // ---- исходные данные, которых нет в OneBase ----
         new("input.capacity", "Мощность производства", "кг/сут", ParameterDefinition.Input, 0, 100_000_000, 100, 0, "in.inputs", null, Of(P, W, ScenarioKinds.All),
-            "Сколько кг годной продукции можно выпустить в сутки при текущих сменах. Без ввода — оценка по утверждённым сменам."),
+            "Сколько кг годной продукции можно выпустить в сутки при текущих сменах. Без ввода мощность не проверяется (в старых снимках — оценка по сменам)."),
         new("input.salary", "Средняя зарплата", "сум/мес", ParameterDefinition.Input, 0, 1_000_000_000, 100_000, 0, "in.inputs", null, Of(W, F, E, ScenarioKinds.All),
             "Средняя начисленная зарплата сотрудника в месяц — для ФОТ."),
         new("input.opex", "Расходы компании", "сум/мес", ParameterDefinition.Input, 0, 1_000_000_000_000, 1_000_000, 0, "in.inputs", null, Of(F, ScenarioKinds.All),
@@ -148,7 +148,7 @@ public static class ScenarioCatalog
         new("input.warehouse_kg", "Вместимость склада сырья", "кг", ParameterDefinition.Input, 0, 1_000_000_000, 1000, 0, "in.inputs", null,
             Of(M, Pr, ScenarioKinds.All), "Сколько кг сырья помещается на складе (позиции в единицах массы)."),
         new("input.production_division", "Производственное подразделение", "", ParameterDefinition.Input, 0, 0, 0, 0, "in.inputs", "division",
-            Of(W, P, ScenarioKinds.All), "Подразделение Verifix, численность которого ограничивает мощность."),
+            Of(W, P, ScenarioKinds.All), "Подразделение, численность которого ограничивает мощность."),
     ];
 
     private static readonly Dictionary<string, ParameterDefinition> ByCode = Parameters.ToDictionary(p => p.Code, StringComparer.Ordinal);

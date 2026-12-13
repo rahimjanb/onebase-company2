@@ -2,17 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Building2, CalendarDays, Check, ChevronDown, Loader2, Search, Users, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, Check, ChevronDown, Loader2, Search, type LucideIcon } from "lucide-react";
 import { Sheet } from "@/components/Sheet";
 import { useT } from "@/i18n/client";
-import { bff } from "@/lib/bff";
 import { filtersOf, PERIODS, type HomeFilters, type PeriodKey } from "@/lib/dashboard-mobile";
-import type { HrEmployeeRow } from "@/lib/hr";
-import type { PageResult } from "@/lib/tasks";
 import { focusRing, press } from "./ui";
 
 /**
- * Фильтры главной — в адресе (?period=7d&dept=finance,sales&emp=…), чтобы пережить обновление и ссылку. Меняются через history.replaceState:
+ * Фильтры главной — в адресе (?period=7d&dept=finance,sales), чтобы пережить обновление и ссылку. Меняются через history.replaceState:
  * Next.js синхронизирует его с useSearchParams без запроса к серверу — блоки ниже пересчитываются сразу, история не засоряется.
  */
 export function useHomeFilters() {
@@ -26,21 +23,10 @@ export function useHomeFilters() {
     put("from", f.period === "custom" ? f.from : null);
     put("to", f.period === "custom" ? f.to : null);
     put("dept", f.departments.join(",") || null);
-    put("emp", f.employees.join(",") || null);
     window.history.replaceState(null, "", url);
   }, []);
   return [filters, update] as const;
 }
-
-/** Имена выбранных сотрудников — для подписи чипа (в адресе только id). */
-const NAMES_KEY = "onebase-home-employees";
-const readNames = (): Record<string, string> => {
-  try {
-    return JSON.parse(sessionStorage.getItem(NAMES_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-};
 
 const ddmm = (iso: string | null) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : "…");
 
@@ -48,14 +34,12 @@ export type DepartmentOption = { code: string; name: string };
 
 /**
  * Чипы фильтров в одну строку с горизонтальной прокруткой; тап — шторка выбора. Отделы — только доступные пользователю (нет ни одного — чипа
- * нет), сотрудники — только с доступом к HR (employees).
+ * нет).
  */
-export function Filters({ departments, employees = true }: { departments: DepartmentOption[]; employees?: boolean }) {
+export function Filters({ departments }: { departments: DepartmentOption[] }) {
   const t = useT();
   const [filters, update] = useHomeFilters();
-  const [open, setOpen] = useState<"period" | "dept" | "emp" | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
-  useEffect(() => setNames(readNames()), []);
+  const [open, setOpen] = useState<"period" | "dept" | null>(null);
 
   const periodLabel =
     filters.period === "custom" ? `${ddmm(filters.from)} – ${ddmm(filters.to)}` : t(PERIODS.find((p) => p.key === filters.period)?.label ?? "30 дней");
@@ -65,12 +49,6 @@ export function Filters({ departments, employees = true }: { departments: Depart
       : filters.departments.length === 1
         ? t(departments.find((d) => d.code === filters.departments[0])?.name ?? filters.departments[0])
         : t("Отделы: {n}", { n: filters.departments.length });
-  const empLabel =
-    filters.employees.length === 0
-      ? t("Все сотрудники")
-      : filters.employees.length === 1 && names[filters.employees[0]]
-        ? names[filters.employees[0]]
-        : t("Сотрудники: {n}", { n: filters.employees.length });
 
   return (
     <>
@@ -79,7 +57,6 @@ export function Filters({ departments, employees = true }: { departments: Depart
         {departments.length > 0 && (
           <Chip icon={Building2} label={deptLabel} active={filters.departments.length > 0} onClick={() => setOpen("dept")} hint={t("Отделы")} />
         )}
-        {employees && <Chip icon={Users} label={empLabel} active={filters.employees.length > 0} onClick={() => setOpen("emp")} hint={t("Сотрудники")} />}
       </div>
 
       <PeriodSheet open={open === "period"} onClose={() => setOpen(null)} filters={filters} onApply={(f) => update(f)} />
@@ -92,28 +69,6 @@ export function Filters({ departments, employees = true }: { departments: Depart
         load={async (q) =>
           departments.filter((d) => t(d.name).toLowerCase().includes(q.toLowerCase())).map((d) => ({ id: d.code, name: t(d.name) }))
         }
-      />
-      <PickSheet
-        open={open === "emp"}
-        onClose={() => setOpen(null)}
-        title={t("Сотрудники")}
-        selected={filters.employees}
-        known={names}
-        remote
-        onApply={(ids, picked) => {
-          const next = { ...readNames(), ...picked };
-          try {
-            sessionStorage.setItem(NAMES_KEY, JSON.stringify(next));
-          } catch {
-            // хранилище недоступно — в чипе будет число
-          }
-          setNames(next);
-          update({ employees: ids });
-        }}
-        load={async (q) => {
-          const page = await bff<PageResult<HrEmployeeRow>>(`hr/employees?search=${encodeURIComponent(q)}&status=W&pageSize=30`);
-          return page.items.map((e) => ({ id: e.id, name: e.fullName, hint: e.job ?? e.division ?? undefined }));
-        }}
       />
     </>
   );
@@ -208,17 +163,12 @@ function PeriodSheet({ open, onClose, filters, onApply }: { open: boolean; onClo
 
 type Option = { id: string; name: string; hint?: string };
 
-/**
- * Отделы и сотрудники: поиск и мультивыбор, «Применить» — сразу ко всем блокам. remote — список с сервера по мере ввода (сотрудники);
- * нет доступа — пояснение вместо списка. Выбранные — всегда вверху списка.
- */
+/** Отделы: поиск и мультивыбор, «Применить» — сразу ко всем блокам. Выбранные — всегда вверху списка. */
 function PickSheet({
   open,
   onClose,
   title,
   selected,
-  known = {},
-  remote = false,
   load,
   onApply,
 }: {
@@ -226,8 +176,6 @@ function PickSheet({
   onClose: () => void;
   title: string;
   selected: string[];
-  known?: Record<string, string>;
-  remote?: boolean;
   load: (q: string) => Promise<Option[]>;
   onApply: (ids: string[], picked: Record<string, string>) => void;
 }) {
@@ -241,8 +189,8 @@ function PickSheet({
   useEffect(() => {
     if (!open) return;
     setQuery("");
-    setPicked(Object.fromEntries(selected.map((id) => [id, known[id] ?? id])));
-    // Открытие — один раз на показ шторки; known и selected берём на этот момент.
+    setPicked(Object.fromEntries(selected.map((id) => [id, id])));
+    // Открытие — один раз на показ шторки; selected берём на этот момент.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -250,13 +198,11 @@ function PickSheet({
     if (!open) return;
     let alive = true;
     setLoading(true);
-    const timer = window.setTimeout(
-      () =>
-        load(query.trim())
-          .then((list) => alive && (setItems(list), setError(null)))
-          .catch((e: Error) => alive && (setItems([]), setError(e.message)))
-          .finally(() => alive && setLoading(false)),
-      remote && query ? 250 : 0,
+    const timer = window.setTimeout(() =>
+      load(query.trim())
+        .then((list) => alive && (setItems(list), setError(null)))
+        .catch((e: Error) => alive && (setItems([]), setError(e.message)))
+        .finally(() => alive && setLoading(false)),
     );
     return () => {
       alive = false;
@@ -264,7 +210,7 @@ function PickSheet({
     };
     // load — новая функция при каждой отрисовке родителя; список зависит только от строки поиска.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, query, remote]);
+  }, [open, query]);
 
   // Выбранные вверху, затем найденные (без повторов).
   const rows = useMemo(() => {

@@ -82,7 +82,7 @@ export function formatNumber(n: number, digits = 0): string {
 /** Знак изменения, а не только цвет: «+5,2%», «−3,8%». Сервер уже ставит знак; дефис меняется на минус. */
 export const signed = (delta: string) => (delta.startsWith("-") ? `−${delta.slice(1)}` : delta);
 
-/** Быстрые вопросы стартового экрана — по правам пользователя (без права «HR» — без вопроса об опозданиях). */
+/** Быстрые вопросы стартового экрана — по правам пользователя. */
 export type QuickQuestion = { text: string; icon: "trending-up" | "target" | "trending-down" | "compare" | "package" | "user-x" | "wallet" | "lightbulb"; tone: string };
 
 const questions: (QuickQuestion & { needs: string | null })[] = [
@@ -91,7 +91,6 @@ const questions: (QuickQuestion & { needs: string | null })[] = [
   { text: "Что продаётся хуже всего?", icon: "trending-down", tone: "warning", needs: "sales.read" },
   { text: "Сравни с прошлым месяцем", icon: "compare", tone: "accent", needs: "sales.read" },
   { text: "Где заканчиваются остатки?", icon: "package", tone: "violet", needs: "sales.read" },
-  { text: "Кто чаще всех опаздывает?", icon: "user-x", tone: "teal", needs: "hr.read" },
   { text: "Какая дебиторка просрочена?", icon: "wallet", tone: "warning", needs: "finance.read" },
   { text: "Что сделать, чтобы увеличить продажи?", icon: "lightbulb", tone: "accent", needs: "sales.read" },
   { text: "Какие поставки поставщиков просрочены?", icon: "package", tone: "warning", needs: "procurement.read" },
@@ -103,19 +102,17 @@ const questions: (QuickQuestion & { needs: string | null })[] = [
 /** Права снабжения: любое из них открывает данные «Снабжения» (что именно видно — решает backend). */
 const procurement = ["procurement.request", "procurement.read", "procurement.manage", "procurement.warehouse", "procurement.settings"];
 
-/** Вопросы, доступные по правам: первые 6 — на экране, остальные — по «Ещё». Руководитель отдела видит HR своего отдела (hr.department). */
+/** Вопросы, доступные по правам: первые 6 — на экране, остальные — по «Ещё». */
 export function quickQuestions(permissions: readonly string[]): QuickQuestion[] {
-  const has = (p: string) => permissions.includes(p) || (p === "hr.read" && permissions.includes("hr.department"));
-  return questions.filter((q) => q.needs === null || has(q.needs)).map(({ needs: _, ...q }) => q);
+  return questions.filter((q) => q.needs === null || permissions.includes(q.needs)).map(({ needs: _, ...q }) => q);
 }
 
-/** Источники данных пользователя для строки под названием чата: «продажи, финансы, склад, HR» (ключи перевода). */
+/** Источники данных пользователя для строки под названием чата: «продажи, финансы, склад, снабжение» (ключи перевода). */
 export function sourceLabels(permissions: readonly string[]): string[] {
   const out: string[] = [];
   if (permissions.includes("sales.read")) out.push("продажи");
   if (permissions.includes("finance.read")) out.push("финансы");
   if (permissions.includes("sales.read")) out.push("склад");
-  if (permissions.includes("hr.read") || permissions.includes("hr.department")) out.push("HR");
   if (procurement.some((p) => permissions.includes(p))) out.push("снабжение");
   return out;
 }
@@ -125,8 +122,6 @@ export const departmentNames: Record<string, string> = {
   sales: "Продажи",
   finance: "Финансы",
   marketing: "Маркетинг",
-  hr: "HR",
-  production: "Производство",
   supply: "Снабжение",
 };
 

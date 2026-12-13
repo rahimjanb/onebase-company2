@@ -8,8 +8,6 @@ import {
   ClipboardList,
   Copy,
   DatabaseZap,
-  Factory,
-  Fingerprint,
   FolderOpen,
   KeyRound,
   Landmark,
@@ -21,11 +19,8 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  UserPlus,
   UserRound,
-  UsersRound,
   Warehouse,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { button, field, primary } from "@/components/ai/form";
@@ -33,7 +28,7 @@ import { Sheet } from "@/components/Sheet";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import { SalesRegionsPicker, isSalesRegionRole } from "./SalesRegionsPicker";
-import { rightsWithSections, sectionPermissions, titleCase, toggleRight, type HrCandidate, type UserRow, type UsersView } from "@/lib/users";
+import { rightsWithSections, sectionPermissions, toggleRight, type UserRow, type UsersView } from "@/lib/users";
 
 type Form = {
   lastName: string;
@@ -50,19 +45,14 @@ type Form = {
   rights: string[];
   /** Отдел для роли без своего отдела («Сотрудник», директор). */
   departmentId: string;
-  /** Сотрудник Verifix: по нему «Мой день» показывает рабочее время. */
-  hrEmployee: { id: string; name: string } | null;
-  /** «Без привязки к Verifix» — пользователь не связан с сотрудником (подрядчик, служебная учётная запись). */
-  noVerifix: boolean;
 };
 
-/** Значки групп прав: снабжение и склад, производство, настройки. */
-const groupIcons: Record<string, LucideIcon> = { supply: Warehouse, production: Factory, settings: Settings, recruitment: UserPlus };
+/** Значки групп прав: снабжение и склад, продажи, настройки. */
+const groupIcons: Record<string, LucideIcon> = { supply: Warehouse, sales: TrendingUp, settings: Settings };
 
 const icons: Record<string, LucideIcon> = {
   sales: TrendingUp,
   finance: Landmark,
-  hr: UsersRound,
   tasks: ClipboardList,
   files: FolderOpen,
   consultant: Sparkles,
@@ -74,9 +64,8 @@ const icons: Record<string, LucideIcon> = {
 
 /** По каким данным отвечает AI, если раздел отмечен (раздела нет — AI-сотрудник и инструменты этих данных молчат). */
 const aiCoverage: Record<string, string> = {
-  sales: "продажи, ассортимент и клиенты — Sales AI, а также маркетинг, производство и снабжение по данным продаж",
+  sales: "продажи, ассортимент и клиенты — Sales AI, а также маркетинг и снабжение по данным продаж",
   finance: "оплаты, P&L и долги — Finance AI",
-  hr: "сотрудники и посещаемость — HR AI",
   tasks: "задачи отделов и просрочки",
   files: "документы базы знаний",
 };
@@ -92,7 +81,7 @@ const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.l
 
 /**
  * Окно «Новый пользователь» / «Изменить пользователя»: слева профиль и вход, справа доступ — роль (отдел), разделы галочками и права в
- * разделах отделов и настройках галочками по группам (снабжение и склад, производство, настройки). Роль подставляет свои разделы и права,
+ * разделах отделов и настройках галочками по группам (снабжение и склад, продажи, настройки). Роль подставляет свои разделы и права,
  * их можно изменить; итоговые права считает сервер (UserSections, UserRights) — по ним открываются меню, страницы и действия, отвечают
  * AI-сотрудники и приходят уведомления. Выдать можно только то, что есть у вас; право, которому нужно другое, включает его, снятое — снимает
  * зависящие от него.
@@ -139,8 +128,6 @@ export function UserDialog({
             sections: [],
             rights: [],
             departmentId: "",
-            hrEmployee: null,
-            noVerifix: false,
           }
         : {
             lastName: target.lastName,
@@ -155,8 +142,6 @@ export function UserDialog({
             sections: target.sections,
             rights: target.rights ?? [],
             departmentId: target.departmentId ?? "",
-            hrEmployee: target.hrEmployee ?? null,
-            noVerifix: !target.hrEmployee,
           },
     );
   }, [target]);
@@ -215,10 +200,6 @@ export function UserDialog({
       setError(t("Пароль — не короче 8 символов."));
       return;
     }
-    if (isNew && data.verifixAvailable && !form.hrEmployee && !form.noVerifix) {
-      setError(t("Выберите сотрудника в Verifix или отметьте «Без привязки к Verifix»."));
-      return;
-    }
     if (role && isSalesRegionRole(role.name) && !isMe && (salesRegions ?? []).length === 0) {
       setError(t(role.name === "РМ" ? "Выберите регионы РМ." : "Выберите регионы супервайзера."));
       return;
@@ -230,12 +211,11 @@ export function UserDialog({
     setBusy(true);
     setError(null);
     try {
-      const { hrEmployee, departmentId, ...rest } = form;
+      const { departmentId, ...rest } = form;
       const body = JSON.stringify({
         ...rest,
         password: form.password || null,
         departmentId: role?.departmentId ? null : departmentId || null,
-        hrEmployeeId: form.noVerifix ? null : (hrEmployee?.id ?? null),
         // РМ / супервайзер продаж — его регионы; свои не меняются (null — сервер не трогает охват). Другим ролям не нужны.
         salesRegionIds: role && isSalesRegionRole(role.name) && !isMe ? (salesRegions ?? []) : null,
       });
@@ -289,34 +269,6 @@ export function UserDialog({
       >
         <section aria-labelledby="user-profile" className="space-y-4">
           <Heading id="user-profile" icon={UserRound} title={t("Профиль")} />
-          {data.verifixAvailable && (
-            <VerifixLink
-              value={form.hrEmployee}
-              off={form.noVerifix}
-              userId={user?.id ?? null}
-              onPick={(c) =>
-                setForm((f) =>
-                  f
-                    ? {
-                        ...f,
-                        hrEmployee: c ? { id: c.id, name: c.name } : null,
-                        // Пустые поля профиля — из Verifix: имя, фамилия, телефон, должность и отдел подразделения.
-                        ...(c
-                          ? {
-                              lastName: f.lastName || titleCase(c.lastName),
-                              firstName: f.firstName || titleCase(c.firstName),
-                              phone: f.phone || (c.phone ?? ""),
-                              position: f.position || (c.job ?? ""),
-                              departmentId: f.departmentId || (c.departmentId ?? ""),
-                            }
-                          : {}),
-                      }
-                    : f,
-                )
-              }
-              onOff={(off) => setForm((f) => (f ? { ...f, noVerifix: off, hrEmployee: off ? null : f.hrEmployee } : f))}
-            />
-          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("Фамилия")} required>
               <input className={field} value={form.lastName} onChange={(e) => set("lastName", e.target.value)} maxLength={100} autoComplete="off" autoFocus={isNew} />
@@ -594,99 +546,5 @@ function Field({ label, required, hint, children }: { label: string; required?: 
       {children}
       {hint && <span className="mt-1 block text-xs text-ink-3">{hint}</span>}
     </label>
-  );
-}
-
-/**
- * Сотрудник Verifix: поиск по ФИО или телефону среди работающих; выбор подставляет пустые поля профиля. Ниже — «Без привязки к Verifix»
- * (подрядчик, служебная учётная запись): тогда «Мой день» не показывает рабочее время.
- */
-function VerifixLink({
-  value,
-  off,
-  userId,
-  onPick,
-  onOff,
-}: {
-  value: { id: string; name: string } | null;
-  off: boolean;
-  userId: string | null;
-  onPick: (c: HrCandidate | null) => void;
-  onOff: (off: boolean) => void;
-}) {
-  const t = useT();
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<HrCandidate[] | null>(null);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) return;
-    const timer = window.setTimeout(() => {
-      bff<HrCandidate[]>(`users/hr-employees?q=${encodeURIComponent(q)}`).then(setFound, () => setFound([]));
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-
-  const results = query.trim().length < 2 ? null : found;
-  return (
-    <div className="space-y-2 rounded-xl border border-line p-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-ink">
-        <Fingerprint aria-hidden className="size-4 text-ink-3" />
-        {t("Сотрудник в Verifix")}
-        {!off && <span className="text-bad">*</span>}
-      </div>
-      {value && !off ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-accent/10 px-3 py-2">
-          <span className="min-w-0 truncate text-sm font-medium text-ink">{value.name}</span>
-          <button type="button" onClick={() => onPick(null)} aria-label={t("Убрать привязку")} className="grid size-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-muted hover:text-ink">
-            <X className="size-4" />
-          </button>
-        </div>
-      ) : (
-        !off && (
-          <div>
-            <input
-              className={field}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("ФИО или телефон")}
-              aria-label={t("Сотрудник в Verifix")}
-              autoComplete="off"
-            />
-            {results && (
-              <ul className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-line bg-surface-solid">
-                {results.length === 0 && <li className="px-3 py-2 text-xs text-ink-3">{t("Работающих сотрудников с таким именем нет")}</li>}
-                {results.map((c) => {
-                  const taken = c.linkedUserId !== null && c.linkedUserId !== userId;
-                  return (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        disabled={taken}
-                        onClick={() => {
-                          onPick(c);
-                          setQuery("");
-                        }}
-                        className="flex min-h-[44px] w-full flex-col justify-center px-3 py-1.5 text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-55"
-                      >
-                        <span className="text-sm text-ink">{c.name}</span>
-                        <span className="text-xs text-ink-3">
-                          {[c.job, c.division, c.phone].filter(Boolean).join(" · ")}
-                          {taken && ` · ${t("привязан к {name}", { name: c.linkedTo ?? "" })}`}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        )
-      )}
-      <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm text-ink-2">
-        <input type="checkbox" checked={off} onChange={(e) => onOff(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />
-        {t("Без привязки к Verifix")}
-      </label>
-    </div>
   );
 }

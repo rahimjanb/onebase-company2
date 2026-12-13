@@ -59,7 +59,7 @@ export type TelegramAgentSettings = {
   allowedAttachments: string;
   maxFileMb: number;
   allowReports: boolean;
-  /** Кем агент представляется; пусто — «сотрудник компании Candy Gold». */
+  /** Кем агент представляется; пусто — «сотрудник компании». */
   persona: string | null;
   fullAccessUserId: string | null;
   updatedAt: string | null;

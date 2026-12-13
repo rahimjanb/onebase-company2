@@ -52,9 +52,7 @@ public static class AnalytikAiRegistration
         services.AddScoped<ITool, SalesOverviewTool>();
         services.AddScoped<ITool, ProcurementPlanTool>();
         services.AddScoped<ITool, WarehouseTool>();
-        services.AddScoped<ITool, ProductionTool>();
         services.AddScoped<ITool, FinanceTool>();
-        services.AddScoped<ITool, HrTool>();
         services.AddScoped<ITool, ForecastTool>();
         services.AddScoped<ITool, RisksTool>();
         services.AddScoped<ITool, DataQualityTool>();

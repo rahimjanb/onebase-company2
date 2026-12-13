@@ -8,13 +8,8 @@ import {
   kpiValue,
   num,
   type Block,
-  type HrDivision,
-  type ProducibleRow,
-  type ProductionBlock,
-  type ProductionOrderRow,
   type SalesBlock,
   type SalesRegionRow,
-  type WorkDepartment,
 } from "@/lib/analytik";
 import { BarList, Card, Empty, KpiGrid, LineChart, Notes, PeriodPicker } from "./ui";
 
@@ -97,77 +92,6 @@ export function SalesView({ data }: { data: SalesBlock }) {
   );
 }
 
-export function ProductionView({ data }: { data: ProductionBlock }) {
-  const t = useT();
-  const orders: Column<ProductionOrderRow>[] = [
-    { key: "number", label: "Задание", value: (r) => r.number },
-    { key: "recipe", label: "Техкарта", value: (r) => r.recipe },
-    { key: "date", label: "Дата", value: (r) => r.plannedDate, render: (r) => date(r.plannedDate) },
-    { key: "status", label: "Статус", value: (r) => r.status },
-    { key: "plan", label: "План", align: "right", value: (r) => r.plannedQty, render: (r) => `${num(r.plannedQty, 1)} ${r.unit}` },
-    { key: "fact", label: "Факт", align: "right", value: (r) => r.outputQty, render: (r) => (r.outputQty == null ? "—" : `${num(r.outputQty, 1)} ${r.unit}`) },
-    { key: "done", label: "Выполнение, %", align: "right", value: (r) => r.completionPercent, render: (r) => kpiValue(r.completionPercent, "%") },
-  ];
-  const producible: Column<ProducibleRow>[] = [
-    { key: "recipe", label: "Техкарта", value: (r) => `${r.code} ${r.name}` },
-    { key: "can", label: "Можно произвести", align: "right", value: (r) => r.producible, render: (r) => `${num(r.producible, 1)} ${r.outputUnit}` },
-    { key: "limit", label: "Ограничивает", value: (r) => r.limitingItem },
-    {
-      key: "cost",
-      label: "Сырьё на базу, сум",
-      align: "right",
-      value: (r) => r.materialCost,
-      render: (r) => (r.materialCost == null ? <span className="text-ink-4">{t("нет цен")}</span> : `${compact(r.materialCost)}${r.costComplete ? "" : " *"}`),
-    },
-    { key: "base", label: "База техкарты", align: "right", value: (r) => r.baseQuantity, render: (r) => `${num(r.baseQuantity)} ${r.outputUnit}` },
-  ];
-  return (
-    <div className="space-y-4">
-      <PeriodPicker period={data.period} />
-      <KpiGrid kpis={data.kpis} columns="sm:grid-cols-3 xl:grid-cols-5" compact />
-      <Card title="Сколько можно произвести из доступного сырья" subtitle="По действующим техкартам: выпуск ограничивает позиция с наименьшим запасом; * — не у всех позиций есть цена">
-        {data.producible.length === 0 ? (
-          <Empty text="Действующих техкарт нет" hint="Утвердите техкарты в «Производство → Технолог»." />
-        ) : (
-          <DataTable title={t("Техкарты")} columns={producible} rows={data.producible} rowKey={(r) => r.recipeId} />
-        )}
-      </Card>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Перерасход сырья против нормы" href="/production/reports">
-          {data.deviations.filter((d) => d.overconsumed).length === 0 ? (
-            <Empty text="Перерасхода в периоде нет" />
-          ) : (
-            <BarList
-              rows={data.deviations
-                .filter((d) => d.overconsumed)
-                .slice(0, 10)
-                .map((d) => ({ key: `${d.orderNumber}-${d.item}`, label: `${d.item} · ${d.orderNumber}`, value: d.deviation, text: `+${num(d.deviation, 2)} ${d.unitCode}`, tone: "bad", sub: d.percent != null ? `+${num(d.percent, 1)}% ${t("к норме")}` : undefined }))}
-            />
-          )}
-        </Card>
-        <Card title="Рост цен сырья за период" href="/production">
-          {data.prices.length === 0 ? (
-            <Empty text="Изменений цен прихода нет" />
-          ) : (
-            <BarList
-              rows={data.prices.slice(0, 10).map((p) => ({
-                key: p.name,
-                label: p.name,
-                value: p.changePercent ?? 0,
-                text: kpiValue(p.changePercent, "%"),
-                tone: (p.changePercent ?? 0) > 0 ? "bad" : "ok",
-                sub: `${num(p.firstPrice)} → ${num(p.lastPrice)} ${t("сум")}/${p.unitCode}`,
-              }))}
-            />
-          )}
-        </Card>
-      </div>
-      {data.orders.length > 0 && <DataTable title={t("Задания периода")} columns={orders} rows={data.orders} rowKey={(r) => r.number} />}
-      <Notes notes={data.notes} sources={data.sources} />
-    </div>
-  );
-}
-
 export function FinanceView({ data }: { data: Block & { period: import("@/lib/analytik").Period; payments: { type: string; amount: number; count: number; previousAmount: number | null }[] } }) {
   const t = useT();
   return (
@@ -184,45 +108,6 @@ export function FinanceView({ data }: { data: Block & { period: import("@/lib/an
       <Card title="Чего нет в финансовых данных OneBase">
         <Notes notes={data.notes} sources={data.sources} />
       </Card>
-    </div>
-  );
-}
-
-export function HrView({ hr, work, period }: { hr: (Block & { divisions: HrDivision[] }) | null; work: (Block & { departments: WorkDepartment[] }) | null; period: import("@/lib/analytik").Period }) {
-  const t = useT();
-  const divisions: Column<HrDivision>[] = [
-    { key: "division", label: "Подразделение", value: (r) => r.division },
-    { key: "late", label: "Опоздания", align: "right", value: (r) => r.late },
-    { key: "minutes", label: "Минут опозданий", align: "right", value: (r) => r.lateMinutes },
-    { key: "early", label: "Ранние уходы", align: "right", value: (r) => r.earlyLeave },
-    { key: "absent", label: "Отсутствия", align: "right", value: (r) => r.absent },
-    { key: "employees", label: "Сотрудников с отклонениями", align: "right", value: (r) => r.employees },
-  ];
-  const departments: Column<WorkDepartment>[] = [
-    { key: "department", label: "Отдел", value: (r) => r.department },
-    { key: "open", label: "Открыто", align: "right", value: (r) => r.open },
-    { key: "overdue", label: "Просрочено", align: "right", value: (r) => r.overdue, render: (r) => <span className={r.overdue > 0 ? "text-bad" : ""}>{r.overdue}</span> },
-    { key: "done", label: "Выполнено за период", align: "right", value: (r) => r.doneInPeriod },
-    { key: "blocked", label: "Заблокировано", align: "right", value: (r) => r.blocked },
-    { key: "ontime", label: "В срок, %", align: "right", value: (r) => r.onTimePercent, render: (r) => kpiValue(r.onTimePercent, "%") },
-  ];
-  return (
-    <div className="space-y-4">
-      <PeriodPicker period={period} />
-      {hr && (
-        <>
-          <KpiGrid kpis={hr.kpis} columns="sm:grid-cols-4 2xl:grid-cols-7" compact />
-          {hr.divisions.length === 0 ? <Empty text="Отклонений за период нет" /> : <DataTable title={t("Отклонения по подразделениям")} columns={divisions} rows={hr.divisions} rowKey={(r) => r.division} />}
-          <Notes notes={hr.notes} sources={hr.sources} />
-        </>
-      )}
-      {work && (
-        <>
-          <KpiGrid kpis={work.kpis} columns="sm:grid-cols-3" compact />
-          <DataTable title={t("Задачи по отделам")} columns={departments} rows={work.departments} rowKey={(r) => r.department} />
-        </>
-      )}
-      {!hr && !work && <Empty text="Нет доступа к данным персонала и задач" />}
     </div>
   );
 }

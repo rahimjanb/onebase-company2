@@ -198,6 +198,18 @@ const dict: Dict = {
   "Трубочка": "Trubochka",
   "Фрулли": "Frulli",
   "Шоколад": "Shokolad",
+  // Общие подписи и тексты сервера, которые раньше переводились только в словарях удалённых разделов.
+  "Период — не больше {n} дней.": "Davr — {n} kundan oshmasin.",
+  "все {d} рабочих дней": "barcha {d} ish kuni",
+  "{n} регионов": "{n} ta hudud",
+  "{n} новых": "{n} ta yangi",
+  "{n} в списке": "ro'yxatda {n} ta",
+  "{v} тыс": "{v} ming",
+  "от {v} сум": "{v} so'm dan",
+  "до {v} сум": "{v} so'm gacha",
+  "неизвестно, дошло ли": "yetib borgani noma'lum",
+  "Диалог не найден.": "Suhbat topilmadi.",
+  "{n} месяцев": "{n} oy",
 };
 
 export default dict;

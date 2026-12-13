@@ -58,18 +58,6 @@ public sealed record ProcurementContext(Guid UserId, IReadOnlySet<string> Permis
     /// <summary>Раздел «Снабжение» (склад) открыт: кладовщик, снабжение, директор; склад и партии смотрят и лаборатория, и назначенные по качеству.</summary>
     public bool SeesStock => Warehouse || ReadsAll || Quality || DecidesQuality;
 
-    /// <summary>Технолог: рецептуры и их версии.</summary>
-    public bool Recipes => Permissions.Contains(Security.Permissions.ProductionRecipes);
-
-    /// <summary>Задания на выпуск: создать, выпустить, закрыть, отменить (мастер, руководитель производства).</summary>
-    public bool Produces => Permissions.Contains(Security.Permissions.ProductionManage);
-
-    /// <summary>Видит рецептуры, задания и расход: производство, технолог, кладовщик (выдаёт по заданиям), снабжение, директор, лаборатория.</summary>
-    public bool SeesProduction => Permissions.Contains(Security.Permissions.ProductionRead) || Recipes || Produces || Operates || Warehouse || ReadsAll || IsDirector || Quality;
-
-    /// <summary>Ввод смены: оператор производства (право «Производство: ввод смены»); мастер (задания на выпуск) — тоже.</summary>
-    public bool Operates => Permissions.Contains(Security.Permissions.ProductionOperate) || Produces;
-
     public bool Heads(Guid departmentId) => HeadOf.Contains(departmentId);
 }
 
@@ -92,9 +80,6 @@ public static class ProcurementRules
         ProcurementStockDocumentKind.BatchEntry => "BE",
         ProcurementStockDocumentKind.Reversal => "STN",
         ProcurementStockDocumentKind.SupplierReturn => "SRT",
-        ProcurementStockDocumentKind.ProductionIssue => "PIS",
-        ProcurementStockDocumentKind.ProductionReturn => "PRT",
-        ProcurementStockDocumentKind.ProductionOutput => "PRC",
         _ => "INV",
     };
 

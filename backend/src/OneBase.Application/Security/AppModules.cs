@@ -6,12 +6,12 @@ namespace OneBase.Application.Security;
 public sealed record AppModule(string Key, string Title, IReadOnlyList<string> Permissions, IReadOnlyList<string> ApiPrefixes, IReadOnlyList<string> Pages);
 
 /// <summary>
-/// Выключатель модулей: <c>Modules:Disabled</c> — ключи через запятую (<c>sales,production,quality,twin</c>), пусто — всё включено.
+/// Выключатель модулей: <c>Modules:Disabled</c> — ключи через запятую (<c>sales,quality</c>), пусто — всё включено.
 /// Выключенный модуль:
 /// <list type="bullet">
 /// <item>его права не действуют ни у кого — запросы API (UserAccessCache), вход, <c>/api/auth/me</c>, <see cref="UserSections.EffectivePermissionsAsync"/>,
 /// получатели «по праву»: меню, страницы, AI-инструменты и уведомления модуля пропадают сами;</item>
-/// <item>его API отвечает 404 — и там, где права не нужны (цифровой двойник);</item>
+/// <item>его API отвечает 404;</item>
 /// <item>его фоновые службы не запускаются;</item>
 /// <item>его страницы <c>/api/auth/me</c> отдаёт в <c>offPages</c> — фронтенд их не показывает и не открывает по ссылке.</item>
 /// </list>
@@ -23,19 +23,13 @@ public static class AppModules
     public const string ConfigKey = "Modules:Disabled";
 
     public const string Sales = "sales";
-    public const string Production = "production";
     public const string Quality = "quality";
-    public const string Twin = "twin";
 
     public static readonly IReadOnlyList<AppModule> All =
     [
         new(Sales, "Продажи Linko: вторичка, планы, АКБ, KPI, акции и батлы, P&L продаж, фото товаров",
             [Permissions.SalesRead, Permissions.SalesManage, Permissions.SalesExport], ["/api/sales", "/api/integrations/linko"], ["/sales"]),
-        new(Production, "Производство: задания на выпуск, рецептуры",
-            [Permissions.ProductionRead, Permissions.ProductionManage, Permissions.ProductionRecipes, Permissions.ProductionOperate],
-            ["/api/production"], ["/production"]),
-        new(Quality, "Лаборатория качества сырья", [Permissions.QualityCheck], ["/api/quality"], ["/production/quality"]),
-        new(Twin, "Цифровой двойник", [], ["/api/twin"], ["/twin"]),
+        new(Quality, "Лаборатория качества сырья", [Permissions.QualityCheck], ["/api/quality"], []),
     ];
 
     private sealed record State(IReadOnlyList<AppModule> Off, FrozenSet<string> Permissions);

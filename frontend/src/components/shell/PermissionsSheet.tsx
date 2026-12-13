@@ -12,7 +12,6 @@ import { disablePush, enablePush, isIos, notificationPermission, prefetchPushKey
 const sections: [string, string][] = [
   ["tasks", "Задачи"],
   ["ai", "AI"],
-  ["hr", "HR"],
   ["sales", "Продажи"],
   ["system", "Система"],
 ];

@@ -12,12 +12,12 @@ test("подпись номера — название, @username и после�
 });
 
 test("номер отдела, который уже отдаёт ему новые диалоги, не меняется", () => {
-  assert.equal(accountChange(number({ serves: true, defaultDepartment: "hr" }), "hr", true), null);
+  assert.equal(accountChange(number({ serves: true, defaultDepartment: "supply" }), "supply", true), null);
 });
 
 test("администратор Telegram подключает номер к отделу; без этого права — только предупреждение о чужих новых диалогах", () => {
-  assert.equal(accountChange(number(), "hr", true), "configure");
-  assert.equal(accountChange(number({ serves: true }), "hr", true), "configure");
-  assert.equal(accountChange(number({ serves: true }), "hr", false), "foreign-default");
-  assert.equal(accountChange(number(), "hr", false), null);
+  assert.equal(accountChange(number(), "supply", true), "configure");
+  assert.equal(accountChange(number({ serves: true }), "supply", true), "configure");
+  assert.equal(accountChange(number({ serves: true }), "supply", false), "foreign-default");
+  assert.equal(accountChange(number(), "supply", false), null);
 });

@@ -71,7 +71,8 @@ def parser() -> argparse.ArgumentParser:
 
     b = sub.add_parser("backup", help="снять полную копию (база, файлы, векторы, .env, код)")
     b.add_argument("--project", default=".", help="каталог OneBase с docker-compose.yml и .env (по умолчанию текущий)")
-    b.add_argument("--dir", default="~/onebase-backups", help="каталог наборов (по умолчанию ~/onebase-backups)")
+    # Свои каталог и ключ company2 — не ~/onebase-backups OneBase №1 (общий recipients.txt и очистка --keep смешали бы проекты).
+    b.add_argument("--dir", default="~/company2-backups", help="каталог наборов (по умолчанию ~/company2-backups)")
     b.add_argument("--recipients", help="файл открытых ключей age (по умолчанию <dir>/recipients.txt)")
     b.add_argument("--keep", type=int, help="хранить N последних наборов; без флага ничего не удаляется")
     b.add_argument("--minio-endpoint", help="host:port MinIO (по умолчанию — адрес контейнера minio в сети проекта)")
@@ -79,8 +80,8 @@ def parser() -> argparse.ArgumentParser:
     b.set_defaults(func=_backup)
 
     k = sub.add_parser("init-key", help="создать пару ключей восстановления (закрытый — забрать с сервера)")
-    k.add_argument("--out", default="~/onebase-recovery-key.txt", help="куда записать закрытый ключ")
-    k.add_argument("--dir", default="~/onebase-backups", help="каталог наборов: туда добавится открытый ключ")
+    k.add_argument("--out", default="~/company2-recovery-key.txt", help="куда записать закрытый ключ")
+    k.add_argument("--dir", default="~/company2-backups", help="каталог наборов: туда добавится открытый ключ")
     k.set_defaults(func=_init_key)
 
     v = sub.add_parser("verify", help="проверить набор: без ключа — целостность, с --key — ещё и содержимое")

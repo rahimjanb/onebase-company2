@@ -30,7 +30,7 @@ public sealed class AiKnowledgeController(IAppDbContext db, KnowledgeService kno
             Extensions = knowledge.Extensions,
             MaxBytes = KnowledgeService.MaxBytes,
             Departments = departments,
-            Permissions = new[] { Permissions.FinanceRead, Permissions.HrRead, Permissions.SalesRead },
+            Permissions = new[] { Permissions.FinanceRead, Permissions.SalesRead },
             Documents = docs.Select(View),
         });
     }

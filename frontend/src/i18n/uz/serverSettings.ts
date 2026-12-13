@@ -10,37 +10,48 @@ const dict: Dict = {
   // ---------- Роли и права (SystemRoles) ----------
   "Администратор": "Administrator",
   "Директор": "Direktor",
-  "Админ 2": "Admin 2",
-  "РМ (Sales Base)": "RM (Sales Base)",
   "Супервайзер": "Supervayzer",
   "Агент": "Agent",
   "Продажи": "Savdo",
   "Финансы": "Moliya",
-  "HR": "HR",
   "Производство": "Ishlab chiqarish",
   "Снабжение": "Ta'minot",
   "Маркетинг": "Marketing",
+  "Менеджер по оборудованию": "Uskunalar bo'yicha menejer",
+  "Менеджер по клипсам и петлям": "Klipsa va ilmoqlar bo'yicha menejer",
+  "Менеджер по запчастям": "Ehtiyot qismlar bo'yicha menejer",
+  "Менеджер по сырью": "Xomashyo bo'yicha menejer",
+  "Бухгалтер": "Buxgalter",
+  "Руководитель компании: все данные отделов, CRM и справочники, товары, сервис, финансы и план, заявки и их согласование, вопросы руководства, аналитик, журнал аудита, пользователи и роли. Интеграции и настройки AI — у администратора.":
+    "Kompaniya rahbari: bo'limlarning barcha ma'lumotlari, CRM va ma'lumotnomalar, tovarlar, servis, moliya va reja, arizalar va ularni kelishish, rahbariyat masalalari, tahlilchi, audit jurnali, foydalanuvchilar va rollar. Integratsiyalar va AI sozlamalari — administratorda.",
+  "Коммерческий директор: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники, KPI и планы менеджеров; товары и план закупок; сервисные заявки клиентов; вопросы руководства; консультант, файлы.":
+    "Tijorat direktori: CRM to'liq — barcha mijozlar va bitimlar, menejerlarni tayinlash, ma'lumotnomalar, menejerlar KPI va rejalari; tovarlar va xarid rejasi; mijozlarning servis arizalari; rahbariyat masalalari; maslahatchi, fayllar.",
+  "Продажа оборудования: свои клиенты, сделки и установленное оборудование, сервисные заявки клиентов, остатки товаров, вопросы руководства; консультант, файлы.":
+    "Uskunalar savdosi: o'z mijozlari, bitimlar va o'rnatilgan uskunalar, mijozlarning servis arizalari, tovar qoldiqlari, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Продажа клипс и петель: свои клиенты, отгрузки, оплаты и долги, запросы на расходники, остатки товаров, вопросы руководства; консультант, файлы.":
+    "Klipsa va ilmoqlar savdosi: o'z mijozlari, jo'natmalar, to'lovlar va qarzlar, sarf materiallari so'rovlari, tovar qoldiqlari, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Продажа запчастей: свои клиенты и запросы, товары (цены, минимумы, план закупок), сервисные заявки клиентов, вопросы руководства; консультант, файлы.":
+    "Ehtiyot qismlar savdosi: o'z mijozlari va so'rovlari, tovarlar (narxlar, minimumlar, xarid rejasi), mijozlarning servis arizalari, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Продажа сырья (курица): свои клиенты, партии сырья, отгрузки и оплаты, вопросы руководства; консультант, файлы.":
+    "Xomashyo savdosi (tovuq): o'z mijozlari, xomashyo partiyalari, jo'natmalar va to'lovlar, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Руководитель сервиса: все сервисные заявки, назначение инженеров, выезды и запчасти, плановое ТО оборудования; клиенты и оборудование в CRM, остатки товаров, вопросы руководства; консультант, файлы.":
+    "Servis rahbari: barcha servis arizalari, muhandislarni tayinlash, chiqishlar va ehtiyot qismlar, uskunalarning rejali TXsi; CRMdagi mijozlar va uskunalar, tovar qoldiqlari, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Сервисный инженер: свои заявки, выезды и запчасти, заявки без инженера; план ТО, остатки товаров, вопросы руководства; консультант, файлы.":
+    "Servis muhandisi: o'z arizalari, chiqishlari va ehtiyot qismlari, muhandissiz arizalar; TX rejasi, tovar qoldiqlari, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Снабжение: все заявки на закупку и их обработка, товары (остатки, закупочные цены, минимумы, план закупок, пересчёт склада), вопросы руководства; консультант, файлы.":
+    "Ta'minot: barcha xarid arizalari va ularni ishlash, tovarlar (qoldiqlar, xarid narxlari, minimumlar, xarid rejasi, omborni qayta sanash), rahbariyat masalalari; maslahatchi, fayllar.",
+  "Склад: остатки, приход, выдача отделам и по заявкам, списание, инвентаризация; пересчёт склада в «Товарах»; вопросы руководства; консультант, файлы.":
+    "Ombor: qoldiqlar, kirim, bo'limlarga va arizalar bo'yicha berish, hisobdan chiqarish, inventarizatsiya; «Tovarlar»da omborni qayta sanash; rahbariyat masalalari; maslahatchi, fayllar.",
+  "Финансы: оплаты и расходы по 1С, план (бюджет, платёжный календарь, кредиты, наличные), согласование заявок на шаге финансиста, вопросы руководства; консультант, файлы.":
+    "Moliya: 1C bo'yicha to'lovlar va xarajatlar, reja (byudjet, to'lov kalendari, kreditlar, naqd pul), arizalarni moliyachi bosqichida kelishish, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Бухгалтерия и касса: оплаты и расходы по 1С, наличные и план, остатки товаров, вопросы руководства; консультант, файлы.":
+    "Buxgalteriya va kassa: 1C bo'yicha to'lovlar va xarajatlar, naqd pul va reja, tovar qoldiqlari, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Маркетинг и сайт: клиенты и лиды в CRM, вопросы руководства; консультант, файлы.":
+    "Marketing va sayt: CRMdagi mijozlar va lidlar, rahbariyat masalalari; maslahatchi, fayllar.",
+  "Рядовой сотрудник: «Мой день», свои задачи, календарь, файлы своего отдела, консультант. Отдел — в карточке пользователя.":
+    "Oddiy xodim: «Mening kunim», o'z vazifalari, kalendar, o'z bo'limi fayllari, maslahatchi. Bo'lim — foydalanuvchi kartochkasida.",
   "Полный доступ: все данные, пользователи и роли, интеграции и настройки AI.":
     "To'liq kirish: barcha ma'lumotlar, foydalanuvchilar va rollar, integratsiyalar va AI sozlamalari.",
-  "Все данные отделов, консультант, журнал аудита, пользователи и роли. Интеграции и настройки AI — у администратора.":
-    "Bo'limlarning barcha ma'lumotlari, maslahatchi, audit jurnali, foydalanuvchilar va rollar. Integratsiyalar va AI sozlamalari — administratorda.",
-  "Файлы отдела продаж и AI Data Manager: загрузка отчётов, изменение планов, целей и дилеров регионов с подтверждением. В «Настройках» — только AI Data Manager.":
-    "Savdo bo'limi fayllari va AI Data Manager: hisobotlarni yuklash, rejalar, maqsadlar va mintaqa dilerlarini tasdiqlash bilan o'zgartirish. «Sozlamalar»da — faqat AI Data Manager.",
-  "Сотрудник отдела продаж: раздел «Продажи», консультант, файлы.": "Savdo bo'limi xodimi: «Savdo» bo'limi, maslahatchi, fayllar.",
-  "Сотрудник финансового отдела: оплаты и продажи, план (бюджет, платёжный календарь, кредиты, наличные), вопросы руководства, консультант, файлы.":
-    "Moliya bo'limi xodimi: to'lovlar va savdo, reja (byudjet, to'lov kalendari, kreditlar, naqd pul), rahbariyat masalalari, maslahatchi, fayllar.",
-  "Сотрудник HR: кадровые данные, консультант, файлы.": "HR xodimi: kadrlar ma'lumotlari, maslahatchi, fayllar.",
-  "Сотрудник производства: остатки и продажи товаров (раздел «Продажи»), консультант, файлы.":
-    "Ishlab chiqarish xodimi: tovar qoldiqlari va savdosi («Savdo» bo'limi), maslahatchi, fayllar.",
-  "Сотрудник снабжения: остатки, поставщики и продажи товаров (раздел «Продажи»), консультант, файлы.":
-    "Ta'minot xodimi: qoldiqlar, yetkazib beruvchilar va tovar savdosi («Savdo» bo'limi), maslahatchi, fayllar.",
-  "Сотрудник маркетинга: продажи, ассортимент и клиенты (раздел «Продажи»), консультант, файлы.":
-    "Marketing xodimi: savdo, assortiment va mijozlar («Savdo» bo'limi), maslahatchi, fayllar.",
-  "Sales Base: вся структура полевых продаж — команды, точки, маршруты, задачи, KPI, решения по рекомендациям AI; аналитика продаж и консультант.":
-    "Sales Base: dala savdosining butun tuzilmasi — jamoalar, nuqtalar, marshrutlar, vazifalar, KPI, AI tavsiyalari bo'yicha qarorlar; savdo tahlili va maslahatchi.",
-  "Sales Base: своя команда — агенты, точки, маршруты, визиты, задачи и KPI команды.":
-    "Sales Base: o'z jamoasi — agentlar, nuqtalar, marshrutlar, tashriflar, vazifalar va jamoa KPI.",
-  "Sales Base с телефона: свой маршрут, точки, визиты, задачи, продажи и KPI.": "Telefondan Sales Base: o'z marshruti, nuqtalar, tashriflar, vazifalar, savdo va KPI.",
   // Подписи прав
   "Настройки AI": "AI sozlamalari",
   "AI Data Manager: изменение данных по отчётам": "AI Data Manager: hisobotlar bo'yicha ma'lumotlarni o'zgartirish",
@@ -82,8 +93,6 @@ const dict: Dict = {
     "Ikkilamchi va birlamchi savdo, rejalar, AKB, qoldiqlar, aksiyalar, KPI; AI savdo, assortiment va mijozlar bo'yicha javob beradi.",
   "Оплаты, P&L дилеров и по направлениям, акт сверки, DSO, платёжный календарь, кредиты, бюджет, наличные; AI-сотрудник финансов.":
     "To'lovlar, dilerlar va yo'nalishlar bo'yicha P&L, solishtirma dalolatnoma, DSO, to'lov kalendari, kreditlar, byudjet, naqd pul; moliya AI-xodimi.",
-  "Сотрудники, посещаемость, опоздания и табели Verifix; HR AI по всем сотрудникам.":
-    "Verifix xodimlari, davomat, kechikishlar va tabellar; barcha xodimlar bo'yicha HR AI.",
   "Задачи своего отдела и проектов; AI отвечает по задачам и просрочкам.":
     "O'z bo'limi va loyihalar vazifalari; AI vazifalar va muddati o'tganlar bo'yicha javob beradi.",
   "Файлы своего отдела — просмотр и загрузка; документы базы знаний в ответах AI.":
@@ -775,6 +784,32 @@ const dict: Dict = {
   "Дилеров ведёт привязка Google Sheets — меняется там.": "Dilerlarni Google Sheets bog'lanishi yuritadi — o'sha yerda o'zgartiriladi.",
   "Название дилера — от 1 до 200 символов.": "Diler nomi — 1 dan 200 tagacha belgi.",
   "Других имён дилера — не больше 20, каждое — не длиннее {n} символов.": "Dilerning boshqa nomlari — 20 tadan ko'p emas, har biri {n} belgidan uzun emas.",
+  // Общие подписи и тексты сервера, которые раньше переводились только в словарях удалённых разделов.
+  "работает": "ishlayapti",
+  "изменён": "o'zgartirilgan",
+  "Посещаемость": "Davomat",
+  "Пришли сегодня": "Bugun kelganlar",
+  "Без подразделения": "Bo'linmasiz",
+  "Отсутствия": "Kelmasliklar",
+  "сотрудников": "xodim",
+  "Период: {from} — {to}": "Davr: {from} — {to}",
+  "филиал": "filial",
+  "{n} раза": "{n} marta",
+  "черновик": "qoralama",
+  "на проверке": "tekshiruvda",
+  "Причина отказа": "Rad etish sababi",
+  "Перенесено": "Ko'chirildi",
+  "ответ AI остановлен ограничением": "AI javobi cheklov bilan to'xtatildi",
+  "Повторное обращение": "Takroriy murojaat",
+  "не указано": "ko'rsatilmagan",
+  "комментарий": "izoh",
+  "Командировки": "Xizmat safarlari",
+  "Мебель": "Mebel",
+  "Руководитель продаж": "Savdo rahbari",
+  "город": "shahar",
+  "группа {g}": "{g} guruh",
+  "должность": "lavozim",
+  "{n} лет": "{n} yil",
 };
 
 /** «Октябрь 2026» → «Oktabr 2026», «октябрь 2026» → «oktabr 2026»: месяц плана с сервера (точные ключи — работают и внутри шаблонов). */

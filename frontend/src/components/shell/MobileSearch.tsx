@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Building2, ChevronRight, ClipboardList, Loader2, Search, UserRound, X, type LucideIcon } from "lucide-react";
+import { Building2, ChevronRight, ClipboardList, Loader2, Search, X, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import { DEPARTMENTS } from "@/lib/dashboard-mobile";
-import type { HrEmployeeRow } from "@/lib/hr";
 import { canOpen, departmentHref } from "@/lib/navigation";
 import type { PageResult } from "@/lib/tasks";
 import { settings, visibleWorkspace } from "./Sidebar";
@@ -17,10 +16,10 @@ const headerButton =
   "grid size-[40px] place-items-center rounded-full border border-white/10 bg-white/[0.05] text-current transition-colors duration-150 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 type Hit = { key: string; href: string; title: string; hint?: string; icon: LucideIcon };
-type Found = { tasks: Hit[]; people: Hit[] };
+type Found = { tasks: Hit[] };
 
 /**
- * Поиск в шапке телефона (на компьютере — поле с ⌘K): полноэкранное окно — разделы и отделы сразу, задачи и сотрудники — с сервера
+ * Поиск в шапке телефона (на компьютере — поле с ⌘K): полноэкранное окно — разделы и отделы сразу, задачи — с сервера
  * по мере ввода (от двух букв; нет прав на раздел — его результатов нет). Закрывается «Отмена», Esc или выбором результата.
  */
 /** departments — коды доступных пользователю отделов (null — API не ответил, ищем по всем). */
@@ -49,7 +48,7 @@ function SearchPanel({
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [found, setFound] = useState<Found>({ tasks: [], people: [] });
+  const [found, setFound] = useState<Found>({ tasks: [] });
   const [loading, setLoading] = useState(false);
   const q = query.trim();
 
@@ -66,10 +65,10 @@ function SearchPanel({
     };
   }, [onClose]);
 
-  // Задачи и сотрудники — с сервера, через 250 мс после ввода; ответ на прежний запрос не перетирает новый.
+  // Задачи — с сервера, через 250 мс после ввода; ответ на прежний запрос не перетирает новый.
   useEffect(() => {
     if (q.length < 2) {
-      setFound({ tasks: [], people: [] });
+      setFound({ tasks: [] });
       setLoading(false);
       return;
     }
@@ -77,16 +76,12 @@ function SearchPanel({
     setLoading(true);
     const timer = window.setTimeout(async () => {
       const allowed = (href: string) => permissions === null || canOpen(href, permissions);
-      const [tasks, people] = await Promise.all([
-        allowed("/tasks")
-          ? bff<PageResult<{ id: string; title: string; departmentName: string }>>(`work/tasks?scope=all&search=${encodeURIComponent(q)}&pageSize=5`).catch(() => null)
-          : null,
-        allowed("/hr") ? bff<PageResult<HrEmployeeRow>>(`hr/employees?search=${encodeURIComponent(q)}&pageSize=5`).catch(() => null) : null,
-      ]);
+      const tasks = allowed("/tasks")
+        ? await bff<PageResult<{ id: string; title: string; departmentName: string }>>(`work/tasks?scope=all&search=${encodeURIComponent(q)}&pageSize=5`).catch(() => null)
+        : null;
       if (!alive) return;
       setFound({
         tasks: (tasks?.items ?? []).map((x) => ({ key: x.id, href: `/tasks/task/${x.id}`, title: x.title, hint: x.departmentName, icon: ClipboardList })),
-        people: (people?.items ?? []).map((x) => ({ key: x.id, href: `/hr/employees/${x.id}`, title: x.fullName, hint: x.job ?? x.division ?? undefined, icon: UserRound })),
       });
       setLoading(false);
     }, 250);
@@ -112,7 +107,6 @@ function SearchPanel({
     { title: t("Разделы"), hits: sections },
     { title: t("Отделы"), hits: departments },
     { title: t("Задачи"), hits: found.tasks },
-    { title: t("Сотрудники"), hits: found.people },
   ].filter((g) => g.hits.length > 0);
 
   const host = document.querySelector<HTMLElement>("[data-app-shell]") ?? document.body;
@@ -126,7 +120,7 @@ function SearchPanel({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("Поиск по задачам, отделам, сотрудникам…")}
+            placeholder={t("Поиск по задачам и отделам…")}
             aria-label={t("Поиск")}
             enterKeyHint="search"
             className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"

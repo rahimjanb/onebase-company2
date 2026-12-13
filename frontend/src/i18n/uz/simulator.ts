@@ -8,11 +8,9 @@ const dict: Dict = {
   "Симулятор сценариев · OneBase": "Ssenariylar simulyatori · OneBase",
   "Сравнение сценариев": "Ssenariylarni solishtirish",
   "Сравнение сценариев · OneBase": "Ssenariylarni solishtirish · OneBase",
-  "сценарии «что если»: продажи, производство, сырьё, закупки, деньги": "«nima bo'ladi, agar» ssenariylari: savdo, ishlab chiqarish, xomashyo, xaridlar, pul",
-  "What-If: что будет с продажами, производством, сырьём, закупками, деньгами и персоналом, если изменить параметры — по реальным данным OneBase":
-    "What-If: parametrlar o'zgarsa, savdo, ishlab chiqarish, xomashyo, xaridlar, pul va xodimlar bilan nima bo'ladi — OneBase'ning haqiqiy ma'lumotlari bo'yicha",
-  "Выручка, расходы, прибыль, производство, сырьё, закупки, остатки и риски — значения и разница с первым сценарием":
-    "Tushum, xarajatlar, foyda, ishlab chiqarish, xomashyo, xaridlar, qoldiqlar va xavflar — qiymatlar va birinchi ssenariydan farq",
+  "сценарии «что если»: продажи, сырьё, закупки, деньги": "«nima bo'ladi, agar» ssenariylari: savdo, xomashyo, xaridlar, pul",
+  "Выручка, расходы, прибыль, сырьё, закупки, остатки и риски — значения и разница с первым сценарием":
+    "Tushum, xarajatlar, foyda, xomashyo, xaridlar, qoldiqlar va xavflar — qiymatlar va birinchi ssenariydan farq",
   "Выберите от 2 до 5 сценариев в списке «Сценарии» симулятора.": "Simulyatorning «Ssenariylar» ro'yxatida 2 dan 5 tagacha ssenariyni tanlang.",
   "Сценарий не найден или недоступен вам.": "Ssenariy topilmadi yoki sizga ochiq emas.",
 
@@ -73,7 +71,7 @@ const dict: Dict = {
   "По сменам OneBase": "OneBase smenalari bo'yicha",
   "кг/сут": "kg/sutka",
   "кг/мес": "kg/oy",
-  "Смен нет — без ввода мощность не проверяется": "Smenalar yo'q — kiritilmasa, quvvat tekshirilmaydi",
+  "Без ввода мощность не проверяется": "Kiritilmasa, quvvat tekshirilmaydi",
   "Зарплат вне продаж в OneBase нет": "OneBase'da savdodan tashqari ish haqlari yo'q",
   "Расходов компании в OneBase нет": "OneBase'da kompaniya xarajatlari yo'q",
   "Остатка денег в OneBase нет": "OneBase'da pul qoldig'i yo'q",
@@ -307,8 +305,7 @@ const dict: Dict = {
   "Затраты на доставку одного кг в регион.": "Hududga bir kg yetkazib berish xarajatlari.",
   "Вложения на запуск": "Ishga tushirish uchun sarmoya",
   "Разовые затраты на открытие (для срока окупаемости).": "Ochilish uchun bir martalik xarajatlar (o'zini oqlash muddati uchun).",
-  "Сколько кг годной продукции можно выпустить в сутки при текущих сменах. Без ввода — оценка по утверждённым сменам.":
-    "Joriy smenalarda sutkada necha kg yaroqli mahsulot chiqarish mumkin. Kiritilmasa — tasdiqlangan smenalar bo'yicha baho.",
+  "Сколько кг годной продукции можно выпустить в сутки при текущих сменах. Без ввода мощность не проверяется (в старых снимках — оценка по сменам).": "Joriy smenalarda sutkada necha kg yaroqli mahsulot chiqarish mumkin. Kiritilmasa, quvvat tekshirilmaydi (eski suratlarda — smenalar bo'yicha baho).",
   "Средняя зарплата": "O'rtacha ish haqi",
   "Средняя начисленная зарплата сотрудника в месяц — для ФОТ.": "Xodimning oylik o'rtacha hisoblangan ish haqi — IHF uchun.",
   "Постоянные расходы компании в месяц без зарплат, сырья и логистики.": "Kompaniyaning ish haqlari, xomashyo va logistikasiz oylik doimiy xarajatlari.",
@@ -325,7 +322,6 @@ const dict: Dict = {
   "Вместимость склада сырья": "Xomashyo ombori sig'imi",
   "Сколько кг сырья помещается на складе (позиции в единицах массы).": "Omborga necha kg xomashyo sig'adi (massa birligidagi pozitsiyalar).",
   "Производственное подразделение": "Ishlab chiqarish bo'linmasi",
-  "Подразделение Verifix, численность которого ограничивает мощность.": "Xodimlar soni quvvatni cheklaydigan Verifix bo'linmasi.",
 
   // Узлы графа (цепочка влияния)
   "Продажи регионов": "Hududlar savdosi",
@@ -408,8 +404,8 @@ const dict: Dict = {
   "Бюджет закупок неполный": "Xaridlar byudjeti to'liq emas",
 
   // Редизайн экрана (макет «Аналитик · Симулятор сценариев», ноябрь 2026)
-  "Что будет с продажами, производством, сырьём, закупками, деньгами и персоналом, если изменить параметры — по реальным данным OneBase":
-    "Parametrlar o'zgarsa, savdo, ishlab chiqarish, xomashyo, xaridlar, pul va xodimlar bilan nima bo'ladi — OneBase'ning haqiqiy ma'lumotlari bo'yicha",
+  "Что будет с продажами, сырьём, закупками и деньгами, если изменить параметры — по реальным данным OneBase":
+    "Parametrlar o'zgarsa, savdo, xomashyo, xaridlar va pul bilan nima bo'ladi — OneBase'ning haqiqiy ma'lumotlari bo'yicha",
   "Мои сценарии": "Mening ssenariylarim",
   "Сравнить сценарии": "Ssenariylarni solishtirish",
   "Этот сценарий": "Ushbu ssenariy",
@@ -518,7 +514,6 @@ const dict: Dict = {
   "у приходов сырья нет цен": "xomashyo kelishlarida narx yo'q",
   "цены прихода есть у {a} из {b} позиций сырья": "kelish narxi {b} ta xomashyo pozitsiyasidan {a} tasida bor",
   "мощность не известна — нет утверждённых смен": "quvvat noma'lum — tasdiqlangan smenalar yo'q",
-  "Связать техкарты": "Texkartalarni bog'lash",
   "Ввести данные": "Ma'lumot kiritish",
   "Горизонт {n} дн.": "Gorizont {n} kun",
   "база: факт {from} — {to}": "baza: fakt {from} — {to}",
@@ -562,7 +557,7 @@ const dict: Dict = {
   "сроки": "muddatlar",
   "Ограничений не найдено — сценарий выполним": "Cheklovlar topilmadi — ssenariy bajariladi",
   "Ограничений не найдено среди проверенных — {what} не проверены": "Tekshirilganlar orasida cheklovlar topilmadi — {what} tekshirilmagan",
-  "производство и сырьё": "ishlab chiqarish va xomashyo",
+  "выпуск и сырьё": "ishlab chiqarish va xomashyo",
   "Ограничений нет — сценарий выполним": "Cheklovlar yo'q — ssenariy bajariladi",
   "Ограничений нет среди проверенных": "Tekshirilganlar orasida cheklovlar yo'q",
   "{n} ограничение": "{n} ta cheklov",
@@ -586,7 +581,6 @@ const dict: Dict = {
   "дефицит с {d}": "{d} dan taqchillik",
   "Пересчитано по цепочке": "Zanjir bo'yicha qayta hisoblandi",
   "Замечания к данным": "Ma'lumotlarga izohlar",
-  "Открыть техкарты": "Texkartalarni ochish",
   "Открыть приходы": "Kelishlarni ochish",
   "Открыть поставщиков": "Yetkazib beruvchilarni ochish",
   "Задать эластичность": "Elastiklikni belgilash",
@@ -597,6 +591,23 @@ const dict: Dict = {
   "AI анализирует…": "AI tahlil qilmoqda…",
   "Параметры изменились после анализа — обновите его, чтобы AI объяснил новые числа.": "Tahlildan keyin parametrlar o'zgardi — AI yangi raqamlarni tushuntirishi uchun uni yangilang.",
   "Анализа ещё нет. Числа уже посчитаны движком выше — AI объяснит их и предложит действия.": "Tahlil hali yo'q. Raqamlar yuqorida dvigatel tomonidan hisoblangan — AI ularni tushuntiradi va harakatlarni taklif qiladi.",
+  // Смены и сравнение сценариев.
+  "Сравнить": "Solishtirish",
+  "Смены": "Smenalar",
+  "смены": "smena",
+  "смен": "smena",
+  // Сырьё без норм расхода на товар и мощность, которую вводит пользователь (тексты сервера).
+  "Мощность производства неизвестна — изменения мощности, смен и производительности не проверяются. Введите мощность в исходных данных.": "Ishlab chiqarish quvvati noma'lum — quvvat, smenalar va unumdorlik o'zgarishlari tekshirilmaydi. Quvvatni dastlabki ma'lumotlarda kiriting.",
+  "норм расхода сырья на товар нет": "tovar uchun xomashyo sarfi me'yorlari yo'q",
+  "Мощность не введена — ограничение мощности не проверялось.": "Quvvat kiritilmagan — quvvat cheklovi tekshirilmadi.",
+  "Мощность неизвестна (не введена) — ограничение мощности не учтено.": "Quvvat noma'lum (kiritilmagan) — quvvat cheklovi hisobga olinmadi.",
+  "Мощность неизвестна: она не введена в исходных данных.": "Quvvat noma'lum: u dastlabki ma'lumotlarda kiritilmagan.",
+  "мощность неизвестна (не введена)": "quvvat noma'lum (kiritilmagan)",
+  "выпуск и сырьё от продаж не пересчитаны — норм расхода сырья на товар нет": "ishlab chiqarish va xomashyo savdodan qayta hisoblanmadi — tovar uchun xomashyo sarfi me'yorlari yo'q",
+  "Расход сырья — фактический по складу (история выдач); закупка заказывается сегодня и приходит через срок поставки.": "Xomashyo sarfi — ombor bo'yicha haqiqiy (berishlar tarixi); xarid bugun buyurtma qilinadi va yetkazib berish muddatidan keyin keladi.",
+  "Ни у одного проданного товара нет норм расхода сырья с ценами — оптимальный выпуск не считается. {list}": "Sotilgan tovarlarning hech birida narxli xomashyo sarfi me'yorlari yo'q — optimal ishlab chiqarish hisoblanmaydi. {list}",
+  "Для симулятора нужен доступ хотя бы к одному разделу: продажи, склад или финансы.": "Simulyator uchun kamida bitta bo'limga kirish kerak: savdo, ombor yoki moliya.",
+  "Область — только ваши продажи: по товарам и регионам симулятор их не раскладывает, выпуск и сырьё от продаж не пересчитываются.": "Hudud — faqat sizning savdolaringiz: simulyator ularni tovarlar va hududlar bo'yicha taqsimlamaydi, ishlab chiqarish va xomashyo savdodan qayta hisoblanmaydi.",
 };
 
 export default dict;

@@ -8,7 +8,7 @@ public sealed class RecoveryIsolatedException(string host)
 }
 
 /// <summary>
-/// Первый обработчик каждого HttpClient из IHttpClientFactory в режиме изоляции (Linko, Google, Verifix, провайдеры моделей, голос,
+/// Первый обработчик каждого HttpClient из IHttpClientFactory в режиме изоляции (Linko, Google, провайдеры моделей, голос,
 /// Web Push, проверка подключения папок): запрос не уходит в сеть, вызывающий код получает HttpRequestException — как при недоступном
 /// сервере, с понятным текстом. MinIO и Qdrant — свои клиенты внутри сети Docker, их это не касается.
 /// </summary>

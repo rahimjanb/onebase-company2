@@ -11,7 +11,7 @@ public class FileConnection : Entity
 {
     public Guid DepartmentId { get; set; }
 
-    /// <summary>Логин: «production_8f3a1».</summary>
+    /// <summary>Логин: «sales_8f3a1».</summary>
     public required string Username { get; set; }
 
     public required string PasswordHash { get; set; }

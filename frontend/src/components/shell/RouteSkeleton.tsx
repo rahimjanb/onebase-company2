@@ -5,11 +5,6 @@ import { usePathname } from "next/navigation";
 import { AnalytikOverviewSkeleton } from "@/components/analytik/overview/Skeleton";
 import { MobileOverviewSkeleton } from "@/components/dashboard/mobile/Skeletons";
 import { MyDaySkeleton } from "@/components/me/Skeletons";
-import { EmployeeSkeleton } from "@/components/hr/employee/EmployeeView";
-import { OverviewSkeleton } from "@/components/hr/overview/OverviewStates";
-import layout from "@/components/hr/overview/overview.module.css";
-import { ReportSkeleton } from "@/components/hr/reports/ReportSkeleton";
-import ts from "@/components/hr/timesheet/timesheet.module.css";
 import { salesTabs } from "@/components/sales/tabs";
 import { useT } from "@/i18n/client";
 import { useHomeKind } from "./HomeKind";
@@ -33,7 +28,7 @@ function Busy({ className = "", children }: { className?: string; children: Reac
 
 const card = "rounded-xl border border-line bg-surface";
 const ONEBASE: Crumb = { label: "OneBase", href: "/" };
-/** «Продажи», «Снабжение» и HR открываются из «Отделов». */
+/** «Продажи», «Снабжение» и «Финансы» открываются из «Отделов». */
 const DEPARTMENTS: Crumb = { label: "Отделы", href: "/departments" };
 
 /** Заголовки страниц, известные до данных: макет открывается с настоящим названием. Страницы записей (регион, сотрудник) — плашкой. */
@@ -42,11 +37,6 @@ const titles: Record<string, string> = {
   "/sales/export": "Экспорт и опт",
   "/sales/setup": "Настройки продаж",
   "/sales/method": "Как считается",
-  "/hr/employees": "Сотрудники",
-  "/hr/org": "Оргструктура",
-  "/hr/replacements": "Заявки на замену",
-  "/hr/attendance": "Посещаемость",
-  "/hr/deviations": "Опоздания и отсутствия",
   "/tasks": "Задачи",
   "/tasks/archive": "Архив и завершённые",
   "/settings": "Настройки",
@@ -79,13 +69,6 @@ const titles: Record<string, string> = {
   "/procurement/digests": "Ежедневные сводки",
   "/procurement/receipts": "Приёмка",
   "/procurement/receipts/new": "Приёмка по заказу",
-  "/production": "Производство",
-  "/production/quality": "Качество",
-  "/production/orders": "Задания",
-  "/production/recipes": "Техкарты",
-  "/production/technologist": "Технолог",
-  "/production/shifts": "Смены",
-  "/production/reports": "Отчёты производства",
   "/reports": "Отчёты",
   "/ai": "AI Dashboard",
   "/crm": "CRM",
@@ -117,11 +100,9 @@ const titles: Record<string, string> = {
 const analytikTitles: Record<string, string> = {
   "/analytik": "Аналитик",
   "/analytik/sales": "Продажи",
-  "/analytik/production": "Производство",
   "/analytik/warehouse": "Склад",
   "/analytik/procurement": "Снабжение",
   "/analytik/finance": "Финансы",
-  "/analytik/hr": "Персонал",
   "/analytik/forecasts": "Прогнозы",
   "/analytik/simulator": "Симулятор сценариев",
   "/analytik/explore": "Срезы данных",
@@ -145,11 +126,9 @@ function titleOf(pathname: string): string | undefined {
 function crumbsOf(pathname: string, title: string | undefined): Crumb[] | undefined {
   const last = title ? [{ label: title }] : [];
   if (pathname.startsWith("/sales")) return [ONEBASE, DEPARTMENTS, { label: "Продажи", href: "/sales" }, ...(pathname === "/sales" ? [] : last)];
-  if (pathname.startsWith("/hr")) return [ONEBASE, DEPARTMENTS, { label: "HR", href: "/hr" }, ...last];
   if (pathname.startsWith("/tasks/")) return [ONEBASE, { label: "Задачи", href: "/tasks" }, ...last];
   if (pathname.startsWith("/requests/")) return [ONEBASE, { label: "Заявки", href: "/requests" }, ...last];
   if (pathname.startsWith("/procurement")) return [ONEBASE, DEPARTMENTS, { label: "Снабжение", href: "/procurement" }, ...last];
-  if (pathname.startsWith("/production")) return [ONEBASE, DEPARTMENTS, { label: "Производство", href: "/production" }, ...last];
   if (pathname === "/crm") return [ONEBASE, { label: "CRM" }];
   if (pathname.startsWith("/crm/")) return [ONEBASE, { label: "CRM", href: "/crm" }, ...last];
   if (pathname === "/goods") return [ONEBASE, { label: "Товары" }];
@@ -298,89 +277,6 @@ function SalesSkeleton({ pathname, outside }: { pathname: string; outside: boole
         </div>
       </PageBody>
     </Busy>
-  );
-}
-
-/** HR со своим оформлением (обзор, табель, отчёты, карточка сотрудника) и списки HR в общей шапке. */
-function HrSkeleton({ pathname }: { pathname: string }) {
-  const t = useT();
-  const frame = (children: React.ReactNode, className = "mx-auto flex max-w-[1600px] flex-col gap-4 px-4 pb-8 pt-5 md:px-6 lg:gap-5 lg:px-8 lg:pb-10 lg:pt-7") => (
-    <div className={`${ts.root} ${layout.page} min-h-full`}>
-      <div className={className}>{children}</div>
-    </div>
-  );
-  if (pathname === "/hr") return frame(<OverviewSkeleton />, "mx-auto max-w-[1600px] px-4 pb-8 pt-5 md:px-6 lg:px-8 lg:pb-9 lg:pt-7");
-  if (pathname === "/hr/reports") return frame(<ReportSkeleton header label={t("Загрузка")} />);
-  if (pathname === "/hr/timesheets") return <TimesheetSkeleton />;
-  if (/^\/hr\/employees\/[^/]+$/.test(pathname)) {
-    const bar = (className: string) => <span className={`block rounded ${ts.skeleton} ${className}`} />;
-    return frame(
-      <>
-        <div className="flex items-center gap-4">
-          <span className={`size-14 shrink-0 rounded-full md:size-[60px] ${ts.skeleton}`} />
-          <div className="flex flex-col gap-2.5">
-            {bar("h-6 w-72 max-w-[60vw]")}
-            {bar("h-3.5 w-96 max-w-[70vw]")}
-          </div>
-        </div>
-        {bar("h-10 w-full max-w-[460px] rounded-[12px]")}
-        <EmployeeSkeleton />
-      </>,
-      "mx-auto flex max-w-[1600px] flex-col gap-5 px-4 pb-10 pt-5 md:gap-6 md:px-6 lg:px-8 lg:pt-6",
-    );
-  }
-  return (
-    <Busy>
-      <Header pathname={pathname} />
-      <PageBody>
-        <Filters />
-        <Table rows={10} />
-      </PageBody>
-    </Busy>
-  );
-}
-
-/** Табель: шапка, фильтры, сводка и строки таблицы. */
-function TimesheetSkeleton() {
-  const bar = (className: string) => <span className={`block rounded ${ts.skeleton} ${className}`} />;
-  return (
-    <div className={`${ts.root} min-h-full`} aria-busy="true">
-      <div className="flex flex-col gap-5 px-4 pb-8 pt-5 sm:px-8 sm:pt-6">
-        <div className="flex flex-col gap-2.5">
-          {bar("h-3 w-48")}
-          {bar("h-7 w-80")}
-          {bar("h-3.5 w-96 max-w-full")}
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          {bar("h-[38px] w-64 rounded-[9px]")}
-          {bar("h-[38px] w-[236px] rounded-[9px]")}
-          {bar("h-[38px] w-[220px] rounded-[9px]")}
-          {bar("h-[38px] w-[260px] rounded-[9px]")}
-        </div>
-        <div className="grid grid-cols-2 gap-px overflow-clip rounded-[12px] border border-(--ts-border) bg-(--ts-border) sm:grid-cols-3 xl:grid-cols-6">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="flex flex-col gap-2 bg-(--ts-surface) px-5 py-4">
-              {bar("h-3.5 w-28")}
-              {bar("h-6 w-20")}
-            </div>
-          ))}
-        </div>
-        <div className="overflow-clip rounded-[12px] border border-(--ts-border) bg-(--ts-surface)">
-          <div className="flex h-14 items-center border-b border-(--ts-border) px-5">{bar("h-4 w-48")}</div>
-          {Array.from({ length: 8 }, (_, r) => (
-            <div key={r} className="flex h-[52px] items-center gap-3 border-b border-(--ts-border) px-5 last:border-b-0">
-              <span className={`size-[30px] shrink-0 rounded-full ${ts.skeleton}`} />
-              {bar("h-3 w-40")}
-              <span className="ml-6 flex gap-1 overflow-hidden">
-                {Array.from({ length: 20 }, (_, c) => (
-                  <span key={c} className={`h-[22px] w-7 shrink-0 rounded-[5px] ${ts.skeleton}`} />
-                ))}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -671,7 +567,7 @@ function ProcurementOverviewSkeleton({ pathname }: { pathname: string }) {
 function PageSkeleton({ pathname }: { pathname: string }) {
   if (pathname === "/procurement") return <ProcurementOverviewSkeleton pathname={pathname} />;
   const list =
-    pathname.startsWith("/tasks/") || pathname.startsWith("/settings/") || pathname.startsWith("/campaigns") || pathname.startsWith("/requests/") || pathname.startsWith("/procurement") || pathname.startsWith("/production") ||
+    pathname.startsWith("/tasks/") || pathname.startsWith("/settings/") || pathname.startsWith("/campaigns") || pathname.startsWith("/requests/") || pathname.startsWith("/procurement") ||
     pathname === "/crm/clients" || pathname === "/crm/equipment" || pathname === "/crm/activities" || pathname === "/crm/debts" || pathname === "/crm/requests" || pathname === "/crm/shipments" || pathname === "/crm/lots" ||
     pathname === "/crm/kpi" || pathname === "/manage" ||
     pathname === "/goods" || pathname === "/goods/counts" || pathname === "/service" || pathname === "/service/plan";
@@ -776,7 +672,6 @@ export function RouteSkeleton({ inSales = false }: { inSales?: boolean }) {
     );
   }
   if (pathname.startsWith("/sales")) return <SalesSkeleton pathname={pathname} outside={!inSales} />;
-  if (pathname === "/hr" || pathname.startsWith("/hr/")) return <HrSkeleton pathname={pathname} />;
   if (pathname === "/tasks") return <TasksOverviewSkeleton pathname={pathname} />;
   if (pathname === "/tasks/board") return <BoardSkeleton />;
   if (pathname.startsWith("/tasks/task/")) return <TaskSkeleton />;

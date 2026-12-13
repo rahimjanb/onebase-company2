@@ -4,7 +4,6 @@ using OneBase.Application.Abstractions;
 using OneBase.Application.Telegram;
 using OneBase.Application.Telegram.Routing;
 using OneBase.Domain.AI;
-using OneBase.Domain.Recruitment;
 using OneBase.Domain.Telegram;
 
 namespace OneBase.Application.Agents;
@@ -26,7 +25,7 @@ public sealed record AgentServerFlags(bool TelegramEnabled, bool RoutingEnabled)
 
 /// <summary>
 /// «Почему агент может не отвечать» на странице агента: включён ли, номер и его подключение, кому на номере новые диалоги, пауза Telegram,
-/// рабочее время, режим «С проверкой», вакансии (у рекрутера), очередь отправки и ошибки, последние диалоги номера — куда ушли и почему.
+/// рабочее время, режим «С проверкой», очередь отправки и ошибки, последние диалоги номера — куда ушли и почему.
 /// Только чтение, без вызова модели.
 /// </summary>
 public sealed class DialogAgentHealth(IAppDbContext db, DialogAgentService agents, TimeProvider clock)
@@ -101,9 +100,7 @@ public sealed class DialogAgentHealth(IAppDbContext db, DialogAgentService agent
             checks.Add(fallback == agent.Department
                 ? new AgentCheck("ok", $"Новые диалоги на номере «{number.Name}» идут агенту")
                 : new AgentCheck("warn", $"Новые диалоги на номере «{number.Name}» идут {(fallback is null ? "никому (не распределены)" : $"отделу «{Dept(fallback)}»")}",
-                    agent.Kind == DialogAgentKinds.Recruiter
-                        ? "Рекрутеру попадают только сообщения с кодом вакансии (#V12) и ответы на публикации вакансий. Выберите номер у агента ещё раз — новые диалоги пойдут ему."
-                        : "Агенту попадают только диалоги, которые сотрудник передал отделу. Выберите номер у агента ещё раз — новые диалоги пойдут ему."));
+                    "Агенту попадают только диалоги, которые сотрудник передал отделу. Выберите номер у агента ещё раз — новые диалоги пойдут ему."));
 
             if (mine.PausedUntil is { } paused && paused > now)
             {
@@ -118,11 +115,11 @@ public sealed class DialogAgentHealth(IAppDbContext db, DialogAgentService agent
             }
         }
 
-        // Когда отвечает: сразу, в любое время; рабочее время — только в словах агента и для напоминаний.
+        // Когда отвечает: сразу, в любое время; рабочее время — только в словах агента.
         checks.Add(new AgentCheck("ok", "Отвечает сразу, в любое время — без паузы",
             agent.WorkFrom is null || agent.WorkTo is null
                 ? null
-                : $"Рабочее время отдела — {WorkTime(agent)}: в нерабочее время агент отвечает так же сразу, а напоминания кандидатам ждут рабочего времени."));
+                : $"Рабочее время отдела — {WorkTime(agent)}: в нерабочее время агент отвечает так же сразу."));
 
         if (agent.Mode == DialogAgentMode.Approval)
         {
@@ -134,25 +131,6 @@ public sealed class DialogAgentHealth(IAppDbContext db, DialogAgentService agent
         if (blocked > 0)
         {
             checks.Add(new AgentCheck("warn", $"Остановлено ограничениями: {blocked}", "Эти ответы не ушли — вкладка «Ответы», фильтр «Остановлены»."));
-        }
-
-        if (agent.Kind == DialogAgentKinds.Recruiter)
-        {
-            var open = await db.Vacancies.AsNoTracking().Where(v => v.Status == VacancyStatus.Open).OrderBy(v => v.Number)
-                .Select(v => new { v.Number, v.Title }).ToListAsync(ct);
-            checks.Add(open.Count > 0
-                ? new AgentCheck("ok", $"Знает открытые вакансии OneBase: {open.Count}",
-                    string.Join(", ", open.Take(12).Select(v => $"V{v.Number} «{v.Title}»")) + (open.Count > 12 ? $" и ещё {open.Count - 12}" : string.Empty))
-                : new AgentCheck("warn", "Открытых вакансий нет", "Агент ответит кандидату, что сейчас набора нет. Откройте вакансию в HR → «Подбор»."));
-
-            var weekAgo = now.AddDays(-7);
-            var error = await db.RecruitmentExceptions.AsNoTracking()
-                .Where(e => e.Kind == "technical" && e.Status == RecruitmentExceptionStatus.Open && e.CreatedAt >= weekAgo)
-                .OrderByDescending(e => e.CreatedAt).Select(e => new { e.Message, e.CreatedAt }).FirstOrDefaultAsync(ct);
-            if (error is not null)
-            {
-                checks.Add(new AgentCheck("bad", $"Ошибка ответа AI — {Local(error.CreatedAt)}", error.Message));
-            }
         }
 
         // Отправка: очередь и неудачи за сутки.
@@ -225,7 +203,7 @@ public sealed class DialogAgentHealth(IAppDbContext db, DialogAgentService agent
     private static string Reason(string reason) => reason switch
     {
         "default" => "новые диалоги номера идут этому отделу",
-        "claim" => "по первому сообщению (код вакансии или ответ на публикацию)",
+        "claim" => "по первому сообщению (признак отдела)",
         "conflict" => "в первом сообщении признаки двух отделов — решает сотрудник",
         "sales_user" => "человек из списка агента продаж",
         "no_default" => "у номера нет отдела для новых диалогов",

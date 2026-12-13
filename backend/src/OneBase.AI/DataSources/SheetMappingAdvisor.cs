@@ -20,7 +20,7 @@ namespace OneBase.AI.DataSources;
 internal sealed class SheetMappingAdvisor(IAiGateway gateway, IAiSettingsSource? settings = null, IModelComparisons? comparisons = null) : ISheetMappingAdvisor
 {
     internal const string Prompt = """
-        Ты сопоставляешь столбцы листа Google Sheets с полями OneBase — системы продаж кондитерской компании (Узбекистан, регионы и дилеры).
+        Ты сопоставляешь столбцы листа Google Sheets с полями OneBase — корпоративной системы компании (Узбекистан, регионы и дилеры).
         На входе JSON: таблица и лист, строка заголовков, столбцы (буква, заголовок, примеры значений), targets — допустимые цели раздела
         в виде ключей «поле.роль» с описаниями, categories — категории товаров OneBase, blocked — поля, которые уже ведёт другая привязка,
         linkoOwns — данные, которые ведёт Linko, existing — текущее сопоставление привязки, today — сегодняшняя дата.

@@ -4,10 +4,8 @@ using OneBase.Application.Analytik.Forecasting;
 using OneBase.Application.Analytik.Query;
 using OneBase.Application.Field;
 using OneBase.Application.Procurement;
-using OneBase.Application.Production;
 using OneBase.Application.Security;
 using OneBase.Domain.Procurement;
-using OneBase.Domain.Production;
 
 namespace OneBase.Application.Analytik.Supply;
 
@@ -34,9 +32,9 @@ public sealed record SupplyPlanView(
     decimal StockValue, int ItemsWithoutPrice, IReadOnlyList<string> DataNotes, IReadOnlyList<string> Sources);
 
 /// <summary>
-/// Supply &amp; Procurement Intelligence: загружает данные склада снабжения и производства и считает потребность (SupplyPlanMath) по каждой
-/// активной позиции. Доступный остаток — как у производства (годные партии минус резерв, ProductionStock), расход — как на экране склада
-/// (выдачи и выдачи в производство минус возвраты и сторно выдач), задания — открытые (выпущенные и в работе), поставки — подтверждённые
+/// Supply &amp; Procurement Intelligence: загружает данные склада снабжения и считает потребность (SupplyPlanMath) по каждой
+/// активной позиции. Доступный остаток — годные партии минус резерв (AvailableAsync), расход — как на экране склада
+/// (выдачи минус сторно выдач), поставки — подтверждённые
 /// (ProcurementArrivalService.ExpectedAsync: тендеры с договором и «Куплено», за вычетом уже приехавшего), цена — последний приход, срок
 /// поставки — у поставщика последнего прихода, иначе по факту его заказов. Только читает.
 /// </summary>
@@ -51,7 +49,7 @@ public sealed class SupplyPlanner(
     public const int HistoryDays = 90;
 
     public static readonly string[] ViewPermissions =
-        [Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.ProcurementWarehouse, Permissions.ProductionRead, Permissions.ProductionManage];
+        [Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.ProcurementWarehouse];
 
     public static bool CanView(AnalytikPrincipal p) => p.HasAny(ViewPermissions);
 
@@ -59,7 +57,7 @@ public sealed class SupplyPlanner(
     {
         if (!CanView(principal))
         {
-            throw new QueryPlanException(QueryErrors.Denied, "План закупок и склад сырья видят снабжение, склад, производство и директор.");
+            throw new QueryPlanException(QueryErrors.Denied, "План закупок и склад сырья видят снабжение, склад и директор.");
         }
 
         var data = await LoadAsync(principal, search, ct);
@@ -105,19 +103,19 @@ public sealed class SupplyPlanner(
             ordered.GroupBy(r => r.Risk).ToDictionary(g => g.Key, g => g.Count()), supplierTotals,
             warehouse.OrderBy(w => StatusRank(w.Status)).ThenBy(w => w.Name).ToList(),
             warehouse.GroupBy(w => w.Status).ToDictionary(g => g.Key, g => g.Count()), warehouse.Sum(w => w.Value ?? 0), withoutPrice, notes,
-            ["OneBase → Снабжение → Склад (остатки, движения, партии)", "OneBase → Производство → Задания", "OneBase → Снабжение → Ожидаемые поставки",
+            ["OneBase → Снабжение → Склад (остатки, движения, партии)", "OneBase → Снабжение → Ожидаемые поставки",
                 "OneBase → Снабжение → Поставщики"]);
     }
 
     /// <summary>
-    /// Входы расчёта закупки по каждой активной позиции — те же, что у плана закупок (остатки, расход по дням, задания, поставки, срок, цена,
+    /// Входы расчёта закупки по каждой активной позиции — те же, что у плана закупок (остатки, расход по дням, поставки, срок, цена,
     /// поставщик, единица закупки): для симулятора What-If. Заметки о полноте данных — в Notes.
     /// </summary>
     public async Task<SupplyInputs> InputsAsync(AnalytikPrincipal principal, CancellationToken ct)
     {
         if (!CanView(principal))
         {
-            throw new QueryPlanException(QueryErrors.Denied, "Склад сырья и закупки видят снабжение, склад, производство и директор.");
+            throw new QueryPlanException(QueryErrors.Denied, "Склад сырья и закупки видят снабжение, склад и директор.");
         }
 
         var data = await LoadAsync(principal, null, ct);
@@ -148,13 +146,13 @@ public sealed class SupplyPlanner(
                 .Select(g => new { ItemId = g.Key, OnHand = g.Sum(b => b.OnHand), Reserved = g.Sum(b => b.Reserved) })
                 .ToListAsync(ct))
             .ToDictionary(b => b.ItemId);
-        var available = await ProductionStock.AvailableAsync(db, ids, null, today, ct);
+        var available = await AvailableAsync(ids, today, ct);
 
         // Расход за историю — по дням (Ташкент), как на экране склада.
         var since = FieldClock.DayStartUtc(today.AddDays(-HistoryDays));
         var used = await db.ProcurementStockMovements.AsNoTracking()
             .Where(m => ids.Contains(m.ItemId) && m.CreatedAt >= since
-                && (m.Kind == ProcurementMovementKind.Issue || m.Kind == ProcurementMovementKind.ProductionIssue || m.Kind == ProcurementMovementKind.ProductionReturn
+                && (m.Kind == ProcurementMovementKind.Issue
                     || (m.Kind == ProcurementMovementKind.Reversal
                         && db.ProcurementStockDocuments.Any(d => d.Id == m.Document!.ReversesDocumentId && d.Kind == ProcurementStockDocumentKind.Issue))))
             .Select(m => new { m.ItemId, m.CreatedAt, m.Quantity })
@@ -164,18 +162,6 @@ public sealed class SupplyPlanner(
         var lastMovement = (await db.ProcurementStockMovements.AsNoTracking().Where(m => ids.Contains(m.ItemId))
                 .GroupBy(m => m.ItemId).Select(g => new { ItemId = g.Key, Last = g.Max(m => m.CreatedAt) }).ToListAsync(ct))
             .ToDictionary(x => x.ItemId, x => FieldClock.LocalDate(x.Last));
-
-        // Открытые задания производства: невыданная потребность к дате задания.
-        var open = new[] { ProductionOrderStatus.Released, ProductionOrderStatus.InProgress };
-        var committedRows = await db.ProductionOrderLines.AsNoTracking()
-            .Where(l => open.Contains(l.Order!.Status) && ids.Contains(l.ItemId))
-            .Select(l => new { l.ItemId, l.RequiredQty, l.IssuedQty, l.ReturnedQty, l.Order!.PlannedDate, l.Order.Number })
-            .ToListAsync(ct);
-        var drafts = await db.ProductionOrders.CountAsync(o => o.Status == ProductionOrderStatus.Draft, ct);
-        if (drafts > 0)
-        {
-            notes.Add($"Черновики производственных заданий ({drafts}) в потребность не входят — только выпущенные и в работе.");
-        }
 
         // Подтверждённые поставки.
         var ctx = principal.UserId is { } userId && !principal.System
@@ -248,22 +234,42 @@ public sealed class SupplyPlanner(
                 .Select(i => today.AddDays(-HistoryDays + 1 + i))
                 .Select(d => new SeriesPoint(d, Math.Max(0, days?.GetValueOrDefault(d) ?? 0)))
                 .ToList();
-            var committed = committedRows.Where(c => c.ItemId == item.Id)
-                .Select(c => new SupplyCommitment(c.PlannedDate, ProductionRules.LeftToIssue(c.RequiredQty, c.IssuedQty, c.ReturnedQty), c.Number))
-                .Where(c => c.Quantity > 0)
-                .ToList();
             var receipt = lastReceipt.GetValueOrDefault(item.Id);
             var supplier = receipt?.SupplierId is { } sid ? suppliers.GetValueOrDefault(sid) : null;
             int? lead = supplier?.LeadTimeDays ?? (receipt?.SupplierId is { } os && observed.TryGetValue(os, out var o) ? o : null);
             var leadSource = supplier?.LeadTimeDays is not null ? $"у поставщика «{supplier.Name}»"
                 : lead is not null ? $"по факту заказов «{supplier?.Name}»" : null;
             var purchase = item.Units.Where(u => u.Factor > 1).OrderByDescending(u => u.Factor).FirstOrDefault();
-            result.Add((item, new SupplyItemInput(item.Id, item.Sku, item.Name, item.UnitCode, onHand, reserved, unusable, item.MinQty, series, committed,
+            result.Add((item, new SupplyItemInput(item.Id, item.Sku, item.Name, item.UnitCode, onHand, reserved, unusable, item.MinQty, series, [],
                 incoming.GetValueOrDefault(item.Id) ?? [], lead, leadSource, receipt?.UnitCost,
                 receipt is null ? null : $"приход {FieldClock.LocalDate(receipt.CreatedAt):dd.MM.yyyy}", supplier?.Name, purchase?.Factor, purchase?.UnitCode)));
         }
 
         return new SupplyData(today, result, lastMovement, notes, used.Count);
+    }
+
+    /// <summary>Доступное сырьё по действующим складам: годные партии (у позиций с партиями) или весь остаток, минус резерв заявок.</summary>
+    private async Task<Dictionary<Guid, decimal>> AvailableAsync(List<Guid> ids, DateOnly today, CancellationToken ct)
+    {
+        var active = db.ProcurementWarehouses.Where(w => w.IsActive).Select(w => w.Id);
+        var balances = await db.ProcurementStockBalances.AsNoTracking()
+            .Where(b => ids.Contains(b.ItemId) && active.Contains(b.WarehouseId))
+            .Select(b => new { b.WarehouseId, b.ItemId, b.OnHand, b.Reserved, b.Item!.TracksBatches })
+            .ToListAsync(ct);
+        var usable = await db.ProcurementBatchBalances.AsNoTracking()
+            .Where(b => ids.Contains(b.ItemId) && b.OnHand > 0 && active.Contains(b.WarehouseId)
+                        && b.Batch!.QualityStatus == ProcurementBatchQuality.Approved && b.Batch.ExpiresOn != null && b.Batch.ExpiresOn >= today)
+            .GroupBy(b => new { b.WarehouseId, b.ItemId })
+            .Select(g => new { g.Key.WarehouseId, g.Key.ItemId, Qty = g.Sum(b => b.OnHand) })
+            .ToListAsync(ct);
+        var result = new Dictionary<Guid, decimal>();
+        foreach (var b in balances)
+        {
+            var good = b.TracksBatches ? usable.FirstOrDefault(u => u.WarehouseId == b.WarehouseId && u.ItemId == b.ItemId)?.Qty ?? 0 : b.OnHand;
+            result[b.ItemId] = result.GetValueOrDefault(b.ItemId) + Math.Max(0, good - b.Reserved);
+        }
+
+        return result;
     }
 
     /// <summary>Статус позиции склада: нет (закончилось при расходе), дефицит (запаса меньше срока поставки), ниже минимума, излишек (больше 90 дней), неликвид (90 дней без расхода), норма.</summary>

@@ -611,7 +611,7 @@ public sealed class ProcurementArrivalService(IAppDbContext db, IProcurementNumb
         {
             var title = $"Приехала машина: {source.SupplierName} — проверьте качество";
             var body = Cut($"Поставка {arrival.Number}{vehicle}: {string.Join("; ", checks.Select(c => c.Label))}", 500);
-            var link = checks.Count == 1 ? $"/production/quality/{checks[0].Check.Id}" : $"/procurement/arrivals/{arrival.Id}";
+            var link = $"/procurement/arrivals/{arrival.Id}";
             var lab = (await ProcurementPeople.WithPermissionAsync(db, Permissions.QualityCheck, ct)).Concat(await ProcurementQualityNotices.DecidersAsync(db, ct));
             foreach (var user in lab.Distinct().Where(u => u != ctx.UserId))
             {

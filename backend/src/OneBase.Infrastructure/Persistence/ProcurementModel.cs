@@ -5,7 +5,7 @@ namespace OneBase.Infrastructure.Persistence;
 
 /// <summary>
 /// Схема "procurement": заявки на закупку и их позиции, категории, единицы измерения, счётчики номеров, история и вложения.
-/// Имена ключей и индексов — явные, как в "work" и "hr".
+/// Имена ключей и индексов — явные, как в "work".
 /// </summary>
 internal static class ProcurementModel
 {
@@ -446,11 +446,6 @@ internal static class ProcurementModel
             e.HasIndex(x => x.TenderId).HasDatabaseName("IX_ProcurementStockDocuments_TenderId");
             e.HasOne<ProcurementTender>().WithMany().HasForeignKey(x => x.TenderId).OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_ProcurementStockDocuments_Tenders_TenderId");
-            e.HasOne<OneBase.Domain.Production.ProductionOrder>().WithMany().HasForeignKey(x => x.ProductionOrderId).OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_ProcurementStockDocuments_ProductionOrders_ProductionOrderId");
-            e.HasIndex(x => x.ProductionOrderId).HasFilter("\"ProductionOrderId\" IS NOT NULL").HasDatabaseName("IX_ProcurementStockDocuments_ProductionOrderId");
-            // Приход выхода по заданию — один: повтор и одновременное нажатие второй раз не приходуют.
-            e.HasIndex(x => x.ProductionOrderId, "IX_ProcurementStockDocuments_ProductionOrderId_Output").IsUnique().HasFilter("\"Kind\" = 'ProductionOutput'");
             e.HasOne<ProcurementQualityCheck>().WithMany().HasForeignKey(x => x.QualityCheckId).OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_ProcurementStockDocuments_QualityChecks_QualityCheckId");
             e.HasOne(x => x.Order).WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict)
@@ -590,7 +585,6 @@ internal static class ProcurementModel
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.ReapprovalTolerancePercent).HasPrecision(5, 2);
             e.Property(x => x.DirectorLimit).HasPrecision(18, 2);
-            e.Property(x => x.OverconsumptionPercent).HasPrecision(5, 2).HasDefaultValue(ProcurementSettings.DefaultOverconsumptionPercent);
             e.Property(x => x.RawRouteSteps).HasColumnType("jsonb");
             // Согласующие — пользователи OneBase; удалённый пользователь снимается с маршрута, а не ломает настройки.
             e.HasOne<OneBase.Domain.Identity.User>().WithMany().HasForeignKey(x => x.FinanceApproverId).OnDelete(DeleteBehavior.SetNull);

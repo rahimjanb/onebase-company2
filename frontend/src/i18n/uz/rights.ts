@@ -18,7 +18,6 @@ const dict: Dict = {
   "Снабжение и склад": "Ta'minot va ombor",
   "Заявки, закупки, склад и контроль качества сырья: что сотрудник видит и что может делать.":
     "Arizalar, xaridlar, ombor va xomashyo sifati nazorati: xodim nimani ko'radi va nima qila oladi.",
-  "Задания на выпуск, техкарты и сменные отчёты.": "Ishlab chiqarish topshiriqlari, texkartalar va smena hisobotlari.",
   "Какие страницы «Настроек» откроются сотруднику.": "Xodimga «Sozlamalar»ning qaysi sahifalari ochiladi.",
 
   // Права: снабжение и склад
@@ -36,15 +35,8 @@ const dict: Dict = {
   "Качество сырья": "Xomashyo sifati",
   "Лаборатория: проверка документов и показателей партий, пробы, спецификации.": "Laboratoriya: partiyalar hujjatlari va ko'rsatkichlarini tekshirish, namunalar, spetsifikatsiyalar.",
 
-  // Права: производство
-  "Производство — просмотр": "Ishlab chiqarish — ko'rish",
-  "Обзор, задания, техкарты, смены и отчёты — без изменений.": "Sharh, topshiriqlar, texkartalar, smenalar va hisobotlar — o'zgartirishsiz.",
-  "Задания на выпуск": "Ishlab chiqarish topshiriqlari",
-  "Создавать, выпускать и закрывать задания, утверждать смены.": "Topshiriqlarni yaratish, chiqarish va yopish, smenalarni tasdiqlash.",
+  // Роль «Технолог» остаётся в базе, если она назначена пользователям (миграция Company2_RemoveProduction её не удаляет).
   "Технолог": "Texnolog",
-  "Техкарты: этапы, рецептура, нормы, версии и утверждение.": "Texkartalar: bosqichlar, retseptura, me'yorlar, versiyalar va tasdiqlash.",
-  "Ввод смен": "Smenalarni kiritish",
-  "Сменные отчёты: замесы, выпечка, брак, упаковка.": "Smena hisobotlari: qorishmalar, pishirish, yaroqsizlik, qadoqlash.",
 
   // Права: настройки
   "Пользователи и роли": "Foydalanuvchilar va rollar",
@@ -52,7 +44,7 @@ const dict: Dict = {
   "Настройки снабжения": "Ta'minot sozlamalari",
   "Категории закупок, маршрут согласования, склады, контроль качества.": "Xarid toifalari, kelishuv yo'nalishi, omborlar, sifat nazorati.",
   "Интеграции и источники данных": "Integratsiyalar va ma'lumot manbalari",
-  "Linko, Google Sheets и Verifix: подключения и обновление данных.": "Linko, Google Sheets va Verifix: ulanishlar va ma'lumotlarni yangilash.",
+  "Linko и Google Sheets: подключения и обновление данных.": "Linko va Google Sheets: ulanishlar va ma'lumotlarni yangilash.",
   "Настройки AI": "AI sozlamalari",
   "Провайдеры, ключи, модели и доступ AI-агентов.": "Provayderlar, kalitlar, modellar va AI-agentlarga kirish.",
   "Аккаунты Telegram и AI-агент в чатах.": "Telegram akkauntlari va chatlardagi AI-agent.",

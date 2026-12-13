@@ -43,12 +43,12 @@ public sealed record BaselineSource(string Code, string Title, string Status, Da
 /// <summary>Регион продаж в базе: кг и выручка за базовый период, план месяца (кг), торговых представителей с продажами.</summary>
 public sealed record BaselineRegion(string Id, string Name, decimal Kg, decimal Revenue, decimal? PlanKgMonth, int Agents);
 
-/// <summary>Норма сырья на 1 кг продукта по действующей техкарте (с выходом этапов, браком и потерями) — в единице склада позиции.</summary>
+/// <summary>Норма сырья на 1 кг продукта — в единице склада позиции (в этой версии источника норм нет — список всегда пуст, кроме старых снимков).</summary>
 public sealed record BaselineNorm(Guid ItemId, decimal PerKg);
 
 /// <summary>
-/// Товар в базе: кг, выручка нетто, доля скидки (скидка ÷ цена до скидки); связанная действующая техкарта и нормы сырья на 1 кг.
-/// RecipeProblem — почему нормы не посчитаны (нет техкарты, единица выхода без массы).
+/// Товар в базе: кг, выручка нетто, доля скидки (скидка ÷ цена до скидки). RecipeId, RecipeCode, Norms и RecipeProblem — нормы сырья на 1 кг
+/// из старых снимков; в этой версии источника норм нет — они всегда пусты.
 /// </summary>
 public sealed record BaselineProduct(long Id, string Name, decimal Kg, decimal Revenue, decimal DiscountShare, Guid? RecipeId, string? RecipeCode,
     IReadOnlyList<BaselineNorm> Norms, string? RecipeProblem);
@@ -64,8 +64,8 @@ public sealed record BaselineSales(decimal Kg, decimal Revenue, decimal Discount
     decimal? PlanKgMonth, string? PlanSource, IReadOnlyList<BaselineRegion> Regions, IReadOnlyList<BaselineProduct> Products, IReadOnlyList<BaselineCell> Cells);
 
 /// <summary>
-/// Производство базы по утверждённым сменам (до 90 дней): выпуск годного в среднем за календарный день, оценка мощности (типичная
-/// лучшая смена — 90-й процентиль — × смен в рабочий день × доля рабочих дней), брак, сколько смен. CapacityKgDay = null — смен нет.
+/// Мощность и выпуск базы: выпуск в среднем за календарный день, оценка мощности, брак, сколько смен. В этой версии источника нет — блок
+/// всегда null, кроме старых снимков; мощность для сценария вводится в исходных данных (input.capacity).
 /// </summary>
 public sealed record BaselineProduction(decimal? CapacityKgDay, decimal? OutputKgDay, decimal? OutputPerShiftKg, decimal? ShiftsPerDay, decimal? WorkdayShare,
     decimal DefectRate, int Shifts, int HistoryDays, string CapacitySource, IReadOnlyList<string> Notes);
@@ -77,8 +77,8 @@ public sealed record BaselineIncoming(decimal Quantity, DateOnly? Expected, stri
 public sealed record BaselineSupplier(string Key, string Name, decimal? Price, int? LeadTimeDays, DateOnly? LastDate);
 
 /// <summary>
-/// Позиция сырья: остатки (как в плане закупок Аналитика), средний расход и его разброс за историю, невыданная потребность заданий, поставки,
-/// срок поставки, цена, поставщик, кратность закупки, средние технологические потери по строкам техкарт, масса единицы, другие поставщики.
+/// Позиция сырья: остатки (как в плане закупок Аналитика), средний расход и его разброс за историю, плановая потребность, поставки,
+/// срок поставки, цена, поставщик, кратность закупки, технологические потери (в этой версии источника нет — 0), масса единицы, другие поставщики.
 /// </summary>
 public sealed record BaselineMaterial(
     Guid ItemId, string Sku, string Name, string Unit,
@@ -99,7 +99,7 @@ public sealed record BaselineFinance(decimal? Payments, decimal? CollectionRate,
 
 public sealed record BaselineDivision(string Id, string Name, int Employees);
 
-/// <summary>Персонал базы (Verifix): работающие сотрудники в области HR пользователя, по подразделениям.</summary>
+/// <summary>Персонал базы: работающие сотрудники по подразделениям (в этой версии источника нет — блок всегда null, кроме старых снимков).</summary>
 public sealed record BaselineWorkforce(int Employees, bool SeesAll, IReadOnlyList<BaselineDivision> Divisions);
 
 /// <summary>

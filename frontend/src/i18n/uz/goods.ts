@@ -7,6 +7,7 @@ const dict: Dict = {
   "Товары · OneBase": "Tovarlar · OneBase",
   "Товары: остатки и план закупок": "Tovarlar: qoldiqlar va xarid rejasi",
   "Товары: цены, минимумы, пересчёт склада": "Tovarlar: narxlar, minimumlar, ombor sanog'i",
+  "Товары: пересчёт склада": "Tovarlar: omborni qayta sanash",
   "Остатки товаров по 1С, когда заказать, залежавшиеся позиции, план закупок, пересчёт склада.":
     "1C bo'yicha tovar qoldiqlari, qachon buyurtma berish, turib qolgan pozitsiyalar, xarid rejasi, ombor sanog'i.",
   "остатки по 1С, сколько хватит, когда заказать, что залежалось": "1C bo'yicha qoldiqlar, qancha yetadi, qachon buyurtma berish, nima turib qolgan",
@@ -134,6 +135,7 @@ const dict: Dict = {
 
   // Сообщения сервера
   "Это может сотрудник с правом вести товары (снабжение, руководитель продаж).": "Buni tovarlarni yuritish huquqiga ega xodim qila oladi (ta'minot, savdo rahbari).",
+  "Пересчёт склада ведёт кладовщик или сотрудник с правом вести товары.": "Omborni qayta sanashni omborchi yoki tovarlarni yuritish huquqiga ega xodim olib boradi.",
   "Период расхода — от 1 до 24 месяцев.": "Sarf davri — 1 dan 24 oygacha.",
   "Товар 1С не найден.": "1C tovari topilmadi.",
   "Закупочная цена указана неверно.": "Xarid narxi noto'g'ri ko'rsatilgan.",

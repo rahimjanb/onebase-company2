@@ -188,7 +188,6 @@ function SupplyRoute({ settings, users, canEdit }: { settings: SupplySettings; u
   const [tolerance, setTolerance] = useState(String(settings.reapprovalTolerancePercent).replace(".", ","));
   const [headDays, setHeadDays] = useState(String(settings.escalateHeadDays));
   const [directorDays, setDirectorDays] = useState(String(settings.escalateDirectorDays));
-  const [overPercent, setOverPercent] = useState(String(settings.overconsumptionPercent ?? 5).replace(".", ","));
   const [route, setRoute] = useState<Record<RawAuthor, RawStep[]>>(settings.rawSteps ?? { supply: ["analyst", "finance"], analyst: ["finance"], finance: ["analyst"] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -207,8 +206,6 @@ function SupplyRoute({ settings, users, canEdit }: { settings: SupplySettings; u
     const dir = Number(directorDays.trim());
     if (!Number.isInteger(head) || head < 1 || head > 30) return setError(t("Руководителю снабжения — через 1–30 дней просрочки."));
     if (!Number.isInteger(dir) || dir < head || dir > 60) return setError(t("Директору — не раньше, чем руководителю снабжения, и не позже 60 дней просрочки."));
-    const over = Number(overPercent.replace(",", ".").trim());
-    if (!Number.isFinite(over) || over < 0 || over > 100) return setError(t("Порог перерасхода сырья — от 0 до 100 %, не больше двух знаков после запятой."));
     const routeProblem = rawRouteProblem(route);
     if (routeProblem) return setError(t(routeProblem));
     setBusy(true);
@@ -226,7 +223,6 @@ function SupplyRoute({ settings, users, canEdit }: { settings: SupplySettings; u
           // Прежний маршрут сырья (флажок и руководитель снабжения) не присылается — сервер оставляет его как был.
           rawRouteEnabled: null,
           supplyApproverId: null,
-          overconsumptionPercent: over,
           rawSteps: route,
         }),
       });
@@ -266,7 +262,7 @@ function SupplyRoute({ settings, users, canEdit }: { settings: SupplySettings; u
           </Step>
           <Step n={2} title={t("Финансист")}>
             {person(finance, touch(setFinance), options(finance, settings.financeApproverName), t("Финансист"))}
-            {!finance && <p className="mt-1.5 text-xs text-warn">{t("Не выбран: заявки после руководителя будут ждать финансиста.")}</p>}
+            {!finance && <p className="mt-1.5 text-xs text-warn">{t("Не выбран: согласует единственный работающий сотрудник с ролью «Финансы»; если таких нет или их несколько, заявки будут ждать финансиста.")}</p>}
           </Step>
           <Step n={3} title={t("Директор — если сумма больше лимита")}>
             {person(director, touch(setDirector), options(director, settings.directorApproverName), t("Директор"))}
@@ -284,7 +280,7 @@ function SupplyRoute({ settings, users, canEdit }: { settings: SupplySettings; u
               {t("сум")}
             </label>
             <p className="mt-1.5 text-xs text-ink-3">{t("Заявка на сумму до лимита включительно после финансиста идёт сразу в снабжение.")}</p>
-            {!director && <p className="mt-1 text-xs text-warn">{t("Директор не выбран: крупные заявки будут ждать директора.")}</p>}
+            {!director && <p className="mt-1 text-xs text-warn">{t("Директор не выбран: крупные заявки согласует любой сотрудник с ролью «Директор».")}</p>}
           </Step>
           <Step n={4} title={t("Снабжение")} last>
             <p className="flex items-center gap-2 text-sm text-ink-2">
@@ -338,12 +334,6 @@ function SupplyRoute({ settings, users, canEdit }: { settings: SupplySettings; u
             {t("дн.")}
           </label>
         </div>
-        <h3 className="mt-5 text-sm font-semibold text-ink">{t("Перерасход сырья в производстве")}</h3>
-        <p className="mt-1 text-sm text-ink-2">{t("При закрытии задания на выпуск расход сверяется с нормой на фактический выход. Строка с перерасходом больше порога помечается, руководитель производства получает уведомление.")}</p>
-        <label className="mt-2 inline-flex items-center gap-2 text-sm text-ink">
-          {t("Порог перерасхода")}
-          <input value={overPercent} onChange={(e) => touch(setOverPercent)(e.target.value)} inputMode="decimal" disabled={!canEdit} className={`${small} w-20`} />%
-        </label>
       </section>
 
       {canEdit ? (

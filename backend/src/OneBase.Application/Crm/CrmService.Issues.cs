@@ -123,7 +123,10 @@ public sealed partial class CrmService
 
     public async Task<IssueOptions> IssueOptionsAsync(IssueContext ctx, CancellationToken ct)
     {
-        var users = await db.Users.AsNoTracking().Where(u => u.IsActive).OrderBy(u => u.FullName).Select(u => new CrmRef(u.Id, u.FullName)).ToListAsync(ct);
+        // Ответственным предлагаются те, кому открыт раздел «Управление»: иначе ответственный не увидит свой вопрос. Администратор — техническая
+        // роль — в список не попадает.
+        var allowed = await db.ActiveUsersWithAsync(Permissions.IssuesUse, ct, withoutAdmin: true);
+        var users = await db.Users.AsNoTracking().Where(u => allowed.Contains(u.Id)).OrderBy(u => u.FullName).Select(u => new CrmRef(u.Id, u.FullName)).ToListAsync(ct);
         var used = await db.ManageIssues.AsNoTracking().Where(i => i.Area != null).Select(i => i.Area!).Distinct().ToListAsync(ct);
         var areas = used.Concat(DefaultIssueAreas).DistinctBy(a => a.ToLowerInvariant()).Order(StringComparer.CurrentCulture).ToList();
         return new IssueOptions(users, areas, ctx.Manages, ctx.UserId);

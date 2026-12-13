@@ -28,40 +28,36 @@ public sealed record RouteCase(string Code, string Question, string[] Must, stri
 }
 
 /// <summary>
-/// Эталонный набор задач маршрутизации: обезличенные вопросы, типичные для OneBase (продажи, поле, финансы, склад, HR, общение), с
+/// Эталонный набор задач маршрутизации: обезличенные вопросы, типичные для OneBase (продажи, поле, финансы, склад, задачи, общение), с
 /// ожидаемыми AI-сотрудниками по правилам маршрутизатора. Имён людей и данных компании нет — только формулировки вопросов.
 /// </summary>
 public static class RouteEvalCases
 {
-    private const string Sales = "sales", Finance = "finance", Marketing = "marketing", Hr = "hr", Production = "production", Supply = "supply";
+    private const string Sales = "sales", Finance = "finance", Marketing = "marketing", Supply = "supply";
 
     public static readonly IReadOnlyList<RouteCase> All =
     [
         new("sales-month", "Как продажи за октябрь?", [Sales]),
         new("sales-drop-region", "Почему упали продажи в Самарканде на прошлой неделе?", [Sales], Allowed: [Marketing, Supply]),
-        new("field-visits", "Сколько визитов сделали торговые представители сегодня?", [Sales], Allowed: [Hr]),
+        new("field-visits", "Сколько визитов сделали торговые представители сегодня?", [Sales]),
         new("plan-category", "Как выполняется план по помадке в Ташкенте в этом месяце?", [Sales]),
         new("lapsed-category", "Кто из клиентов по помадке, которые покупали в сентябре, ещё не купил в октябре?", [Sales], Allowed: [Marketing]),
         new("lapsed-largest", "Кто из крупнейших клиентов по помадке ещё не купил в октябре?", [Sales], Allowed: [Marketing]),
-        new("agents-plan", "Какие торговые представители не выполняют план и почему?", [Sales], Allowed: [Hr]),
+        new("agents-plan", "Какие торговые представители не выполняют план и почему?", [Sales]),
         new("sku-growth", "Какие SKU растут быстрее всего в этом квартале?", [Sales], Allowed: [Marketing, Supply]),
         new("forecast", "Какой прогноз продаж на конец месяца по регионам?", [Sales]),
         new("debts", "Какая задолженность торговых точек по оплатам?", [Finance], Allowed: [Sales]),
         new("dealer-pnl", "Сравни прибыль дилеров по P&L за сентябрь", [Finance], Allowed: [Sales]),
-        new("profit-drop", "Почему прибыль упала?", [Finance, Sales], Allowed: [Marketing, Supply, Production]),
+        new("profit-drop", "Почему прибыль упала?", [Finance, Sales], Allowed: [Marketing, Supply]),
         new("grow-sales", "Как увеличить продажи?", [Sales], Allowed: [Marketing, Finance, Supply]),
-        new("stock-out", "Какие товары скоро закончатся на складах регионов?", [Supply], Allowed: [Sales, Production]),
+        new("stock-out", "Какие товары скоро закончатся на складах регионов?", [Supply], Allowed: [Sales]),
         new("suppliers", "Каких поставщиков у нас больше всего в справочнике?", [Supply]),
-        new("purchase-season", "Нужно ли увеличить закупки к сезону?", [Supply], Allowed: [Production, Finance, Sales]),
-        new("production-lag", "Почему производство отстаёт от плана?", [Production], Allowed: [Supply, Finance]),
-        new("shipments", "Сколько завод отгрузил дилерам в октябре?", [], AnyOf: [Sales, Finance, Production, Supply]),
+        new("purchase-season", "Нужно ли увеличить закупки к сезону?", [Supply], Allowed: [Finance, Sales]),
+        new("shipments", "Сколько завод отгрузил дилерам в октябре?", [], AnyOf: [Sales, Finance, Supply]),
         new("export", "Как идёт экспорт по странам в этом месяце?", [], AnyOf: [Sales, Finance], Allowed: [Marketing]),
         new("campaigns", "Какие рекламные кампании дали больше всего лидов?", [Marketing]),
-        new("team-load", "Какая нагрузка у сотрудников и кто чаще пропускает маршруты?", [Hr], Allowed: [Sales]),
-        new("overdue-tasks", "Какие задачи отделов просрочены?", [Hr], Allowed: [Sales]),
-        new("hr-late-today", "Кто сегодня опоздал на работу?", [Hr]),
-        new("hr-timesheet", "Сколько часов отработал каждый отдел в этом месяце и где больше всего прогулов?", [Hr]),
-        new("company", "Что происходит в компании и что улучшить в первую очередь?", [Finance, Sales, Marketing, Hr, Production, Supply]),
+        new("overdue-tasks", "Какие задачи отделов просрочены?", [Sales], Allowed: [Finance, Supply, Marketing]),
+        new("company", "Что происходит в компании и что улучшить в первую очередь?", [Finance, Sales, Marketing, Supply]),
         new("greeting", "Привет! Что ты умеешь?", []),
         new("thanks", "Спасибо, всё понятно", []),
         new("follow-up", "А по Самарканду?", [Sales],
@@ -70,8 +66,7 @@ public static class RouteEvalCases
 
         // Несколько отделов в одном вопросе: нужен каждый, чьи данные названы.
         new("sales-and-debts", "Как продажи и задолженность дилеров по Хорезму в этом месяце?", [Sales, Finance], Allowed: [Marketing]),
-        new("stock-vs-plan", "Хватит ли остатков помадки на складах регионов под план продаж месяца?", [Sales, Supply], Allowed: [Production]),
-        new("late-and-sales", "Какие торговые представители чаще опаздывают и как это сказывается на их продажах?", [Hr, Sales]),
+        new("stock-vs-plan", "Хватит ли остатков помадки на складах регионов под план продаж месяца?", [Sales, Supply]),
 
         // Уточнения по истории: тема и место — из прошлого вопроса, меняется только названное.
         new("follow-up-period", "А что было в сентябре?", [Sales],

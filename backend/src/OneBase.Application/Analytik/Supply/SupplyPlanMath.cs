@@ -5,12 +5,12 @@ namespace OneBase.Application.Analytik.Supply;
 /// <summary>Подтверждённая поставка: сколько (в базовой единице), когда ожидается (null — дата не известна), откуда, просрочена ли.</summary>
 public sealed record SupplyIncoming(decimal Quantity, DateOnly? Expected, string Source, bool Overdue);
 
-/// <summary>Потребность производственного задания, ещё не выданная со склада: дата задания и количество.</summary>
+/// <summary>Плановая потребность, ещё не выданная со склада: дата, количество и источник.</summary>
 public sealed record SupplyCommitment(DateOnly Date, decimal Quantity, string Source);
 
 /// <summary>
 /// Данные позиции для расчёта закупки: остатки (физический, резерв заявок, непригодный — просрочен, на контроле, заблокирован), минимум,
-/// дневной расход за историю, потребность открытых заданий, подтверждённые поставки, срок поставки, цена, поставщик, единица закупки.
+/// дневной расход за историю, плановая потребность, подтверждённые поставки, срок поставки, цена, поставщик, единица закупки.
 /// </summary>
 public sealed record SupplyItemInput(
     Guid ItemId, string Sku, string Name, string Unit,
@@ -47,9 +47,9 @@ public sealed record SupplyRecommendation(
 /// <summary>
 /// Расчёт потребности в закупке (MRP) по формуле ТЗ:
 /// <c>Закупить = спрос за горизонт + страховой запас − доступный остаток − подтверждённые поставки</c>.
-/// Без двойного вычитания: резерв заявок уже вычтен из доступного остатка и спросом второй раз не считается; задания производства резерва
-/// не создают (их невыданная потребность — спрос), а их расход уже входит в историю — поэтому спрос за горизонт = max(задания, средний
-/// расход × дни), а не сумма. Поставки — только подтверждённые (заказ в работе, тендер с договором, машина на территории). Срок поставки и цена
+/// Без двойного вычитания: резерв заявок уже вычтен из доступного остатка и спросом второй раз не считается; плановая потребность резерва
+/// не создаёт (её невыданная часть — спрос), а её расход уже входит в историю — поэтому спрос за горизонт = max(плановая потребность,
+/// средний расход × дни), а не сумма. Поставки — только подтверждённые (заказ в работе, тендер с договором, машина на территории). Срок поставки и цена
 /// не придумываются: нет срока — берётся значение по умолчанию и это помечается допущением; нет цены — стоимость не считается.
 /// </summary>
 public static class SupplyPlanMath
@@ -94,7 +94,7 @@ public static class SupplyPlanMath
 
         var safety = SafetyStock(sigma, leadTime, item.MinQty);
 
-        // Задания: прошедшая дата — потребность «сейчас».
+        // Плановая потребность: прошедшая дата — потребность «сейчас».
         var committed = item.Committed.Select(c => (Day: Math.Max(0, c.Date.DayNumber - today.DayNumber), c.Quantity)).ToList();
         var committedTotal = committed.Sum(c => c.Quantity);
         var incoming = item.Incoming.Select(i => (Day: i.Expected is { } d ? Math.Max(0, d.DayNumber - today.DayNumber) : (int?)null, i.Quantity, i.Overdue)).ToList();
@@ -113,7 +113,7 @@ public static class SupplyPlanMath
         decimal Demand(int days) => Math.Max(CommittedBy(days), rate * days);
         decimal IncomingBy(int day, bool undated) => incoming.Where(i => i.Day is { } d ? d <= day : undated).Sum(i => i.Quantity);
 
-        // Остаток по дням: доступно + пришедшие поставки − спрос (большее из заданий и среднего расхода нарастающим итогом).
+        // Остаток по дням: доступно + пришедшие поставки − спрос (большее из плановой потребности и среднего расхода нарастающим итогом).
         DateOnly? shortage = null;
         for (var day = 0; day <= SimulationDays && (rate > 0 || committedTotal > 0); day++)
         {
@@ -148,7 +148,7 @@ public static class SupplyPlanMath
         if (!demandExists)
         {
             risk = available < item.MinQty ? "medium" : "none";
-            reasons.Add(rate == 0 && historyDays > 0 ? $"Расхода за {historyDays} дн. не было." : "Нет истории расхода и открытых заданий.");
+            reasons.Add(rate == 0 && historyDays > 0 ? $"Расхода за {historyDays} дн. не было." : "Нет истории расхода и плановой потребности.");
         }
         else if ((shortage is { } s && s.DayNumber - today.DayNumber <= leadTime) || available <= 0)
         {
@@ -169,7 +169,7 @@ public static class SupplyPlanMath
 
         if (demandExists)
         {
-            reasons.Add($"Средний расход {Fmt(rate)} {item.Unit}/день за {historyDays} дн." + (committedTotal > 0 ? $"; открытые задания производства — ещё {Fmt(committedTotal)} {item.Unit}." : "."));
+            reasons.Add($"Средний расход {Fmt(rate)} {item.Unit}/день за {historyDays} дн." + (committedTotal > 0 ? $"; плановая потребность — ещё {Fmt(committedTotal)} {item.Unit}." : "."));
             reasons.Add($"Доступно {Fmt(available)} {item.Unit} (на складе {Fmt(item.OnHand)}, в резерве {Fmt(item.Reserved)}" +
                         (item.Unusable > 0 ? $", непригодно {Fmt(item.Unusable)}" : "") + ").");
             if (shortage is { } sd)

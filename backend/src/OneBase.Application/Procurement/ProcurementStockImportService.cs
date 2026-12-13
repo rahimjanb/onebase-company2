@@ -100,8 +100,7 @@ public sealed class ProcurementStockImportService(IAppDbContext db, IReportReade
         ("marketing", ["маркетинг", "marketing"]),
         ("sales", ["продаж", "савдо", "savdo", "сотув", "sotuv"]),
         ("finance", ["финанс", "молия", "moliya", "бухгалт"]),
-        ("hr", ["кадр", "персонал"]),
-        ("production", ["производств", "ишлаб чикариш", "ishlab chiqarish"]),
+        ("service", ["сервис", "servis", "инженер", "muhandis"]),
     ];
 
     /// <summary>Единица из файла → код справочника единиц.</summary>
@@ -384,10 +383,10 @@ public sealed class ProcurementStockImportService(IAppDbContext db, IReportReade
             return created;
         }
 
-        // Все отделы выдачи — заранее: новые добавляются в базу одним разом.
-        foreach (var line in accepted.Where(l => l.Flow == Flow.Out))
+        // Все отделы выдачи — заранее: новые добавляются в базу одним разом. Выдача без получателя — без отдела.
+        foreach (var line in accepted.Where(l => l.Flow == Flow.Out && l.Place is not null))
         {
-            DepartmentFor(line.Place ?? "Производство");
+            DepartmentFor(line.Place!);
         }
 
         // Остатки (у новых позиций — новые строки с нулями); при проверке файла ничего из этого не сохраняется.
@@ -634,8 +633,7 @@ public sealed class ProcurementStockImportService(IAppDbContext db, IReportReade
                             doc.Comment = Cut(string.Join(" · ", new[] { place ?? "Списание" }.Concat(comments)), 1000);
                             break;
                         default:
-                            var department = place is null ? DepartmentFor("Производство") : DepartmentFor(place);
-                            doc.DepartmentId = department.Id;
+                            doc.DepartmentId = place is null ? null : DepartmentFor(place).Id;
                             doc.Receiver = Cut(place, 200);
                             doc.Comment = comments.Count == 0 ? null : Cut(string.Join(" · ", comments), 1000);
                             break;

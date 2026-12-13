@@ -28,13 +28,13 @@ test("показатель с единицей: проценты, сумы, кг
   assert.equal(kpiValue(0, "шт"), `0${nb}шт`);
 });
 
-test("изменение и его тон: рост продаж хорошо, рост опозданий и возвратов плохо", () => {
+test("изменение и его тон: рост продаж хорошо, рост просрочек и возвратов плохо", () => {
   assert.equal(change(12.34), `+12${nb}%`);
   assert.equal(change(-4.5), `−4,5${nb}%`);
   assert.equal(change(null), null);
   assert.equal(changeTone("sales.revenue", 5), "ok");
   assert.equal(changeTone("sales.revenue", -5), "bad");
-  assert.equal(changeTone("hr.late", 20), "bad");
+  assert.equal(changeTone("procurement.overdue_orders", 20), "bad");
   assert.equal(changeTone("sales.returns", -10), "ok");
   assert.equal(changeTone("sales.kg", 0), "muted");
 });
@@ -59,9 +59,9 @@ test("ломаная графика: края с отступом, одинак�
 
 test("порядок критичности и быстрые вопросы по правам", () => {
   assert.deepEqual(["info", "critical", "warning"].sort((a, b) => severityRank(a) - severityRank(b)), ["critical", "warning", "info"]);
-  const hrOnly = analytikQuestions(["analytik.use", "hr.read"]).map((q) => q.text);
-  assert.ok(!hrOnly.some((q) => q.includes("продажи")));
-  assert.ok(hrOnly.some((q) => q.includes("всю компанию")));
+  const noSales = analytikQuestions(["analytik.use", "work.tasks"]).map((q) => q.text);
+  assert.ok(!noSales.some((q) => q.includes("продажи")));
+  assert.ok(noSales.some((q) => q.includes("всю компанию")));
   assert.ok(analytikQuestions(["analytik.use", "procurement.read"]).some((q) => q.text.includes("закупить")));
 });
 
@@ -73,7 +73,6 @@ test("свежесть данных: подпись статуса (свежие
   assert.equal(readinessLabel("not_connected"), "не подключено");
   assert.equal(readinessLabel("missing"), "не заведены");
   assert.equal(originLabel("linko"), "Linko");
-  assert.equal(originLabel("verifix"), "Verifix");
   assert.equal(originLabel(null), "OneBase");
   // «Показать октябрь» из баннера нехватки данных — свой период с датами, остальные параметры страницы сохраняются.
   assert.equal(periodQuery("custom", "2026-10-01", "2026-10-31", { tab: "regions" }), "?period=custom&from=2026-10-01&to=2026-10-31&tab=regions");

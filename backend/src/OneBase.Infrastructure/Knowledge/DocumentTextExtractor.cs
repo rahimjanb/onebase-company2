@@ -15,7 +15,7 @@ internal sealed class DocumentTextExtractor : IDocumentTextExtractor
 {
     private const int MaxRowsPerSheet = 20_000;
 
-    /// <summary>Страниц PDF — не больше (резюме и регламенты короче; огромный файл не должен держать сервер).</summary>
+    /// <summary>Страниц PDF — не больше (регламенты короче; огромный файл не должен держать сервер).</summary>
     internal const int MaxPdfPages = 200;
 
     static DocumentTextExtractor() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

@@ -24,8 +24,6 @@ internal sealed class GetAiAlertsTool(IAppDbContext db, IUserPermissions permiss
         ["sales"] = "продажи",
         ["finance"] = "финансы",
         ["marketing"] = "маркетинг",
-        ["hr"] = "HR",
-        ["production"] = "производство",
         ["supply"] = "снабжение",
     };
 
@@ -44,7 +42,7 @@ internal sealed class GetAiAlertsTool(IAppDbContext db, IUserPermissions permiss
 
     public override string Description =>
         "Находки проактивного анализа OneBase — «Фокус дня» на главной и «AI → Находки»: что сейчас требует внимания (критичные, предупреждения) " +
-        "и возможности по отделам (продажи, финансы, маркетинг, HR, производство, снабжение): заголовок, суть с цифрами, рекомендация, ссылка на страницу, " +
+        "и возможности по отделам (продажи, финансы, маркетинг, снабжение): заголовок, суть с цифрами, рекомендация, ссылка на страницу, " +
         "когда найдено и подтверждено в последний раз; resolved — закрытые за 30 дней. Только находки, к данным которых у пользователя есть доступ. " +
         "Вопросы: «что сейчас требует внимания», «какие риски», «что важного нашёл AI», «какие есть возможности».";
 
@@ -52,7 +50,7 @@ internal sealed class GetAiAlertsTool(IAppDbContext db, IUserPermissions permiss
         "Общие вопросы «что требует внимания / какие риски / что горит» — начни с get_ai_alerts, затем проверь цифры инструментами отдела.";
 
     public override JsonElement InputSchema { get; } = Schema(
-        ("category", new { type = "string", @enum = CategoryNames.Keys.Append("all").ToArray(), description = "Отдел: sales, finance, marketing, hr, production, supply; all или без него — все." }),
+        ("category", new { type = "string", @enum = CategoryNames.Keys.Append("all").ToArray(), description = "Отдел: sales, finance, marketing, supply; all или без него — все." }),
         ("severity", new { type = "string", @enum = WorkFieldText.Codes(Severities), description = "critical — критичные, warning — предупреждения, opportunity — возможности, all — все (по умолчанию)." }),
         ("resolved", new { type = "boolean", description = "true — закрытые за последние 30 дней вместо действующих." }),
         ("limit", new { type = "integer", description = $"Сколько находок: по умолчанию {DefaultLimit}, до 50." }));

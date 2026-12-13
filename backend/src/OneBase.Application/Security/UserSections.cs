@@ -19,7 +19,6 @@ public static class UserSections
 {
     public const string Sales = "sales";
     public const string Finance = "finance";
-    public const string Hr = "hr";
     public const string Tasks = "tasks";
     public const string Files = "files";
     public const string Consultant = "consultant";
@@ -37,9 +36,9 @@ public static class UserSections
         // Права руководителя CRM (все клиенты, менеджеры, справочники) — только у роли с ними: галочка раздела их не выдаёт, снятая — убирает.
         new(Crm, "CRM", "Клиенты, контакты, оборудование у клиентов, сделки, история и следующие шаги.",
             [Permissions.CrmUse, Permissions.CrmManage], [Permissions.CrmUse]),
-        // Вести товары (цены, минимумы, пересчёт) — только у роли с этим правом: галочка раздела даёт просмотр.
+        // Вести товары (цены, минимумы, пересчёт) и пересчёт склада (кладовщик) — только у роли с этими правами: галочка раздела даёт просмотр.
         new(Goods, "Товары", "Остатки товаров по 1С, когда заказать, залежавшиеся позиции, план закупок, пересчёт склада.",
-            [Permissions.GoodsRead, Permissions.GoodsManage], [Permissions.GoodsRead]),
+            [Permissions.GoodsRead, Permissions.GoodsManage, Permissions.GoodsCount], [Permissions.GoodsRead]),
         // Инженер и руководитель сервиса — только у роли с этими правами: галочка раздела даёт просмотр и приём заявок.
         new(Service, "Сервис", "Заявки клиентов по оборудованию: пусконаладка, ТО, ремонт, гарантия; выезды инженеров, запчасти, плановое ТО.",
             [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage], [Permissions.ServiceUse]),
@@ -50,9 +49,6 @@ public static class UserSections
             [Permissions.SalesRead], [Permissions.SalesRead]),
         new(Finance, "Финансы", "Оплаты, P&L дилеров и по направлениям, акт сверки, DSO, платёжный календарь, кредиты, бюджет, наличные; AI-сотрудник финансов.",
             [Permissions.FinanceRead, Permissions.FinancePlan], [Permissions.FinanceRead]),
-        new(Hr, "HR", "Сотрудники, посещаемость, опоздания и табели Verifix; HR AI по всем сотрудникам.",
-            [Permissions.HrRead, Permissions.HrRecruitmentRead, Permissions.HrRecruitmentManage, Permissions.HrRecruitmentHhContacts,
-                Permissions.HrRecruitmentOffers], [Permissions.HrRead]),
         new(Tasks, "Задачи", "Задачи своего отдела и проектов; AI отвечает по задачам и просрочкам.",
             [Permissions.WorkTasks], [Permissions.WorkTasks]),
         new(Files, "Файлы", "Файлы своего отдела — просмотр и загрузка; документы базы знаний в ответах AI.",

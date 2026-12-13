@@ -5,7 +5,6 @@ using OneBase.Application.Analytik.Query;
 using OneBase.Application.Analytik.Risk;
 using OneBase.Application.Field;
 using OneBase.Application.Security;
-using OneBase.Domain.Hr;
 
 namespace OneBase.Application.Analytik.Readiness;
 
@@ -35,9 +34,8 @@ public static class ReadinessStatus
 public static class SourceCodes
 {
     public const string Linko = "linko";
-    public const string Verifix = "verifix";
 
-    /// <summary>Ведутся в самом OneBase (производство, склад, снабжение) — всегда актуальны.</summary>
+    /// <summary>Ведутся в самом OneBase (склад, снабжение) — всегда актуальны.</summary>
     public const string OneBase = "onebase";
 }
 
@@ -56,7 +54,7 @@ public enum SyncStartResult
     Failed,
 }
 
-/// <summary>Подключения к внешним системам для Аналитика (реализация — в инфраструктуре: Linko и Verifix).</summary>
+/// <summary>Подключения к внешним системам для Аналитика (реализация — в инфраструктуре: Linko).</summary>
 public interface IAnalytikSourceSync
 {
     Task<IReadOnlyList<SourceLink>> LinksAsync(CancellationToken ct);
@@ -97,7 +95,7 @@ public sealed record LatestPeriod(string Label, DateOnly From, DateOnly To);
 public sealed record DataGap(string Source, string Text, string? Action, string? Href, LatestPeriod? Latest);
 
 /// <summary>
-/// Готовность данных для Аналитика: по каждому набору (продажи, оплаты, остатки, планы — из Linko; посещаемость — из Verifix; производство и склад —
+/// Готовность данных для Аналитика: по каждому набору (продажи, оплаты, остатки, планы — из Linko; склад и снабжение —
 /// из OneBase) — свежесть, причина отставания простыми словами и что уже сделано (запущено обновление, уведомлены администраторы). Отсюда берут
 /// панель, ответы AI-аналитика и фоновый контроль (DataKeeper) — чтобы вопрос о периоде без данных не заканчивался «данных нет».
 /// </summary>
@@ -154,21 +152,7 @@ public sealed class DataReadiness(IAppDbContext db, IAnalytikSourceSync sources,
             }
         }
 
-        if (links.FirstOrDefault(l => l.Code == SourceCodes.Verifix) is { } verifix)
-        {
-            var runs = db.HrSyncRuns.AsNoTracking();
-            var success = await runs.Where(r => r.Status == HrSyncStatus.Succeeded || r.Status == HrSyncStatus.Partial).MaxAsync(r => r.FinishedAt, ct);
-            // Verifix, который ни разу не подключали, — не повод для предупреждений: в компании посещаемость может не вестись.
-            if (verifix.Connected || success is not null)
-            {
-                var failed = await runs.Where(r => r.Status == HrSyncStatus.Failed && (success == null || r.StartedAt > success))
-                    .OrderByDescending(r => r.StartedAt).Select(r => r.Message).FirstOrDefaultAsync(ct);
-                sets.Add(Evaluate("hr", "Посещаемость и опоздания", "посещаемость", "hr", Permissions.HrRead, verifix, success, failed,
-                    ActionText(verifix, keeper.Last(verifix.Code), null), now));
-            }
-        }
-
-        sets.Add(new DatasetReadiness("onebase", "Производство, склад сырья, снабжение", "производство и склад", SourceCodes.OneBase, "production", null,
+        sets.Add(new DatasetReadiness("onebase", "Склад сырья, снабжение", "склад и снабжение", SourceCodes.OneBase, "procurement", null,
             ReadinessStatus.Ok, now, false, null, null, null));
         return new ReadinessReport(now, links, sets);
     }

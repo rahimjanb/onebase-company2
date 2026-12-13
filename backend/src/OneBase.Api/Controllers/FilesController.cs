@@ -31,7 +31,7 @@ public sealed class FilesController(DepartmentFilesService files, FileConnection
     public async Task<IActionResult> Departments(CancellationToken ct) =>
         Ok(await files.DepartmentsAsync(await ActorAsync(ct), ct));
 
-    /// <summary>Корневая папка отдела по коду (production, finance …).</summary>
+    /// <summary>Корневая папка отдела по коду (sales, finance …).</summary>
     [HttpGet("departments/{code}")]
     public async Task<IActionResult> Department(string code, CancellationToken ct)
     {

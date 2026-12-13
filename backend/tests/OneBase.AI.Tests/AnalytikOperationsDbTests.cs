@@ -207,8 +207,8 @@ public sealed class AnalytikOperationsDbTests(DataManagerDb fixture) : IClassFix
         var sales = full!.Sections.Single(x => x.Key == "sales");
         Assert.Equal(900m + 500m, sales.Kpis.Single(k => k.Code == "sales.kg").Value);
 
-        var hrOnly = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse, Permissions.HrRead }, SalesRowScope.Organization);
-        var limited = await reports.GetAsync(row.Id, hrOnly, CancellationToken.None);
+        var supplyOnly = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse, Permissions.ProcurementRead }, SalesRowScope.Organization);
+        var limited = await reports.GetAsync(row.Id, supplyOnly, CancellationToken.None);
         Assert.DoesNotContain(limited!.Sections, x => x.Module is "sales" or "finance");
 
         var regional = director with { Sales = new SalesRowScope(SalesRowScope.RegionLevel, [5], [fixture.KhorazmId], [], null, "регионы: Хоразм") };
@@ -216,7 +216,7 @@ public sealed class AnalytikOperationsDbTests(DataManagerDb fixture) : IClassFix
 
         // Отчёт пользователя виден только ему.
         var own = await reports.CreateAsync("sales", period, director, director.UserId, null, CancellationToken.None);
-        Assert.Null(await reports.GetAsync(own.Id, hrOnly, CancellationToken.None));
+        Assert.Null(await reports.GetAsync(own.Id, supplyOnly, CancellationToken.None));
         Assert.NotNull(await reports.GetAsync(own.Id, director, CancellationToken.None));
         Assert.NotEmpty(reports.Excel(full));
         Assert.NotEmpty(reports.Pdf(full));
@@ -228,20 +228,20 @@ public sealed class AnalytikOperationsDbTests(DataManagerDb fixture) : IClassFix
     [Fact]
     public void Analytik_routing_fallback_picks_analysts_by_words_and_never_routes_small_talk()
     {
-        var available = new[] { "analyst.sales", "analyst.supply", "analyst.hr", AnalytikAgents.Bi }.Select(Agent).ToList();
+        var available = new[] { "analyst.sales", "analyst.supply", "analyst.finance", AnalytikAgents.Bi }.Select(Agent).ToList();
         var failed = new RoutingDecision(available.Select(a => a.Code).ToList(), new Dictionary<string, string>(), "", true, AiTokenUsage.None);
         ConsultantTurn Turn(string q) => new(Guid.NewGuid(), Guid.NewGuid(), q, []);
 
         Assert.Equal(["analyst.supply"], AnalytikEngine.Enforce(failed, Turn("Сколько сырья нужно закупить на месяц?"), available).Agents);
-        Assert.Equal([AnalytikAgents.Bi], AnalytikEngine.Enforce(failed, Turn("Исследуй таблицу twin.Objects и её связи"), available).Agents);
+        Assert.Equal([AnalytikAgents.Bi], AnalytikEngine.Enforce(failed, Turn("Исследуй таблицу work.Tasks и её связи"), available).Agents);
         Assert.Empty(AnalytikEngine.Enforce(failed, Turn("Привет!"), available).Agents);
         Assert.Equal(4, AnalytikEngine.Enforce(failed, Turn("Проанализируй всю компанию за месяц"), available).Agents.Count);
 
         // Ответ маршрутизатора сохраняется, но только доступные аналитики.
-        var routed = new RoutingDecision(["analyst.hr", "analyst.finance"], new Dictionary<string, string> { ["analyst.hr"] = "опоздания" }, "по смыслу", false, AiTokenUsage.None);
-        var result = AnalytikEngine.Enforce(routed, Turn("Кто чаще опаздывает?"), available);
-        Assert.Equal(["analyst.hr"], result.Agents);
-        Assert.Equal("опоздания", result.Tasks["analyst.hr"]);
+        var routed = new RoutingDecision(["analyst.supply", "analyst.production"], new Dictionary<string, string> { ["analyst.supply"] = "списания" }, "по смыслу", false, AiTokenUsage.None);
+        var result = AnalytikEngine.Enforce(routed, Turn("Где больше списаний?"), available);
+        Assert.Equal(["analyst.supply"], result.Agents);
+        Assert.Equal("списания", result.Tasks["analyst.supply"]);
     }
 
     [Fact]
@@ -250,44 +250,8 @@ public sealed class AnalytikOperationsDbTests(DataManagerDb fixture) : IClassFix
         Assert.All(AgentDefaults.Departments, d => Assert.Equal(AgentTeams.Consultant, AgentTeams.Of(d.Code)));
         Assert.All(AnalytikAgents.All, a => Assert.Equal(AgentTeams.Analytik, AgentTeams.Of(a.Code)));
         Assert.All(AgentDefaults.Departments, d => Assert.DoesNotContain(AnalytikTools.Source, d.Sources));
-        // Chief Analyst + 7 аналитиков отделов и данных + аналитик сценариев (What-If).
-        Assert.Equal(9, AnalytikAgents.All.Count);
-    }
-
-    [PostgresFact]
-    public async Task Half_shift_lateness_is_reported_as_a_schedule_problem()
-    {
-        // 40 дней «опоздания» на 10 часов (график не той смены) и 20 обычных опозданий на 10 минут — за последние 30 дней.
-        var baseId = 8_000_000_000L + Random.Shared.Next(1_000_000) * 100L;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5));
-        using var scope = fixture.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
-        for (var i = 0; i < 60; i++)
-        {
-            var date = today.AddDays(-(i % 20) - 1);
-            var begin = date.ToDateTime(new TimeOnly(8, 0));
-            db.HrTimesheetDays.Add(new Domain.Hr.HrTimesheetDay
-            {
-                Id = baseId + i, StaffId = baseId + i, VerifixEmployeeId = baseId + i, Date = date, DayKind = "W",
-                PlanBegin = begin, PlanEnd = begin.AddHours(9), FirstIn = begin.AddMinutes(i < 40 ? 600 : 10),
-            });
-        }
-
-        await db.SaveChangesAsync();
-        try
-        {
-            var (found, evaluated) = await scope.ServiceProvider.GetRequiredService<OneBase.Application.Analytik.Quality.DataQualityEngine>().RunAsync(CancellationToken.None);
-            Assert.Contains("quality.hr_schedule", evaluated);
-            var finding = Assert.Single(found, f => f.Rule == "quality.hr_schedule");
-            Assert.Equal(Severities.Warning, finding.Severity);
-            Assert.True(finding.Impact >= 40, $"{finding.Impact}");
-            Assert.Equal(Permissions.HrRead, finding.RequiredPermission);
-        }
-        finally
-        {
-            db.HrTimesheetDays.RemoveRange(await db.HrTimesheetDays.Where(x => x.Id >= baseId && x.Id < baseId + 100).ToListAsync());
-            await db.SaveChangesAsync();
-        }
+        // Chief Analyst + 5 аналитиков отделов и данных + аналитик сценариев (What-If).
+        Assert.Equal(7, AnalytikAgents.All.Count);
     }
 
     [PostgresFact]

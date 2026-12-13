@@ -30,8 +30,6 @@ public sealed record AgentAnswerView(Guid Id, string Question, string Answer, bo
 
 public sealed record AgentAnswerInput(string Question, string Answer, bool Enabled = true);
 
-public sealed record AgentVacancyBrief(Guid Id, string Code, string Title, bool AiRecruiter);
-
 /// <summary>
 /// Номер Telegram для выбора у агента: состояние, работает ли он на отдел агента, кому на нём новые диалоги, занят ли агентом другого отдела,
 /// можно ли его выбрать (у кого нет права настраивать номера — только номера, которые уже работают на отдел).
@@ -56,7 +54,6 @@ public sealed record AgentView(
     bool Emoji,
     bool SplitMessages,
     string? Instructions,
-    string? ScreeningQuestions,
     string? AllowedTopics,
     string? ForbiddenTopics,
     string? ForbiddenPhrases,
@@ -64,19 +61,15 @@ public sealed record AgentView(
     int MaxReplyChars,
     int MaxRepliesPerHour,
     int MaxRepliesPerDay,
-    bool CanDiscussSalary,
-    bool CanScheduleInterviews,
     string? HandoffReply,
     string? WorkFrom,
     string? WorkTo,
     string WorkDays,
-    int FollowUpHours,
     string? ModelProvider,
     string? Model,
     DateTimeOffset? UpdatedAt,
     IReadOnlyList<AgentAnswerView> Answers,
     IReadOnlyList<AgentModelOption> Models,
-    IReadOnlyList<AgentVacancyBrief> Vacancies,
     int TelegramAccounts,
     int Drafts,
     Guid? AccountId = null,
@@ -97,7 +90,6 @@ public sealed record AgentInput(
     bool Emoji,
     bool SplitMessages,
     string? Instructions,
-    string? ScreeningQuestions,
     string? AllowedTopics,
     string? ForbiddenTopics,
     string? ForbiddenPhrases,
@@ -105,13 +97,10 @@ public sealed record AgentInput(
     int MaxReplyChars,
     int MaxRepliesPerHour,
     int MaxRepliesPerDay,
-    bool CanDiscussSalary,
-    bool CanScheduleInterviews,
     string? HandoffReply,
     string? WorkFrom,
     string? WorkTo,
     string WorkDays,
-    int FollowUpHours,
     string? ModelProvider,
     string? Model);
 
@@ -136,13 +125,13 @@ public sealed record AgentSendInput(string Text, Guid ClientKey);
 /// <summary>Сообщение в «Проверке» агента: роль (user — собеседник, agent — прежний ответ агента) и текст.</summary>
 public sealed record AgentTestMessage(string Role, string Text);
 
-public sealed record AgentTestInput(IReadOnlyList<AgentTestMessage> Messages, Guid? VacancyId);
+public sealed record AgentTestInput(IReadOnlyList<AgentTestMessage> Messages);
 
 /// <summary>Что ответил бы агент — без отправки: действие, сообщения, сработавшие ограничения, модель и токены.</summary>
 public sealed record AgentTestResult(string Action, IReadOnlyList<string> Messages, string? HandoffReason, string? Blocked, IReadOnlyList<string> Notes, string? Model,
     int InputTokens, int OutputTokens);
 
-/// <summary>Ход ИИ-агента отдела (не HR и не продажи): новое сообщение собеседника в диалоге, который ведёт AI.</summary>
+/// <summary>Ход ИИ-агента отдела (не продажи): новое сообщение собеседника в диалоге, который ведёт AI.</summary>
 public sealed record AssistantTurn(Guid AccountId, long PeerId, Guid ConversationId, string Department, int MessageId, string Text, string? FileName, string? PeerName,
     DateTimeOffset At);
 
@@ -156,7 +145,6 @@ public static class DialogAgentLabels
 {
     public static string Kind(string kind) => kind switch
     {
-        DialogAgentKinds.Recruiter => "Рекрутер",
         DialogAgentKinds.Assistant => "Помощник отдела",
         _ => kind,
     };

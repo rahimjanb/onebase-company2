@@ -7,7 +7,6 @@ using OneBase.Application.Telegram.Outbox;
 using OneBase.Application.Telegram.Routing;
 using OneBase.Domain.AI;
 using OneBase.Domain.Audit;
-using OneBase.Domain.Recruitment;
 using OneBase.Domain.Telegram;
 
 namespace OneBase.Application.Agents;
@@ -31,10 +30,9 @@ public sealed class DialogAgentService(
         new(userId, await DialogAgentAccess.DepartmentsAsync(db, userId, permissions, ct), permissions.Contains(Security.Permissions.TelegramManage),
             permissions.Contains(Security.Permissions.TelegramManage) || permissions.Contains(Security.Permissions.AiSettingsManage));
 
-    /// <summary>Какие агенты можно создать в отделе: HR — рекрутеров; продажи — нет (агент продаж — у аккаунта Telegram); остальные — помощников.</summary>
+    /// <summary>Какие агенты можно создать в отделе: продажи — нет (агент продаж — у аккаунта Telegram); остальные — помощников.</summary>
     public static IReadOnlyList<string> KindsFor(string department) => department switch
     {
-        TelegramDepartments.Hr => [DialogAgentKinds.Recruiter],
         TelegramDepartments.Sales => [],
         _ => [DialogAgentKinds.Assistant],
     };
@@ -43,7 +41,6 @@ public sealed class DialogAgentService(
 
     public async Task<IReadOnlyList<AgentDepartmentView>> DepartmentsAsync(AgentAccess access, CancellationToken ct)
     {
-        await EnsureRecruiterAsync(ct);
         var departments = await db.Departments.AsNoTracking().Where(d => access.Departments.Contains(d.Code)).OrderBy(d => d.Name)
             .Select(d => new { d.Code, d.Name }).ToListAsync(ct);
         var codes = departments.Select(d => d.Code).ToList();
@@ -130,9 +127,6 @@ public sealed class DialogAgentService(
         WorkFrom = new TimeOnly(9, 0),
         WorkTo = new TimeOnly(19, 0),
         WorkDays = "1,2,3,4,5,6",
-        ScreeningQuestions = kind == DialogAgentKinds.Recruiter
-            ? "Есть ли у вас опыт работы на похожей должности? Сколько лет?\nКакую зарплату вы ожидаете?\nКогда вы готовы выйти на работу?"
-            : null,
         HandoffPhrases = "жалоба\nсуд\nпрокуратура\nадвокат\nshikoyat",
     };
 
@@ -144,21 +138,14 @@ public sealed class DialogAgentService(
             .Select(a => new AgentAnswerView(a.Id, a.Question, a.Answer, a.Enabled)).ToListAsync(ct);
         var models = await db.AiModels.AsNoTracking().Where(m => m.Enabled && m.Available).OrderBy(m => m.ProviderCode).ThenBy(m => m.ModelId)
             .Select(m => new AgentModelOption(m.ProviderCode, m.ModelId, m.DisplayName ?? m.ModelId)).ToListAsync(ct);
-        IReadOnlyList<AgentVacancyBrief> vacancies = agent.Kind == DialogAgentKinds.Recruiter
-            ? (await db.Vacancies.AsNoTracking()
-                .Where(v => (v.Status == VacancyStatus.Open || v.Status == VacancyStatus.Paused) && (v.AgentId == id || v.AgentId == null && agent.IsDefault))
-                .OrderBy(v => v.Number).ToListAsync(ct))
-                .Select(v => new AgentVacancyBrief(v.Id, v.Code, v.Title, v.AiRecruiter)).ToList()
-            : [];
         var accounts = await db.TelegramAccountDepartments.CountAsync(d => d.Department == agent.Department, ct);
         var drafts = await db.DialogAgentReplies.CountAsync(r => r.AgentId == id && r.Status == DialogReplyStatus.Draft, ct);
         var options = await AccountOptionsAsync(access, agent, ct);
         return new AgentView(agent.Id, agent.Department, department, agent.Kind, agent.Name, agent.Enabled, agent.IsDefault, agent.Mode.ToString(), agent.DisplayName,
-            agent.Intro, agent.Tone, agent.Language, agent.Length, agent.Emoji, agent.SplitMessages, agent.Instructions, agent.ScreeningQuestions, agent.AllowedTopics,
+            agent.Intro, agent.Tone, agent.Language, agent.Length, agent.Emoji, agent.SplitMessages, agent.Instructions, agent.AllowedTopics,
             agent.ForbiddenTopics, agent.ForbiddenPhrases, agent.HandoffPhrases, agent.MaxReplyChars, agent.MaxRepliesPerHour, agent.MaxRepliesPerDay,
-            agent.CanDiscussSalary, agent.CanScheduleInterviews, agent.HandoffReply, Time(agent.WorkFrom), Time(agent.WorkTo), agent.WorkDays,
-            agent.FollowUpHours, agent.ModelProvider, agent.Model, agent.UpdatedAt ?? agent.CreatedAt,
-            answers, models, vacancies, accounts, drafts, agent.AccountId, options, access.ManageAccounts);
+            agent.HandoffReply, Time(agent.WorkFrom), Time(agent.WorkTo), agent.WorkDays, agent.ModelProvider, agent.Model, agent.UpdatedAt ?? agent.CreatedAt,
+            answers, models, accounts, drafts, agent.AccountId, options, access.ManageAccounts);
     }
 
     /// <summary>Номера Telegram для выбора у агента: состояние, работает ли номер на отдел, кому новые диалоги, занят ли агентом другого отдела.</summary>
@@ -206,7 +193,6 @@ public sealed class DialogAgentService(
             $"Длина ответа — от {DialogAgentRules.MinReplyChars} до {DialogAgentRules.MaxReplyCharsLimit} символов.");
         Check(input.MaxRepliesPerHour is >= 1 and <= 200 && input.MaxRepliesPerDay is >= 1 and <= 1000 && input.MaxRepliesPerDay >= input.MaxRepliesPerHour,
             "Лимит ответов: в час — 1–200, в сутки — 1–1000 и не меньше, чем в час.");
-        Check(input.FollowUpHours is >= 0 and <= 168, "Напоминание — 0–168 часов.");
 
         TimeOnly? from = null, to = null;
         if (!string.IsNullOrWhiteSpace(input.WorkFrom) || !string.IsNullOrWhiteSpace(input.WorkTo))
@@ -242,7 +228,6 @@ public sealed class DialogAgentService(
         agent.Emoji = input.Emoji;
         agent.SplitMessages = input.SplitMessages;
         agent.Instructions = Text(input.Instructions, 8000);
-        agent.ScreeningQuestions = Text(input.ScreeningQuestions, 4000);
         agent.AllowedTopics = Text(input.AllowedTopics, 2000);
         agent.ForbiddenTopics = Text(input.ForbiddenTopics, 2000);
         agent.ForbiddenPhrases = Text(input.ForbiddenPhrases, 2000);
@@ -250,13 +235,10 @@ public sealed class DialogAgentService(
         agent.MaxReplyChars = input.MaxReplyChars;
         agent.MaxRepliesPerHour = input.MaxRepliesPerHour;
         agent.MaxRepliesPerDay = input.MaxRepliesPerDay;
-        agent.CanDiscussSalary = input.CanDiscussSalary;
-        agent.CanScheduleInterviews = input.CanScheduleInterviews;
         agent.HandoffReply = Text(input.HandoffReply, 500);
         agent.WorkFrom = from;
         agent.WorkTo = to;
         agent.WorkDays = string.Join(',', days.Order());
-        agent.FollowUpHours = input.FollowUpHours;
         agent.ModelProvider = provider;
         agent.Model = model;
         agent.UpdatedAt = clock.GetUtcNow();
@@ -270,7 +252,6 @@ public sealed class DialogAgentService(
     public async Task DeleteAsync(AgentAccess access, Guid id, CancellationToken ct)
     {
         var agent = await AgentAsync(access, id, ct, tracked: true);
-        await db.Vacancies.Where(v => v.AgentId == id).ExecuteUpdateAsync(u => u.SetProperty(v => v.AgentId, (Guid?)null), ct);
         db.DialogAgents.Remove(agent);
         await db.SaveChangesAsync(ct);
         if (agent.IsDefault && await db.DialogAgents.Where(a => a.Department == agent.Department && a.Kind == agent.Kind).OrderBy(a => a.CreatedAt).FirstOrDefaultAsync(ct) is { } next)
@@ -282,7 +263,7 @@ public sealed class DialogAgentService(
         await audit.LogAsync(ActorType.User, access.UserId.ToString(), "agents.deleted", nameof(DialogAgent), id.ToString(), new { agent.Department, agent.Kind }, ct);
     }
 
-    /// <summary>Агент отдела по умолчанию: он ведёт диалоги (и вакансии), для которых не выбран другой.</summary>
+    /// <summary>Агент отдела по умолчанию: он ведёт диалоги, для которых не выбран другой.</summary>
     public async Task<AgentView> MakeDefaultAsync(AgentAccess access, Guid id, CancellationToken ct)
     {
         var agent = await AgentAsync(access, id, ct);
@@ -393,7 +374,7 @@ public sealed class DialogAgentService(
         return await RepliesAsync(access, agent.Id, null, ct);
     }
 
-    /// <summary>Черновик или остановленный ответ — не отправлять (предложенное собеседование отменяется).</summary>
+    /// <summary>Черновик или остановленный ответ — не отправлять.</summary>
     public async Task<AgentRepliesPage> RejectAsync(AgentAccess access, Guid replyId, CancellationToken ct)
     {
         var (reply, agent) = await ReplyAsync(access, replyId, ct);
@@ -405,12 +386,6 @@ public sealed class DialogAgentService(
         reply.Status = DialogReplyStatus.Rejected;
         reply.ReviewedById = access.UserId;
         reply.ReviewedAt = clock.GetUtcNow();
-        if (reply.InterviewId is { } interviewId)
-        {
-            await db.Interviews.Where(i => i.Id == interviewId && i.Status == InterviewStatus.Proposed)
-                .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, InterviewStatus.Cancelled), ct);
-        }
-
         await db.SaveChangesAsync(ct);
         return await RepliesAsync(access, agent.Id, null, ct);
     }
@@ -533,63 +508,14 @@ public sealed class DialogAgentService(
 
     // ---------- Для агентов ----------
 
-    /// <summary>
-    /// Рекрутер HR по умолчанию — создаётся один раз из прежних настроек подбора (включён ли AI-рекрутер, как представлялся, напоминание),
-    /// чтобы переход на «ИИ-агенты» ничего не выключил и не включил.
-    /// </summary>
-    public async Task<DialogAgent> EnsureRecruiterAsync(CancellationToken ct)
+    /// <summary>Сколько дней хранится журнал ответов ИИ-агентов отделов.</summary>
+    public const int RepliesDays = 90;
+
+    /// <summary>Журнал ответов агентов старше <see cref="RepliesDays"/> дней — удалить (раз в сутки, фоновая служба).</summary>
+    public async Task<int> PurgeOldRepliesAsync(CancellationToken ct)
     {
-        if (await db.DialogAgents.FirstOrDefaultAsync(a => a.Department == TelegramDepartments.Hr && a.Kind == DialogAgentKinds.Recruiter && a.IsDefault, ct) is { } existing)
-        {
-            return existing;
-        }
-
-        if (await db.DialogAgents.Where(a => a.Department == TelegramDepartments.Hr && a.Kind == DialogAgentKinds.Recruiter).OrderBy(a => a.CreatedAt).FirstOrDefaultAsync(ct) is { } first)
-        {
-            first.IsDefault = true;
-            await db.SaveChangesAsync(ct);
-            return first;
-        }
-
-        var settings = await db.RecruitmentSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, ct) ?? new RecruitmentSettings();
-        var agent = Defaults(TelegramDepartments.Hr, DialogAgentKinds.Recruiter, "AI-рекрутер");
-        agent.IsDefault = true;
-        agent.Enabled = settings.AiEnabled;
-        agent.Intro = settings.AssistantName;
-        agent.FollowUpHours = settings.FollowUpHours;
-        db.DialogAgents.Add(agent);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
-        {
-            db.DialogAgents.Remove(agent);
-            return await db.DialogAgents.FirstAsync(a => a.Department == TelegramDepartments.Hr && a.Kind == DialogAgentKinds.Recruiter, ct);
-        }
-
-        return agent;
-    }
-
-    /// <summary>
-    /// Рекрутер диалога: свой агент вакансии, иначе агент номера, иначе рекрутер HR без номера по умолчанию (<see cref="DialogAgentPick.Recruiter"/>).
-    /// null — нет ни одного, кто может отвечать на этом номере.
-    /// </summary>
-    public async Task<DialogAgent?> RecruiterForAsync(Guid? agentId, Guid? accountId, CancellationToken ct)
-    {
-        await EnsureRecruiterAsync(ct);
-        var recruiters = await db.DialogAgents.AsNoTracking().Where(a => a.Department == TelegramDepartments.Hr && a.Kind == DialogAgentKinds.Recruiter).ToListAsync(ct);
-        return DialogAgentPick.Recruiter(recruiters, agentId, accountId);
-    }
-
-    /// <summary>ИИ-рекрутеры HR — для выбора у вакансии (подбор видит их без прав на настройки агентов).</summary>
-    public async Task<IReadOnlyList<AgentListItem>> RecruitersAsync(CancellationToken ct)
-    {
-        await EnsureRecruiterAsync(ct);
-        return await db.DialogAgents.AsNoTracking().Where(a => a.Department == TelegramDepartments.Hr && a.Kind == DialogAgentKinds.Recruiter)
-            .OrderByDescending(a => a.IsDefault).ThenBy(a => a.Name)
-            .Select(a => new AgentListItem(a.Id, a.Name, a.Kind, a.Enabled, a.IsDefault, a.Mode.ToString(), a.DisplayName, 0, 0, 0, a.UpdatedAt ?? a.CreatedAt))
-            .ToListAsync(ct);
+        var cutoff = clock.GetUtcNow().AddDays(-RepliesDays);
+        return await db.DialogAgentReplies.Where(r => r.CreatedAt <= cutoff).ExecuteDeleteAsync(ct);
     }
 
     /// <summary>

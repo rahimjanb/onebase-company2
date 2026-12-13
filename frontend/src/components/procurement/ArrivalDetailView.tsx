@@ -96,10 +96,10 @@ function LineFacts({ line }: { line: ArrivalLine }) {
       </p>
       <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
         {line.qualityCheckId ? (
-          <Link href={`/production/quality/${line.qualityCheckId}`} className="inline-flex items-center gap-1 font-medium text-accent-strong hover:underline">
+          <span className="inline-flex items-center gap-1 font-medium text-ink-2">
             <FlaskConical className="size-3.5" aria-hidden /> {line.qualityCheckNumber}
             {line.checkStatus && line.checkStatus !== "Decided" && ` · ${t(qualityCheckStatusLabel[line.checkStatus]).toLowerCase()}`}
-          </Link>
+          </span>
         ) : (
           <span className="text-ink-3">{t("без контроля качества")}</span>
         )}

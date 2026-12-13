@@ -5,13 +5,10 @@ namespace OneBase.Domain.AI;
 /// <summary>Виды ИИ-агентов отделов, которые ведут переписку с людьми в Telegram.</summary>
 public static class DialogAgentKinds
 {
-    /// <summary>Рекрутер (HR): кандидаты, вакансии, собеседования.</summary>
-    public const string Recruiter = "recruiter";
-
     /// <summary>Помощник отдела: отвечает по инструкции и готовым ответам, сложное передаёт сотруднику.</summary>
     public const string Assistant = "assistant";
 
-    public static readonly IReadOnlyList<string> All = [Recruiter, Assistant];
+    public static readonly IReadOnlyList<string> All = [Assistant];
 }
 
 public enum DialogAgentMode
@@ -24,25 +21,25 @@ public enum DialogAgentMode
 }
 
 /// <summary>
-/// ИИ-агент отдела («Настройки → ИИ-агенты»): ведёт переписку в Telegram с кандидатами, клиентами, поставщиками — от имени отдела, по его
+/// ИИ-агент отдела («Настройки → ИИ-агенты»): ведёт переписку в Telegram с клиентами, поставщиками, партнёрами — от имени отдела, по его
 /// номерам Telegram. Все настройки агента — здесь: как представляется и пишет, что ему можно и нельзя, когда отвечает, готовые ответы.
 /// Агент продаж (ответы сотрудникам по данным OneBase) настраивается у аккаунта Telegram и показывается в том же разделе.
 /// </summary>
 public class DialogAgent : Entity
 {
-    /// <summary>Отдел — код из <c>public.Departments</c> (hr, supply…).</summary>
+    /// <summary>Отдел — код из <c>public.Departments</c> (supply, finance…).</summary>
     public required string Department { get; set; }
 
     /// <summary><see cref="DialogAgentKinds"/>.</summary>
     public required string Kind { get; set; }
 
-    /// <summary>Название в OneBase: «Рекрутер продавцов».</summary>
+    /// <summary>Название в OneBase: «Помощник снабжения».</summary>
     public required string Name { get; set; }
 
     /// <summary>Пока выключен — никому не пишет (по умолчанию выключен).</summary>
     public bool Enabled { get; set; }
 
-    /// <summary>Агент отдела по умолчанию: ведёт диалоги, для которых не выбран другой (у рекрутера — вакансии без своего агента).</summary>
+    /// <summary>Агент отдела по умолчанию: ведёт диалоги, для которых не выбран другой.</summary>
     public bool IsDefault { get; set; }
 
     public DialogAgentMode Mode { get; set; } = DialogAgentMode.Auto;
@@ -58,7 +55,7 @@ public class DialogAgent : Entity
     /// <summary>Имя в переписке: «Дилноза». Пусто — без имени.</summary>
     public string? DisplayName { get; set; }
 
-    /// <summary>Кем представляется: «рекрутер компании Candy Gold». На прямой вопрос всё равно честно говорит, что он виртуальный помощник.</summary>
+    /// <summary>Кем представляется: «менеджер отдела снабжения». На прямой вопрос всё равно честно говорит, что он виртуальный помощник.</summary>
     public string? Intro { get; set; }
 
     /// <summary>friendly, neutral, formal.</summary>
@@ -78,9 +75,6 @@ public class DialogAgent : Entity
 
     /// <summary>Миссия и как работать — своими словами.</summary>
     public string? Instructions { get; set; }
-
-    /// <summary>Рекрутер: вопросы, которые он задаёт кандидату по одному (по строке на вопрос); вопросы вакансии добавляются к ним.</summary>
-    public string? ScreeningQuestions { get; set; }
 
     // ---------- Ограничения ----------
 
@@ -104,18 +98,11 @@ public class DialogAgent : Entity
 
     public int MaxRepliesPerDay { get; set; } = 60;
 
-    /// <summary>Рекрутер: можно называть вилку зарплаты из вакансии. Нет — вопросы о деньгах передаются HR.</summary>
-    public bool CanDiscussSalary { get; set; } = true;
-
-    /// <summary>Рекрутер: сам приглашает на собеседование (время — из календаря).</summary>
-    public bool CanScheduleInterviews { get; set; } = true;
-
     /// <summary>Что сказать, передавая вопрос сотруднику; пусто — стандартная фраза.</summary>
     public string? HandoffReply { get; set; }
 
     // ---------- Рабочее время ----------
-    // Ответ уходит сразу, в любое время — без паузы и «печатает…». Рабочее время агент учитывает в словах («коллеги ответят утром»),
-    // напоминания кандидатам уходят только в рабочее время.
+    // Ответ уходит сразу, в любое время — без паузы и «печатает…». Рабочее время агент учитывает в словах («коллеги ответят утром»).
 
     /// <summary>Рабочее время (Ташкент); null — круглосуточно.</summary>
     public TimeOnly? WorkFrom { get; set; }
@@ -124,9 +111,6 @@ public class DialogAgent : Entity
 
     /// <summary>Рабочие дни: 1 — пн … 7 — вс, через запятую.</summary>
     public string WorkDays { get; set; } = "1,2,3,4,5,6,7";
-
-    /// <summary>Рекрутер: одно напоминание кандидату, который не ответил, через столько часов; 0 — не напоминать.</summary>
-    public int FollowUpHours { get; set; } = 24;
 
     // ---------- Модель ----------
 
@@ -173,7 +157,7 @@ public enum DialogReplyStatus
 
 /// <summary>
 /// Журнал ответов агента («Ответы» в настройках агента): на что отвечал, что ответил, отправлено ли, оценка и правка сотрудника. Персональные
-/// данные кандидата удаляются вместе с ним; остальное — через 90 дней.
+/// записи старше 90 дней удаляются.
 /// </summary>
 public class DialogAgentReply : Entity
 {
@@ -187,7 +171,7 @@ public class DialogAgentReply : Entity
     /// <summary>Сообщение собеседника, на которое ответ.</summary>
     public string? Incoming { get; set; }
 
-    /// <summary>reply, propose_interview, handoff.</summary>
+    /// <summary>reply, handoff.</summary>
     public required string Action { get; set; }
 
     /// <summary>Текст ответа; сообщения — через пустую строку.</summary>
@@ -210,10 +194,4 @@ public class DialogAgentReply : Entity
 
     public Guid? ReviewedById { get; set; }
     public DateTimeOffset? ReviewedAt { get; set; }
-
-    /// <summary>Кандидат (для удаления по сроку хранения подбора).</summary>
-    public Guid? CandidateId { get; set; }
-
-    /// <summary>Предложенное собеседование (отклонённый черновик его отменяет).</summary>
-    public Guid? InterviewId { get; set; }
 }

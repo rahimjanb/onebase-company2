@@ -14,14 +14,12 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
-  ClipboardList,
   DatabaseZap,
   Factory,
   FileSearch,
   FileText,
   Info,
   Lightbulb,
-  Link2,
   List,
   Loader2,
   MapPin,
@@ -118,15 +116,12 @@ function NeedData({ reason, compact }: { reason: string; compact?: boolean }) {
 
 // ---------- «Расчёт неполный» ----------
 
-const issueAction = { recipes: { label: "Связать техкарты", href: "/production/recipes" } } as const;
-
 /** Одна плашка вместо одинаковых «Себестоимость неизвестна…» в каждой строке: что не считается, почему и что сделать. */
 export function IncompleteBanner({ info, onInputs, onOpen }: { info: Completeness; onInputs: () => void; onOpen: () => void }) {
   const t = useT();
   if (info.complete) return null;
   const title = info.missing.length > 0 ? t("Расчёт неполный: {what} не считаются", { what: joinRu(info.missing.map((m) => t(m)), t) }) : t("Расчёт неполный: ограничения проверены не полностью");
   const reasons = info.issues.map((i) => t(i.text, i.vars)).join(" · ");
-  const recipes = info.issues.some((i) => i.code === "recipes");
   return (
     <>
       {/* Компьютер и планшет */}
@@ -139,12 +134,6 @@ export function IncompleteBanner({ info, onInputs, onOpen }: { info: Completenes
           {reasons && <p className="mt-0.5 text-[12px] text-ink-2">{reasons}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          {recipes && (
-            <Link href={issueAction.recipes.href} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-warn px-3.5 text-[12px] font-bold text-[#1a1206] hover:brightness-110">
-              <Link2 className="size-3.5" aria-hidden />
-              {t(issueAction.recipes.label)}
-            </Link>
-          )}
           <button type="button" onClick={onInputs} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-3.5 text-[12px] font-semibold text-ink hover:border-warn">
             <Pencil className="size-3.5" aria-hidden />
             {t("Ввести данные")}
@@ -178,12 +167,6 @@ export function IncompleteDetails({ info, onInputs }: { info: Completeness; onIn
         ))}
       </ul>
       <div className="flex flex-col gap-2 pt-1">
-        {info.issues.some((i) => i.code === "recipes") && (
-          <Link href={issueAction.recipes.href} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-warn text-[14px] font-bold text-[#1a1206]">
-            <Link2 className="size-4" aria-hidden />
-            {t(issueAction.recipes.label)}
-          </Link>
-        )}
         <button type="button" onClick={onInputs} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-muted text-[14px] font-semibold text-ink">
           <Pencil className="size-4" aria-hidden />
           {t("Ввести данные")}
@@ -1146,7 +1129,6 @@ type RecAction = { label: string; icon: Icon; href?: string; action?: "inputs" |
 
 /** Действие к рекомендации движка — по её смыслу (тексты рекомендаций собирает сервер). */
 function recommendationAction(text: string): RecAction | null {
-  if (/техкарт/i.test(text)) return { label: "Открыть техкарты", icon: ClipboardList, href: "/production/recipes" };
   if (/приход/i.test(text)) return { label: "Открыть приходы", icon: FileText, href: "/procurement/receipts" };
   if (/срок[и]? поставки|поставщик/i.test(text)) return { label: "Открыть поставщиков", icon: Truck, href: "/procurement/suppliers" };
   if (/эластичност/i.test(text)) return { label: "Задать эластичность", icon: Pencil, action: "params" };
@@ -1364,9 +1346,12 @@ export function AiPanel({
 export function BaselineDetails({ baseline }: { baseline: BaselineView }) {
   const t = useT();
   const s = baseline.summary;
+  // Нормы расхода сырья на товар (техкарты) есть только в старых снимках — без них плитки нет.
   const tiles: [string, string, string?][] = [
     ["Выручка базы", simValue(s.revenue, "сум"), `${num(s.kg, 0)} ${t("кг")}`],
-    ["Покрыто техкартами", s.recipeShare != null ? `${num(s.recipeShare * 100, 1)}%` : "—", `${s.productsWithRecipe} / ${s.products} ${t("товаров")}`],
+    ...(s.productsWithRecipe > 0
+      ? [["Покрыто техкартами", s.recipeShare != null ? `${num(s.recipeShare * 100, 1)}%` : "—", `${s.productsWithRecipe} / ${s.products} ${t("товаров")}`] as [string, string, string]]
+      : []),
     ["Мощность", s.capacityKgDay != null ? `${num(s.capacityKgDay, 0)} ${t("кг/сут")}` : t("нет данных"), s.capacityKgDay != null ? t("по сменам") : t("введите в исходных данных")],
     ["Сырьё с ценой", `${s.materialsPriced} / ${s.materials}`, s.materialsLeadAssumed > 0 ? `${s.materialsLeadAssumed} ${t("без срока поставки")}` : undefined],
     ["Оплаты к выручке", s.collectionRate != null ? `${num(s.collectionRate * 100, 1)}%` : "—", s.paymentLagDays != null ? `${t("срок")} ${num(s.paymentLagDays, 1)} ${t("дн.")}` : undefined],

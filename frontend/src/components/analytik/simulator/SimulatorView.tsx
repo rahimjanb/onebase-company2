@@ -356,7 +356,7 @@ export function SimulatorView({ catalog, initial, draft }: { catalog: SimulatorC
   const stale = baseline?.sources.filter((x) => x.status !== "ok").length ?? 0;
   const forecast = result ? { from: result.from, to: result.to } : baseline ? forecastRange(baseline.asOf, horizon) : null;
   const info = useMemo(() => completeness(baseline, result, parameters), [baseline, result, parameters]);
-  const uncheckedText = info.unchecked ? (info.issues.some((i) => i.code === "recipes") ? "производство и сырьё" : "мощность") : null;
+  const uncheckedText = info.unchecked ? (info.issues.some((i) => i.code === "recipes") ? "выпуск и сырьё" : "мощность") : null;
   const revenue = result?.metrics.find((m) => m.code === "sales.revenue");
   const cash = result?.metrics.find((m) => m.code === "finance.net_cash");
   const staleText = t(plural(stale, "{n} источник отстаёт", "{n} источника отстают", "{n} источников отстают"), { n: stale });

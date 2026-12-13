@@ -131,7 +131,6 @@ public sealed class IntelligenceDb : IAsyncLifetime
             ["ConnectionStrings:Postgres"] = builder.ConnectionString,
             ["LINKO_BASE_URL"] = "https://linko.test",
             ["LINKO_TOKEN"] = "test-token",
-            ["Verifix:WorkerEnabled"] = "false",
             ["Analytik:WorkerEnabled"] = "false",
             ["Analytik:FreshWaitSeconds"] = "0",
             // Эти тесты проверяют исследование моделью (Phase 1): вопросы-шаблоны (Phase 2) не перехватываются исследованием кодом.
@@ -463,21 +462,21 @@ public sealed class IntelligenceInvestigationTests(IntelligenceDb fixture) : ICl
     {
         await fixture.ResetAsync();
         var w = await IntelligenceWorld.SeedAsync(fixture.Services, fixture.ResetAsync);
-        var extra = """,{"id":"s3","question":"Как работала команда Хорезма (посещаемость)?","analyst":"analyst.hr","depends_on":[]}""";
+        var extra = """,{"id":"s3","question":"Как менялись оплаты точек Хорезма?","analyst":"analyst.finance","depends_on":[]}""";
         fixture.Model
             .Text("analytik.plan", Plan(w, extra))
             .On("agent", Analyst(w, "analyst.sales"))
-            .On("agent:analyst.hr", Analyst(w, "analyst.hr", "no_data"))
+            .On("agent:analyst.finance", Analyst(w, "analyst.finance", "no_data"))
             .On("agent:analyst.bi", Analyst(w, "analyst.bi"))
-            .Text("analytik.replan", """{"stop":false,"reason":"нет данных HR","steps":[{"id":"r1","question":"Как изменилось число активных точек Хорезма?","analyst":"analyst.bi"}],"hypotheses":[]}""")
-            .Text("analytik.answer", "Выручка снизилась, главный вклад дал Хорезм. Данных о посещаемости команды не хватает.");
+            .Text("analytik.replan", """{"stop":false,"reason":"нет данных об оплатах","steps":[{"id":"r1","question":"Как изменилось число активных точек Хорезма?","analyst":"analyst.bi"}],"hypotheses":[]}""")
+            .Text("analytik.answer", "Выручка снизилась, главный вклад дал Хорезм. Данных об оплатах точек не хватает.");
 
         var (_, record) = await AskAsync("Почему упала выручка в октябре?");
         Assert.Equal(1, record!.Replans);
         Assert.Equal(4, record.StepCount);
         Assert.Contains("\"r1\"", record.Steps);
         Assert.Contains("replan", record.Trace);
-        Assert.Contains("analyst.hr", record.Limitations);
+        Assert.Contains("analyst.finance", record.Limitations);
     }
 
     [PostgresFact]

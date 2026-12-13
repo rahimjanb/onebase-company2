@@ -345,31 +345,6 @@ public sealed partial class SalesAnalytics
     }
 
     /// <summary>
-    /// Выполнение плана каждым ТП за месяц — для «Агентов на замену» (HR → «Оргструктура»): план ТП из Linko (как в карточке ТП), факт в кг,
-    /// выполнение, выполненные визиты, заказы и выручка; регион месяца, его СВР и направление (РМ). Только ТП (как «Проблемные агенты»),
-    /// в пределах видимости пользователя.
-    /// </summary>
-    public IReadOnlyList<AgentExecutionRow> AgentExecutions(SalesVisibility? visible = null)
-    {
-        var v = visible ?? SalesVisibility.All;
-        var plans = _d.Plans.ToLookup(p => p.AgentId);
-        return _roster.Where(IsSalesRep)
-            .Where(a => v.Sees(a, _agentRegion.GetValueOrDefault(a, NoRegionId)))
-            .Select(a =>
-            {
-                var stats = StatsOf(a);
-                var plan = SalesMath.PlanTotal(plans[a]);
-                var regionId = _agentRegion.GetValueOrDefault(a, NoRegionId);
-                var region = _regions[regionId];
-                var direction = region.DirectionId is { } d && _directions.TryGetValue(d, out var dir) ? dir : null;
-                return new AgentExecutionRow(a, AgentName(a), regionId == NoRegionId ? null : regionId, region.Name, region.Supervisor,
-                    direction?.Id, direction?.Name, direction?.ManagerName, IsVacancy(a), plan, stats.Kg, SalesMath.Ratio(stats.Kg, plan),
-                    stats.Visits.Done, stats.Orders, stats.Revenue);
-            })
-            .ToList();
-    }
-
-    /// <summary>
     /// «Проблемные агенты»: ТП с замечаниями, по убыванию тяжести (SalesMath.ProblemScore: 10 за критичное, 4 за риск, плюс (1 − страйк) × 3
     /// у оцениваемых), при равной тяжести — с меньшей выручкой выше; вакансии (без оценки) — после. Номер — место в этом списке.
     /// </summary>

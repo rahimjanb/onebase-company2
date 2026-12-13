@@ -43,21 +43,21 @@ public class ConsultantRoutingTests
         { "S04", "Что происходит в компании и что улучшить", null, null, "finance" },
         { "S05", "План РОП по Самарканду на октябрь", null, null, "sales" },
         { "S06", "Какая маржа у дилера Хоразм в сентябре", null, null, "sales" },
-        { "S07", "Что написано в регламенте о командировках", null, null, "hr" },
+        { "S07", "Что написано в регламенте о командировках", null, null, "finance" },
         { "S08", "Сколько стоит доставка по договору с перевозчиком", null, null, "supply" },
         { "S09", "Топ-5 SKU категории Кекс в Ташкенте за сентябрь с ростом больше 10%", null, null, "sales" },
         { "S10", "Где мы теряем деньги", null, null, "finance" },
         { "S11", "Сколько мы потратили на рекламу в октябре", null, null, "marketing" },
-        { "S12", "Связаны ли опоздания склада с недогрузом дилеров", null, null, "hr" },
+        { "S12", "Связаны ли опоздания склада с недогрузом дилеров", null, null, "supply" },
         { "S13", "На сколько процентов выросла выручка октября к сентябрю", null, null, "sales" },
         { "S14", "Как дела у Алишера", null, null, "sales" },
         { "S15", "Выполнение плана Хорезм сентябрь", null, null, "sales" },
         { "S16", "Sentabr oyida Xorazm bo'yicha savdo rejasi bajarilishi", null, null, "sales" },
         { "S17", "Сколько просроченных задач у отдела маркетинга", null, null, "marketing" },
-        { "S18", "Статус проекта запуска новой линии", null, null, "hr" },
+        { "S18", "Статус проекта запуска новой линии", null, null, "sales" },
         { "S19", "Какие автоотчёты ушли в Telegram вчера", null, null, "sales" },
         { "S20", "Что нашёл AI сегодня", null, null, "sales" },
-        { "S21", "Сколько опозданий было у склада ГП за квартал", null, null, "hr" },
+        { "S21", "Сколько опозданий было у склада ГП за квартал", null, null, "supply" },
         { "S22", "Кто из дилеров должен больше всех", null, null, "finance" },
         { "S23", "Хватит ли помадки на складе Самарканда до конца месяца", null, null, "supply" },
         { "S24", "А по Самарканду?", "Какие продажи кондитерки в сентябре?", "Продажи кондитерки в сентябре — 120 т при плане 150 т.", "sales" },
@@ -91,7 +91,7 @@ public class ConsultantRoutingTests
     public void Questions_without_a_department_go_to_one_agent_not_to_everyone()
     {
         Assert.Equal(["sales"], Route(Turn("Как дела у Алишера")).Agents);
-        Assert.Equal(["hr"], Route(Turn("Статус проекта запуска новой линии")).Agents);
+        Assert.Equal(["sales"], Route(Turn("Статус проекта запуска новой линии")).Agents);
         Assert.Equal(["sales"], Route(Turn("Что нашёл AI сегодня")).Agents);
     }
 
@@ -159,10 +159,8 @@ public class ConsultantRoutingTests
 
     [Theory]
     [InlineData("Sentabr oyida Xorazm bo'yicha savdo rejasi bajarilishi", "sales")]
-    [InlineData("Bugun kim ishga kechikdi", "hr")]
     [InlineData("Omborda qoldiq qancha", "supply")]
     [InlineData("Oktyabr foyda va xarajatlar", "finance")]
-    [InlineData("Бугун ким ишга кечикди", "hr")]
     [InlineData("Омборда қолдиқ қанча", "supply")]
     [InlineData("Октябр савдо режаси", "sales")]
     public void Uzbek_latin_and_cyrillic_questions_find_their_department(string question, string expected)
@@ -187,32 +185,32 @@ public class ConsultantRoutingTests
     }
 
     [Fact]
-    public void Follow_up_of_an_hr_question_stays_with_hr()
+    public void Follow_up_of_a_marketing_question_stays_with_marketing()
     {
-        var decision = Route(Turn("А за прошлую неделю?", "Кто опаздывал на этой неделе?", "На этой неделе опаздывали 12 сотрудников."));
+        var decision = Route(Turn("А за прошлую неделю?", "Сколько мы потратили на рекламу на этой неделе?", "На этой неделе на рекламу потрачено 12 млн сум."));
 
-        Assert.Equal(["hr"], decision.Agents);
+        Assert.Equal(["marketing"], decision.Agents);
     }
 
     [Fact]
     public void Router_fallback_uses_the_history_for_follow_ups()
     {
-        List<LlmMessage> history = [new(LlmRole.User, "Кто сегодня опоздал?"), new(LlmRole.Assistant, "Опоздали 5 человек.")];
+        List<LlmMessage> history = [new(LlmRole.User, "Сколько потратили на рекламу сегодня?"), new(LlmRole.Assistant, "На рекламу потрачено 5 млн сум.")];
 
-        Assert.Equal(["hr"], AiRouter.ByKeywords("А вчера?", All, AiTokenUsage.None, null, history).Agents);
+        Assert.Equal(["marketing"], AiRouter.ByKeywords("А вчера?", All, AiTokenUsage.None, null, history).Agents);
     }
 
     [Fact]
     public void Department_the_user_cannot_open_is_denied_not_answered_by_another_department()
     {
-        var withoutHr = All.Where(a => a.Code != "hr").ToList();
-        var hr = All.Where(a => a.Code == "hr").ToList();
+        var withoutMarketing = All.Where(a => a.Code != "marketing").ToList();
+        var marketing = All.Where(a => a.Code == "marketing").ToList();
 
-        var decision = Route(Turn("Кто сегодня опоздал на работу?"), withoutHr, null, hr);
+        var decision = Route(Turn("Сколько мы потратили на рекламу?"), withoutMarketing, null, marketing);
 
         Assert.Empty(decision.Agents);
         var denied = Assert.Single(decision.Denied!);
-        Assert.Equal("hr", denied.Agent);
+        Assert.Equal("marketing", denied.Agent);
         Assert.Null(denied.Title);
     }
 
@@ -220,7 +218,7 @@ public class ConsultantRoutingTests
     public void Data_area_without_tools_for_the_user_is_denied()
     {
         // У пользователя нет права на Telegram: ни у одного сотрудника нет источника system.telegram.
-        var sources = All.ToDictionary(a => a.Code, IReadOnlySet<string> (_) => new HashSet<string> { KnowledgeSources.SalesSecondary, KnowledgeSources.HrAttendance });
+        var sources = All.ToDictionary(a => a.Code, IReadOnlySet<string> (_) => new HashSet<string> { KnowledgeSources.SalesSecondary, KnowledgeSources.FinancePayments });
 
         var decision = Route(Turn("Какие автоотчёты ушли в Telegram вчера"), All, sources);
 
@@ -233,13 +231,13 @@ public class ConsultantRoutingTests
     [Fact]
     public void Area_goes_to_the_agent_that_has_its_tools()
     {
-        // Задачи отделов: у HR нет права на задачи, у продаж есть — отвечают продажи.
+        // Задачи отделов: у маркетинга нет права на задачи, у продаж есть — отвечают продажи.
         var sources = new Dictionary<string, IReadOnlySet<string>>
         {
             ["sales"] = new HashSet<string> { KnowledgeSources.SalesSecondary, KnowledgeSources.WorkTasks },
-            ["hr"] = new HashSet<string> { KnowledgeSources.HrAttendance },
+            ["marketing"] = new HashSet<string> { KnowledgeSources.Telegram },
         };
-        IReadOnlyList<AgentConfig> available = All.Where(a => a.Code is "sales" or "hr").ToList();
+        IReadOnlyList<AgentConfig> available = All.Where(a => a.Code is "sales" or "marketing").ToList();
 
         Assert.Equal(["sales"], Route(Turn("Статус проекта запуска новой линии"), available, sources).Agents);
     }
@@ -251,10 +249,10 @@ public class ConsultantRoutingTests
         {
             ["finance"] = new HashSet<string> { KnowledgeSources.FinancePayments },
             ["sales"] = new HashSet<string>(),
-            ["hr"] = new HashSet<string> { KnowledgeSources.HrAttendance, KnowledgeSources.WorkTasks, KnowledgeSources.Documents },
+            ["marketing"] = new HashSet<string> { KnowledgeSources.Telegram, KnowledgeSources.WorkTasks, KnowledgeSources.Documents },
         };
 
-        Assert.Equal("hr", RouteIntent.DefaultAgent(All, sources));
+        Assert.Equal("marketing", RouteIntent.DefaultAgent(All, sources));
         Assert.Equal("sales", RouteIntent.DefaultAgent(All));
     }
 

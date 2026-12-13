@@ -5,9 +5,9 @@ import { test } from "node:test";
 import { CURRENT_RELEASE, compareVersions, pluralRu, seenRelease, shouldShow, visibleSteps } from "./whats-new.ts";
 
 const ids = (access) => visibleSteps(CURRENT_RELEASE, access).map((s) => s.id);
-const all = ["org-structure", "replacements", "org-vacancies", "staffing", "hh-refresh", "resume-freshness", "telegram-hr", "weekly-pdf"];
+const all = ["weekly-pdf"];
 
-test("релиз: 8 карточек, у каждой заголовок, 2–4 пункта, путь и раздел", () => {
+test("релиз: карточки, у каждой заголовок, 2–4 пункта, путь и раздел", () => {
   assert.deepEqual(CURRENT_RELEASE.steps.map((s) => s.id), all);
   for (const s of CURRENT_RELEASE.steps) {
     assert.ok(s.heading && s.description && s.descriptionShort && s.alt, s.id);
@@ -18,15 +18,9 @@ test("релиз: 8 карточек, у каждой заголовок, 2–4 
 });
 
 test("карточки — только разделов, открытых пользователю", () => {
-  // Релиз 08.12: HR (оргструктура, заявки на замену, вакансии оргструктуры), «Обзор» (кадры), подбор (обновить из HH, свежесть резюме,
-  // Telegram-подбор) и недельные PDF-автоотчёты. hr.org / hr.requests — признаки из /api/auth/me (screenPermissions).
-  const admin = ["sales.read", "hr.read", "hr.org", "hr.requests", "hr.recruitment.manage", "hr.recruitment.hh_contacts", "telegram.manage"];
+  // Релиз 08.12: недельные PDF-автоотчёты.
+  const admin = ["sales.read", "telegram.manage", "work.tasks", "analytik.use"];
   assert.deepEqual(ids({ permissions: admin }), all);
-  // Руководитель отдела: оргструктура своей ветки, заявки, кадры на «Обзоре».
-  assert.deepEqual(ids({ permissions: ["sales.read", "hr.org", "hr.requests"] }), ["org-structure", "replacements", "org-vacancies", "staffing"]);
-  // HR-подбор: просмотр — без «Обновить из HH» (кнопка — у «Подбор: управление»).
-  assert.deepEqual(ids({ permissions: ["hr.read", "hr.recruitment.read"] }), ["replacements", "resume-freshness", "telegram-hr"]);
-  assert.deepEqual(ids({ permissions: ["hr.read", "hr.recruitment.manage"] }), ["replacements", "hh-refresh", "resume-freshness", "telegram-hr"]);
   // Недельные PDF — у кого Telegram-автоотчёты и «Продажи»; одних «Продаж» или одного Telegram мало.
   assert.deepEqual(ids({ permissions: ["sales.read", "telegram.manage"] }), ["weekly-pdf"]);
   assert.deepEqual(ids({ permissions: ["sales.read"], salesLevel: "Organization" }), []);

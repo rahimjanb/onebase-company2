@@ -86,7 +86,7 @@ public sealed class PulseTests
             C("sales.region.down:a", PulseLevels.Warning, strength: 0.8, value: -25),
             C("sales.akb", PulseLevels.Good, strength: 0.4, value: 1200),
             C("sales.plan:2026-12:95", PulseLevels.Info, strength: 0.2, value: 97),
-            C("hr.late", PulseLevels.Warning, "hr", 0.6, 12, permission: Permissions.HrRead, scoped: false),
+            C("warehouse.writeoffs", PulseLevels.Warning, "warehouse", 0.6, 12, permission: Permissions.ProcurementRead, scoped: false),
         };
         var first = PulseComposer.Select(monday, [], Day.AddDays(-1));
         var history = PulseComposer.History([Doc(Day.AddDays(-1), first.Select(c => c.Event).ToList())]);
@@ -123,15 +123,15 @@ public sealed class PulseTests
             candidates.Add(C($"sales.region.down:{i}", PulseLevels.Warning, strength: 0.5 + i / 10.0, value: -20 - i));
         }
 
-        candidates.Add(C("hr.attendance:2026-12-05", PulseLevels.Info, "hr", 0.1, permission: Permissions.HrRead, scoped: false));
+        candidates.Add(C("warehouse.receipts:2026-12-05", PulseLevels.Info, "warehouse", 0.1, permission: Permissions.ProcurementRead, scoped: false));
         var columns = new PulseViz("compare_columns", Prev: new(186, "186 млн"), Curr: new(110, "110 млн"), Delta: "−41%");
         candidates.Add(C("finance.payments.down", PulseLevels.Critical, "finance", 0.9, -69, options: [columns], permission: Permissions.FinanceRead));
 
         var picked = PulseComposer.Select(candidates, [], Day);
 
         Assert.Equal(PulseComposer.MaxPerDepartment, picked.Count(c => c.Event.Department == "sales"));
-        // Слабое «инфо» HR ниже порога, но отдел без событий получает своё.
-        Assert.Contains(picked, c => c.Key == "hr.attendance:2026-12-05");
+        // Слабое «инфо» склада ниже порога, но отдел без событий получает своё.
+        Assert.Contains(picked, c => c.Key == "warehouse.receipts:2026-12-05");
         var hero = Assert.Single(picked, c => c.Event.IsHero);
         Assert.Equal("finance.payments.down", hero.Key);
         Assert.Equal("compare_columns", hero.Event.Viz!.Type);
@@ -160,22 +160,22 @@ public sealed class PulseTests
         var events = PulseComposer.Select(
         [
             C("sales.region.down:a", PulseLevels.Critical, title: "Бекобод: продажи упали на 41%"),
-            C("hr.late", PulseLevels.Warning, "hr", title: "Опоздания выросли на 60%", permission: Permissions.HrRead, scoped: false),
+            C("warehouse.writeoffs", PulseLevels.Warning, "warehouse", title: "Списания выросли на 60%", permission: Permissions.ProcurementRead, scoped: false),
         ], [], Day).Select(c => c.Event).ToList();
-        var doc = Doc(Day, events) with { Summary = "Бекобод просел на 41%, опоздания выросли.", AiWritten = true };
+        var doc = Doc(Day, events) with { Summary = "Бекобод просел на 41%, списания выросли.", AiWritten = true };
 
-        var hrOnly = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse, Permissions.HrRead, Permissions.SalesRead },
+        var warehouseOnly = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse, Permissions.ProcurementRead, Permissions.SalesRead },
             new SalesRowScope(SalesRowScope.RegionLevel, [], [Guid.NewGuid()], [], null, "Ташкент"));
-        var view = PulseComposer.View(Guid.NewGuid(), doc, hrOnly, null, null, false, false);
+        var view = PulseComposer.View(Guid.NewGuid(), doc, warehouseOnly, null, null, false, false);
 
-        Assert.Equal("hr.late", Assert.Single(view.Events).Key);
+        Assert.Equal("warehouse.writeoffs", Assert.Single(view.Events).Key);
         Assert.True(view.Partial);
         Assert.False(view.SummaryByAi);
         Assert.DoesNotContain("Бекобод", view.Summary);
         Assert.All(view.Plan, p => Assert.Equal(view.Events[0].Id, p.EventId));
         Assert.Equal(new PulseCounts(0, 1, 0, 0, 1), view.Counts);
 
-        var director = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse, Permissions.HrRead, Permissions.SalesRead },
+        var director = new AnalytikPrincipal(Guid.NewGuid(), new HashSet<string> { Permissions.AnalytikUse, Permissions.ProcurementRead, Permissions.SalesRead },
             SalesRowScope.Organization);
         var full = PulseComposer.View(Guid.NewGuid(), doc, director, null, null, true, false);
         Assert.Equal(2, full.Events.Count);
@@ -192,7 +192,7 @@ public sealed class PulseTests
         var trend = a.Event.Viz!;
         var bars = new PulseViz("compare_bars", Prev: new(14200, "14,2 т", "прошлые 7 дней"), Curr: new(8400, "8,4 т", "последние 7 дней"));
         a = a with { VizOptions = [trend, bars] };
-        var b = C("hr.late", PulseLevels.Warning, "hr", title: "Опоздания выросли на 60%", permission: Permissions.HrRead, scoped: false);
+        var b = C("warehouse.writeoffs", PulseLevels.Warning, "warehouse", title: "Списания выросли на 60%", permission: Permissions.ProcurementRead, scoped: false);
         var picked = PulseComposer.Select([a, b], [], Day);
         var events = picked.Select(c => c.Event).ToList();
         var fallback = new PulseDraft(PulseComposer.Summary(events), events, PulseComposer.Plan(events), false, null);
@@ -203,8 +203,8 @@ public sealed class PulseTests
             {"summary":"Бекобод просел на 41% (8,4 т против 14,2 т).","hero":"{{ida}}",
              "events":[
                {"id":"{{ida}}","title":"Бекобод: −41% за неделю","description":"Продажи 8,4 т вместо 14,2 т неделей раньше.","reasons":["3 из 9 ТП молчат 5+ дней"],"viz":"compare_bars"},
-               {"id":"{{idb}}","title":"Опозданий на 75% больше","description":"У конкурента скидка 12%.","reasons":[],"viz":"waffle"}],
-             "plan":[{"text":"Позвонить 3 ТП Бекобода","eventId":"{{ida}}"},{"text":"Разобрать 15 опозданий","eventId":"{{idb}}"}]}
+               {"id":"{{idb}}","title":"Списаний на 75% больше","description":"У конкурента скидка 12%.","reasons":[],"viz":"waffle"}],
+             "plan":[{"text":"Позвонить 3 ТП Бекобода","eventId":"{{ida}}"},{"text":"Разобрать 15 списаний","eventId":"{{idb}}"}]}
             ```
             """;
 
@@ -217,10 +217,10 @@ public sealed class PulseTests
         Assert.Equal("Бекобод: −41% за неделю", ea.Title);
         Assert.Equal(["3 из 9 ТП молчат 5+ дней"], ea.Reasons);
         // Выдуманные 75% и 12% — текст кода остаётся; инфографики, которой нет среди вариантов, нет.
-        Assert.Equal("Опоздания выросли на 60%", eb.Title);
+        Assert.Equal("Списания выросли на 60%", eb.Title);
         Assert.Equal(b.Event.Description, eb.Description);
         Assert.Equal("trend_bars", eb.Viz!.Type);
-        // «15 опозданий» — числа нет в данных: пункт плана отброшен.
+        // «15 списаний» — числа нет в данных: пункт плана отброшен.
         Assert.Equal("Позвонить 3 ТП Бекобода", Assert.Single(draft.Plan).Text);
     }
 

@@ -1,4 +1,4 @@
-"""docker compose в каталоге проекта: как администратор, `cd ~/onebase && docker compose …` (подхватываются те же файлы и .env)."""
+"""docker compose в каталоге проекта: как администратор, `cd ~/onebase-company2 && docker compose …` (подхватываются те же файлы и .env)."""
 
 from __future__ import annotations
 

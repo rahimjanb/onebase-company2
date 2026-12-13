@@ -1,13 +1,12 @@
 import { TIME_ZONE } from "@/lib/format";
-import type { HrOverview } from "@/lib/hr";
 import { apiTry } from "@/lib/server-api";
 import type { GroupView, OverviewView, Period, TargetLevel } from "@/lib/sales/types";
 import type { WorkOverview } from "@/lib/tasks";
 
 /**
- * Данные главной «Обзор» из разделов, где они уже есть: продажи (вторичка — план и факт месяца, по дням), HR (явка дня, отчёт за
- * период) и задачи. Каждый источник — по правам пользователя: нет доступа или ответа — null, блок на странице прячется или берёт
- * другой показатель. Быстрое (месяц продаж, явка, задачи) и медленное (12 недель: прошлые месяцы продаж сервер при первом запросе
+ * Данные главной «Обзор» из разделов, где они уже есть: продажи (вторичка — план и факт месяца, по дням) и задачи. Каждый источник —
+ * по правам пользователя: нет доступа или ответа — null, блок на странице прячется или берёт другой показатель. Быстрое (месяц продаж,
+ * задачи) и медленное (12 недель: прошлые месяцы продаж сервер при первом запросе
  * считает секунды) — отдельно, чтобы динамика не держала остальную страницу.
  */
 
@@ -40,18 +39,7 @@ export type SalesBrief = {
   vsPrevMonth: number | null;
 };
 
-export type HrBrief = {
-  /** Явка сегодня: на месте от «по графику», %. */
-  presentPct: number | null;
-  /** Прошлый рабочий день в это время, %. */
-  comparePct: number | null;
-  /** Явка с начала месяца (доля дней с приходом среди решённых рабочих), %. */
-  monthRate: number | null;
-  /** Последняя успешная синхронизация с Verifix. */
-  syncedAt: string | null;
-};
-
-export type HomeFast = { today: string; sales: SalesBrief | null; hr: HrBrief | null; tasks: WorkOverview | null };
+export type HomeFast = { today: string; sales: SalesBrief | null; tasks: WorkOverview | null };
 
 export type HomeWeek = { start: string; end: string; week: number };
 
@@ -64,11 +52,7 @@ export type HomeTrends = {
   sales: (number | null)[] | null;
   /** Выручка за неделю, сум. */
   revenue: (number | null)[] | null;
-  /** Явка за неделю, %. */
-  attendance: (number | null)[] | null;
 };
-
-type HrReportBrief = { attendanceRate: number | null };
 
 const sumOf = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
@@ -85,35 +69,17 @@ function salesBrief(overview: OverviewView, republic: GroupView | null): SalesBr
   };
 }
 
-function hrBrief(o: HrOverview, month: HrReportBrief | null): HrBrief {
-  return {
-    presentPct: o.scheduled > 0 ? (100 * o.present) / o.scheduled : null,
-    comparePct: o.compare?.presentPct ?? null,
-    monthRate: month?.attendanceRate ?? null,
-    syncedAt: o.sync.lastSuccessAt,
-  };
-}
-
-/** Явка для карточки HR в «Отделах»: сегодня и с начала месяца — те же запросы и расчёт, что у главной; нет доступа к HR — null. */
-export async function loadHrBrief(today = tashkentToday()): Promise<HrBrief | null> {
-  const [h, hm] = await Promise.all([apiTry<HrOverview>("/api/hr/overview"), apiTry<HrReportBrief>(`/api/hr/reports?from=${today.slice(0, 8)}01&to=${today}`)]);
-  return h ? hrBrief(h, hm) : null;
-}
-
 /** Все запросы главной — сразу и параллельно; fast и trends — обещания для своих блоков. */
 export function loadHome() {
   const today = tashkentToday();
   const overview = apiTry<OverviewView>("/api/sales/overview");
   // Месяц продаж по дням (кг) и «те же дни прошлого месяца» — тот же расчёт, что у раздела «Продажи», сервер держит его в кэше.
   const republic = apiTry<GroupView>("/api/sales/republic");
-  const hrOverview = apiTry<HrOverview>("/api/hr/overview");
-  const hrMonth = apiTry<HrReportBrief>(`/api/hr/reports?from=${today.slice(0, 8)}01&to=${today}`);
   const tasks = apiTry<WorkOverview>("/api/work/overview");
 
-  const fast: Promise<HomeFast> = Promise.all([overview, republic, hrOverview, hrMonth, tasks]).then(([o, r, h, hm, w]) => ({
+  const fast: Promise<HomeFast> = Promise.all([overview, republic, tasks]).then(([o, r, w]) => ({
     today,
     sales: o ? salesBrief(o, r) : null,
-    hr: h ? hrBrief(h, hm) : null,
     tasks: w,
   }));
 
@@ -124,13 +90,12 @@ export function loadHome() {
       const start = addDays(lastMonday, -7 * (11 - i));
       return { start, end: addDays(start, 6), week: isoWeek(start) };
     });
-    const [sales, attendance] = await Promise.all([o && r ? salesWeeks(weeks, o.period, r) : null, hrWeeks(weeks, end)]);
+    const sales = o && r ? await salesWeeks(weeks, o.period, r) : null;
     return {
       weeks,
       currentDays: Math.round((parse(end).getTime() - parse(lastMonday).getTime()) / DAY) + 1,
       sales: sales?.execution ?? null,
       revenue: sales?.revenue ?? null,
-      attendance,
     };
   });
 
@@ -191,12 +156,4 @@ async function salesWeeks(weeks: HomeWeek[], current: Period, currentDays: Group
     revenue.push(days > 0 ? money : null);
   }
   return { execution, revenue };
-}
-
-/** Явка по неделям — отчёт HR за каждую неделю (до сегодня); недели до начала истории Verifix — null. Нет доступа к HR — null. */
-async function hrWeeks(weeks: HomeWeek[], today: string): Promise<(number | null)[] | null> {
-  const reports = await Promise.all(
-    weeks.map((w) => apiTry<HrReportBrief>(`/api/hr/reports?from=${w.start}&to=${w.end < today ? w.end : today}`)),
-  );
-  return reports.every((r) => r === null) ? null : reports.map((r) => r?.attendanceRate ?? null);
 }

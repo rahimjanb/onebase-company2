@@ -5,7 +5,6 @@ using OneBase.AI.Consultant;
 using OneBase.AI.Tools;
 using OneBase.AI.Tools.Data;
 using OneBase.Application.Field;
-using OneBase.Application.Hr;
 
 namespace OneBase.AI.Tests;
 
@@ -13,7 +12,7 @@ namespace OneBase.AI.Tests;
 /// P1 «полнота данных» без базы и модели: большой результат не режется посередине JSON — урезаются строки списков с «_pagination», остальные
 /// строки отдаются страницами из того же снимка без повторов и пропусков; «_meta» помечает выборку Top-N неполной и хранит источники;
 /// периоды (месяц, квартал, полугодие, год, неделя через границу месяца) режутся подряд без пересечений и пропусков; продажи за период
-/// складываются по месяцам, а АКБ — нет (точки за весь период); HR длиннее квартала — частями по 92 дня; даты — по Ташкенту.
+/// складываются по месяцам, а АКБ — нет (точки за весь период); даты — по Ташкенту.
 /// </summary>
 public class DataCompletenessTests
 {
@@ -210,7 +209,7 @@ public class DataCompletenessTests
     [Fact]
     public void Top_n_is_marked_incomplete_with_total_count_and_all_rows_returns_everything()
     {
-        var tool = new GetHrDayTool(null!, null!);
+        var tool = new GetSalesDaysTool(null!, null!);
         var arguments = Args(new { region = "Хоразм" });
         var source = new DataSource("OneBase → Продажи → Хоразм", "01.09.2026 — 30.09.2026", "/sales/republic?year=2026&month=9");
 
@@ -226,7 +225,7 @@ public class DataCompletenessTests
         // Источник, период, фильтры и единицы — на месте после сборки результата.
         Assert.Equal(("OneBase → Продажи → Хоразм", "01.09.2026 — 30.09.2026"), ((string)meta["sources"]![0]!["title"]!, (string)meta["sources"]![0]!["period"]!));
         Assert.Equal("Хоразм", (string)meta["filters"]!["region"]!);
-        Assert.Equal("get_hr_day", (string)meta["tool"]!);
+        Assert.Equal("get_sales_days", (string)meta["tool"]!);
         Assert.NotNull(meta["units"]);
 
         var all = new ToolArgs(arguments) { All = true };
@@ -548,78 +547,5 @@ public class DataCompletenessTests
         var region = await Aggregate(new DateRange(new(2026, 9, 29), new(2026, 10, 1)), months, new SalesScope(Region: Khorazm));
         Assert.Empty(region.Regions);
         Assert.Equal(34m, region.Total.Kg);
-    }
-
-    // ---------- HR длиннее квартала ----------
-
-    private static HrSummary Summary(int plan, int present, int late, int lateMinutes, int worked) =>
-        new(plan, present, late, lateMinutes, 0, 0, plan - present, 0, 0, 0, worked, plan * 480);
-
-    private static HrTimesheet Sheet(DateOnly from, int days, params HrTimesheetRow[] rows) =>
-        new(from, from.AddDays(days - 1), Enumerable.Range(0, days).Select(from.AddDays).ToList(), rows, HrPeriods.Sum(rows.Select(r => r.Summary)),
-            new HrSyncBrief(true, true, false, null, null, null, null, null, null, null));
-
-    private static HrTimesheetRow Person(Guid id, string name, HrSummary s, params string[] codes) => new(id, name, "Отдел продаж", "Агент", s, codes);
-
-    [Fact]
-    public void Hr_periods_up_to_a_quarter_are_one_call_and_up_to_a_year_are_92_day_parts()
-    {
-        Assert.Equal(92, HrPeriods.ChunkDays);
-        Assert.Equal(HrService.MaxReportDays, HrPeriods.ChunkDays);
-        Assert.Equal(62, HrService.MaxPeriodDays); // предел страниц и API не меняется
-
-        var quarter = HrPeriods.Split(new DateOnly(2026, 7, 1), new DateOnly(2026, 9, 30))!;
-        Assert.Equal([PeriodRanges.Parse("2026-Q3")], quarter);
-        var year = HrPeriods.Split(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31))!;
-        Assert.Equal([92, 92, 92, 89], year.Select(p => p.Days));
-        PeriodRanges.EnsureContiguous(year, PeriodRanges.Parse("2026")!);
-        Assert.Equal(year, HrPeriods.Split(new DateOnly(2026, 12, 31), new DateOnly(2026, 1, 1))); // перепутанные границы
-        Assert.Null(HrPeriods.Split(null, new DateOnly(2026, 10, 21))); // умолчание — у HrService
-        Assert.Equal(FieldClock.Today, HrPeriods.Split(FieldClock.Today.AddDays(-5), null)![0].To);
-        Assert.Contains("366", Assert.Throws<ToolArgumentException>(() => HrPeriods.Split(new DateOnly(2025, 1, 1), new DateOnly(2026, 10, 21))).Message);
-    }
-
-    [Fact]
-    public void Hr_timesheets_of_parts_merge_into_one_period_with_summed_totals_and_day_codes_in_order()
-    {
-        var (a, b, c) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var first = Sheet(new DateOnly(2026, 9, 29), 3,
-            Person(a, "Алиев Бобур", Summary(3, 3, 1, 20, 1400), "ОП", "Я", "Я"),
-            Person(b, "Уволенный Пётр", Summary(2, 1, 0, 0, 480), "Я", "ОТС", ""));
-        var second = Sheet(new DateOnly(2026, 10, 2), 2,
-            Person(a, "Алиев Бобур", Summary(2, 2, 0, 0, 960), "Я", "Я") with { Division = "Бухгалтерия" },
-            Person(c, "Новый Сардор", Summary(1, 1, 1, 5, 470), "", "ОП"));
-
-        var merged = HrPeriods.Merge([first, second]);
-
-        Assert.Equal((new DateOnly(2026, 9, 29), new DateOnly(2026, 10, 3)), (merged.From, merged.To));
-        Assert.Equal(Enumerable.Range(0, 5).Select(new DateOnly(2026, 9, 29).AddDays), merged.Dates);
-        var aliev = merged.Rows.Single(r => r.EmployeeId == a);
-        Assert.Equal(["ОП", "Я", "Я", "Я", "Я"], aliev.Codes);
-        Assert.Equal(Summary(5, 5, 1, 20, 2360), aliev.Summary);
-        Assert.Equal("Бухгалтерия", aliev.Division); // как сейчас — по последней части
-        Assert.Equal(["Я", "ОТС", "", "", ""], merged.Rows.Single(r => r.EmployeeId == b).Codes); // уволен — дальше пусто
-        Assert.Equal(["", "", "", "", "ОП"], merged.Rows.Single(r => r.EmployeeId == c).Codes); // принят позже — раньше пусто
-        Assert.All(merged.Rows, r => Assert.Equal(merged.Dates.Count, r.Codes.Count));
-        Assert.Equal(HrPeriods.Add(first.Total, second.Total), merged.Total);
-        Assert.Equal(HrPeriods.Sum(merged.Rows.Select(r => r.Summary)), merged.Total);
-        Assert.Same(first, HrPeriods.Merge([first]));
-
-        Assert.Throws<InvalidOperationException>(() => HrPeriods.Merge([first, Sheet(new DateOnly(2026, 10, 1), 2)])); // пересечение
-        Assert.Throws<InvalidOperationException>(() => HrPeriods.Merge([first, Sheet(new DateOnly(2026, 10, 3), 2)])); // пропуск
-    }
-
-    [Fact]
-    public void Hr_deviations_of_parts_merge_newest_first_and_a_case_outside_its_part_is_an_error()
-    {
-        HrDeviation Case(DateOnly date, string employee) => new(date, Guid.Empty, employee, null, "late", 10, null, null, null, null, null);
-        var parts = HrPeriods.Split(new DateOnly(2026, 6, 1), new DateOnly(2026, 10, 1))!;
-        Assert.Equal(2, parts.Count);
-
-        var merged = HrPeriods.Merge(parts, [[Case(new(2026, 6, 2), "Б"), Case(new(2026, 6, 2), "А")], [Case(new(2026, 9, 30), "В")]]);
-
-        Assert.Equal([("В", new DateOnly(2026, 9, 30)), ("А", new DateOnly(2026, 6, 2)), ("Б", new DateOnly(2026, 6, 2))], merged.Select(d => (d.Employee, d.Date)));
-        Assert.Throws<InvalidOperationException>(() => HrPeriods.Merge(parts, [[Case(new(2026, 9, 30), "В")], []]));
-        Assert.Throws<ArgumentException>(() => HrPeriods.Merge(parts, [[]]));
     }
 }

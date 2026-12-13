@@ -24,7 +24,7 @@ docker image prune -f >/dev/null
 
 echo "Жду, пока API поднимется (миграции базы применяются при старте)…"
 for _ in $(seq 1 60); do
-  if curl -fs http://127.0.0.1:8080/health >/dev/null; then
+  if curl -fs http://127.0.0.1:58080/health >/dev/null; then
     echo "OneBase работает: $(git log -1 --format='%h %s')"
     # Sales Base (порт 81 внутри nginx): основной сайт уже работает, поэтому только предупреждение.
     if docker compose exec -T nginx wget -qO- http://127.0.0.1:81/health >/dev/null 2>&1; then

@@ -8,7 +8,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OneBase.Application.Abstractions;
 using OneBase.Application.Recovery;
-using OneBase.Infrastructure.Hr;
 using OneBase.Infrastructure.Linko;
 using OneBase.Infrastructure.Persistence;
 using OneBase.Infrastructure.Telegram;
@@ -114,7 +113,6 @@ public sealed class RecoveryCheckService(
         ["roles"] = await db.Roles.LongCountAsync(ct),
         ["sessions"] = await db.UserSessions.LongCountAsync(ct),
         ["departments"] = await db.Departments.LongCountAsync(ct),
-        ["employees"] = await db.HrEmployees.LongCountAsync(ct),
         ["auditLog"] = await db.AuditLogs.LongCountAsync(ct),
         ["files"] = await db.Files.LongCountAsync(ct),
         ["workTasks"] = await db.WorkTasks.LongCountAsync(ct),
@@ -147,8 +145,6 @@ public sealed class RecoveryCheckService(
         var connections = await db.FileConnections.AsNoTracking().Select(c => new { c.ProtectedPassword, c.ProtectedLinkToken }).ToListAsync(ct);
         var userLinks = await db.FileUserLinks.AsNoTracking().Select(l => l.ProtectedLinkToken).ToListAsync(ct);
         var vapid = await db.PushKeys.AsNoTracking().Select(k => k.ProtectedPrivateKey).ToListAsync(ct);
-        var hh = await db.HhConnections.AsNoTracking().Select(c => new { c.ProtectedClientSecret, c.ProtectedAccessToken, c.ProtectedRefreshToken }).ToListAsync(ct);
-        var hhContacts = await db.HhProspects.AsNoTracking().Where(p => p.ProtectedContacts != null).Select(p => p.ProtectedContacts).Take(200).ToListAsync(ct);
 
         IEnumerable<(string, string?)> Integration(string code, string purpose, bool plan = false) =>
             integrations.Where(i => i.Code == code).Select(i => (purpose, plan ? i.ProtectedPlanSecret : i.ProtectedSecret));
@@ -160,7 +156,6 @@ public sealed class RecoveryCheckService(
             Check("ai", "Ключи моделей AI", providers.Select(p => (ProtectionPurposes.AiProviderKey(p.Code), p.ProtectedApiKey))),
             Check("linko", "Linko: токены API", Integration(LinkoSettingsStore.Code, ProtectionPurposes.LinkoToken)
                 .Concat(Integration(LinkoSettingsStore.Code, ProtectionPurposes.LinkoPlanToken, plan: true))),
-            Check("verifix", "Verifix: client_secret", Integration(VerifixSettingsStore.Code, ProtectionPurposes.VerifixClientSecret)),
             Check("telegram-api", "Telegram: api_hash", Integration(TelegramCredentialsStore.Code, ProtectionPurposes.TelegramApiHash)),
             Check("telegram-session", "Telegram: сессии аккаунтов", All(ProtectionPurposes.TelegramSession, accounts.Select(a => a.ProtectedSession)), binary: true),
             Check("telegram-phone", "Telegram: номера аккаунтов", All(ProtectionPurposes.TelegramPhone, accounts.Select(a => a.ProtectedPhone))),
@@ -169,9 +164,6 @@ public sealed class RecoveryCheckService(
             Check("file-links", "Папки отделов: ссылки подключения",
                 All(ProtectionPurposes.FileConnectionLink, connections.Select(c => c.ProtectedLinkToken).Concat(userLinks))),
             Check("vapid", "Push: закрытый ключ VAPID", All(ProtectionPurposes.PushVapid, vapid)),
-            Check("hh", "HH.uz: client_secret и токены", All(ProtectionPurposes.HhClientSecret, hh.Select(h => h.ProtectedClientSecret))
-                .Concat(All(ProtectionPurposes.HhTokens, hh.SelectMany(h => new[] { h.ProtectedAccessToken, h.ProtectedRefreshToken })))
-                .Concat(All(ProtectionPurposes.HhContacts, hhContacts))),
         ];
     }
 
@@ -222,10 +214,6 @@ public sealed class RecoveryCheckService(
             ("telegram-materials", "Telegram: материалы агента",
                 await db.TelegramMaterials.AsNoTracking().Where(m => m.ObjectKey != null).Select(m => m.ObjectKey!).ToListAsync(ct)),
             ("telegram-campaigns", "Telegram: вложения рассылок", await db.TelegramCampaignAttachments.AsNoTracking().Select(a => a.ObjectKey).ToListAsync(ct)),
-            ("production-photos", "Производство: фото продуктов техкарт",
-                (await db.ProductionRecipePhotos.AsNoTracking().Select(p => new { p.ObjectKey, p.ThumbKey, p.SmallKey }).ToListAsync(ct))
-                .SelectMany(p => new[] { p.ObjectKey, p.ThumbKey, p.SmallKey }).ToList()),
-            ("recruitment-resumes", "Подбор: резюме кандидатов", await db.CandidateResumes.AsNoTracking().Where(r => r.Sha256 != null).Select(r => r.ObjectKey).ToListAsync(ct)),
             ("weekly-pdf", "Telegram: еженедельные PDF", await WeeklyPdfKeysAsync(ct)),
         };
 

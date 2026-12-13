@@ -10,7 +10,7 @@ import { AskBar, MobileHeader, PeriodBar } from "./overview/top";
 import { DataGaps } from "./ui";
 
 /**
- * Вопросы «Часто спрашивают» — по текущим отклонениям: падение или рост выручки, что закупить, регион с самым большим падением, опоздания;
+ * Вопросы «Часто спрашивают» — по текущим отклонениям: падение или рост выручки, что закупить, регион с самым большим падением;
  * не хватает — общие вопросы по правам пользователя. Не больше четырёх.
  */
 function askChips(d: Dashboard, permissions: readonly string[], t: (s: string, p?: Record<string, string | number>) => string): string[] {
@@ -23,7 +23,6 @@ function askChips(d: Dashboard, permissions: readonly string[], t: (s: string, p
   if (d.supply) out.push(t("Что закупить на неделю?"));
   const region = (d.sales?.regions ?? []).filter((r) => r.changePercent != null && r.changePercent <= -10).sort((a, b) => (a.changePercent ?? 0) - (b.changePercent ?? 0))[0];
   if (region) out.push(t("Почему {region} −{p}?", { region: region.name, p: `${num(Math.abs(region.changePercent!), 0)}%` }));
-  if ((d.hr?.kpis.find((k) => k.code === "hr.late")?.value ?? 0) > 0) out.push(t("Кто чаще опаздывает?"));
   for (const q of analytikQuestions(permissions)) {
     if (out.length >= 4) break;
     out.push(t(q.text));

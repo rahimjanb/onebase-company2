@@ -97,7 +97,7 @@ public class ModelRoutingTests
         var why = Final("Почему упали продажи в Самарканде на прошлой неделе?", [Run("sales")]);
         Assert.Equal(Opus, why.Model);
         Assert.Contains("поиск причин", why.Reason);
-        Assert.Equal(Opus, Final("Что происходит в компании и что улучшить в первую очередь?", [Run("sales"), Run("finance"), Run("hr")]).Model);
+        Assert.Equal(Opus, Final("Что происходит в компании и что улучшить в первую очередь?", [Run("sales"), Run("finance"), Run("supply")]).Model);
         Assert.Equal(Opus, Final("Как продажи и долги дилеров?", [Run("sales", "partial"), Run("finance", unverified: ["12 млн"])]).Model);
 
         // Уточнение наследует намерение прошлого вопроса: «а в Бухаре?» после «почему» — тоже поиск причин; после «как продажи» — нет.
@@ -184,7 +184,7 @@ public class ModelRoutingTests
         Assert.Null(AgentOrchestrator.RetryReason(Run("sales", "no_data")));
         Assert.Null(AgentOrchestrator.RetryReason(Run("finance", "forbidden")));
         Assert.Null(AgentOrchestrator.RetryReason(Run("sales", "completed")));
-        Assert.Equal(AgentToolError.Denied, AgentRunner.ErrorKind("У агента 'sales' нет доступа к инструменту 'get_hr_day'."));
+        Assert.Equal(AgentToolError.Denied, AgentRunner.ErrorKind("У агента 'sales' нет доступа к инструменту 'get_payments'."));
         Assert.Equal(AgentToolError.Error, AgentRunner.ErrorKind("У пользователя нет доступа к этим данным OneBase — не используй и не угадывай их."));
         var task = AgentOrchestrator.RetryTask("Продажи за октябрь", Run("sales", "failed",
             errors: [new AgentToolError("get_salez", AgentToolError.Denied, "Инструмент 'get_salez' не найден.")]), AiReviewCauses.WrongTool);

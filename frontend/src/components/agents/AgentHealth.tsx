@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info, RefreshCw, XCircle } from "lucide-react";
 import { button } from "@/components/ai/form";
-import { Card, ErrorText } from "@/components/recruitment/ui";
+import { Card, ErrorText } from "@/components/agents/ui";
 import { useT } from "@/i18n/client";
-import { agentsApi, type AgentCheck, type AgentHealth as Health } from "@/lib/agents";
-import { when } from "@/lib/recruitment";
+import { agentsApi, when, type AgentCheck, type AgentHealth as Health } from "@/lib/agents";
 
 const icon = {
   ok: { Icon: CheckCircle2, className: "text-ok", label: "в порядке" },
@@ -24,7 +23,7 @@ function summary(checks: AgentCheck[]) {
 }
 
 /**
- * «Почему агент может не отвечать»: проверки (включён, номер, кому новые диалоги, рабочее время, режим, вакансии, отправка) и последние
+ * «Почему агент может не отвечать»: проверки (включён, номер, кому новые диалоги, рабочее время, режим, отправка) и последние
  * диалоги номера — куда ушли и что с ответом. Обновляется после сохранения настроек и номера (version) и по кнопке.
  */
 export function AgentHealth({ agentId, version }: { agentId: string; version: string }) {

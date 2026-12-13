@@ -40,7 +40,6 @@ public sealed class AnalytikInsightsController(
     DashboardService dashboard,
     SalesAnalytik sales,
     FinanceAnalytik finance,
-    OperationsAnalytik operations,
     SupplyPlanner supply,
     ForecastService forecasts,
     RiskEngine risks,
@@ -65,10 +64,6 @@ public sealed class AnalytikInsightsController(
     public async Task<ActionResult<SalesBlock>> Sales([FromQuery] string? period, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct) =>
         await sales.BlockAsync(Period(period, from, to), await PrincipalAsync(ct), ct) is { } block ? block : Forbidden("продажам");
 
-    [HttpGet("production")]
-    public async Task<ActionResult<ProductionBlock>> Production([FromQuery] string? period, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct) =>
-        await operations.ProductionAsync(Period(period, from, to), await PrincipalAsync(ct), ct) is { } block ? block : Forbidden("производству");
-
     /// <summary>Склад сырья и план закупок — один расчёт (остатки, расход, поставки, потребность).</summary>
     [HttpGet("supply")]
     public async Task<SupplyPlanView> Supply([FromQuery] string? search, CancellationToken ct) => await supply.PlanAsync(await PrincipalAsync(ct), ct, search);
@@ -79,16 +74,6 @@ public sealed class AnalytikInsightsController(
         var principal = await PrincipalAsync(ct);
         var p = Period(period, from, to);
         return await finance.BlockAsync(p, principal, await sales.BlockAsync(p, principal, ct), ct) is { } block ? block : Forbidden("финансам");
-    }
-
-    [HttpGet("hr")]
-    public async Task<IActionResult> Hr([FromQuery] string? period, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct)
-    {
-        var principal = await PrincipalAsync(ct);
-        var p = Period(period, from, to);
-        var hr = await operations.HrAsync(p, principal, ct);
-        var work = await operations.WorkAsync(p, principal, ct);
-        return hr is null && work is null ? Forbidden("данным HR и задач") : Ok(new { Period = p, Hr = hr, Work = work });
     }
 
     [HttpGet("forecast")]
@@ -168,7 +153,7 @@ public sealed class AnalytikInsightsController(
     }
 
     /// <summary>
-    /// Свежесть данных и нехватка данных периода — для экранов отделов (module: sales, finance, hr). Отстающий источник при этом начинает
+    /// Свежесть данных и нехватка данных периода — для экранов отделов (module: sales, finance). Отстающий источник при этом начинает
     /// обновляться (как при открытии обзора).
     /// </summary>
     [HttpGet("readiness")]
@@ -186,8 +171,8 @@ public sealed class AnalytikInsightsController(
     }
 
     /// <summary>
-    /// «Обновить» у источника данных (linko, verifix): запуск обновления в фоне. Право — как у подключения: Linko — управление продажами по всей
-    /// компании или интеграциями, Verifix — интеграциями.
+    /// «Обновить» у источника данных (linko): запуск обновления в фоне. Право — как у подключения: управление продажами по всей компании или
+    /// интеграциями.
     /// </summary>
     [HttpPost("readiness/{source}/refresh")]
     public async Task<IActionResult> Refresh(string source, CancellationToken ct)

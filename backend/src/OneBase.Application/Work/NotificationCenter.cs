@@ -8,18 +8,17 @@ namespace OneBase.Application.Work;
 
 /// <summary>
 /// Виды уведомлений для экрана в одном месте: Type — значок и цвет на экране (ТЗ notifications: ai_insight, task_overdue, task_assigned,
-/// system…), Category — раздел (вкладки «Задачи · AI · HR», настройка «Что присылать»). Новый вид уведомления — строка здесь.
+/// system…), Category — раздел (вкладки «Задачи · AI», настройка «Что присылать»). Новый вид уведомления — строка здесь.
 /// </summary>
 public static class NotificationCatalog
 {
     public const string Tasks = "tasks";
     public const string Ai = "ai";
-    public const string Hr = "hr";
     public const string Sales = "sales";
     public const string System = "system";
 
     /// <summary>Разделы, которые можно отключить в «Что присылать».</summary>
-    public static readonly IReadOnlyList<string> Categories = [Tasks, Ai, Hr, Sales, System];
+    public static readonly IReadOnlyList<string> Categories = [Tasks, Ai, Sales, System];
 
     public static (string Type, string Category) Of(UserNotificationKind kind) => kind switch
     {
@@ -32,7 +31,6 @@ public static class NotificationCatalog
             or UserNotificationKind.TaskDeadlineChanged => ("task_assigned", Tasks),
         UserNotificationKind.CalendarInvite => ("calendar", Tasks),
         UserNotificationKind.ProcurementRequest or UserNotificationKind.ProcurementStatus => ("procurement", Tasks),
-        UserNotificationKind.HiringRequest or UserNotificationKind.HiringRequestStatus or UserNotificationKind.RecruitmentAlert => ("hr_event", Hr),
         UserNotificationKind.TaskSuggestion => ("ai_insight", Ai),
         UserNotificationKind.AiBudget => ("ai_budget", Ai),
         UserNotificationKind.AgentAlert => ("ai_insight", Ai),
@@ -76,13 +74,13 @@ public sealed record NotificationItem(
     string Severity,
     IReadOnlyList<NotificationAction> Actions);
 
-public sealed record NotificationCounts(int All, int Unread, int Tasks, int Ai, int Hr);
+public sealed record NotificationCounts(int All, int Unread, int Tasks, int Ai);
 
 /// <summary>Страница уведомлений: NextCursor — продолжение (null — дальше нет), Counts — для вкладок и колокольчика, Unread — как раньше.</summary>
 public sealed record NotificationPage(IReadOnlyList<NotificationItem> Items, string? NextCursor, NotificationCounts Counts, int Unread);
 
 /// <summary>
-/// Центр уведомлений OneBase: список с фильтром (all, unread, tasks, ai, hr) и курсором, счётчики, прочитано / не прочитано, удаление,
+/// Центр уведомлений OneBase: список с фильтром (all, unread, tasks, ai) и курсором, счётчики, прочитано / не прочитано, удаление,
 /// действия без перехода («Продлить срок»), разделы, отключённые пользователем (их нет ни в списке, ни в счётчиках, ни в push).
 /// Пользователь видит и меняет только свои уведомления.
 /// </summary>
@@ -210,7 +208,7 @@ public sealed class NotificationCenter(IAppDbContext db, WorkTaskService tasks)
             .ToListAsync(ct);
         int Of(string category) => groups.Where(g => NotificationCatalog.Of(g.Kind).Category == category).Sum(g => g.Count);
         return new NotificationCounts(groups.Sum(g => g.Count), groups.Where(g => g.Unread).Sum(g => g.Count), Of(NotificationCatalog.Tasks),
-            Of(NotificationCatalog.Ai), Of(NotificationCatalog.Hr));
+            Of(NotificationCatalog.Ai));
     }
 
     private static NotificationItem Item(Domain.Work.UserNotification n, HashSet<Guid> manageable)

@@ -1,7 +1,7 @@
 namespace OneBase.Application.Field;
 
 // Общие исключения API (400/403/404/409, атрибут [FieldErrors]) и страница списка. Пространство имён историческое: так их используют
-// HR, снабжение, производство, подбор и задачи; модуля Sales Base в company2 нет.
+// снабжение и задачи; модуля Sales Base в company2 нет.
 
 /// <summary>Нет доступа к действию (403).</summary>
 public sealed class FieldForbiddenException(string message) : Exception(message);

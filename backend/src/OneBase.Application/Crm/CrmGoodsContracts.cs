@@ -1,7 +1,8 @@
 namespace OneBase.Application.Crm;
 
 /// <summary>Кто работает с товарами: Manages — ведёт цены, минимумы, поставщиков и пересчёт (goods.manage).</summary>
-public sealed record GoodsContext(Guid UserId, bool Manages);
+/// <summary>Кто работает с товарами: Manages — цены, минимумы, поставщики и пересчёт (goods.manage); Counts — пересчёт склада (goods.count или goods.manage).</summary>
+public sealed record GoodsContext(Guid UserId, bool Manages, bool Counts = false);
 
 /// <summary>
 /// Отбор товаров: поиск (название, код, артикул), направление, состояние (order — заказать, soon — скоро, stale — залежалось, ok, none),

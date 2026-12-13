@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, CalendarClock, ClipboardCheck, FlaskConical, Gavel, PackageCheck, PackageOpen, ShoppingBag, TriangleAlert, Truck } from "lucide-react";
+import { ArrowRight, CalendarClock, ClipboardCheck, Gavel, PackageCheck, PackageOpen, ShoppingBag, TriangleAlert, Truck } from "lucide-react";
 import { ArrivalSheet } from "@/components/procurement/ArrivalSheet";
 import { ArrivalItem, ExpectedCard } from "@/components/procurement/ArrivalsView";
 import { useT } from "@/i18n/client";
 import { roleNames, type ExpectedDelivery, type HomeView } from "@/lib/arrivals";
-import { money, qualityCheckStatusLabel, quantity, stampRu } from "@/lib/procurement";
+import { money, stampRu } from "@/lib/procurement";
 
 const card = "rounded-2xl border border-line bg-surface p-4 sm:p-5";
 
@@ -86,7 +86,6 @@ function stats(h: HomeView, t: ReturnType<typeof useT>): Stat[] {
       add({ key: "low", label: "Ниже минимума", value: String(h.stock.belowMinimum), note: t("позиций"), href: "/procurement/stock?filter=low", tone: h.stock.belowMinimum > 0 ? "warn" : undefined, icon: TriangleAlert });
   }
   if (h.quality) {
-    add({ key: "checks", label: "Ждут вашей проверки", value: String(h.quality.atMyStep), note: t("всего открыто: {n}", { n: h.quality.open }), href: "/production/quality", tone: h.quality.atMyStep > 0 ? "accent" : undefined, icon: FlaskConical });
     add({ key: "trucksQc", label: "Товар в машинах", value: String(h.quality.inTrucks), note: t("ждёт проверки до склада"), href: "/procurement/arrivals?tab=open", tone: h.quality.inTrucks > 0 ? "warn" : undefined, icon: Truck });
     if (h.stock) add({ key: "control", label: "На контроле на складе", value: String(h.stock.onControl), note: t("партий"), href: "/procurement/batches?state=control", icon: ClipboardCheck });
     if (h.stock) add({ key: "expiring", label: "Истекает срок", value: String(h.stock.expiring), note: h.stock.expired > 0 ? t("просрочено: {n}", { n: h.stock.expired }) : t("партий"), href: "/procurement/batches?state=expiring", tone: h.stock.expiring > 0 ? "warn" : undefined, alarm: h.stock.expired > 0, icon: CalendarClock });
@@ -185,37 +184,6 @@ export function WorkHome({ data, name, dateLabel, companyHref }: { data: HomeVie
                           <span className="shrink-0 text-sm tabular-nums text-ink">{money(a.amount)}</span>
                         </span>
                         <span className="mt-0.5 block text-xs text-ink-3">{[a.number, a.department, a.initiator, a.submittedAt ? stampRu(a.submittedAt) : null].filter(Boolean).join(" · ")}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Block>
-          )}
-
-          {data.quality && (
-            <Block id="home-quality" title={t("Проверки качества")} href="/production/quality">
-              {data.quality.checks.length === 0 ? (
-                <Quiet text={t("Открытых проверок нет.")} />
-              ) : (
-                <ul className={`${card} divide-y divide-line p-0 sm:p-0`}>
-                  {data.quality.checks.map((c) => (
-                    <li key={c.id}>
-                      <Link href={`/production/quality/${c.id}`} className="block px-4 py-3 hover:bg-muted/40">
-                        <span className="flex items-baseline justify-between gap-3">
-                          <span className="min-w-0 truncate text-sm font-medium text-ink">{c.itemName}</span>
-                          <span className={`shrink-0 text-xs font-semibold ${c.atMyStep ? "text-accent-strong" : "text-ink-3"}`}>{t(qualityCheckStatusLabel[c.status])}</span>
-                        </span>
-                        <span className="mt-0.5 block text-xs text-ink-3">
-                          {[
-                            c.number,
-                            c.batchNumber ?? (c.arrivalNumber ? t("{n} · в машине", { n: c.arrivalNumber }) : null),
-                            `${quantity(c.received)} ${t(c.unitCode)}`,
-                            c.supplierName,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
                       </Link>
                     </li>
                   ))}

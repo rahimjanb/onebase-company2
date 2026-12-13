@@ -261,7 +261,7 @@ test("KPI: «Всё сразу» — шесть карточек макета; �
 test("полнота расчёта: без техкарт и цен — «Расчёт неполный» с причинами; всё есть — полный", () => {
   const baseline = {
     sections: ["sales", "production", "materials", "finance"],
-    sources: [{ code: "sales", status: "stale" }, { code: "hr", status: "ok" }],
+    sources: [{ code: "sales", status: "stale" }, { code: "finance", status: "ok" }],
     summary: { products: 155, recipeShare: 0, materials: 7, materialsPriced: 0, capacityKgDay: null },
   };
   const c = completeness(baseline, mockResult, []);

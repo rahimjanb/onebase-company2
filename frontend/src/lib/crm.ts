@@ -12,6 +12,13 @@ export type DictionaryRow = { id: string; kind: DictionaryKind; name: string; so
 export type StageInfo = { stage: DealStage; probability: number; open: boolean; won: boolean };
 export type FormData = { dictionary: DictionaryRow[]; managers: Ref[]; stages: StageInfo[]; currencies: string[]; manages: boolean; userId: string };
 
+/**
+ * Менеджер новой записи по умолчанию: сам пользователь, если он в списке менеджеров (сотрудник продаж или руководитель CRM); иначе — без
+ * менеджера (инженер, маркетинг, бухгалтерия не становятся менеджерами клиента молча).
+ */
+export const defaultManager = (form: Pick<FormData, "managers" | "userId">): string | null =>
+  form.managers.some((m) => m.id === form.userId) ? form.userId : null;
+
 export type ClientStatus = "Lead" | "Active" | "Sleeping" | "Lost";
 export type DealStage = "Lead" | "Qualification" | "Proposal" | "Negotiation" | "Contract" | "Prepayment" | "Shipment" | "Installation" | "Completed" | "Lost";
 export type ActivityKind = "Call" | "Meeting" | "Visit" | "Email" | "Message" | "Note";
@@ -449,7 +456,7 @@ export const warrantyTone: Record<WarrantyState, string> = {
 
 export const dictionaryKinds: { kind: DictionaryKind; label: string; hint: string }[] = [
   { kind: "direction", label: "Направления", hint: "С чем клиент работает с компанией и что продаётся: оборудование, клипсы и петли, запчасти, сервис, курица." },
-  { kind: "manufacturer", label: "Производители", hint: "Марки оборудования — для сделок и установленной базы." },
+  { kind: "manufacturer", label: "Производители и поставщики", hint: "Марки оборудования и поставщики (клипсы, запчасти) — для сделок, установленной базы и поставщика в настройках товара." },
   { kind: "segment", label: "Сегменты", hint: "Тип клиента: мясокомбинат, птицефабрика, цех…" },
   { kind: "region", label: "Регионы", hint: "Где находится клиент." },
   { kind: "source", label: "Источники", hint: "Откуда пришёл клиент." },

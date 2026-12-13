@@ -231,7 +231,7 @@
 
 ## Развёртывание
 
-1. `cd ~/onebase && bash deploy/update.sh` — новая сборка; миграция `DepartmentFiles` применится при старте API.
+1. `cd ~/onebase-company2 && bash deploy/update.sh` — новая сборка; миграция `DepartmentFiles` применится при старте API.
 2. В `.env` на сервере: `FILE_STORAGE_DOMAIN=files.example.com` (перезапуск: `docker compose up -d api`).
 3. Cloudflare Zero Trust → Tunnels → Public Hostname: `files.example.com` → `http://nginx:82` (как `sales.example.com` → `http://nginx:81`).
 4. Cloudflare → Caching → Cache Rules: для `files.example.com` — «Bypass cache» (API и так отдаёт `no-store`).

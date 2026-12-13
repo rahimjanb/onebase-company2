@@ -11,6 +11,6 @@ export async function generateMetadata() {
 /** «Уведомления»: на телефоне — экран по колокольчику, на компьютере — «Все уведомления» из панели. Вкладки разделов — по правам. */
 export default async function NotificationsPage() {
   const me = await apiSession<Me>("/api/auth/me");
-  const permissions = me ? (me.hrAccess ? [...me.permissions, "hr.department"] : me.permissions) : [];
+  const permissions = me?.permissions ?? [];
   return <NotificationsScreen permissions={permissions} />;
 }

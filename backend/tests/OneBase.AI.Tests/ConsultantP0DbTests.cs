@@ -164,12 +164,12 @@ public class ConsultantP0DbTests(ConsultantDb fixture) : IClassFixture<Consultan
 
         var memory = scope.ServiceProvider.GetRequiredService<AiMemoryStore>();
         AgentResult Result(string agent, string status, string summary) => new(agent, agent, status, summary, [], [], [], [], [], []);
-        await memory.SaveAsync(fixture.AdminId, conversation.Id, new Dictionary<string, string>(), "Остатки и явка",
-            [Result("sales", "no_data", "Данных об остатках нет."), Result("hr", "completed", "Явка — 82,6%.")], CancellationToken.None);
+        await memory.SaveAsync(fixture.AdminId, conversation.Id, new Dictionary<string, string>(), "Остатки и маржа",
+            [Result("sales", "no_data", "Данных об остатках нет."), Result("finance", "completed", "Маржа — 82,6%.")], CancellationToken.None);
 
-        var notes = await memory.ConversationAsync(fixture.AdminId, conversation.Id, ["sales", "hr"], 8, CancellationToken.None);
+        var notes = await memory.ConversationAsync(fixture.AdminId, conversation.Id, ["sales", "finance"], 8, CancellationToken.None);
 
-        Assert.Equal(["hr"], notes.Select(n => n.AgentCode));
+        Assert.Equal(["finance"], notes.Select(n => n.AgentCode));
         Assert.Equal(3, await db.AiMemories.CountAsync(m => m.ConversationId == conversation.Id));
     }
 }
@@ -369,7 +369,6 @@ public sealed class ConsultantDb : IAsyncLifetime
             ["ConnectionStrings:Postgres"] = builder.ConnectionString,
             ["LINKO_BASE_URL"] = "https://linko.test",
             ["LINKO_TOKEN"] = "test-token",
-            ["Verifix:WorkerEnabled"] = "false",
             // Кэш ответов не нужен: тесты вызывают движок напрямую.
             ["Ai:AnswerCache:Minutes"] = "0",
         }).Build();
@@ -394,7 +393,7 @@ public sealed class ConsultantDb : IAsyncLifetime
             await db.Database.MigrateAsync();
 
             var admin = new Role { Name = "Админ консультанта" };
-            foreach (var code in new[] { Permissions.SalesRead, Permissions.FinanceRead, Permissions.HrRead })
+            foreach (var code in new[] { Permissions.SalesRead, Permissions.FinanceRead })
             {
                 admin.Permissions.Add(new RolePermission { Code = code });
             }

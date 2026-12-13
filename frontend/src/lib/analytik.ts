@@ -75,35 +75,6 @@ export type SalesBlock = Block & {
   scope: string | null;
 };
 
-export type ProductionOrderRow = { number: string; recipe: string; plannedDate: string; status: string; plannedQty: number; outputQty: number | null; completionPercent: number | null; unit: string };
-export type ProducibleComponent = { item: string; required: number; unit: string; available: number; cost: number | null; sharePercent: number | null };
-export type ProducibleRow = {
-  recipeId: string;
-  code: string;
-  name: string;
-  outputUnit: string;
-  baseQuantity: number;
-  producible: number;
-  limitingItem: string | null;
-  materialCost: number | null;
-  costComplete: boolean;
-  lines: number;
-  linesWithoutPrice: number;
-  topComponents: ProducibleComponent[];
-};
-export type DeviationLine = { orderNumber: string; item: string; unitCode: string; norm: number; actual: number; deviation: number; percent: number | null; overconsumed: boolean };
-export type PriceChange = { name: string; unitCode: string; firstPrice: number; lastPrice: number; changePercent: number | null };
-export type DaysOfStock = { sku: string; name: string; unitCode: string; onHand: number; perDay: number; days: number };
-
-export type ProductionBlock = Block & {
-  period: Period;
-  orders: ProductionOrderRow[];
-  producible: ProducibleRow[];
-  deviations: DeviationLine[];
-  prices: PriceChange[];
-  lowDays: DaysOfStock[];
-};
-
 export type HorizonNeed = { days: number; demand: number; safetyStock: number; incoming: number; required: number; cost: number | null };
 export type Risk = "critical" | "high" | "medium" | "low" | "none";
 
@@ -247,7 +218,6 @@ export type Dashboard = {
   health: Health;
   sales: SalesBlock | null;
   finance: (Block & { payments: { type: string; amount: number; count: number; previousAmount: number | null }[] }) | null;
-  production: ProductionBlock | null;
   supply: {
     risks: Partial<Record<Risk, number>>;
     horizons: SupplyPlan["horizons"];
@@ -257,7 +227,6 @@ export type Dashboard = {
     itemsWithoutPrice: number;
     notes: string[];
   } | null;
-  hr: (Block & { divisions: HrDivision[] }) | null;
   work: (Block & { departments: WorkDepartment[] }) | null;
   risks: Insight[];
   recommendations: string[];
@@ -277,7 +246,7 @@ export type RiskCounts = { critical: number; warning: number; info: number; tota
 export type ReadinessStatus = "ok" | "updating" | "stale" | "error" | "not_connected" | "missing";
 
 /**
- * Свежесть набора данных: code — набор (sales, payments, stock, plans, hr, onebase, catalog, risks), origin — откуда (linko, verifix, onebase),
+ * Свежесть набора данных: code — набор (sales, payments, stock, plans, onebase, catalog, risks), origin — откуда (linko, onebase),
  * note — почему отстаёт, action — что система уже сделала, canRefresh — можно запустить обновление, href — настройки подключения.
  */
 export type FreshnessRow = {
@@ -323,10 +292,9 @@ export function readinessLabel(status: ReadinessStatus): string | null {
 
 /** Название источника данных для кнопки и подписи. */
 export function originLabel(origin: string | null): string {
-  return origin === "linko" ? "Linko" : origin === "verifix" ? "Verifix" : "OneBase";
+  return origin === "linko" ? "Linko" : "OneBase";
 }
 
-export type HrDivision = { division: string; late: number; lateMinutes: number; earlyLeave: number; absent: number; employees: number };
 export type WorkDepartment = { department: string; open: number; overdue: number; doneInPeriod: number; blocked: number; onTimePercent: number | null };
 
 export type CatalogTableRow = {
@@ -452,11 +420,9 @@ export const reportKinds: { kind: string; label: string }[] = [
   { kind: "monthly", label: "Ежемесячный управленческий" },
   { kind: "health", label: "Состояние компании" },
   { kind: "sales", label: "Продажи" },
-  { kind: "production", label: "Производство" },
   { kind: "inventory", label: "Склад сырья" },
   { kind: "procurement", label: "Снабжение" },
   { kind: "finance", label: "Финансы" },
-  { kind: "hr", label: "Персонал" },
 ];
 
 // ---------- оформление ----------
@@ -529,13 +495,10 @@ export const moduleLabel: Record<string, string> = {
   sales: "Продажи",
   finance: "Финансы",
   procurement: "Снабжение и склад",
-  production: "Производство",
-  hr: "Персонал",
   work: "Задачи",
   telegram: "Telegram",
   ai: "AI",
   system: "Система",
-  twin: "Цифровой двойник",
   analytik: "Аналитик",
   other: "Другое",
 };
@@ -629,9 +592,8 @@ export function analytikQuestions(permissions: readonly string[]): { text: strin
     { text: "Проанализируй всю компанию за текущий месяц", icon: "lightbulb" as const, tone: "accent", ok: true },
     { text: "Какие проблемы сейчас требуют вмешательства директора?", icon: "target" as const, tone: "danger", ok: true },
     { text: "Почему снизились продажи?", icon: "trending-down" as const, tone: "danger", ok: has("sales.read") },
-    { text: "Сколько сырья необходимо закупить на следующие 30 дней?", icon: "package" as const, tone: "warning", ok: has("procurement.read", "procurement.manage", "procurement.warehouse", "production.read") },
-    { text: "Какой объём продукции можно произвести из текущих остатков?", icon: "package" as const, tone: "accent", ok: has("production.read", "production.manage", "procurement.read") },
-    { text: "Сравни продажи, производство и расходы за последние три месяца", icon: "compare" as const, tone: "accent", ok: has("sales.read") },
+    { text: "Сколько сырья необходимо закупить на следующие 30 дней?", icon: "package" as const, tone: "warning", ok: has("procurement.read", "procurement.manage", "procurement.warehouse") },
+    { text: "Сравни продажи, закупки и расходы за последние три месяца", icon: "compare" as const, tone: "accent", ok: has("sales.read") },
     { text: "Какие отделы не выполняют свои показатели?", icon: "user-x" as const, tone: "warning", ok: true },
     { text: "Найди все риски, которые могут привести к финансовым потерям", icon: "wallet" as const, tone: "danger", ok: true },
   ];
@@ -690,7 +652,7 @@ export type HealthFactor = { label: string; sub: string; penalty: number; severi
 export function healthFactors(health: Pick<Health, "components">): HealthFactor[] {
   const max = Math.max(1, ...health.components.map((c) => Math.abs(c.points)));
   const hrefOf = (title: string) =>
-    /риск|предупрежд/i.test(title) ? "/analytik/risks" : /план продаж/i.test(title) ? "/analytik/sales" : /сырь/i.test(title) ? "/analytik/procurement" : /производ/i.test(title) ? "/analytik/production" : "/analytik/risks";
+    /риск|предупрежд/i.test(title) ? "/analytik/risks" : /план продаж/i.test(title) ? "/analytik/sales" : /сырь/i.test(title) ? "/analytik/procurement" : "/analytik/risks";
   return health.components.map((c) => ({
     label: c.title,
     sub: c.reason,

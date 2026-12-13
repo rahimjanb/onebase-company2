@@ -6,19 +6,29 @@ import { canOpen, departmentCodes, departmentHref, departmentOpen, screenPermiss
 const open = (me) => departmentCodes.filter((code) => departmentOpen(code, screenPermissions(me), me.departments));
 
 test("руководство (все отделы из /api/auth/me) видит все отделы", () => {
-  const director = { permissions: ["users.manage", "work.tasks", "sales.read", "hr.read", "procurement.read", "production.read"], departments: [...departmentCodes] };
+  const director = { permissions: ["users.manage", "work.tasks", "sales.read", "procurement.read", "finance.read"], departments: [...departmentCodes] };
   assert.deepEqual(open(director), [...departmentCodes]);
 });
 
-test("РМ продаж: только «Продажи» — свой отдел и раздел; чужие отделы не видны", () => {
-  const rm = { permissions: ["sales.read", "work.tasks", "ai.agents.run", "files.read"], departments: ["sales"] };
-  assert.deepEqual(open(rm), ["sales"]);
-  assert.equal(departmentHref("sales", screenPermissions(rm)), "/sales");
+test("менеджер продаж: только «Продажи» — свой отдел, кнопка ведёт в CRM; чужие отделы не видны", () => {
+  const seller = { permissions: ["crm.use", "goods.read", "work.tasks", "ai.agents.run", "files.read"], departments: ["sales"] };
+  assert.deepEqual(open(seller), ["sales"]);
+  assert.equal(departmentHref("sales", screenPermissions(seller)), "/crm");
+  // Менеджер по оборудованию принимает сервисные заявки клиентов — ему открыт и раздел отдела «Сервис».
+  assert.deepEqual(open({ ...seller, permissions: [...seller.permissions, "service.use"] }), ["sales", "service"]);
 });
 
-test("свой раздел без задач отдела: технолог — «Производство», кладовщик — «Снабжение» и «Производство»", () => {
-  assert.deepEqual(open({ permissions: ["production.read", "production.recipes"], departments: [] }), ["production"]);
-  assert.deepEqual(open({ permissions: ["procurement.warehouse"] }), ["production", "supply"]);
+test("сервисный инженер: отдел «Сервис» ведёт в заявки сервиса", () => {
+  const engineer = { permissions: ["service.use", "service.engineer", "goods.read", "work.tasks"], departments: ["service"] };
+  assert.deepEqual(open(engineer), ["service"]);
+  assert.equal(departmentHref("service", screenPermissions(engineer)), "/service");
+});
+
+test("свой раздел без задач отдела: кладовщик — «Снабжение», бухгалтер — «Финансы»", () => {
+  assert.deepEqual(open({ permissions: ["procurement.warehouse"] }), ["supply"]);
+  assert.deepEqual(open({ permissions: ["finance.read"], departments: [] }), ["finance"]);
+  // Производства в этой версии нет: карточки отдела «Производство» нет.
+  assert.equal(departmentCodes.includes("production"), false);
 });
 
 test("отдел без своего раздела — по задачам отдела: маркетинг, финансы", () => {
@@ -34,20 +44,17 @@ test("«Продажи» OneBase — только с правом «Продаж
 
 test("«Отделы» в меню — только если открывается хотя бы один отдел", () => {
   assert.equal(canOpen("/departments", screenPermissions({ permissions: ["files.read", "ai.agents.run"], departments: [] })), false);
-  assert.equal(canOpen("/departments", screenPermissions({ permissions: ["files.read"], hrAccess: true })), true);
+  assert.equal(canOpen("/departments", screenPermissions({ permissions: ["files.read", "procurement.warehouse"] })), true);
   assert.equal(canOpen("/departments", screenPermissions({ permissions: ["work.tasks"], departments: ["finance"] })), true);
 });
 
-test("руководитель с заявками на сотрудника — HR открыт (вкладка «Заявки на сотрудника»)", () => {
-  assert.deepEqual(open({ permissions: ["work.tasks"], hiringRequests: true, departments: ["sales"] }), ["sales", "hr"]);
-});
-
 test("выключенный модуль (offPages из /api/auth/me): страница закрыта и без отдельного права, остальное — как было", () => {
-  const me = { permissions: ["work.tasks", "ai.agents.run", "crm.use"], departments: ["sales"], offPages: ["/twin", "/sales"] };
+  const me = { permissions: ["work.tasks", "ai.agents.run", "crm.use", "sales.read"], departments: ["sales"], offPages: ["/sales"] };
   const permissions = screenPermissions(me);
-  assert.equal(canOpen("/twin", permissions), false);
+  assert.equal(canOpen("/sales", permissions), false);
   assert.equal(canOpen("/", permissions), true);
   assert.equal(canOpen("/crm", permissions), true);
-  assert.equal(departmentHref("sales", permissions), "/tasks/sales");
-  assert.equal(canOpen("/twin", screenPermissions({ ...me, offPages: [] })), true);
+  assert.equal(departmentHref("sales", permissions), "/crm");
+  assert.equal(departmentHref("sales", screenPermissions({ ...me, permissions: ["work.tasks", "sales.read"] })), "/tasks/sales");
+  assert.equal(canOpen("/sales", screenPermissions({ ...me, offPages: [] })), true);
 });

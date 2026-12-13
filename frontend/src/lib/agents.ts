@@ -6,7 +6,7 @@ export { accountChange, accountLabel } from "./agent-account";
 
 /** «Настройки → ИИ-агенты» (/api/agents): агенты отделов, готовые ответы, журнал ответов, диалоги отдела, проверка. */
 
-export type AgentKind = "recruiter" | "assistant";
+export type AgentKind = "assistant";
 
 export type AgentListItem = {
   id: string;
@@ -47,7 +47,6 @@ export type AgentSettingsInput = {
   emoji: boolean;
   splitMessages: boolean;
   instructions: string | null;
-  screeningQuestions: string | null;
   allowedTopics: string | null;
   forbiddenTopics: string | null;
   forbiddenPhrases: string | null;
@@ -55,13 +54,10 @@ export type AgentSettingsInput = {
   maxReplyChars: number;
   maxRepliesPerHour: number;
   maxRepliesPerDay: number;
-  canDiscussSalary: boolean;
-  canScheduleInterviews: boolean;
   handoffReply: string | null;
   workFrom: string | null;
   workTo: string | null;
   workDays: string;
-  followUpHours: number;
   modelProvider: string | null;
   model: string | null;
 };
@@ -75,7 +71,6 @@ export type AgentView = AgentSettingsInput & {
   updatedAt: string | null;
   answers: AgentAnswer[];
   models: { provider: string; model: string; name: string }[];
-  vacancies: { id: string; code: string; title: string; aiRecruiter: boolean }[];
   telegramAccounts: number;
   drafts: number;
   /** Номер Telegram, через который агент отвечает; null — любой номер отдела. */
@@ -150,7 +145,7 @@ export type AgentTestResult = {
   outputTokens: number;
 };
 
-export const kindLabel: Record<AgentKind, string> = { recruiter: "Рекрутер", assistant: "Помощник отдела" };
+export const kindLabel: Record<AgentKind, string> = { assistant: "Помощник отдела" };
 
 export const replyStatusLabel: Record<AgentReply["status"], string> = {
   Sent: "Отправлен",
@@ -163,7 +158,6 @@ export const replyStatusLabel: Record<AgentReply["status"], string> = {
 
 export const actionLabel: Record<string, string> = {
   reply: "Ответ",
-  propose_interview: "Приглашение на собеседование",
   handoff: "Передал сотруднику",
   consent: "Просьба о согласии (раньше)",
   booked: "Подтверждение записи",
@@ -195,20 +189,22 @@ export const agentsApi = {
   mode: (id: string, conversationId: string, mode: "Ai" | "Manual") => bff<AgentConversation>(`${base}/${id}/conversations/${conversationId}/mode`, body("PUT", { mode })),
   health: (id: string) => bff<AgentHealth>(`${base}/${id}/health`),
   account: (id: string, accountId: string | null) => bff<AgentView>(`${base}/${id}/account`, body("PUT", { accountId })),
-  test: (id: string, messages: AgentTestMessage[], vacancyId: string | null) => bff<AgentTestResult>(`${base}/${id}/test`, body("POST", { messages, vacancyId })),
+  test: (id: string, messages: AgentTestMessage[]) => bff<AgentTestResult>(`${base}/${id}/test`, body("POST", { messages })),
 };
 
 /** Настройки агента из его представления — для формы и сохранения. */
 export function settingsOf(v: AgentView): AgentSettingsInput {
   const {
-    name, enabled, mode, displayName, intro, tone, language, length, emoji, splitMessages, instructions, screeningQuestions, allowedTopics, forbiddenTopics,
-    forbiddenPhrases, handoffPhrases, maxReplyChars, maxRepliesPerHour, maxRepliesPerDay, canDiscussSalary, canScheduleInterviews, handoffReply, workFrom, workTo,
-    workDays, followUpHours, modelProvider, model,
+    name, enabled, mode, displayName, intro, tone, language, length, emoji, splitMessages, instructions, allowedTopics, forbiddenTopics,
+    forbiddenPhrases, handoffPhrases, maxReplyChars, maxRepliesPerHour, maxRepliesPerDay, handoffReply, workFrom, workTo,
+    workDays, modelProvider, model,
   } = v;
   return {
-    name, enabled, mode, displayName, intro, tone, language, length, emoji, splitMessages, instructions, screeningQuestions, allowedTopics, forbiddenTopics,
-    forbiddenPhrases, handoffPhrases, maxReplyChars, maxRepliesPerHour, maxRepliesPerDay, canDiscussSalary, canScheduleInterviews, handoffReply, workFrom, workTo,
-    workDays, followUpHours, modelProvider, model,
+    name, enabled, mode, displayName, intro, tone, language, length, emoji, splitMessages, instructions, allowedTopics, forbiddenTopics,
+    forbiddenPhrases, handoffPhrases, maxReplyChars, maxRepliesPerHour, maxRepliesPerDay, handoffReply, workFrom, workTo,
+    workDays, modelProvider, model,
   };
 }
 
+/** Дата и время коротко («13.12.2026, 14:05»); нет — «—». */
+export const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) : "—");

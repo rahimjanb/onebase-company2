@@ -9,7 +9,6 @@ public static class ProtectionPurposes
 {
     public const string LinkoToken = "OneBase.Integrations.Linko.Token";
     public const string LinkoPlanToken = "OneBase.Integrations.Linko.PlanToken";
-    public const string VerifixClientSecret = "OneBase.Integrations.Verifix.ClientSecret";
     public const string OneCPassword = "OneBase.Integrations.OneC.Password";
     public const string OneCApiSecret = "OneBase.Integrations.OneC.ApiSecret";
     public const string TelegramApiHash = "OneBase.Telegram.ApiHash";
@@ -19,11 +18,6 @@ public static class ProtectionPurposes
     public const string FileConnectionPassword = "OneBase.Files.ConnectionPassword";
     public const string FileConnectionLink = "OneBase.Files.ConnectionLink";
     public const string PushVapid = "OneBase.Push.Vapid";
-    public const string HhClientSecret = "OneBase.Recruitment.Hh.ClientSecret";
-    public const string HhTokens = "OneBase.Recruitment.Hh.Tokens";
-
-    /// <summary>ФИО и контакты человека, найденного в базе резюме HH, — после платного открытия.</summary>
-    public const string HhContacts = "OneBase.Recruitment.Hh.Contacts";
 
     /// <summary>Ключ API провайдера моделей (openai, anthropic) — у каждого провайдера своё назначение.</summary>
     public static string AiProviderKey(string providerCode) => $"OneBase.AI.ProviderKey.{providerCode}";

@@ -99,7 +99,7 @@ public static class ConstraintValidator
         if (!capacityKnown && values.Any(p => p.Code is "production.capacity" or "production.shifts" or "production.utilization" or "workforce.productivity" && p.Value != 0))
         {
             Warn("capacity_unknown",
-                "Мощность производства неизвестна (утверждённых смен нет) — изменения мощности, смен и производительности не проверяются. Введите мощность в исходных данных.");
+                "Мощность производства неизвестна — изменения мощности, смен и производительности не проверяются. Введите мощность в исходных данных.");
         }
 
         if ((Input("input.salary") ?? 0) <= 0 && values.Any(p => p.Code is "workforce.salary" or "workforce.headcount" or "expansion.staff" && p.Value != 0))
@@ -175,7 +175,7 @@ public static class ConstraintValidator
             "finance" when code == "finance.revenue" && b.Sales is null => "продажи вам не видны или не загружены",
             "finance" when code == "finance.customer_terms" && b.Finance?.CollectionRate is null => "оплаты точек вам не видны или не загружены",
             "production" when b.Sales is null || b.Sales.Products.All(p => p.Norms.Count == 0) =>
-                b.Sales is null ? "продажи вам не видны или не загружены" : "ни один товар продаж не связан с действующей техкартой",
+                b.Sales is null ? "продажи вам не видны или не загружены" : "норм расхода сырья на товар нет",
             "materials" or "procurement" when b.Materials is null => "склад сырья и закупки вам не видны",
             "workforce" when code == "workforce.headcount" && b.Workforce is null => "персонал вам не виден",
             _ => null,
@@ -204,7 +204,7 @@ public static class ConstraintValidator
         else if (s.CapacityKg is null && s.RequiredKg > 0 && s.HasRecipes)
         {
             list.Add(new("capacity_unknown", "info", "Мощность не проверена",
-                "Утверждённых смен нет и мощность не введена — ограничение мощности не проверялось."));
+                "Мощность не введена — ограничение мощности не проверялось."));
         }
 
         if (s.LabourBinding)

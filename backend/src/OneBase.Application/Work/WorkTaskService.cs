@@ -158,8 +158,8 @@ public sealed record WorkTaskDetail(
 /// </summary>
 public sealed partial class WorkTaskService(IAppDbContext db, UserNotifier notifier, IAuditLogger audit)
 {
-    /// <summary>Порядок отделов на экране «Задачи»: продажи первыми — там полевая команда.</summary>
-    public static readonly string[] Order = ["sales", "production", "supply", "finance", "marketing", "hr"];
+    /// <summary>Порядок отделов на экране «Задачи»: продажи и сервис первыми — там работа с клиентами.</summary>
+    public static readonly string[] Order = ["sales", "service", "supply", "finance", "marketing"];
 
     public const string SalesCode = "sales";
 

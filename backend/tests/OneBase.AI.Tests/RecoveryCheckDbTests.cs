@@ -33,7 +33,7 @@ public class RecoveryCheckDbTests : IAsyncLifetime
 {
     private const string CheckToken = "drill-check-token-0123456789abcdef";
     private static readonly string[] SecretValues = ["sk-ant-drill-key-0001", "linko-drill-token-0002", "linko-drill-plan-0003", "fedcba9876543210fedcba9876543210",
-        "verifix-drill-secret-0004", "{\"private_key\":\"drill-google-0005\"}", "+998900000006"];
+        "{\"private_key\":\"drill-google-0005\"}", "+998900000006"];
 
     private string? _admin;
     private string? _database;
@@ -109,15 +109,10 @@ public class RecoveryCheckDbTests : IAsyncLifetime
         using (var scope = sp.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
-            db.Integrations.Add(new IntegrationConnection
-            {
-                Code = "verifix", DepartmentCode = "hr",
-                ProtectedSecret = protection.CreateProtector(ProtectionPurposes.VerifixClientSecret).Protect(SecretValues[4]),
-            });
             db.DataSourceConnections.Add(new DataSourceConnection
             {
                 Name = "Учебная таблица", SpreadsheetId = "drill", Url = "https://docs.google.com/spreadsheets/d/drill", Access = SheetAccess.ServiceAccount,
-                ProtectedKey = protection.CreateProtector(ProtectionPurposes.GoogleServiceAccount).Protect(SecretValues[5]),
+                ProtectedKey = protection.CreateProtector(ProtectionPurposes.GoogleServiceAccount).Protect(SecretValues[4]),
             });
             var account = new TelegramAccount
             {
@@ -164,7 +159,6 @@ public class RecoveryCheckDbTests : IAsyncLifetime
         (int Total, int Ok) Of(string type) => (secrets[type].Total, secrets[type].Ok);
         Assert.Equal((1, 1), Of("ai"));
         Assert.Equal((2, 2), Of("linko"));
-        Assert.Equal((1, 1), Of("verifix"));
         Assert.Equal((1, 1), Of("telegram-api"));
         Assert.Equal((1, 1), Of("telegram-session"));
         Assert.Equal((1, 0), Of("telegram-phone"));

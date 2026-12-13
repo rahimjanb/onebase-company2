@@ -11,7 +11,6 @@ using OneBase.Application.Security;
 using OneBase.Domain.Analytik;
 using OneBase.Domain.Identity;
 using OneBase.Domain.Procurement;
-using OneBase.Domain.Production;
 using OneBase.Domain.Sales;
 using OneBase.Infrastructure.Persistence;
 using Xunit;
@@ -19,8 +18,8 @@ using Xunit;
 namespace OneBase.AI.Tests;
 
 /// <summary>
-/// Симулятор What-If на настоящем PostgreSQL: снимок исходных данных из реальных таблиц (продажи Linko по SKU и регионам, техкарта, склад
-/// сырья, утверждённые смены), сохранение и воспроизводимость сценария, пересчёт на актуальных данных, сравнение, права (разделы, область
+/// Симулятор What-If на настоящем PostgreSQL: снимок исходных данных из реальных таблиц (продажи Linko по SKU и регионам, склад
+/// сырья), сохранение и воспроизводимость сценария, пересчёт на актуальных данных, сравнение, права (разделы, область
 /// регионов, чужие сценарии), изоляция компании (Tenant) и то, что симулятор не меняет ни одной бизнес-таблицы.
 /// </summary>
 public sealed class AnalytikSimulatorDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
@@ -30,16 +29,13 @@ public sealed class AnalytikSimulatorDbTests(DataManagerDb fixture) : IClassFixt
 
     private static readonly string[] Director =
     [
-        Permissions.AnalytikUse, Permissions.SalesRead, Permissions.FinanceRead, Permissions.ProductionRead, Permissions.ProcurementRead,
+        Permissions.AnalytikUse, Permissions.SalesRead, Permissions.FinanceRead, Permissions.ProcurementRead,
         Permissions.ProcurementManage,
     ];
 
     private sealed record Seeded(Guid Owner, Guid Flour, string Sku);
 
-    /// <summary>
-    /// Мука (12 000 сум/кг, приход 900 кг, выдано 450 кг), действующая техкарта «Кекс 1 кг» (товар Linko 100): 60 кг муки на 100 кг, без этапов —
-    /// 0,6 кг/кг; утверждённые смены — 3 по 400 кг.
-    /// </summary>
+    /// <summary>Мука (12 000 сум/кг, приход 900 кг, выдано 450 кг) — склад сырья и история расхода.</summary>
     private async Task<Seeded> SeedAsync()
     {
         var s = Guid.NewGuid().ToString("N")[..6];
@@ -72,34 +68,6 @@ public sealed class AnalytikSimulatorDbTests(DataManagerDb fixture) : IClassFixt
             await stock.IssueAsync(ctx, new([new(flour, qty)], "В цех", DepartmentId: dept.Id), default);
         }
 
-        // Действующая техкарта товара Linko 100, смены по ней (смены прежних тестов класса убираются — мощность считается по этим трём).
-        await db.ProductionShifts.ExecuteDeleteAsync();
-        await db.ProductionRecipes.Where(r => r.LinkoProductId == 100).ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, ProductionRecipeStatus.Archived));
-        var recipe = new ProductionRecipe
-        {
-            Code = $"TK-{s}", Name = "Кекс 1 кг", OutputName = "Кекс 1 кг", OutputUnit = "кг", OutputQuantity = 100, Status = ProductionRecipeStatus.Active,
-            ActivatedAt = DateTimeOffset.UtcNow, LinkoProductId = 100,
-        };
-        recipe.Lines.Add(new ProductionRecipeLine { ItemId = flour, LineNo = 1, Quantity = 60 });
-        db.ProductionRecipes.Add(recipe);
-        var warehouse = await db.ProcurementWarehouses.Select(w => w.Id).FirstAsync();
-        var order = new ProductionOrder
-        {
-            Number = $"PRD-{s}", RecipeId = recipe.Id, DepartmentId = dept.Id, WarehouseId = warehouse, PlannedQty = 1200, PlannedDate = new DateOnly(2026, 11, 1),
-            Status = ProductionOrderStatus.Completed, OutputQty = 1200, CreatedById = owner.Id,
-        };
-        db.ProductionOrders.Add(order);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5));
-        for (var i = 1; i <= 3; i++)
-        {
-            db.ProductionShifts.Add(new ProductionShift
-            {
-                Number = $"SHF-{s}-{i}", OrderId = order.Id, ShiftDate = today.AddDays(-i), ShiftNo = 1, OperatorId = owner.Id, CreatedById = owner.Id,
-                Status = ProductionShiftStatus.Approved, GoodOutput = 400,
-            });
-        }
-
-        await db.SaveChangesAsync();
         return new Seeded(owner.Id, flour, sku);
     }
 
@@ -108,7 +76,7 @@ public sealed class AnalytikSimulatorDbTests(DataManagerDb fixture) : IClassFixt
 
     private T Service<T>(IServiceScope scope) where T : notnull => scope.ServiceProvider.GetRequiredService<T>();
 
-    /// <summary>Отпечаток бизнес-данных: число строк и суммы ключевых таблиц продаж, склада, производства, закупок, планов, пользователей.</summary>
+    /// <summary>Отпечаток бизнес-данных: число строк и суммы ключевых таблиц продаж, склада, закупок, планов, пользователей.</summary>
     private async Task<string> FingerprintAsync()
     {
         using var scope = fixture.Services.CreateScope();
@@ -118,15 +86,14 @@ public sealed class AnalytikSimulatorDbTests(DataManagerDb fixture) : IClassFixt
             await db.LinkoOrders.CountAsync(), await db.LinkoOrderLines.SumAsync(l => l.TotalPrice), await db.LinkoPayments.CountAsync(),
             await db.ProcurementStockBalances.SumAsync(b => b.OnHand), await db.ProcurementStockBalances.SumAsync(b => b.Reserved),
             await db.ProcurementStockMovements.CountAsync(), await db.ProcurementBatches.CountAsync(), await db.ProcurementPurchaseOrders.CountAsync(),
-            await db.ProcurementRequests.CountAsync(), await db.ProductionOrders.CountAsync(), await db.ProductionShifts.CountAsync(),
-            await db.ProductionRecipes.CountAsync(), await db.ProductionRecipeLines.SumAsync(l => l.Quantity), await db.SalesRegionPlans.CountAsync(),
+            await db.ProcurementRequests.CountAsync(), await db.SalesRegionPlans.CountAsync(),
             await db.SalesRegions.CountAsync(), await db.Users.CountAsync(), await db.ProcurementItems.SumAsync(i => i.MinQty),
         };
         return string.Join("|", parts);
     }
 
     [PostgresFact]
-    public async Task Baseline_is_read_from_real_tables_with_recipe_chain()
+    public async Task Baseline_is_read_from_real_tables()
     {
         var seed = await SeedAsync();
         using var scope = fixture.Services.CreateScope();
@@ -137,30 +104,29 @@ public sealed class AnalytikSimulatorDbTests(DataManagerDb fixture) : IClassFixt
         Assert.Equal(1400, view.Summary.Kg);
         Assert.Equal(42_000_000, view.Summary.Revenue);
         Assert.Equal(2, view.Summary.Regions);
-        Assert.Equal(1, view.Summary.ProductsWithRecipe);
-        Assert.Equal(1, view.Summary.RecipeShare);
-        // Мощность: типичная лучшая смена 400 кг × 1 смена × 3 рабочих дня из 3.
-        Assert.Equal(400, view.Summary.CapacityKgDay);
+        // Норм сырья на кг и мощности по сменам в этой версии нет: мощность — только из исходных данных сценария.
+        Assert.Equal(0, view.Summary.ProductsWithRecipe);
+        Assert.Null(view.Summary.CapacityKgDay);
         Assert.Contains(view.Choices.Items, i => i.Id == seed.Flour.ToString());
-        Assert.Equal(["sales", "production", "materials", "finance"], view.Sections);
+        Assert.Equal(["sales", "materials", "finance"], view.Sections);
 
         var stored = SimulationJson.Read<ScenarioBaselineData>(await Service<OneBaseDbContext>(scope).Set<AnalytikScenarioBaseline>()
             .Where(b => b.Id == view.Id).Select(b => b.Data).SingleAsync());
-        var cake = stored.Sales!.Products.Single(x => x.Id == 100);
-        Assert.Equal(0.6m, cake.Norms.Single().PerKg);
+        Assert.Empty(stored.Sales!.Products.Single(x => x.Id == 100).Norms);
+        Assert.Null(stored.Production);
         var flour = stored.Materials!.Single(m => m.ItemId == seed.Flour);
         Assert.Equal(450, flour.Available);
         Assert.Equal(12_000, flour.Price);
         Assert.Equal(5, flour.HistoryRate);
         Assert.True(flour.LeadTimeAssumed);
 
-        // Сценарий на снимке: спрос +30 % — кекс 1820 кг за 30 дней, мука 0,6 кг/кг.
+        // Сценарий на снимке: спрос +30 % — кекс 1820 кг за 30 дней; расход муки — по истории склада (5 кг/день), от продаж не пересчитывается.
         var result = await Service<ScenarioService>(scope).RunAsync(p,
             new RunInput(view.Id, ScenarioKinds.Sales, 30, [new ScenarioParameter("sales.demand", 30)], null), CancellationToken.None);
         Assert.True(result.Valid);
         Assert.Equal(1820, result.Metric("sales.requested_kg")!.Scenario);
         Assert.Equal(Math.Round(1820 * 30_000m, 0), result.Metric("sales.revenue")!.Scenario);
-        Assert.Equal(Math.Round(1820 * 0.6m / 30, 3), result.Materials.Single(m => m.ItemId == seed.Flour).Daily);
+        Assert.Equal(5, result.Materials.Single(m => m.ItemId == seed.Flour).Daily);
     }
 
     [PostgresFact]

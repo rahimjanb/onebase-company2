@@ -9,9 +9,8 @@ namespace OneBase.Application.Telegram.Routing;
 public static class TelegramDepartments
 {
     public const string Sales = "sales";
-    public const string Hr = "hr";
 
-    /// <summary>Обработчик для любого отдела без своего (ИИ-агенты отделов: снабжение, финансы…); продажи и HR — свои обработчики.</summary>
+    /// <summary>Обработчик для любого отдела без своего (ИИ-агенты отделов: снабжение, финансы…); у продаж — свой обработчик.</summary>
     public const string Any = "*";
 
     /// <summary>
@@ -47,7 +46,7 @@ public sealed record TelegramRoute(
 }
 
 /// <summary>
-/// Обработчик входящих сообщений подразделения (продажи — AI-агент продаж; HR — рекрутер). Получает только диалоги своего
+/// Обработчик входящих сообщений подразделения (продажи — AI-агент продаж; остальные — ИИ-агенты отделов). Получает только диалоги своего
 /// подразделения; сообщения одного чата приходят строго по очереди.
 /// </summary>
 public interface ITelegramDepartmentHandler
@@ -58,7 +57,7 @@ public interface ITelegramDepartmentHandler
 }
 
 /// <summary>
-/// Признак подразделения в первом сообщении нового диалога (например, у HR — ответ на пост вакансии или код вакансии). Учитывается,
+/// Признак подразделения в первом сообщении нового диалога (например, ответ на пост отдела или его код). Учитывается,
 /// только если подразделение включено у аккаунта.
 /// </summary>
 public interface ITelegramRouteClaim

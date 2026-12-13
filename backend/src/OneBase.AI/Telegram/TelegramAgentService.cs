@@ -84,7 +84,7 @@ public sealed class TelegramAgentService(
 
     /// <summary>Ответ на просьбу о документе, который сделать нельзя (нет данных или прав): «NO_DOC: причина» — уходит текстом.</summary>
     public const string NoDocMarker = "NO_DOC";
-    public const string DefaultPersona = "сотрудник компании Candy Gold";
+    public const string DefaultPersona = "сотрудник компании";
     private const int MaxQuestion = 4000;
     private const int MaxFileText = 12_000;
     private const string XlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

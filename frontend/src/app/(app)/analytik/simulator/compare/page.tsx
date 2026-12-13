@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         variant="display"
         back="/analytik/simulator"
         title={t("Сравнение сценариев")}
-        subtitle={t("Выручка, расходы, прибыль, производство, сырьё, закупки, остатки и риски — значения и разница с первым сценарием")}
+        subtitle={t("Выручка, расходы, прибыль, сырьё, закупки, остатки и риски — значения и разница с первым сценарием")}
         breadcrumbs={[{ label: "OneBase", href: "/" }, { label: t("Аналитик"), href: "/analytik" }, { label: t("Симулятор"), href: "/analytik/simulator" }, { label: t("Сравнение") }]}
       />
       <PageBody variant="display">

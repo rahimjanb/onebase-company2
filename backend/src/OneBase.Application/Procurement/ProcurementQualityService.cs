@@ -907,7 +907,7 @@ public sealed class ProcurementQualityService(IAppDbContext db, ProcurementStock
         foreach (var user in await ProcurementQualityNotices.DecidersAsync(db, ct))
         {
             notifier.Notify(user, UserNotificationKind.ProcurementRequest, $"Ждёт решения по качеству: {check.Item!.Name} — {what}",
-                check.DocumentsOk == false || check.LabOk == false ? "Есть отклонения — посмотрите проверку." : "Проверки пройдены.", $"/production/quality/{check.Id}");
+                check.DocumentsOk == false || check.LabOk == false ? "Есть отклонения — посмотрите проверку." : "Проверки пройдены.", ProcurementQualityNotices.Link(check));
         }
     }
 
@@ -941,6 +941,10 @@ public sealed class ProcurementQualityService(IAppDbContext db, ProcurementStock
 /// <summary>Уведомления контроля качества, общие для прихода на складе и загрузки журнала: новая партия на контроле — лаборатории и назначенным.</summary>
 internal static class ProcurementQualityNotices
 {
+    /// <summary>Страница проверки в интерфейсе: партия, иначе поставка, иначе реестр партий (своих страниц у лаборатории нет — модуль выключен).</summary>
+    public static string Link(ProcurementQualityCheck check) =>
+        check.BatchId is { } batch ? $"/procurement/batches/{batch}" : check.ArrivalId is { } arrival ? $"/procurement/arrivals/{arrival}" : "/procurement/batches";
+
     /// <summary>Назначенные решать по качеству (действующие).</summary>
     public static Task<List<Guid>> DecidersAsync(IAppDbContext db, CancellationToken ct) =>
         db.ProcurementQualityApprovers.AsNoTracking().Where(a => a.User!.IsActive).Select(a => a.UserId).ToListAsync(ct);
@@ -959,7 +963,7 @@ internal static class ProcurementQualityNotices
         var people = (await ProcurementPeople.WithPermissionAsync(db, Permissions.QualityCheck, ct)).Concat(await DecidersAsync(db, ct)).Distinct().ToList();
         var title = checks.Count == 1 ? $"Партия на контроле качества: {labels[0]}" : $"На контроле качества: {checks.Count} парт.";
         var body = string.Join("; ", labels.Take(5)) + (labels.Count > 5 ? $" и ещё {labels.Count - 5}" : "");
-        var link = checks.Count == 1 ? $"/production/quality/{checks[0].Id}" : "/production/quality";
+        var link = checks.Count == 1 ? Link(checks[0]) : "/procurement/batches";
         foreach (var user in people)
         {
             notifier.Notify(user, UserNotificationKind.ProcurementRequest, title, body, link);

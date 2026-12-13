@@ -72,7 +72,7 @@ public class ProcurementRawPurchaseDbTests(DataManagerDb fixture) : IClassFixtur
         db.ProcurementQualityApprovers.RemoveRange(await db.ProcurementQualityApprovers.ToListAsync());
         db.ProcurementQualityApprovers.Add(new ProcurementQualityApprover { UserId = org.Lab.Id });
         await db.SaveChangesAsync();
-        var raw = await db.ProcurementCategories.Where(c => c.Code == "raw_materials").Select(c => c.Id).SingleAsync();
+        var raw = await TestRawCategory.EnsureAsync(db);
         var stationery = await db.ProcurementCategories.Where(c => c.Code == "stationery").Select(c => c.Id).SingleAsync();
         var central = await db.ProcurementWarehouses.Where(w => w.IsDefault).Select(w => w.Id).SingleAsync();
         return org with { Raw = raw, Stationery = stationery, Central = central };

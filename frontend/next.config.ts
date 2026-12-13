@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const apiUrl = process.env.API_INTERNAL_URL ?? "http://localhost:5080";
+const apiUrl = process.env.API_INTERNAL_URL ?? "http://localhost:5180"; // API company2 (5080 — OneBase №1)
 
 const nextConfig: NextConfig = {
   output: "standalone",

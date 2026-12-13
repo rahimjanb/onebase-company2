@@ -481,24 +481,6 @@ public sealed record TeamRow(
     decimal? AkbPlan = null,
     decimal? AkbExecution = null);
 
-/// <summary>Выполнение плана ТП за месяц (SalesAnalytics.AgentExecutions): план Linko и факт в кг, выполнение (null — плана нет), визиты, заказы, выручка.</summary>
-public sealed record AgentExecutionRow(
-    long AgentId,
-    string Name,
-    Guid? RegionId,
-    string RegionName,
-    string? Supervisor,
-    Guid? DirectionId,
-    string? DirectionName,
-    string? Manager,
-    bool IsVacancy,
-    decimal? PlanKg,
-    decimal FactKg,
-    decimal? Execution,
-    int Visits,
-    int Orders,
-    decimal Revenue);
-
 public sealed record NotInDirectoryRow(long AgentId, string Name, decimal Kg, decimal Revenue);
 
 /// <summary>Уровень 3: регион.</summary>

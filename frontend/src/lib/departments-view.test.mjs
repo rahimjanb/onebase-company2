@@ -1,15 +1,15 @@
 // «Отделы» (lib/departments-view.ts): node --test src/lib/departments-view.test.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { barAriaLabel, cardAriaLabel, departmentList, hrCard, monthOptions, monthRange, noDataCard, parseMonth, salesCard, supplyCard } from "./departments-view.ts";
+import { barAriaLabel, cardAriaLabel, departmentList, monthOptions, monthRange, noDataCard, parseMonth, salesCard, supplyCard } from "./departments-view.ts";
 
 const t = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : s);
 const names = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
 const ctx = (current = true, month = "ноябрь 2026") => ({ t, month, current, monthLabel: (y, m) => `${names[m - 1]} ${y}` });
 const ok = (data) => ({ state: "ok", data });
 
-test("отделы — в прежнем порядке, без сортировки по статусу", () => {
-  assert.deepEqual(departmentList.map((d) => d.code), ["production", "finance", "sales", "marketing", "supply", "hr"]);
+test("отделы — в своём порядке, без сортировки по статусу", () => {
+  assert.deepEqual(departmentList.map((d) => d.code), ["sales", "service", "supply", "finance", "marketing"]);
 });
 
 test("месяц из адреса: неверный и будущий — текущий; прошлые — как есть", () => {
@@ -52,18 +52,7 @@ test("показатели закрыты правами — карточка б
   const denied = salesCard({ state: "forbidden" }, ctx());
   assert.deepEqual([denied.status, denied.value, denied.detail, denied.bar], ["none", null, null, null]);
   assert.equal(salesCard({ state: "error" }, ctx()).status, "error");
-  assert.equal(hrCard({ state: "error" }, ctx()).status, "error");
-});
-
-test("HR: явка за месяц, норма 80%; «Сегодня отметок пока нет» вместо 0%; прошлый месяц — без «сегодня»", () => {
-  const morning = hrCard(ok({ monthRate: 82, presentPct: 0 }), ctx());
-  assert.deepEqual([morning.value, morning.status, morning.bar.value, morning.detail.text], [82, "ok", 82, "Сегодня отметок пока нет"]);
-  assert.equal(hrCard(ok({ monthRate: 82, presentPct: 91.3 }), ctx()).detail.text, "Явка сегодня: 91,3%");
-  const past = hrCard(ok({ monthRate: 76, presentPct: 95 }), ctx(false, "октябрь 2026"));
-  assert.deepEqual([past.status, past.label, past.detail, past.reason], ["attention", "Явка за месяц", null, "Норма ≥ 80%, сейчас 76%"]);
-  const todayOnly = hrCard(ok({ monthRate: null, presentPct: 85 }), ctx());
-  assert.deepEqual([todayOnly.value, todayOnly.label, todayOnly.period], [85, "Явка сегодня", null]);
-  assert.equal(hrCard(ok({ monthRate: null, presentPct: null }), ctx()).detail.text, "Нет данных за ноябрь 2026");
+  assert.equal(supplyCard({ state: "error" }, ctx()).status, "error");
 });
 
 test("снабжение: на сегодня; за прошлый месяц — «только на сегодня»; заявки не видны — карточка без числа", () => {
@@ -77,10 +66,10 @@ test("снабжение: на сегодня; за прошлый месяц �
   assert.deepEqual([hidden.value, hidden.detail], [null, null]);
 });
 
-test("производство, финансы, маркетинг — «Нет данных за месяц», без чисел", () => {
-  for (const code of ["production", "finance", "marketing"]) {
+test("финансы, маркетинг — «Нет данных за месяц», без чисел", () => {
+  for (const code of ["finance", "marketing"]) {
     const card = noDataCard(code, ctx());
     assert.deepEqual([card.status, card.value, card.bar, card.detail.text], ["none", null, null, "Нет данных за ноябрь 2026"]);
   }
-  assert.equal(noDataCard("production", ctx()).label, "Выпуск продукции");
+  assert.equal(noDataCard("finance", ctx()).label, "Платёжная дисциплина");
 });

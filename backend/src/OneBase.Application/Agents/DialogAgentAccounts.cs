@@ -14,28 +14,6 @@ namespace OneBase.Application.Agents;
 /// </summary>
 public static class DialogAgentPick
 {
-    /// <summary>
-    /// Рекрутер диалога на номере: агент, к которому привязан этот номер (включённый — первым), — он ведёт все диалоги номера со своими
-    /// настройками, какая бы вакансия ни была у кандидата (вопросы отбора вакансии он всё равно задаёт). Своего агента у номера нет — агент
-    /// вакансии без номера, иначе рекрутер HR без номера по умолчанию. Номер не известен (accountId = null) — агент вакансии, иначе по умолчанию.
-    /// </summary>
-    public static DialogAgent? Recruiter(IReadOnlyCollection<DialogAgent> recruiters, Guid? vacancyAgentId, Guid? accountId)
-    {
-        if (accountId is not null && recruiters.Where(a => a.AccountId == accountId).OrderByDescending(a => a.Enabled).ThenByDescending(a => a.IsDefault)
-                .ThenBy(a => a.CreatedAt).FirstOrDefault() is { } numberAgent)
-        {
-            return numberAgent;
-        }
-
-        var usable = accountId is null ? recruiters : recruiters.Where(a => a.AccountId is null).ToList();
-        if (vacancyAgentId is { } id && usable.FirstOrDefault(a => a.Id == id) is { } vacancyAgent)
-        {
-            return vacancyAgent;
-        }
-
-        return usable.OrderByDescending(a => a.IsDefault).ThenBy(a => a.CreatedAt).FirstOrDefault();
-    }
-
     /// <summary>Помощник отдела на номере: включённый агент этого номера, иначе включённый агент отдела без номера (по умолчанию — первым).</summary>
     public static DialogAgent? Assistant(IEnumerable<DialogAgent> enabled, Guid? accountId) =>
         enabled.Where(a => a.AccountId is null || a.AccountId == accountId)
@@ -48,7 +26,7 @@ public sealed record AgentAccountInput(Guid? AccountId);
 /// <summary>
 /// Номер Telegram у агента («Настройки → ИИ-агенты» → агент → «Номер Telegram»). Кто управляет номерами (Telegram или AI), выбирает любой
 /// номер — он начинает работать на отдел агента, новые диалоги на нём идут отделу агента (номер без подразделений сохраняет продажи:
-/// рассылки, автоотчёты, ответы агента продаж его людям). Руководитель отдела и HR выбирают только номера, которые уже работают на их
+/// рассылки, автоотчёты, ответы агента продаж его людям). Руководитель отдела выбирает только номера, которые уже работают на их
 /// отдел, — настройки номера при этом не меняются. Номер у агента другого отдела выбрать нельзя.
 /// </summary>
 public sealed class DialogAgentAccounts(

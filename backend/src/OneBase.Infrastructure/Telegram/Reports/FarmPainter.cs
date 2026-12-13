@@ -6,7 +6,7 @@ using C = OneBase.Infrastructure.Telegram.Reports.FarmColors;
 
 namespace OneBase.Infrastructure.Telegram.Reports;
 
-/// <summary>Цвета карточек «поля» (Candy Gold): светлый фон, оранжевые и зелёные акценты, жёлтый итог, карта маршрута.</summary>
+/// <summary>Цвета карточек «поля»: светлый фон, оранжевые и зелёные акценты, жёлтый итог, карта маршрута.</summary>
 internal static class FarmColors
 {
     public static readonly SKColor Background = SKColor.Parse("#FFF8EC");
@@ -77,7 +77,7 @@ internal static class FarmAssets
 }
 
 /// <summary>
-/// Общий рисовальщик карточек «поля» (1080 px): шапка «CANDY GOLD · ПОЛЕ БОЯ» с шагами дня или плашкой, счётчики, поле маршрута с домиками,
+/// Общий рисовальщик карточек «поля» (1080 px): шапка «ONEBASE · ПОЛЕ БОЯ» с шагами дня или плашкой, счётчики, поле маршрута с домиками,
 /// дорогой, деревьями и героем, жёлтый итог, текст (подгонка, перенос, символы вне шрифта). Карточки «Поля боя» и накопительной акции.
 /// </summary>
 internal abstract class FarmPainter(SkiaReportRenderer.Typefaces faces, string language, bool test)
@@ -118,7 +118,7 @@ internal abstract class FarmPainter(SkiaReportRenderer.Typefaces faces, string l
 
         protected void Header(SKCanvas c, float top, string title, string subtitle, string slot, int chunk, int chunks, string? badge = null, string? badgeHint = null)
         {
-            Spaced(c, "CANDY GOLD · " + T("ПОЛЕ БОЯ"), Pad, top + 30, 20, Faces.Bold, C.Brand, 4);
+            Spaced(c, "ONEBASE · " + T("ПОЛЕ БОЯ"), Pad, top + 30, 20, Faces.Bold, C.Brand, 4);
             SlotIcon(c, Pad + 2, top + 70, slot);
             TextFit(c, title, Pad + 70, top + 56, Inner - 70 - 360, 54, Faces.Bold, C.Ink);
             TextFit(c, subtitle, Pad, top + 122, Inner - 60, 26, Faces.Medium, C.Ink2);

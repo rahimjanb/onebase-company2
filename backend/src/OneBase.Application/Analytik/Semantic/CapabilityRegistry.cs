@@ -55,8 +55,6 @@ public sealed class CapabilityRegistry(SemanticEngine engine, AnalytikAccess acc
             "Факт Linko отличается от факта OneBase (другие правила) — не смешивать"),
         new("Сырьё и закупки", "План закупок сырья (MRP), склад сырья, поставщики, цены, заявки и заказы", "analytik_procurement_plan, analytik_warehouse, get_procurement_overview, get_purchase_orders",
             "Снабжение OneBase; готовая продукция — в Linko (движок: остаток, дни запаса, потребность)"),
-        new("Производство", "Задания, смены, выпуск, брак, техкарты", "analytik_production", "Производство OneBase"),
-        new("Персонал", "Сотрудники, посещаемость, опоздания, табели", "analytik_hr, get_hr_employees, get_hr_timesheet", "Verifix"),
         new("Финансы", "P&L дилеров, дебиторка, DSO, оплаты", "analytik_finance, get_pnl, get_dso", "P&L — из Google Sheets / AI Data Manager"),
         new("Бухгалтерия 1С", "P&L компании, деньги, дебиторка и кредиторка, счета и проводки, себестоимость, запасы, курсы, отклонения",
             "finance_overview, finance_pnl, finance_compare, finance_cash_flow, finance_settlements, finance_accounts, finance_operations, finance_anomalies, finance_entries",
@@ -121,7 +119,6 @@ public sealed class CapabilityRegistry(SemanticEngine engine, AnalytikAccess acc
             var permission = b.Domain switch
             {
                 "Финансы" => Permissions.FinanceRead,
-                "HR" => Permissions.HrRead,
                 _ => Permissions.SalesRead,
             };
             list.Add(new BusinessMetricState(b, status, rows, principal.Has(permission)));

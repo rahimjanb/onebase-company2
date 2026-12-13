@@ -939,7 +939,7 @@ public static class ScenarioEngine
 
         if (s.HasRecipes)
         {
-            var capacityNote = s.CapacityKg is null ? "Мощность неизвестна: утверждённых смен нет и мощность не введена." : null;
+            var capacityNote = s.CapacityKg is null ? "Мощность неизвестна: она не введена в исходных данных." : null;
             list.Add(Metric("production.recipe_share", "production", "Продаж покрыто техкартами", "%", "sales.requested", bs.RecipeShare * 100, s.RecipeShare * 100,
                 "calculated", digits: 1));
             list.Add(Metric("production.required", "production", "Требуемый выпуск", "кг", "production.required", bs.RequiredKg, s.RequiredKg, "calculated", digits: 1));
@@ -950,11 +950,6 @@ public static class ScenarioEngine
             list.Add(Metric("production.output", "production", "Выпуск", "кг", "production.output", bs.OutputKg, s.OutputKg, "calculated", digits: 1));
             list.Add(Metric("production.fg_surplus", "production", "Прирост запаса готовой продукции", "кг", "production.output", bs.FgSurplusKg, s.FgSurplusKg,
                 "calculated", digits: 1));
-        }
-        else if (s.HasSales)
-        {
-            list.Add(Metric("production.required", "production", "Требуемый выпуск", "кг", "production.required", null, null, "calculated",
-                "Ни один товар продаж не связан с действующей техкартой — производство и сырьё от продаж не пересчитываются. Свяжите техкарты с товарами Linko."));
         }
 
         if (b.Materials is not null)
@@ -1191,7 +1186,7 @@ public static class ScenarioEngine
                 "Цена изменена, а эластичность не задана: объём считается неизменным — на деле спрос может сдвинуться."));
         }
 
-        if (s.HasSales && s.RecipeShare < 0.5m)
+        if (s.HasRecipes && s.RecipeShare < 0.5m)
         {
             list.Add(new("recipes", "low", "Цепочка производства покрыта частично",
                 $"Техкартами покрыто {Math.Round(s.RecipeShare * 100, 1)} % продаж — для остального производство и сырьё не пересчитываются."));

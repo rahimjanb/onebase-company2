@@ -48,15 +48,15 @@ public static class ScenarioNarrative
     }
 
     /// <summary>
-    /// Что движок не смог проверить — чтобы «выполним» не звучало, когда проверять было нечем: производство и сырьё без техкарт, мощность без
-    /// смен, сырьё без доступа к складу.
+    /// Что движок не смог проверить — чтобы «выполним» не звучало, когда проверять было нечем: выпуск и сырьё без норм расхода на товар
+    /// (в этой версии их нет — они бывают только в старых снимках), мощность, сырьё без доступа к складу.
     /// </summary>
     private static List<string> Unchecked(ScenarioBaselineData b, SimState s)
     {
         var list = new List<string>();
         if (s.HasSales && s.RecipeShare <= 0)
         {
-            list.Add("производство и сырьё не проверены — ни один товар не связан с действующей техкартой");
+            list.Add("выпуск и сырьё от продаж не пересчитаны — норм расхода сырья на товар нет");
         }
         else if (s.HasSales && s.RecipeShare < 0.999m)
         {
@@ -65,7 +65,7 @@ public static class ScenarioNarrative
 
         if (s.HasRecipes && s.CapacityKg is null)
         {
-            list.Add("мощность неизвестна (нет утверждённых смен и не введена)");
+            list.Add("мощность неизвестна (не введена)");
         }
 
         if (s.HasRecipes && b.Materials is null)
@@ -127,12 +127,6 @@ public static class ScenarioNarrative
             list.Add("Задайте эластичность спроса по цене, если знаете, как покупатели реагировали на прошлые изменения цен, — объём пересчитается.");
         }
 
-        if (s.HasSales && s.RecipeShare < 0.999m)
-        {
-            list.Add($"Свяжите действующие техкарты с товарами Linko («Производство → Техкарты»): сейчас покрыто {Math.Round(s.RecipeShare * 100, 1).ToString("0.#", Ru)} % " +
-                     "продаж — для остальных производство, сырьё и себестоимость не пересчитываются.");
-        }
-
         if (s.Materials.Values.Any(m => m.Daily > 0 && m.Price is null))
         {
             list.Add("Проведите приходы сырья с ценой — без цен бюджет закупок и себестоимость неполные.");
@@ -175,7 +169,7 @@ public static class ScenarioNarrative
 
         if (b.Workforce is { } wf)
         {
-            list.Add($"Персонал: Verifix — {wf.Employees} работающих{(wf.SeesAll ? "" : " в ваших подразделениях")}.");
+            list.Add($"Персонал: {wf.Employees} работающих{(wf.SeesAll ? "" : " в ваших подразделениях")}.");
         }
 
         list.AddRange(b.Sources.Where(x => x.Status is not "ok").Select(x => $"{x.Title}: {x.Note ?? x.Status}."));
@@ -196,10 +190,18 @@ public static class ScenarioNarrative
                 : s.CapacityKg is null ? "Мощность неизвестна — ограничение мощности не проверялось." : "Мощность введена пользователем.");
         }
 
-        if (b.Materials is not null)
+        if (b.Materials is not null && s.HasRecipes)
         {
             list.Add("Расход сырья в базе — больший из фактического по складу и расчётного по техкартам (без двойного учёта, как в плане закупок).");
             list.Add("Дефицитное сырьё ограничивает выпуск каждого товара по самой дефицитной позиции его техкарты; закупка заказывается сегодня и приходит через срок поставки.");
+        }
+        else if (b.Materials is not null)
+        {
+            list.Add("Расход сырья — фактический по складу (история выдач); закупка заказывается сегодня и приходит через срок поставки.");
+        }
+
+        if (b.Materials is not null)
+        {
             if (s.Materials.Values.Any(m => m.Daily > 0 && m.Item.LeadTimeAssumed))
             {
                 list.Add("Срок поставки части позиций не задан у поставщика — принят по умолчанию (настройка Аналитика).");

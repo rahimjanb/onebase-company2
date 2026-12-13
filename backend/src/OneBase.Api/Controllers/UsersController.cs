@@ -43,8 +43,6 @@ public sealed partial class UsersController(
         bool IsActive = true,
         IReadOnlyList<string>? Sections = null,
         Guid? DepartmentId = null,
-        Guid? HrEmployeeId = null,
-        bool NoVerifix = false,
         IReadOnlyList<string>? Rights = null,
         /// <summary>Регионы РМ / супервайзера продаж (роли «РМ», «Супервайзер продаж»): что пользователь видит в «Продажах». Другим ролям не нужны.</summary>
         IReadOnlyList<Guid>? SalesRegionIds = null);
@@ -59,13 +57,12 @@ public sealed partial class UsersController(
             .AsSplitQuery()
             .OrderBy(u => u.LastName).ThenBy(u => u.FirstName).ThenBy(u => u.Login)
             .ToListAsync(ct);
-        var links = await db.HrEmployees.AsNoTracking().Where(e => e.UserId != null)
-            .Select(e => new { UserId = e.UserId!.Value, e.Id, e.FullName }).ToDictionaryAsync(e => e.UserId, ct);
         var departments = await db.Departments.AsNoTracking().OrderBy(d => d.Name).Select(d => new { d.Id, d.Code, d.Name }).ToListAsync(ct);
         // Последний вход — самый поздний сеанс входа (на любом устройстве); «в сети» — запрос за последние минуты (UserActivity).
         var logins = await db.UserSessions.AsNoTracking().GroupBy(s => s.UserId).Select(g => new { g.Key, Last = g.Max(s => s.CreatedAt) })
             .ToDictionaryAsync(x => x.Key, x => x.Last, ct);
         var onlineSince = DateTimeOffset.UtcNow - UserActivity.Online;
+        var shownRights = UserRights.All.Where(x => AppModules.Allows(x.Key) && (x.Needs is null || AppModules.Allows(x.Needs))).ToList();
 
         return Ok(new
         {
@@ -97,7 +94,6 @@ public sealed partial class UsersController(
                     Rights = UserRights.Of(effective),
                     RightsCustom = u.Rights is not null,
                     u.DepartmentId,
-                    HrEmployee = links.TryGetValue(u.Id, out var link) ? new { link.Id, Name = link.FullName } : null,
                 };
             }),
             Roles = roles.Select(r => new
@@ -120,14 +116,13 @@ public sealed partial class UsersController(
             Sections = UserSections.All.Where(x => x.Permissions.Any(AppModules.Allows))
                 .Select(x => new { x.Key, x.Title, x.Description, Grantable = x.Grant.All(mine.Contains) }),
             // Права в разделах отделов и настройках по группам; Grantable — право (и то, что включается с ним) есть у вас.
-            Rights = UserRights.All.Select(x => new
+            // Права выключенных модулей (и права, которым нужен выключенный раздел) не показываются, группа без прав — тоже.
+            Rights = shownRights.Select(x => new
             {
                 x.Key, x.Group, x.Title, x.Description, x.Requires, x.NeedsSection, Grantable = mine.Contains(x.Key) && x.Requires.All(mine.Contains),
             }),
-            RightGroups = UserRights.Groups,
+            RightGroups = UserRights.Groups.Where(g => shownRights.Any(x => x.Group == g.Key)),
             Departments = departments,
-            // Verifix подключён (сотрудники загружены) — при создании пользователя выбирается его сотрудник или «Без привязки к Verifix».
-            VerifixAvailable = await db.HrEmployees.AnyAsync(ct),
         });
     }
 
@@ -164,11 +159,6 @@ public sealed partial class UsersController(
             return BadRequest(new { error = $"Пароль — не короче {MinPasswordLength} символов." });
         }
 
-        if (values.HrEmployee is null && !input.NoVerifix && await db.HrEmployees.AnyAsync(ct))
-        {
-            return BadRequest(new { error = "Выберите сотрудника в Verifix или отметьте «Без привязки к Verifix»." });
-        }
-
         if (await SalesRegionsErrorAsync(values.Role.Name, input.SalesRegionIds, ct) is { } regionsError)
         {
             return BadRequest(new { error = regionsError });
@@ -181,12 +171,11 @@ public sealed partial class UsersController(
         user.PasswordHash = hasher.HashPassword(user, input.Password);
         user.Roles.Add(new UserRole { RoleId = values.Role.Id });
         db.Users.Add(user);
-        await LinkAsync(user.Id, values.HrEmployee, input.NoVerifix, ct);
         await db.SaveChangesAsync(ct);
 
         // В журнал — только идентификаторы и роль, без имени, телефона и почты.
         await audit.LogAsync(ActorType.User, User.GetUserId().ToString(), "users.created", "user", user.Id.ToString(),
-            new { role = values.Role.Name, sections = values.Sections, rights = values.Rights, verifix = values.HrEmployee }, ct);
+            new { role = values.Role.Name, sections = values.Sections, rights = values.Rights }, ct);
         if (salesScopes is not null)
         {
             await salesScopes.ApplyRoleAsync(User.GetUserId(), user.Id, values.Role.Name, input.SalesRegionIds, ct); // регионы РМ / СВР
@@ -274,7 +263,6 @@ public sealed partial class UsersController(
             user.Roles.Add(new UserRole { UserId = user.Id, RoleId = values.Role.Id });
         }
 
-        var verifixChanged = await LinkAsync(user.Id, values.HrEmployee, input.NoVerifix, ct);
         await db.SaveChangesAsync(ct);
         access.Invalidate(user.Id); // новая роль, разделы или отключение действуют сразу
         if (salesScopes is not null && (!isMe || roleChanged))
@@ -301,17 +289,15 @@ public sealed partial class UsersController(
                 rights = rightsChanged ? newRights : null,
                 active = wasActive != user.IsActive ? user.IsActive : (bool?)null,
                 passwordChanged,
-                verifix = verifixChanged ? values.HrEmployee : null,
             }, ct);
         return Ok(new { user.Id });
     }
 
     /// <summary>
-    /// Sections и Rights — что сохранить: null — как у роли. DepartmentId — отдел роли, а у роли без отдела — выбранный. HrEmployee — сотрудник
-    /// Verifix.
+    /// Sections и Rights — что сохранить: null — как у роли. DepartmentId — отдел роли, а у роли без отдела — выбранный.
     /// </summary>
     private sealed record Values(string Login, string FirstName, string LastName, string? Email, string? Phone, string Position, RoleInfo Role, List<string>? Sections,
-        Guid? DepartmentId, Guid? HrEmployee, List<string>? Rights = null);
+        Guid? DepartmentId, List<string>? Rights = null);
 
     private sealed record RoleInfo(Guid Id, string Name, string? Description, Guid? DepartmentId, string? DepartmentName, IReadOnlyList<string> Permissions);
 
@@ -433,37 +419,7 @@ public sealed partial class UsersController(
             return (null, "Выберите отдел сотрудника.");
         }
 
-        // Сотрудник Verifix: работающий и не привязанный к другому пользователю (свою прежнюю привязку можно оставить).
-        Guid? hrEmployee = null;
-        if (!input.NoVerifix && input.HrEmployeeId is { } employeeId)
-        {
-            var employee = await db.HrEmployees.AsNoTracking().Where(e => e.Id == employeeId).Select(e => new { e.Status, e.UserId }).FirstOrDefaultAsync(ct);
-            if (employee is null)
-            {
-                return (null, "Сотрудник Verifix не найден.");
-            }
-
-            var mineLink = existing is not null && employee.UserId == existing.Id;
-            if (employee.UserId is { } other && !mineLink)
-            {
-                var name = await db.Users.AsNoTracking().Where(u => u.Id == other).Select(u => u.FullName).FirstOrDefaultAsync(ct);
-                return (null, $"Этот сотрудник Verifix уже привязан к пользователю «{name}».");
-            }
-
-            if (!mineLink && employee.Status != Domain.Hr.HrEmployeeStatus.Working)
-            {
-                return (null, "Привязать можно только работающего сотрудника Verifix.");
-            }
-
-            hrEmployee = employeeId;
-        }
-        else if (!input.NoVerifix && existing is not null)
-        {
-            // Без выбора и без галочки — прежняя привязка остаётся.
-            hrEmployee = await db.HrEmployees.AsNoTracking().Where(e => e.UserId == existing.Id).Select(e => (Guid?)e.Id).FirstOrDefaultAsync(ct);
-        }
-
-        return (new Values(login, firstName, lastName, email, phone, position, role, sections, department, hrEmployee, rights), null);
+        return (new Values(login, firstName, lastName, email, phone, position, role, sections, department, rights), null);
     }
 
     private static void Apply(User user, Values values)
@@ -476,78 +432,6 @@ public sealed partial class UsersController(
         user.Phone = values.Phone;
         user.Position = values.Position;
         user.DepartmentId = values.DepartmentId; // отдел — по роли, у роли без отдела — выбранный
-    }
-
-    /// <summary>Привязка к сотруднику Verifix: один пользователь — один сотрудник. Возвращает, изменилась ли привязка.</summary>
-    private async Task<bool> LinkAsync(Guid userId, Guid? employeeId, bool noVerifix, CancellationToken ct)
-    {
-        var current = await db.HrEmployees.Where(e => e.UserId == userId).ToListAsync(ct);
-        var target = noVerifix ? null : employeeId;
-        if (current.Count == 1 && current[0].Id == target || current.Count == 0 && target is null)
-        {
-            return false;
-        }
-
-        foreach (var e in current)
-        {
-            e.UserId = null;
-        }
-
-        if (target is { } id && await db.HrEmployees.FirstOrDefaultAsync(e => e.Id == id, ct) is { } employee)
-        {
-            employee.UserId = userId;
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// Сотрудники Verifix для привязки: работающие, по ФИО или телефону (до 20). Для подстановки в форму — имя, фамилия, телефон, должность и
-    /// отдел OneBase, к которому привязано подразделение Verifix; LinkedTo — уже привязан к другому пользователю.
-    /// </summary>
-    [HttpGet("hr-employees")]
-    public async Task<IActionResult> HrEmployees([FromQuery] string? q, CancellationToken ct)
-    {
-        var query = db.HrEmployees.AsNoTracking().Where(e => e.Status == Domain.Hr.HrEmployeeStatus.Working);
-        var text = (q ?? string.Empty).Trim();
-        if (text.Length > 0)
-        {
-            var digits = new string(text.Where(char.IsDigit).ToArray());
-            var lower = text.ToLower();
-            var tail = digits.Length > 9 ? digits[^9..] : digits;
-            query = digits.Length >= 4
-                ? query.Where(e => e.Phone != null && e.Phone.Contains(tail))
-                : query.Where(e => e.FullName.ToLower().Contains(lower));
-        }
-
-        var employees = await query.OrderBy(e => e.FullName).Take(20)
-            .Select(e => new { e.Id, e.FullName, e.FirstName, e.LastName, e.Phone, e.JobId, e.DivisionId, e.UserId })
-            .ToListAsync(ct);
-        var refIds = employees.SelectMany(e => new[] { e.JobId, e.DivisionId }).OfType<long>().Distinct().ToList();
-        var refs = await db.HrReferences.AsNoTracking()
-            .Where(r => refIds.Contains(r.VerifixId) && (r.Kind == Domain.Hr.HrReferenceKinds.Job || r.Kind == Domain.Hr.HrReferenceKinds.Division))
-            .Select(r => new { r.Kind, r.VerifixId, r.Name, r.DepartmentCode }).ToListAsync(ct);
-        var departments = await db.Departments.AsNoTracking().ToDictionaryAsync(d => d.Code, d => d.Id, ct);
-        var userIds = employees.Select(e => e.UserId).OfType<Guid>().ToList();
-        var users = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName, ct);
-        return Ok(employees.Select(e =>
-        {
-            var job = refs.FirstOrDefault(r => r.Kind == Domain.Hr.HrReferenceKinds.Job && r.VerifixId == e.JobId);
-            var division = refs.FirstOrDefault(r => r.Kind == Domain.Hr.HrReferenceKinds.Division && r.VerifixId == e.DivisionId);
-            return new
-            {
-                e.Id,
-                Name = e.FullName,
-                e.FirstName,
-                e.LastName,
-                e.Phone,
-                Job = job?.Name,
-                Division = division?.Name,
-                DepartmentId = division?.DepartmentCode is { } code && departments.TryGetValue(code, out var dep) ? dep : (Guid?)null,
-                LinkedUserId = e.UserId,
-                LinkedTo = e.UserId is { } u ? users.GetValueOrDefault(u) : null,
-            };
-        }));
     }
 
     private async Task<List<RoleInfo>> RolesAsync(CancellationToken ct) =>

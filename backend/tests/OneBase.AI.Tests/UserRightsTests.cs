@@ -45,8 +45,9 @@ public class UserRightsTests(DataManagerDb fixture) : IClassFixture<DataManagerD
     public void Actions_bring_their_viewing_right_and_settings_of_sales_need_the_sales_section()
     {
         Assert.Equal([Permissions.ProcurementRead, Permissions.ProcurementManage], UserRights.Normalize([Permissions.ProcurementManage]));
-        Assert.Equal([Permissions.ProductionRead, Permissions.ProductionOperate], UserRights.Normalize([" production.operate ", "unknown", Permissions.ProductionOperate]));
-        Assert.Contains(Permissions.ProductionRead, UserSections.Effective([], null, [Permissions.ProductionRecipes]));
+        Assert.Equal([Permissions.ProcurementRead, Permissions.ProcurementManage],
+            UserRights.Normalize([$" {Permissions.ProcurementManage} ", "unknown", "production.operate", Permissions.ProcurementManage]));
+        Assert.Contains(Permissions.ProcurementRead, UserSections.Effective([], null, [Permissions.ProcurementManage]));
 
         // Настройки продаж без раздела «Продажи» не действуют — ни отмеченные, ни от роли, если раздел снят.
         Assert.DoesNotContain(Permissions.SalesManage, UserSections.Effective([], null, [Permissions.SalesManage]));
@@ -99,7 +100,7 @@ public class UserRightsTests(DataManagerDb fixture) : IClassFixture<DataManagerD
     }
 
     private static UsersController.UserInput Input(Org org, string login, IReadOnlyList<string>? rights, IReadOnlyList<string>? sections = null) =>
-        new(login, "Акмаль", "Хамидов", null, null, "Кладовщик", org.KeeperRole, "Pass-12345", Sections: sections, DepartmentId: org.Department, NoVerifix: true,
+        new(login, "Акмаль", "Хамидов", null, null, "Кладовщик", org.KeeperRole, "Pass-12345", Sections: sections, DepartmentId: org.Department,
             Rights: rights);
 
     private static string? Error(IActionResult result) =>
@@ -168,8 +169,8 @@ public class UserRightsTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         var row = list.GetProperty("users").EnumerateArray().Single(u => u.GetProperty("id").GetGuid() == keeper);
         Assert.Equal((true, 2), (row.GetProperty("rightsCustom").GetBoolean(), row.GetProperty("rights").GetArrayLength()));
         Assert.Equal(UserRights.All.Count, list.GetProperty("rights").GetArrayLength());
-        // Группы: снабжение и склад, производство, продажи (выгрузки Excel), подбор персонала (платные контакты HH), настройки.
-        Assert.Equal([UserRights.Supply, UserRights.Production, UserRights.Sales, UserRights.Recruitment, UserRights.Settings],
+        // Группы: снабжение и склад, продажи (выгрузки Excel), настройки.
+        Assert.Equal([UserRights.Supply, UserRights.Sales, UserRights.Settings],
             list.GetProperty("rightGroups").EnumerateArray().Select(g => g.GetProperty("key").GetString()).ToArray());
         Assert.Contains("Свои права изменить нельзя",
             Error(await Users(sp, keeper, [Permissions.UsersManage, .. KeeperRole, Permissions.QualityCheck]).Update(keeper,

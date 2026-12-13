@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -152,12 +152,12 @@ public class TaskRoutingTests
     [Fact]
     public void Evaluation_case_is_correct_only_with_required_and_permitted_agents()
     {
-        var all = new HashSet<string> { "sales", "finance", "marketing", "hr", "production", "supply" };
+        var all = new HashSet<string> { "sales", "finance", "marketing", "supply" };
         RoutingDecision D(params string[] agents) => new(agents, agents.ToDictionary(a => a, a => "задача"), "", false, AiTokenUsage.None);
         var profit = RouteEvalCases.All.Single(c => c.Code == "profit-drop");
         Assert.True(RouteEvalCases.Correct(profit, D("finance", "sales", "marketing"), all));
         Assert.False(RouteEvalCases.Correct(profit, D("finance"), all)); // нет sales
-        Assert.False(RouteEvalCases.Correct(profit, D("finance", "sales", "hr"), all)); // hr лишний
+        Assert.False(RouteEvalCases.Correct(RouteEvalCases.All.Single(c => c.Code == "suppliers"), D("supply", "sales"), all)); // sales лишний
         Assert.False(RouteEvalCases.Correct(profit, null, all)); // ответ не разобран
 
         var greeting = RouteEvalCases.All.Single(c => c.Code == "greeting");
@@ -165,7 +165,7 @@ public class TaskRoutingTests
         Assert.False(RouteEvalCases.Correct(greeting, D("sales"), all));
 
         var shipments = RouteEvalCases.All.Single(c => c.Code == "shipments");
-        Assert.True(RouteEvalCases.Correct(shipments, D("production"), all));
+        Assert.True(RouteEvalCases.Correct(shipments, D("supply"), all));
         Assert.False(RouteEvalCases.Correct(shipments, D(), all)); // хотя бы один нужен
 
         // Уточнение по истории: задача должна сохранить регион и период.
@@ -176,7 +176,7 @@ public class TaskRoutingTests
         // Выключенный сотрудник из ожиданий убирается.
         var company = RouteEvalCases.All.Single(c => c.Code == "company");
         Assert.True(RouteEvalCases.Correct(company, D("finance", "sales"), new HashSet<string> { "finance", "sales" }));
-        Assert.Equal(34, RouteEvalCases.All.Count);
+        Assert.Equal(29, RouteEvalCases.All.Count);
         Assert.Equal(RouteEvalCases.All.Count, RouteEvalCases.All.Select(c => c.Code).Distinct().Count());
     }
 
@@ -383,6 +383,20 @@ public class TaskRoutingMigrationTests
     [PostgresFact]
     public async Task Existing_router_model_keeps_working_and_fresh_settings_stay_on_the_primary_model()
     {
+        var s = await MigrateFrom("""
+            UPDATE ai."Settings" SET "RouterProvider" = 'anthropic', "RouterModel" = 'claude-haiku-5-5'  -- строку создаёт миграция перехода на Claude
+            """);
+        Assert.Equal((true, AiTaskMode.On, AiTaskMode.Off, null), (s.TaskRoutingEnabled, s.RouterMode, s.ExtractMode, s.ExtractModel));
+
+        // Без модели маршрутизации — флаг выключен, режимы «Выкл». Отдельная база: откатить её назад нельзя — миграция
+        // Company2_RemoveHr необратима.
+        var fresh = await MigrateFrom("""UPDATE ai."Settings" SET "RouterModel" = NULL, "RouterProvider" = NULL""");
+        Assert.Equal((false, AiTaskMode.Off), (fresh.TaskRoutingEnabled, fresh.RouterMode));
+    }
+
+    /// <summary>Новая база до <see cref="Before"/>, правка настроек, затем все миграции; возвращает итоговые настройки AI.</summary>
+    private static async Task<AiSettings> MigrateFrom(string settingsSql)
+    {
         var admin = Environment.GetEnvironmentVariable(DataManagerDb.Variable)!;
         var database = $"onebase_route_{Guid.NewGuid():N}"[..28];
         await using (var connection = new Npgsql.NpgsqlConnection(admin))
@@ -397,20 +411,9 @@ public class TaskRoutingMigrationTests
         {
             await using var db = new OneBaseDbContext(options);
             await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync(Before);
-            await db.Database.ExecuteSqlRawAsync("""
-                UPDATE ai."Settings" SET "RouterProvider" = 'anthropic', "RouterModel" = 'claude-haiku-5-5'  -- строку создаёт миграция перехода на Claude
-                """);
+            await db.Database.ExecuteSqlRawAsync(settingsSql);
             await db.Database.MigrateAsync();
-
-            var s = await db.AiSettings.AsNoTracking().SingleAsync();
-            Assert.Equal((true, AiTaskMode.On, AiTaskMode.Off, null), (s.TaskRoutingEnabled, s.RouterMode, s.ExtractMode, s.ExtractModel));
-
-            // Без модели маршрутизации — флаг выключен, режимы «Выкл».
-            await db.Database.ExecuteSqlRawAsync("""UPDATE ai."Settings" SET "RouterModel" = NULL, "RouterProvider" = NULL, "TaskRoutingEnabled" = FALSE, "RouterMode" = 'off'""");
-            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync(Before);
-            await db.Database.MigrateAsync();
-            var fresh = await db.AiSettings.AsNoTracking().SingleAsync();
-            Assert.Equal((false, AiTaskMode.Off), (fresh.TaskRoutingEnabled, fresh.RouterMode));
+            return await db.AiSettings.AsNoTracking().SingleAsync();
         }
         finally
         {

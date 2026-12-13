@@ -55,12 +55,10 @@ export const kpis = [
 ] as const;
 
 export const departments: Department[] = [
-  { code: "production", name: "Производство", score: 92, status: "done", metric: { label: "Выпуск продукции", value: 86 }, filesCount: 248, foldersCount: 18, updated: "Сегодня" },
   { code: "finance", name: "Финансы", score: 87, status: "attention", metric: { label: "Платёжная дисциплина", value: 72 }, filesCount: 126, foldersCount: 9, updated: "Сегодня" },
   { code: "sales", name: "Продажи", score: 94, status: "ok", metric: { label: "Выручка за период", value: 91 }, filesCount: 542, foldersCount: 27, updated: "10 мин назад" },
   { code: "marketing", name: "Маркетинг", score: 81, status: "attention", metric: { label: "Квалифицированные лиды", value: 64 }, filesCount: 183, foldersCount: 14, updated: "Сегодня" },
   { code: "supply", name: "Снабжение", score: 90, status: "ok", metric: { label: "Поставки в срок", value: 83 }, filesCount: 97, foldersCount: 8, updated: "Вчера" },
-  { code: "hr", name: "HR", score: 88, status: "ok", metric: { label: "Удержание команды", value: 78 }, filesCount: 64, foldersCount: 6, updated: "Сегодня" },
 ];
 
 /** Баннер «Фокус дня» на главной, пока у пользователя нет доступа к находкам AI. */
@@ -90,13 +88,10 @@ export const folders: Folder[] = [
   folder("reports-2026", "sales", "2026", 24, "28 сен", "5 января 2026", "reports"),
   folder("reports-archive", "sales", "Архив", 14, "30 авг", "5 января 2026", "reports"),
 
-  folder("prod-plans", "production", "Производственные планы", 64, "Сегодня", "10 января 2026", null, "Сергей Козлов"),
-  folder("prod-quality", "production", "Контроль качества", 51, "Вчера", "10 января 2026", null, "Сергей Козлов"),
   folder("fin-budget", "finance", "Бюджет", 32, "Сегодня", "9 января 2026", null, "Мария Орлова"),
   folder("fin-invoices", "finance", "Счета", 58, "Сегодня", "9 января 2026", null, "Мария Орлова"),
   folder("mkt-campaigns", "marketing", "Кампании", 47, "Сегодня", "14 января 2026", null, "Дарья Волкова"),
   folder("sup-contracts", "supply", "Договоры с поставщиками", 29, "Вчера", "20 января 2026", null, "Павел Никитин"),
-  folder("hr-staff", "hr", "Кадровые документы", 22, "Сегодня", "8 января 2026", null, "Елена Соколова"),
 ];
 
 /** Файлы в каждой папке — от новых к старым. */

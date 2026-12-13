@@ -35,14 +35,12 @@ public sealed record PulseDepartment(string Code, string Name, string Icon, stri
 public static class PulseDepartments
 {
     public static readonly PulseDepartment Sales = new("sales", "Продажи", "chart-line", "sales");
-    public static readonly PulseDepartment Production = new("production", "Производство", "factory", "production");
     public static readonly PulseDepartment Warehouse = new("warehouse", "Склад и снабжение", "warehouse", "procurement");
-    public static readonly PulseDepartment Hr = new("hr", "HR", "users", "hr");
     public static readonly PulseDepartment Finance = new("finance", "Финансы", "wallet", "finance");
     public static readonly PulseDepartment Tasks = new("tasks", "Задачи", "circle-check", null);
 
     /// <summary>Порядок чипов отделов на странице.</summary>
-    public static readonly IReadOnlyList<PulseDepartment> All = [Sales, Production, Warehouse, Hr, Finance, Tasks];
+    public static readonly IReadOnlyList<PulseDepartment> All = [Sales, Warehouse, Finance, Tasks];
 
     public static PulseDepartment? Of(string code) => All.FirstOrDefault(d => d.Code == code);
 }

@@ -172,7 +172,7 @@ public class ConsultantPromptConsistencyTests
     [InlineData(AnswerLanguage.UzCyrl, "техник носозлик туфайли")]
     public void Final_answer_data_carries_the_phrase_in_the_question_language(AnswerLanguage language, string expected)
     {
-        var failed = new AgentResult("hr", "HR AI", "failed", "Данных нет.", [], [], [], [], [], [], "Npgsql", Reason: "tool_error");
+        var failed = new AgentResult("finance", "Finance AI", "failed", "Данных нет.", [], [], [], [], [], [], "Npgsql", Reason: "tool_error");
 
         using var json = JsonDocument.Parse(OrchestratedConsultantEngine.ComposeData([failed], null, language));
 
@@ -245,8 +245,6 @@ public class ConsultantPromptConsistencyTests
             "finance" => "Бюджетов и планов P&L в OneBase нет",
             "sales" => "Воронки сделок и потерянных сделок в OneBase нет",
             "marketing" => "Данных о кампаниях, лидах и рекламных расходах в OneBase сейчас нет",
-            "hr" => "ФОТ, зарплат, кандидатов, оценок и обучения в OneBase нет",
-            "production" => "Данных о выпуске, простоях и загрузке в OneBase нет",
             _ => "Оплаты поставщикам появятся с модулем «Финансы»",
         };
         Assert.Contains(key, department.Prompt);

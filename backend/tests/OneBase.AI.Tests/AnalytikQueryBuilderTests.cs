@@ -15,7 +15,7 @@ public sealed class AnalytikQueryBuilderTests
     private static readonly QueryLimits Limits = new(500, 2000);
 
     private static readonly AnalytikPrincipal Director = Principal(Permissions.AnalytikUse, Permissions.SalesRead, Permissions.FinanceRead,
-        Permissions.HrRead, Permissions.UsersManage, Permissions.ProcurementRead);
+        Permissions.UsersManage, Permissions.ProcurementRead);
 
     private static AnalytikPrincipal Principal(params string[] permissions) =>
         new(Guid.NewGuid(), permissions.ToHashSet(), SalesRowScope.Organization);
@@ -54,7 +54,7 @@ public sealed class AnalytikQueryBuilderTests
             T("linko.ProductBalances", ("Id", "bigint"), ("Balance", "numeric")),
             T("sales.Regions", ("Id", "uuid"), ("LinkoBranchId", "bigint"), ("Name", "text")),
             T("public.Users", ("Id", "uuid"), ("FullName", "text"), ("PasswordHash", "text")),
-            T("hr.Employees", ("Id", "uuid"), ("FullName", "text"), ("Phone", "text")),
+            T("procurement.Suppliers", ("Id", "uuid"), ("Name", "text"), ("Phone", "text")),
             T("ai.Providers", ("Id", "uuid"), ("Code", "text")),
         };
 
@@ -139,13 +139,13 @@ public sealed class AnalytikQueryBuilderTests
     public void Secret_and_personal_columns_closed_tables_and_missing_rights_are_denied()
     {
         Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "public.Users", Select = [new PlanField("PasswordHash")] }).Code);
-        Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "hr.Employees", Filters = [new PlanFilter("Phone", "starts_with", J("+998"))] }).Code);
+        Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "procurement.Suppliers", Filters = [new PlanFilter("Phone", "starts_with", J("+998"))] }).Code);
         Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "linko.Users", Measures = [new PlanMeasure("count")], GroupBy = ["Username"] }).Code);
         Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "ai.Providers" }).Code);
 
-        var hrOnly = Principal(Permissions.AnalytikUse, Permissions.HrRead);
-        Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "linko.Orders" }, hrOnly).Code);
-        Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "hr.Employees" }, Principal(Permissions.HrRead)).Code);
+        var supplyOnly = Principal(Permissions.AnalytikUse, Permissions.ProcurementRead);
+        Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "linko.Orders" }, supplyOnly).Code);
+        Assert.Equal(QueryErrors.Denied, Fails(new QueryPlan { From = "procurement.Suppliers" }, Principal(Permissions.ProcurementRead)).Code);
 
         // Без колонок по умолчанию — только видимые: пароль и телефон в результат не попадают.
         var users = Build(new QueryPlan { From = "public.Users" });

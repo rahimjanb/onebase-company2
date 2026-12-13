@@ -10,7 +10,7 @@ import { Kpi } from "@/components/crm/CrmDashboard";
 import { FilterSelect, Pager, SearchBox, Toggle, useFilters } from "@/components/crm/CrmLists";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
-import { clientHref, dateLabel, dealHref, money, moneyList, options, sum, todayIso, type DealRow, type FormData, type Page, type Ref } from "@/lib/crm";
+import { clientHref, dateLabel, dealHref, defaultManager, money, moneyList, options, sum, todayIso, type DealRow, type FormData, type Page, type Ref } from "@/lib/crm";
 import {
   costKindLabels,
   costKinds,
@@ -655,7 +655,7 @@ function LotSheet({ open, lot, form, onClose }: { open: boolean; lot: LotRow | n
       ? { product: lot.product, supplier: lot.supplier ?? "", country: lot.country ?? "", contractNumber: lot.contractNumber ?? "", directionId: lot.direction?.id ?? "",
           managerId: lot.manager?.id ?? "", currency: lot.currency, pricePerKg: String(lot.pricePerKg), exchangeRate: lot.rateFromPlan || lot.rate == null || lot.currency === "UZS" ? "" : String(lot.rate),
           contractKg: String(lot.contractKg), orderedOn: lot.orderedOn, closed: lot.closed, notes: lot.notes ?? "" }
-      : { ...empty, managerId: form.userId, orderedOn: todayIso() });
+      : { ...empty, managerId: defaultManager(form) ?? "", orderedOn: todayIso() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lot, form.userId]);
   const set = (patch: Partial<typeof state>) => setState((s) => ({ ...s, ...patch }));

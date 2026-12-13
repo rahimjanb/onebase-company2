@@ -24,9 +24,9 @@ namespace OneBase.AI.Tests;
 public class RecoveryIsolationTests
 {
     /// <summary>Службы, которые работают и в изоляции: только внутри процесса и своей базы.</summary>
-    /// <summary>Удаление данных кандидатов по сроку хранения (internal-класс Infrastructure) — только база и своё хранилище.</summary>
+    /// <summary>Удаление старых ответов ИИ-агентов по сроку хранения (internal-класс Infrastructure) — только база.</summary>
     private static readonly Type RetentionWorker =
-        typeof(OneBase.Infrastructure.Telegram.TelegramAccountService).Assembly.GetType("OneBase.Infrastructure.Recruitment.RecruitmentRetentionWorker")!;
+        typeof(OneBase.Infrastructure.Telegram.TelegramAccountService).Assembly.GetType("OneBase.Infrastructure.Telegram.DialogAgentRetentionWorker")!;
 
     private static readonly Type[] Internal = [typeof(SystemLogWriter), typeof(SalesCacheWarmer), RetentionWorker];
 
@@ -127,8 +127,8 @@ public class RecoveryIsolationTests
         isolated.AddHttpClient<OneBase.Infrastructure.Linko.LinkoClient>().ConfigurePrimaryHttpMessageHandler(() => blocked);
         using var isolatedSp = isolated.BuildServiceProvider();
         var factory = isolatedSp.GetRequiredService<IHttpClientFactory>();
-        // Linko, Verifix, Google, провайдеры моделей, Web Push и безымянный клиент (голос, проверка подключения папок).
-        foreach (var name in new[] { "LinkoClient", "VerifixClient", "GoogleSheetsClient", "anthropic", "openai", "PushServiceClient", "" })
+        // Linko, Google, провайдеры моделей, Web Push и безымянный клиент (голос, проверка подключения папок).
+        foreach (var name in new[] { "LinkoClient", "GoogleSheetsClient", "anthropic", "openai", "PushServiceClient", "" })
         {
             using var client = factory.CreateClient(name);
             var error = await Assert.ThrowsAsync<RecoveryIsolatedException>(() => client.GetAsync("https://external.example/path"));

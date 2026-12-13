@@ -23,7 +23,6 @@ internal static class DialogAgentModel
             e.Property(x => x.Language).HasMaxLength(8);
             e.Property(x => x.Length).HasMaxLength(16);
             e.Property(x => x.Instructions).HasMaxLength(8000);
-            e.Property(x => x.ScreeningQuestions).HasMaxLength(4000);
             e.Property(x => x.AllowedTopics).HasMaxLength(2000);
             e.Property(x => x.ForbiddenTopics).HasMaxLength(2000);
             e.Property(x => x.ForbiddenPhrases).HasMaxLength(2000);
@@ -61,7 +60,6 @@ internal static class DialogAgentModel
             e.HasOne<DialogAgent>().WithMany().HasForeignKey(x => x.AgentId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.AgentId, x.CreatedAt });
             e.HasIndex(x => new { x.ConversationId, x.Status });
-            e.HasIndex(x => x.CandidateId);
         });
     }
 }

@@ -216,7 +216,7 @@ CapabilityRegistry  — реестр: факты, показатели, изме
 
 ## AI
 
-**`analytics_query`.** Источник `sales.slices`, он есть у консультанта и у аналитиков продаж, производства, склада, финансов и BI.
+**`analytics_query`.** Источник `sales.slices`, он есть у консультанта и у аналитиков продаж, склада, финансов и BI.
 - Аргументы:
   - `metrics`, `dimensions`, `grain`;
   - `date_from` / `date_to` или `period` (`last_30_days`, `last_3_months` и т.п.);

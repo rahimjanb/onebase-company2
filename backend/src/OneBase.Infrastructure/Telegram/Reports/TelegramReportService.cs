@@ -39,7 +39,7 @@ public sealed class TelegramReportService(
     public async Task<ReportOverview> OverviewAsync(bool canUseSales, CancellationToken ct)
     {
         var settings = await SettingsAsync(ct);
-        // Аккаунты продаж: номер, отданный другому подразделению (HR), автоотчётам не предлагается.
+        // Аккаунты продаж: номер, отданный другому подразделению, автоотчётам не предлагается.
         var accounts = await db.AccountsServing(TelegramDepartments.Sales).AsNoTracking().OrderBy(a => a.CreatedAt)
             .Select(a => new ReportAccountOption(a.Id, a.Name, a.Status.ToString(), a.Username)).ToListAsync(ct);
         var (teams, directions) = canUseSales ? await engine.StructureAsync(Today(), ct) : ([], []);

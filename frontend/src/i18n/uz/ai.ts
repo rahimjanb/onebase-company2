@@ -97,8 +97,8 @@ const dict: Dict = {
   "Не всё проверено: {errors}": "Hammasi tekshirilmadi: {errors}",
   "Находок нет: проверка не нашла отклонений или ещё не запускалась.": "Topilmalar yo'q: tekshiruv og'ish topmadi yoki hali ishga tushmagan.",
   "В этом отделе находок нет.": "Bu bo'limda topilmalar yo'q.",
-  "Находки ищут правила по данным OneBase (без модели — цифры точные): снижение продаж к тем же дням прошлого месяца, план, дефицит и неликвид на складах, проблемные агенты, ассортимент. Для финансов, маркетинга, HR и производства данных в OneBase пока нет — находок по ним не будет.":
-    "Topilmalarni OneBase ma'lumotlari bo'yicha qoidalar izlaydi (modelsiz — raqamlar aniq): o'tgan oyning shu kunlariga nisbatan savdo pasayishi, reja, omborlardagi taqchillik va likvidsiz tovar, muammoli agentlar, assortiment. Moliya, marketing, HR va ishlab chiqarish bo'yicha OneBase da hozircha ma'lumot yo'q — ular bo'yicha topilmalar bo'lmaydi.",
+  "Находки ищут правила по данным OneBase (без модели — цифры точные): снижение продаж к тем же дням прошлого месяца, план, дефицит и неликвид на складах, проблемные агенты, ассортимент. Для финансов и маркетинга данных в OneBase пока нет — находок по ним не будет.":
+    "Topilmalarni OneBase ma'lumotlari bo'yicha qoidalar izlaydi (modelsiz — raqamlar aniq): o'tgan oyning shu kunlariga nisbatan savdo pasayishi, reja, omborlardagi taqchillik va likvidsiz tovar, muammoli agentlar, assortiment. Moliya va marketing bo'yicha OneBase da hozircha ma'lumot yo'q — ular bo'yicha topilmalar bo'lmaydi.",
 
   // Консультант: чат и история
   "Новый чат": "Yangi chat",
@@ -380,7 +380,6 @@ const dict: Dict = {
   // Настройки → AI → База знаний
   "Просмотр продаж": "Savdoni ko'rish",
   "Финансовые данные": "Moliyaviy ma'lumotlar",
-  "Кадровые данные": "Kadrlar ma'lumotlari",
   "Просмотр файлов": "Fayllarni ko'rish",
   "{n} КБ": "{n} KB",
   "{n} МБ": "{n} MB",

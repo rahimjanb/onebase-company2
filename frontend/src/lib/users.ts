@@ -12,12 +12,6 @@ export type Me = {
   permissions: string[];
   /** Есть хоть одно право раздела «Настройки»; без него раздел скрыт. */
   canOpenSettings: boolean;
-  /** Виден раздел HR (право «HR», интеграции или руководитель отдела с подразделениями Verifix). */
-  hrAccess?: boolean;
-  /** Заявки на сотрудника (HR → «Подбор»): руководитель отдела или тот, кто ведёт подбор. */
-  hiringRequests?: boolean;
-  /** HR → «Оргструктура»: право «HR» или руководитель отдела. */
-  hrOrg?: boolean;
   /** «Настройки → ИИ-агенты»: отделы, агентами которых управляет пользователь. */
   agentDepartments?: string[];
   /** Отдел пользователя (по роли, у роли без отдела — выбранный в карточке). */
@@ -68,8 +62,6 @@ export type UserRow = {
   canEdit: boolean;
   /** Отдел (по роли, у роли без отдела — выбранный в карточке). */
   departmentId?: string | null;
-  /** Сотрудник Verifix, к которому привязан пользователь («Мой день» — его рабочее время). */
-  hrEmployee?: { id: string; name: string } | null;
 };
 
 export type RoleRow = {
@@ -95,7 +87,7 @@ export type RoleRow = {
 export type UserSection = { key: string; title: string; description: string; grantable: boolean };
 
 /**
- * Право в разделе отдела или в настройках (галочка): группа (supply, production, settings), что даёт; requires — включаются вместе с ним
+ * Право в разделе отдела или в настройках (галочка): группа (supply, sales, settings), что даёт; requires — включаются вместе с ним
  * (закупки — и просмотр заявок); needsSection — раздел, без которого право не действует (настройки продаж — «Продажи»); grantable — у вас
  * оно есть, выдать можно.
  */
@@ -110,38 +102,12 @@ export type UsersView = {
   rights?: UserRight[];
   rightGroups?: UserRightGroup[];
   departments?: { id: string; code: string; name: string }[];
-  /** Verifix подключён: при создании пользователя выбирается его сотрудник или «Без привязки к Verifix». */
-  verifixAvailable?: boolean;
 };
-
-/** Сотрудник Verifix для привязки (GET /api/users/hr-employees). LinkedTo — уже привязан к другому пользователю. */
-export type HrCandidate = {
-  id: string;
-  name: string;
-  firstName: string;
-  lastName: string | null;
-  phone: string | null;
-  job: string | null;
-  division: string | null;
-  departmentId: string | null;
-  linkedUserId: string | null;
-  linkedTo: string | null;
-};
-
-/** «BEKBERGANOV» → «Bekberganov», «O'G'LI» → «O'g'li»: имена из Verifix приходят заглавными. */
-export function titleCase(value: string | null | undefined): string {
-  return (value ?? "")
-    .toLowerCase()
-    .split(/([\s-]+)/)
-    .map((part) => (part.trim() ? part.charAt(0).toUpperCase() + part.slice(1) : part))
-    .join("")
-    .trim();
-}
 
 /** Права разделов — их показываем галочками, а не в списке «роль также даёт» (права отделов и настроек — тоже галочками, из каталога). */
 export const sectionPermissions = new Set([
-  "sales.read", "finance.read", "hr.read", "work.tasks", "files.read", "files.write", "files.read.all", "files.manage",
-  "ai.agents.run", "ai.data.manage", "telegram.campaigns", "analytik.use", "analytik.manage", "crm.use", "crm.manage", "goods.read", "goods.manage",
+  "sales.read", "finance.read", "work.tasks", "files.read", "files.write", "files.read.all", "files.manage",
+  "ai.agents.run", "ai.data.manage", "telegram.campaigns", "analytik.use", "analytik.manage", "crm.use", "crm.manage", "goods.read", "goods.manage", "goods.count",
   "service.use", "service.engineer", "service.manage", "finance.plan", "issues.use", "issues.manage",
 ]);
 

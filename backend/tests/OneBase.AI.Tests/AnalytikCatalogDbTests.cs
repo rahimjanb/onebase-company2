@@ -58,7 +58,7 @@ public sealed class AnalytikCatalogDbTests(DataManagerDb fixture) : IClassFixtur
         var model = await InScope(sp => sp.GetRequiredService<CatalogService>().ModelAsync(CancellationToken.None));
         Assert.Equal(tables, model.Tables.Count);
         Assert.Equal(fks, model.Relations.Count(r => r.Kind == RelationKinds.ForeignKey));
-        foreach (var schema in new[] { "linko", "sales", "procurement", "production", "hr", "work", "ai", "public", "analytik" })
+        foreach (var schema in new[] { "linko", "sales", "procurement", "work", "ai", "public", "analytik" })
         {
             Assert.Contains(model.Tables, t => t.Schema == schema);
         }
@@ -70,7 +70,7 @@ public sealed class AnalytikCatalogDbTests(DataManagerDb fixture) : IClassFixtur
         Assert.Equal(ColumnRoles.Money, orders.Column("TotalPrice")!.Role);
         Assert.True(model.Find("ai.Providers")!.Closed);
         Assert.Equal(Sensitivity.Secret, model.Find("public.Users")!.Column("PasswordHash")!.Sensitivity);
-        Assert.Equal(Sensitivity.Personal, model.Find("hr.Employees")!.Column("Phone")!.Sensitivity);
+        Assert.Equal(Sensitivity.Personal, model.Find("public.Users")!.Column("Phone")!.Sensitivity);
     }
 
     [PostgresFact]

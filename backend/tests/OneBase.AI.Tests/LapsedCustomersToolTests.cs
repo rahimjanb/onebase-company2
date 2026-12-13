@@ -79,9 +79,9 @@ public class LapsedCustomersToolTests
     [InlineData("Кто из крупнейших клиентов по помадке ещё не купил в октябре?")]
     public void Lapsed_customer_questions_go_to_sales(string question)
     {
-        var decision = AiRouter.ByKeywords(question, [Agent("sales"), Agent("marketing"), Agent("hr")], AiTokenUsage.None, ["помадка"]);
+        var decision = AiRouter.ByKeywords(question, [Agent("sales"), Agent("marketing"), Agent("supply")], AiTokenUsage.None, ["помадка"]);
         Assert.Contains("sales", decision.Agents);
-        Assert.DoesNotContain("hr", decision.Agents);
+        Assert.DoesNotContain("supply", decision.Agents);
     }
 
     private static AgentConfig Agent(string code) => new(code, code + " AI", "роль", "описание", "prompt", true, null, null, null, true, 1, code, null, []);

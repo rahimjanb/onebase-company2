@@ -131,11 +131,11 @@ public class ConsultantFailureTests
     [Fact]
     public void Denied_areas_become_forbidden_or_not_connected_results()
     {
-        IReadOnlyList<AgentConfig> all = [Sales, Sales with { Code = "hr", Name = "HR AI" }];
+        IReadOnlyList<AgentConfig> all = [Sales, Sales with { Code = "finance", Name = "Finance AI" }];
         var granted = new Dictionary<string, IReadOnlySet<string>> { ["sales"] = new HashSet<string> { "knowledge.documents" } };
         DeniedArea[] denied =
         [
-            new("hr", null, []),
+            new("finance", null, []),
             new("sales", "Telegram: автоотчёты и рассылки", ["system.telegram"]),
             new("sales", "Документы базы знаний", ["knowledge.documents"]),
         ];
@@ -144,7 +144,7 @@ public class ConsultantFailureTests
 
         Assert.Equal(["forbidden", "forbidden", "no_data"], results.Select(r => r.Status));
         Assert.Equal(["no_access", "no_access", "source_not_connected"], results.Select(r => r.Reason));
-        Assert.Equal("HR AI", results[0].AgentName);
+        Assert.Equal("Finance AI", results[0].AgentName);
         Assert.Contains("Telegram", results[1].AgentName);
         Assert.All(results, r => Assert.NotNull(r.Error));
     }

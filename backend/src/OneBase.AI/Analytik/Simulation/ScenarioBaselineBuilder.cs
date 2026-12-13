@@ -10,9 +10,7 @@ using OneBase.Application.Analytik.Readiness;
 using OneBase.Application.Analytik.Simulation;
 using OneBase.Application.Analytik.Supply;
 using OneBase.Application.Field;
-using OneBase.Application.Hr;
 using OneBase.Application.Procurement;
-using OneBase.Application.Production;
 using OneBase.Application.Sales;
 using OneBase.Application.Sales.Pnl;
 using OneBase.Application.Sales.SkuSales;
@@ -27,8 +25,8 @@ public sealed record StoredBaseline(Guid Id, ScenarioBaselineData Data);
 
 /// <summary>
 /// Снимок исходных данных сценария по реальной базе OneBase — только разделы, которые видит пользователь, и только его область продаж:
-/// продажи (вторичка по SKU × регион, скидки, план месяца, агенты), техкарты (нормы на кг), производство (смены), сырьё (входы плана закупок),
-/// финансы (оплаты точек, срок оплаты, расходы на закупки), персонал (Verifix), свежесть источников. Снимок сохраняется сразу (незакреплённым)
+/// продажи (вторичка по SKU × регион, скидки, план месяца, агенты), сырьё (входы плана закупок),
+/// финансы (оплаты точек, срок оплаты, расходы на закупки), свежесть источников. Снимок сохраняется сразу (незакреплённым)
 /// и кэшируется на 10 минут; строить снимки одновременно — не больше двух (тяжёлые запросы продаж). Ничего не меняет в бизнес-данных.
 /// </summary>
 public sealed class ScenarioBaselineBuilder(
@@ -39,7 +37,6 @@ public sealed class ScenarioBaselineBuilder(
     SalesOptions salesOptions,
     SupplyPlanner supply,
     SimulationSources sources,
-    HrService hr,
     ProcurementRequestService requests,
     ProcurementInsightService insight,
     PnlService pnl,
@@ -67,17 +64,12 @@ public sealed class ScenarioBaselineBuilder(
         $"{string.Join(",", p.Sales.RegionIds.Select(r => r.ToString()).OrderBy(r => r, StringComparer.Ordinal))}|{p.Sales.AgentId}";
 
     /// <summary>Разделы, которые войдут в снимок пользователя.</summary>
-    public static IReadOnlyList<string> SectionsOf(AnalytikPrincipal p, bool hrAccess)
+    public static IReadOnlyList<string> SectionsOf(AnalytikPrincipal p)
     {
         var list = new List<string>();
         if (SalesAnalytik.CanView(p))
         {
             list.Add("sales");
-        }
-
-        if (p.HasAny(OperationsAnalytik.ProductionPermissions))
-        {
-            list.Add("production");
         }
 
         if (SupplyPlanner.CanView(p))
@@ -88,11 +80,6 @@ public sealed class ScenarioBaselineBuilder(
         if (FinanceAnalytik.CanView(p))
         {
             list.Add("finance");
-        }
-
-        if (hrAccess)
-        {
-            list.Add("workforce");
         }
 
         return list;
@@ -124,11 +111,10 @@ public sealed class ScenarioBaselineBuilder(
             throw new ArgumentException($"Базовый период — не больше {MaxBaseDays} дней.");
         }
 
-        var hrContext = p.UserId is { } uid && !p.System ? await hr.ContextAsync(uid, p.Permissions, ct) : new HrContext(Guid.Empty, true, false, null, []);
-        var sections = SectionsOf(p, hrContext.HasAccess);
+        var sections = SectionsOf(p);
         if (sections.Count == 0)
         {
-            throw new UnauthorizedAccessException("Для симулятора нужен доступ хотя бы к одному разделу: продажи, производство, склад, финансы или персонал.");
+            throw new UnauthorizedAccessException("Для симулятора нужен доступ хотя бы к одному разделу: продажи, склад или финансы.");
         }
 
         var scopeKey = ScopeKey(p, sections);
@@ -146,7 +132,7 @@ public sealed class ScenarioBaselineBuilder(
                 return cached;
             }
 
-            var data = await CollectAsync(p, hrContext, sections, from, to, today, ct);
+            var data = await CollectAsync(p, sections, from, to, today, ct);
             var json = SimulationJson.Write(data);
             var row = new AnalytikScenarioBaseline
             {
@@ -166,7 +152,7 @@ public sealed class ScenarioBaselineBuilder(
         }
     }
 
-    internal async Task<ScenarioBaselineData> CollectAsync(AnalytikPrincipal p, HrContext hrContext, IReadOnlyList<string> sections, DateOnly from, DateOnly to,
+    internal async Task<ScenarioBaselineData> CollectAsync(AnalytikPrincipal p, IReadOnlyList<string> sections, DateOnly from, DateOnly to,
         DateOnly today, CancellationToken ct)
     {
         var notes = new List<string>();
@@ -176,18 +162,10 @@ public sealed class ScenarioBaselineBuilder(
             salesData = await SalesAsync(p, from, to, notes, ct);
         }
 
-        BaselineProduction? production = null;
-        if (sections.Contains("production"))
-        {
-            // Сегодняшний день ещё идёт — смены берутся по вчера.
-            production = await sources.ProductionAsync(today.AddDays(-1), ct);
-            notes.AddRange(production.Notes);
-        }
-
         IReadOnlyList<BaselineMaterial>? materials = null;
         if (sections.Contains("materials"))
         {
-            materials = await MaterialsAsync(p, salesData, notes, ct);
+            materials = await MaterialsAsync(p, notes, ct);
         }
 
         BaselineFinance? finance = null;
@@ -197,21 +175,11 @@ public sealed class ScenarioBaselineBuilder(
             notes.AddRange(finance.Notes);
         }
 
-        BaselineWorkforce? workforce = null;
-        if (sections.Contains("workforce"))
-        {
-            var overview = await hr.OverviewAsync(hrContext, today, ct);
-            var divisions = (await hr.DivisionsAsync(hrContext, ct)).Where(d => d.Employees > 0 && !d.Missing)
-                .OrderByDescending(d => d.Employees).ThenBy(d => d.Name)
-                .Select(d => new BaselineDivision(d.Id.ToString(), d.Name, d.Employees)).ToList();
-            workforce = new BaselineWorkforce(overview.Active, hrContext.SeesAll, divisions);
-        }
-
         var report = await readiness.CheckAsync(ct);
         var sourceRows = report.Visible(p)
             .Select(d => new BaselineSource(d.Code, d.Title, d.Status, d.UpdatedAt, d.Reason)).ToList();
         return new ScenarioBaselineData(ScenarioEngine.FormulaVersion, options.Tenant, from, to, today, clock.GetUtcNow().ToUniversalTime(), sections,
-            p.Sales.Restricted ? p.Sales.Description : null, salesData, production, materials, finance, workforce, sourceRows, notes.Distinct().ToList());
+            p.Sales.Restricted ? p.Sales.Description : null, salesData, null, materials, finance, null, sourceRows, notes.Distinct().ToList());
     }
 
     private async Task<BaselineSales> SalesAsync(AnalytikPrincipal p, DateOnly from, DateOnly to, List<string> notes, CancellationToken ct)
@@ -225,7 +193,7 @@ public sealed class ScenarioBaselineBuilder(
             // Агент — только свои продажи итогом (по товарам и регионам область агента не разложить).
             var kg = (await sales.DailyAsync("kg", from, to, p, ct)).Sum(x => x.Value);
             var revenue = (await sales.DailyAsync("revenue", from, to, p, ct)).Sum(x => x.Value);
-            notes.Add("Область — только ваши продажи: по товарам и регионам симулятор их не раскладывает, производство и сырьё от продаж не пересчитываются.");
+            notes.Add("Область — только ваши продажи: по товарам и регионам симулятор их не раскладывает, выпуск и сырьё от продаж не пересчитываются.");
             return new BaselineSales(kg, revenue, 0, through, p.Sales.Description, false, null, null,
                 [new BaselineRegion("self", "Мои продажи", kg, revenue, null, 1)],
                 [new BaselineProduct(0, "Все продажи", kg, revenue, 0, null, null, [], "итог продаж агента")],
@@ -266,19 +234,12 @@ public sealed class ScenarioBaselineBuilder(
         var productIds = cells.Select(c => c.ProductId).Distinct().ToList();
         var names = await db.LinkoProducts.AsNoTracking().Where(x => productIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name, ct);
         var discounts = await sources.DiscountsAsync(from, to, restricted ? p.Sales.BranchIds : null, salesOptions.SoldStatuses, ct);
-        var recipes = await sources.RecipeNormsAsync(productIds, ct);
         var products = cells.GroupBy(c => c.ProductId).Select(g =>
         {
             var d = discounts.GetValueOrDefault(g.Key);
             var share = d.Net + d.Discount > 0 ? Math.Round(d.Discount / (d.Net + d.Discount), 6) : 0;
-            var recipe = recipes.GetValueOrDefault(g.Key);
-            return new BaselineProduct(g.Key, names.GetValueOrDefault(g.Key) ?? $"Товар {g.Key}", g.Sum(c => c.Kg), g.Sum(c => c.Revenue), share, recipe?.RecipeId,
-                recipe?.Code, recipe?.Norms ?? [], recipe is null ? "нет действующей техкарты, связанной с товаром" : recipe.Problem);
+            return new BaselineProduct(g.Key, names.GetValueOrDefault(g.Key) ?? $"Товар {g.Key}", g.Sum(c => c.Kg), g.Sum(c => c.Revenue), share, null, null, [], null);
         }).OrderByDescending(x => x.Revenue).ThenBy(x => x.Id).ToList();
-        foreach (var problem in recipes.Values.Select(r => r.Problem).OfType<string>().Distinct().Take(10))
-        {
-            notes.Add(problem);
-        }
 
         // Регионы: названия, агенты с продажами (по филиалам региона), план месяца.
         var agentsByRegion = new Dictionary<string, int>();
@@ -305,22 +266,12 @@ public sealed class ScenarioBaselineBuilder(
             plan is null ? null : $"план {plan.Month:00}.{plan.Year} ({plan.PlanSource})", regions, products, cells);
     }
 
-    private async Task<IReadOnlyList<BaselineMaterial>> MaterialsAsync(AnalytikPrincipal p, BaselineSales? salesData, List<string> notes, CancellationToken ct)
+    private async Task<IReadOnlyList<BaselineMaterial>> MaterialsAsync(AnalytikPrincipal p, List<string> notes, CancellationToken ct)
     {
         var inputs = await supply.InputsAsync(p, ct);
         notes.AddRange(inputs.Notes);
-        var recipeItems = (salesData?.Products ?? []).SelectMany(x => x.Norms).Select(n => n.ItemId).ToHashSet();
-        var selected = inputs.Items.Where(i => recipeItems.Contains(i.ItemId) || i.DailyConsumption.Any(d => d.Value > 0) || i.Committed.Count > 0 || i.Incoming.Count > 0)
-            .ToList();
+        var selected = inputs.Items.Where(i => i.DailyConsumption.Any(d => d.Value > 0) || i.Committed.Count > 0 || i.Incoming.Count > 0).ToList();
         var ids = selected.Select(i => i.ItemId).ToList();
-
-        // Потери строк техкарт по позиции (средневзвешенно) — для параметра «технологические потери».
-        var lines = await db.ProductionRecipeLines.AsNoTracking()
-            .Where(l => ids.Contains(l.ItemId) && l.Recipe!.Status == Domain.Production.ProductionRecipeStatus.Active)
-            .Select(l => new { l.ItemId, l.Quantity, l.LossPercent })
-            .ToListAsync(ct);
-        var loss = lines.GroupBy(l => l.ItemId).ToDictionary(g => g.Key,
-            g => g.Sum(l => l.Quantity) > 0 ? g.Sum(l => l.Quantity * l.LossPercent) / g.Sum(l => l.Quantity) : 0);
 
         // Другие поставщики позиции — по истории приходов: последняя цена, дата, срок (карточка или факт заказов).
         var receipts = await db.ProcurementStockMovements.AsNoTracking()
@@ -355,10 +306,19 @@ public sealed class ScenarioBaselineBuilder(
                 i.Incoming.Select(x => new BaselineIncoming(x.Quantity, x.Expected, x.Source)).ToList(),
                 i.LeadTimeDays ?? options.DefaultLeadTimeDays, i.LeadTimeDays is null,
                 i.LeadTimeSource ?? $"не задан — принят {options.DefaultLeadTimeDays} дн. (настройка Аналитика)", i.UnitPrice, i.PriceSource, i.Supplier,
-                i.PurchaseFactor, i.PurchaseUnit, Math.Round(loss.GetValueOrDefault(i.ItemId), 4), ProductionCalc.MassFactor(i.Unit),
+                i.PurchaseFactor, i.PurchaseUnit, 0, MassFactor(i.Unit),
                 alternatives.GetValueOrDefault(i.ItemId) ?? []);
         }).ToList();
     }
+
+    /// <summary>Кг в одной единице массы (кг, г, т); не масса — null.</summary>
+    private static decimal? MassFactor(string unit) => unit switch
+    {
+        "кг" => 1m,
+        "г" => 0.001m,
+        "т" => 1000m,
+        _ => null,
+    };
 
     private async Task<BaselineFinance> FinanceAsync(AnalytikPrincipal p, DateOnly from, DateOnly to, BaselineSales? salesData, CancellationToken ct)
     {

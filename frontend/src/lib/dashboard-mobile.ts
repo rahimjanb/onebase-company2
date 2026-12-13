@@ -5,7 +5,7 @@ import { TIME_ZONE } from "@/lib/format";
 
 /**
  * Мобильный «Обзор» (ТЗ 1base-mobile-home): форматирование чисел (ru-RU, минус — «−»), «Фокус дня» и AI-отчёт из находок консультанта
- * (/api/ai/alerts), фильтры главной в адресе. Показатели продаж, HR и задач — lib/dashboard-data и lib/dashboard-home.
+ * (/api/ai/alerts), фильтры главной в адресе. Показатели продаж и задач — lib/dashboard-data и lib/dashboard-home.
  */
 
 export type Severity = "critical" | "warning" | "info";
@@ -108,14 +108,14 @@ export function weeklyReportOf(alerts: AiAlertsView | null, now: Date): WeeklyRe
   return problems + recommendations > 0 ? { id: weekId(now), risks: problems, recommendations } : null;
 }
 
-/** Отделы компании — для фильтра и поиска; показатели есть пока у «Продаж» и HR. */
+/** Отделы компании — для фильтра и поиска; показатели есть пока у «Продаж». */
 export const DEPARTMENTS: { code: string; name: string; href: string }[] = Object.entries(categoryNames).map(([code, name]) => ({
   code,
   name,
-  href: code === "sales" ? "/sales" : code === "hr" ? "/hr" : `/tasks/${code}`,
+  href: code === "sales" ? "/sales" : `/tasks/${code}`,
 }));
 
-/** Фильтры главной в адресе: ?period=7d&dept=finance,sales&emp=…; по умолчанию — 30 дней, все отделы и сотрудники. */
+/** Фильтры главной в адресе: ?period=7d&dept=finance,sales; по умолчанию — 30 дней и все отделы. */
 export type PeriodKey = "7d" | "30d" | "quarter" | "year" | "custom";
 export const PERIODS: { key: Exclude<PeriodKey, "custom">; label: string }[] = [
   { key: "7d", label: "7 дней" },
@@ -124,12 +124,12 @@ export const PERIODS: { key: Exclude<PeriodKey, "custom">; label: string }[] = [
   { key: "year", label: "Год" },
 ];
 
-export type HomeFilters = { period: PeriodKey; from: string | null; to: string | null; departments: string[]; employees: string[] };
+export type HomeFilters = { period: PeriodKey; from: string | null; to: string | null; departments: string[] };
 
 const list = (value: string | null) => (value ? value.split(",").filter(Boolean) : []);
 
 export function filtersOf(params: { get(name: string): string | null }): HomeFilters {
   const raw = params.get("period");
   const period: PeriodKey = raw === "7d" || raw === "quarter" || raw === "year" || raw === "custom" ? raw : "30d";
-  return { period, from: params.get("from"), to: params.get("to"), departments: list(params.get("dept")), employees: list(params.get("emp")) };
+  return { period, from: params.get("from"), to: params.get("to"), departments: list(params.get("dept")) };
 }

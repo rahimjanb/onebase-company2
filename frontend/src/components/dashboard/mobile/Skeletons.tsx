@@ -1,4 +1,4 @@
-import ts from "@/components/hr/timesheet/timesheet.module.css";
+import ts from "./tokens.module.css";
 import m from "./mobile.module.css";
 import { card, Sk } from "./ui";
 

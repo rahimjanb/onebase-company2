@@ -6,6 +6,10 @@
 
 Термины: **OneBase №1** — существующий экземпляр (репозиторий, сервер, домен `1base.uz`, база). **company2** — новый независимый экземпляр.
 
+После аудита из company2 удалён блок HR целиком: сотрудники и оргструктура, табель и явка, подбор персонала (вакансии, кандидаты, канбан,
+отбор, собеседования, AI-агент подбора, Telegram-бот HR) и поиск резюме (миграция `Company2_RemoveHr`, раздел 11). Строки о нём из этого
+аудита убраны; итоговые числа (контроллеры, права, роли, таблицы, миграции, службы) остались числами исходника.
+
 ---
 
 ## 0. Итог в пяти пунктах
@@ -27,7 +31,7 @@
 | Проекты | `OneBase.Domain`, `OneBase.Application`, `OneBase.AI`, `OneBase.Infrastructure`, `OneBase.Api`, `OneBase.Finance.Integration.Contracts`, `OneBase.Finance.Integration.Worker` (отдельный контейнер службы 1С) |
 | Архитектура | Слои Domain → Application → Infrastructure / AI → Api. DI собирается в `Infrastructure/DependencyInjection.cs` и `AI/DependencyInjection.cs` |
 | Ключевые пакеты | Npgsql EF Core 10, StackExchange.Redis, Minio 7, Qdrant.Client 1.19, WTelegramClient (MTProto), Lib.Net.Http.WebPush, DataProtection.EntityFrameworkCore, ClosedXML, QuestPDF, PdfPig, SkiaSharp, Anthropic SDK |
-| API | 72 файла контроллеров (68 `[ApiController]`). Группы: `auth`, `me`, `users`, `sales/*`, `field/*`, `hr/*`, `hr/recruitment/*`, `procurement`, `production`, `quality`, `finance`, `integrations/*`, `internal/onec`, `settings/*`, `telegram/*`, `ai/*`, `agents`, `analytik/*`, `data-manager`, `files`, `work`, `calendar`, `push`, `logs`, `audit`, `recovery`, `twin`. WebDAV — `/dav` или заголовок `X-Dav-Root` |
+| API | 72 файла контроллеров (68 `[ApiController]`). Группы: `auth`, `me`, `users`, `sales/*`, `field/*`, `procurement`, `production`, `quality`, `finance`, `integrations/*`, `internal/onec`, `settings/*`, `telegram/*`, `ai/*`, `agents`, `analytik/*`, `data-manager`, `files`, `work`, `calendar`, `push`, `logs`, `audit`, `recovery`, `twin` (`production` и `twin` в company2 позже удалены). WebDAV — `/dav` или заголовок `X-Dav-Root` |
 | Авторизация | JWT HS256 (`Jwt:SigningKey` ≥ 32 символов, иначе API не стартует). Токен несёт `sid` сеанса `UserSessions` и живёт 10 лет (`SessionDays=3650`). Сеанс и права перепроверяются на каждом запросе (кэш 1 мин). Пароли — `PasswordHasher<User>` (PBKDF2) |
 | Права и роли | 38 кодов прав (`Application/Security/Permissions.cs`), 20 системных ролей (`SystemRoles.cs`), политика `[HasPermission]` → `perm:<код>`. Роли создаются при старте |
 | Лимиты | вход — 10/мин на IP; AI — 20/мин на пользователя; голос — 60/мин |
@@ -42,8 +46,6 @@
 |---|---|---|
 | `LinkoSyncWorker` | Синхронизация Linko SFA каждые 30 мин | **Да** (`Sales:Sync:Enabled=true`); ждёт токен Linko |
 | `TajikSyncWorker` | API дилера 1С Таджикистан | **Да** (`TajikSales:WorkerEnabled=true`, в БД `Enabled` по умолчанию `true`). **Адрес зашит в код: `http://62.60.x.x`**. Начнёт ходить туда, как только задан токен |
-| `HrSyncWorker` | Verifix | Нет, пока не включено в интерфейсе |
-| `HhSyncWorker`, `HhSearchWorker` | HH.uz | Нет, пока не подключён OAuth |
 | `DataSourceSyncWorker`, `StockSheetImportWorker` | Google Sheets | Только для настроенных источников |
 | Telegram (5 служб, 13 автоотчётов) | MTProto-аккаунты, рассылки, AI-ответы | `Telegram:Enabled=true` в коде; работают только с подключёнными аккаунтами |
 | `AnalytikWorker`, `ProactiveAnalysisWorker`, `DailyPlanWorker` | AI-аналитика | Да, платные вызовы начнутся сразу после ввода ключа AI |
@@ -70,7 +72,7 @@
 | Бренд | «OneBase» в метаданных, manifest, логотипе (`public/brand/logo-light.png` — «1Base»), `offline.html`, push. «Что нового в 1Base» — `WhatsNew.tsx` |
 | Линт и тесты | **ESLint не настроен, скрипта `npm run lint` нет** (в коде 72 устаревших комментария `eslint-disable`). Есть `npm run typecheck` (tsc) и `npm test` (`node --test`, 305 тестов). Файл `src/lib/sales/assortment-view.test.mjs` не попадает в маску тестов |
 
-Видимые пользователю строки первой компании, зашитые в интерфейс (главное): «VENKON GROUP» в настройках 1С; `sales.1base.uz` и `files.1base.uz` в подсказках; бренды «Twizos», «Могул», «Yamelly» в разделах «Батл», «Акции», «Что нового»; категории товаров; «Филиал «Завод»»; «1С Таджикистан»; города и регионы Узбекистана в примерах; геометрия территории фабрики в `lib/twin-site.ts`; «Время (Ташкент)».
+Видимые пользователю строки первой компании, зашитые в интерфейс (главное): «VENKON GROUP» в настройках 1С; `sales.1base.uz` и `files.1base.uz` в подсказках; бренды «Twizos», «Могул», «Yamelly» в разделах «Батл», «Акции», «Что нового»; категории товаров; «Филиал «Завод»»; «1С Таджикистан»; города и регионы Узбекистана в примерах; геометрия территории фабрики в `lib/twin-site.ts` (удалена вместе с цифровым двойником); «Время (Ташкент)».
 
 **Связи веб-приложения с Flutter нет**: нет ссылок на магазины приложений, deep links и `/api/mobile`.
 
@@ -81,9 +83,9 @@
 | Параметр | Значение |
 |---|---|
 | СУБД | PostgreSQL 16 (`postgres:16-alpine`), EF Core 10.0.12 |
-| Объём схемы | ~309 таблиц в 17 схемах: `recruitment` 48, `procurement` 40, `linko` 26, `telegram` 25, `ai` 24, `public` 23, `sales` 20, `onec` 20, `analytik` 18, `production` 16, `work` 14, `field` 13, `hr` 8, `incentive` 6, `tajik` 5, `twin` 2, `battle` 1 |
+| Объём схемы | ~309 таблиц в 17 схемах (четыре из них — HR, подбора, `production` и `twin`, 74 таблицы — в company2 удалены): `procurement` 40, `linko` 26, `telegram` 25, `ai` 24, `public` 23, `sales` 20, `onec` 20, `analytik` 18, `production` 16, `work` 14, `field` 13, `incentive` 6, `tajik` 5, `twin` 2, `battle` 1 |
 | Индексы и связи | 592 индекса (155 уникальных), 278 внешних ключей |
-| Миграции | 134 миграции (`Infrastructure/Persistence/Migrations`, 53 МБ), первая — `20260928155851_InitialCreate`, последняя — `20261211004317_Recruitment_Kanban` |
+| Миграции | 134 миграции (`Infrastructure/Persistence/Migrations`, 53 МБ), первая — `20260928155851_InitialCreate`, последняя на момент аудита — от 2026-12-11 |
 | Сид (`DbSeeder`) | 6 отделов, 20 ролей с правами, гранты агентов, справочники закупок (категории и единицы), цели продаж, первый администратор из `Seed:AdminEmail` / `Seed:AdminPassword`. `AiSeeder` — агенты и модели AI. **Всё это нейтрально и переносимо** |
 | Резервные копии | `deploy/backup.sh` — `pg_dump` + 14 копий. `deploy/onebase-backup.sh` (Python `deploy/dr/onebase_dr`) — полная зашифрованная копия (age): БД, все объекты MinIO, снапшоты Qdrant, `.env`, compose, git bundle. **Хранит только в локальной папке `~/onebase-backups`, выгрузки во внешнее хранилище нет** |
 
@@ -95,7 +97,7 @@
 | `20261111233541_Incentive3_NovemberPromos`, `20261124213651_Incentive5_RouteGoalsV2` | Обновления этой программы (акции, цели на маршрут) |
 | `20261126073255_Incentive6_SleepingAppendix1` | Список «спящих» торговых точек (ID Linko) для этой программы |
 | `20261204115300_Sales_DealerSchedules` | Расписания дилеров: имена дилеров, города, машины |
-| `20261207154244_Hr_OrgStructure` | Штатное расписание коммерческого блока **с именами сотрудников** |
+| `20261207154244_Hr_OrgStructure` | Штатное расписание коммерческого блока **с именами сотрудников** (в company2 миграция без данных, а таблица удалена вместе с HR) |
 | `20261126141612_TajikSales` | Регионы Таджикистана |
 | `20261024201813_ReportDailyPlansAndHolidays` | Праздники Узбекистана на 2026 год (нейтрально, если company2 в Узбекистане) |
 | `20261022225330_SwitchAiToClaude` и др. | Модели AI, права ролей — нейтрально |
@@ -135,7 +137,7 @@
 
 ### Ключи и секреты
 - В рабочем дереве и во всей истории git реальных ключей не найдено. Найдены только тестовые фикстуры: `AKIAIOSFODNN7EXAMPLE`, `sk-proj-SECRETSECRETSECRET1234`, тестовый PEM.
-- Все рабочие секреты первой компании хранятся в её `.env` на сервере и **зашифрованными в её БД** (ключи AI, токены Linko, Verifix, HH, Telegram, Google SA, VAPID). **Дамп её БД переносить нельзя**: вместе с ним переедут и ключи, и все секреты.
+- Все рабочие секреты первой компании хранятся в её `.env` на сервере и **зашифрованными в её БД** (ключи AI, токены Linko, Telegram, Google SA, VAPID). **Дамп её БД переносить нельзя**: вместе с ним переедут и ключи, и все секреты.
 - `mobile/ios/Runner.xcodeproj` — Apple Team ID `(скрыт)` (удаляется вместе с Flutter).
 
 ### Данные и бизнес-конфигурация
@@ -148,7 +150,7 @@
 
 ### Документация
 - 97 файлов в корне (`ONEBASE_*_AUDIT/REPORT.md`, `IMPLEMENTATION_PLAN_*.md`) — история внедрения у первой компании. 53 из них содержат её данные: имена сотрудников и агентов с показателями, ТЗ, внутренние IP.
-- `docs/`: переиспользуемые без правок — `agents.md`, `ai-model-routing.md`, `analytik-intelligence.md`, `analytik-statistics.md`, `twin.md`, `tasks.md`, `users.md`, `i18n.md`, `recruitment.md`, `hr.md`, `disaster-recovery.md`, `guide/user-rights.md`. С правкой доменов — `deploy.md`, `preview.md`, `department-files.md`. Специфичные для первой компании — `sales-linko.md`, `data-sources.md`, `incentive.md`, `battle.md`, `sales-base.md`, `ai-data-manager.md`, `ai-data-map.md`, `ai.md`, `analytik*.md`, `procurement-materials.md`, `finance.md`, `integrations/*`, `guide/*` (скриншоты с данными), `whats-new.md`.
+- `docs/`: переиспользуемые без правок — `agents.md`, `ai-model-routing.md`, `analytik-intelligence.md`, `analytik-statistics.md`, `tasks.md`, `users.md`, `i18n.md`, `disaster-recovery.md`, `guide/user-rights.md`. С правкой доменов — `deploy.md`, `preview.md`, `department-files.md`. Специфичные для первой компании — `sales-linko.md`, `data-sources.md`, `incentive.md`, `battle.md`, `sales-base.md`, `ai-data-manager.md`, `ai-data-map.md`, `ai.md`, `analytik*.md`, `procurement-materials.md`, `finance.md`, `integrations/*`, `guide/*` (скриншоты с данными), `whats-new.md`.
 
 ---
 
@@ -173,7 +175,7 @@
 - Имя Docker-проекта, тома, сети, контейнеры — с префиксом `company2`.
 - Все секреты: `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `MINIO_ROOT_PASSWORD`, `JWT_SIGNING_KEY`, первый администратор, токен Cloudflare Tunnel, `Recovery__CheckToken`, ключ службы 1С. Ключи DataProtection и VAPID создадутся в чистой базе сами.
 - Домены: `APP_DOMAIN` (основной сайт и веб-приложение), `ADMIN_DOMAIN`, `API_DOMAIN`, `STORAGE_DOMAIN` (WebDAV), `Push__Subject`.
-- Интеграции (AI, Telegram, Google, Linko, Verifix, HH, 1С) — только через интерфейс и `.env` company2, со своими учётными записями.
+- Интеграции (AI, Telegram, Google, Linko, 1С) — только через интерфейс и `.env` company2, со своими учётными записями.
 - Часовой пояс и валюта — если company2 не в UTC+5 и не в сумах (код этого не поддерживает, см. риски).
 - Внешнее хранилище для ежедневных резервных копий.
 
@@ -263,5 +265,7 @@
 2. **История git:** начинается с одного чистого коммита (без истории исходного репозитория, без данных первой компании в истории). Обновления из исходного OneBase — точечно, через `git cherry-pick` (см. ARCHITECTURE.md).
 3. **Sales Base** (полевые продажи на отдельном домене) — удаляется из company2.
 4. **1С Таджикистан** — удаляется из company2.
-5. Остальные модули (продажи Linko, акции и батлы, 1С:Бухгалтерия, Telegram, HR, рекрутинг, снабжение, производство, AI) — код сохраняется, интеграции выключены по умолчанию, данные первой компании не переносятся.
+5. Остальные модули (продажи Linko, акции и батлы, 1С:Бухгалтерия, Telegram, снабжение, AI) — код сохраняется, интеграции выключены по умолчанию, данные первой компании не переносятся. Производство, цифровой двойник и экраны лаборатории качества позже удалены (миграция `Company2_RemoveProduction`), модуль `quality` выключен по умолчанию.
 6. **Регион:** не менялся (UTC+5, сум, RU/UZ) — до отдельного решения.
+7. **HR и подбор персонала** (сотрудники, оргструктура, табель и явка, вакансии, кандидаты, поиск резюме) — удаляются из company2 целиком,
+   включая их интеграции; схемы и данные — миграцией `Company2_RemoveHr`.

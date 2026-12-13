@@ -87,9 +87,9 @@ public class ConsultantAnswerTests
     [Fact]
     public void Missing_source_out_of_range_and_not_searched_are_their_own_states()
     {
-        var notLoaded = Result("hr", "no_data", "—", "source_not_connected", "Источник не подключён: в базе знаний нет документов, доступных пользователю.");
-        var range = AgentRunner.Classify(Result("hr", "no_data", "Данных нет."), 0,
-            [new ToolIssue("get_hr_timesheet", ToolFailures.OutOfRange, "Период — не больше 62 дней: разбейте запрос на части.")], 1);
+        var notLoaded = Result("finance", "no_data", "—", "source_not_connected", "Источник не подключён: в базе знаний нет документов, доступных пользователю.");
+        var range = AgentRunner.Classify(Result("finance", "no_data", "Данных нет."), 0,
+            [new ToolIssue("finance_payments", ToolFailures.OutOfRange, "Период — не больше 62 дней: разбейте запрос на части.")], 1);
         var notSearched = AgentRunner.Classify(Result("marketing", "no_data", "Данных о кампаниях в OneBase нет."), 0, [], 0);
 
         Assert.Equal(AnswerOutcome.SourceNotLoaded, AnswerOutcome.Of(notLoaded));
@@ -137,11 +137,11 @@ public class ConsultantAnswerTests
     {
         var data = Data(
             Result("sales", "completed", "Продажи за сентябрь — 12 345 кг.", findings: ["Продажи за сентябрь — 12 345 кг"]),
-            Result("hr", "failed", "Данных о явке нет.", "tool_error", "Инструменты завершились ошибкой (get_hr_day)"),
+            Result("tasks", "failed", "Данных о задачах нет.", "tool_error", "Инструменты завершились ошибкой (get_department_tasks)"),
             Result("finance", "forbidden", "Нет доступа.", "no_access", "Нет доступа: у пользователя нет прав на данные этого отдела."),
             Result("supply", "no_data", "Остатков по запросу не найдено.", "not_found"),
             Result("marketing", "no_data", "Кампаний в OneBase нет.", "not_in_onebase"),
-            Result("production", "no_data", "Данных нет.", "out_of_range", "Отрезок — в пределах одного месяца (октябрь 2026): для нескольких месяцев вызовите по каждому."));
+            Result("director", "no_data", "Данных нет.", "out_of_range", "Отрезок — в пределах одного месяца (октябрь 2026): для нескольких месяцев вызовите по каждому."));
 
         Assert.Equal(["completed", "tool_error", "forbidden", "not_found", "not_in_onebase", "out_of_range"],
             data.EnumerateArray().Select(a => a.GetProperty("outcome").GetString()));
@@ -151,7 +151,7 @@ public class ConsultantAnswerTests
         Assert.Equal(JsonValueKind.Null, data[1].GetProperty("summary").ValueKind);
         Assert.Equal(JsonValueKind.Null, data[2].GetProperty("summary").ValueKind);
         Assert.Contains("одного месяца", data[5].GetProperty("note").GetString());
-        Assert.DoesNotContain("get_hr_day", data.GetRawText());
+        Assert.DoesNotContain("get_department_tasks", data.GetRawText());
     }
 
     [Fact]
@@ -178,15 +178,15 @@ public class ConsultantAnswerTests
     [Fact]
     public async Task Final_answer_drops_a_number_that_no_agent_confirmed()
     {
-        // Продажи ответили (12 345 кг), HR — сбой: явки 82,6% в данных нет. Первый ответ её называет — после проверки число убрано.
+        // Продажи ответили (12 345 кг), финансы — сбой: маржи 82,6% в данных нет. Первый ответ её называет — после проверки число убрано.
         var evidence = new EvidenceSet();
         evidence.AddContent("""{"factKg":12345,"region":"Хоразм"}""");
         var model = new ScriptedConsultantModel()
-            .Then("Продажи за сентябрь — 12 345 кг, явка — 82,6%.")
-            .Then("Продажи за сентябрь — 12 345 кг. По HR — технический сбой источника данных, явку получить не удалось.");
+            .Then("Продажи за сентябрь — 12 345 кг, маржа — 82,6%.")
+            .Then("Продажи за сентябрь — 12 345 кг. По финансам — технический сбой источника данных, маржу получить не удалось.");
 
-        var answer = await new GroundedComposer(model).ComposeAsync([new LlmMessage(LlmRole.User, "Как продажи и явка?")], new AiCallOptions(), evidence,
-            "Как продажи и явка?", CancellationToken.None);
+        var answer = await new GroundedComposer(model).ComposeAsync([new LlmMessage(LlmRole.User, "Как продажи и маржа?")], new AiCallOptions(), evidence,
+            "Как продажи и маржа?", CancellationToken.None);
 
         Assert.DoesNotContain("82,6", answer.Text);
         Assert.Contains("12 345", answer.Text);

@@ -189,7 +189,7 @@ public class ProcurementRulesTests
         Assert.Contains(Permissions.ProcurementRequest, role.Permissions);
         Assert.DoesNotContain(Permissions.ProcurementManage, role.Permissions); // цены и состав утверждённого не меняет
         Assert.DoesNotContain(Permissions.ProcurementRead, role.Permissions);
-        Assert.Null(role.DepartmentCode);
+        Assert.Equal("supply", role.DepartmentCode); // склад — часть снабжения: отдел сотрудника по роли
     }
 
     [Fact]
@@ -305,7 +305,7 @@ public class ProcurementRulesTests
     {
         SystemRoles.Definition Role(string name) => SystemRoles.All.Single(r => r.Name == name);
 
-        foreach (var name in new[] { SystemRoles.EmployeeRole, "Продажи", "Финансы", "HR", "Производство", "Снабжение", "Маркетинг" })
+        foreach (var name in new[] { SystemRoles.EmployeeRole, SystemRoles.ClipsManager, "Финансы", "Снабжение", "Маркетинг", SystemRoles.ServiceEngineerRole })
         {
             Assert.Contains(Permissions.ProcurementRequest, Role(name).Permissions);
             Assert.Contains((name, Permissions.ProcurementRequest), SystemRoles.Upgrades);
@@ -323,7 +323,7 @@ public class ProcurementRulesTests
 
         // Права заявок — не раздел пользователя: ручной выбор разделов их не снимает.
         Assert.DoesNotContain(Permissions.ProcurementRequest, UserSections.SectionPermissions);
-        Assert.Contains(Permissions.ProcurementRequest, UserSections.Effective(Role("Продажи").Permissions, [UserSections.Hr]));
+        Assert.Contains(Permissions.ProcurementRequest, UserSections.Effective(Role(SystemRoles.ClipsManager).Permissions, [UserSections.Files]));
 
         foreach (var permission in new[] { Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.ProcurementSettings })
         {

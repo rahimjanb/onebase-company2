@@ -13,6 +13,7 @@ import {
   requestStatusOrder,
   sum,
   todayIso,
+  defaultManager,
   type FormData,
   type ReceiptMethod,
   type ReceiptRow,
@@ -305,7 +306,7 @@ export function RequestFormSheet({ open, onClose, form, request, client = null }
     currency: request?.currency ?? "UZS",
     neededBy: request?.neededBy ?? "",
     status: request?.status ?? ("New" as RequestStatus),
-    managerId: request ? (request.manager?.id ?? null) : form.userId,
+    managerId: request ? (request.manager?.id ?? null) : defaultManager(form),
     comment: request?.comment ?? "",
   });
   const [state, setState] = useState(blank);

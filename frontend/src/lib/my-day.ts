@@ -1,7 +1,7 @@
 /**
  * «Мой день» сотрудника (ТЗ employee-dashboard): типы ответов /api/me/* и календаря, форматирование времени, сроков и статусов. Без
  * зависимостей — проверяется node --test (src/lib/my-day.test.mjs). Тексты — ключи перевода (русский) с подстановками {n}; t — функция
- * перевода интерфейса. Время рабочего дня приходит местным (Ташкент) без пояса: «2026-10-31T08:52:00».
+ * перевода интерфейса. Время событий приходит местным (Ташкент) без пояса: «2026-10-31T08:52:00».
  */
 
 import { formatDate } from "../i18n/core.ts";
@@ -9,63 +9,6 @@ import { formatDate } from "../i18n/core.ts";
 type T = (text: string, vars?: Record<string, string | number>) => string;
 
 export const TIME_ZONE = "Asia/Tashkent";
-
-// ---------- Рабочий день ----------
-
-export type WorkdayStatus =
-  | "not_started"
-  | "at_work"
-  | "on_break"
-  | "out"
-  | "finished"
-  | "day_off"
-  | "on_leave"
-  | "absent"
-  | "no_schedule"
-  | "unclear"
-  | "not_employed";
-
-export type WeekStatus = "ok" | "late" | "early_leave" | "absent" | "leave" | "day_off" | "not_started" | "no_schedule" | "unclear" | "not_employed" | "future";
-
-export type MyBreak = { start: string; end: string; minutes: number; fromSchedule: boolean };
-
-export type MyToday = {
-  status: WorkdayStatus;
-  shiftStart: string | null;
-  shiftEnd: string | null;
-  arrival: string | null;
-  departure: string | null;
-  lastMarkAt: string | null;
-  workedMinutes: number | null;
-  plannedMinutes: number | null;
-  lateMinutes: number | null;
-  earlyLeaveMinutes: number | null;
-  break: MyBreak | null;
-  leaveName: string | null;
-  reason: string | null;
-};
-
-export type MyWeekDay = {
-  date: string;
-  status: WeekStatus;
-  arrival: string | null;
-  departure: string | null;
-  workedMinutes: number | null;
-  lateMinutes: number | null;
-  shiftStart: string | null;
-  shiftEnd: string | null;
-};
-
-export type MyWorkday = {
-  available: boolean;
-  unavailableReason: "not_connected" | "no_employee_link" | null;
-  now: string;
-  today: MyToday | null;
-  week: MyWeekDay[];
-  totals: { workedMinutes: number; lateCount: number; lateMinutes: number } | null;
-  syncedAt: string | null;
-  tracksThrough: string | null;
-};
 
 // ---------- Задачи ----------
 
@@ -159,28 +102,6 @@ export function hhmm(value: string | null | undefined): string {
   return time;
 }
 
-/** «1 ч 32 м» — кольцо и ячейки недели; ноль часов — «32 м». */
-export function hm(minutes: number, t: T): string {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  return h > 0 ? t("{h} ч {m} м", { h, m }) : t("{m} м", { m });
-}
-
-/** «47 ч 2 мин» — итог недели. */
-export function hmLong(minutes: number, t: T): string {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  if (h === 0) return t("{m} мин", { m });
-  return m === 0 ? t("{h} ч", { h }) : t("{h} ч {m} мин", { h, m });
-}
-
-/** «1:32» — кольцо и неделя на телефоне. */
-export function clock(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  return `${h}:${String(m).padStart(2, "0")}`;
-}
-
 /** Сегодня по Ташкенту: «2026-10-31». */
 export function todayIn(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
@@ -222,56 +143,6 @@ export function shortDate(iso: string, locale: string): string {
 // ---------- Статусы ----------
 
 export type Tone = "success" | "warning" | "danger" | "accent" | "violet" | "muted";
-
-/** Пилюля статуса дня в шапке: «На работе · пришли вовремя», «Опоздание 12 мин», «Рабочий день не начат», «Выходной». */
-export function dayPill(today: MyToday | null, t: T): { label: string; tone: Tone } | null {
-  if (!today) return null;
-  const late = today.lateMinutes ?? 0;
-  switch (today.status) {
-    case "at_work":
-      return late > 0 ? { label: t("Опоздание {n} мин", { n: late }), tone: "warning" } : { label: t("На работе · пришли вовремя"), tone: "success" };
-    case "on_break":
-      return { label: t("На перерыве"), tone: "accent" };
-    case "out":
-      return { label: t("Вышли в {time}", { time: hhmm(today.lastMarkAt) }), tone: "muted" };
-    case "finished":
-      return { label: t("Рабочий день завершён"), tone: "success" };
-    case "not_started":
-      return { label: t("Рабочий день не начат"), tone: "muted" };
-    case "day_off":
-      return { label: t("Выходной"), tone: "muted" };
-    case "on_leave":
-      return { label: today.leaveName ?? t("Отсутствие по документу"), tone: "accent" };
-    case "absent":
-      return { label: t("Нет прихода"), tone: "danger" };
-    default:
-      return null;
-  }
-}
-
-/** Ячейка недели: цвет точки и подпись (статус — не только цветом). */
-export function weekTone(status: WeekStatus): { tone: Tone; label: string } {
-  switch (status) {
-    case "ok":
-      return { tone: "success", label: "вовремя" };
-    case "late":
-      return { tone: "warning", label: "опоздание" };
-    case "early_leave":
-      return { tone: "warning", label: "ранний уход" };
-    case "absent":
-      return { tone: "danger", label: "нет прихода" };
-    case "leave":
-      return { tone: "accent", label: "по документу" };
-    case "day_off":
-      return { tone: "muted", label: "выходной" };
-    case "not_started":
-      return { tone: "muted", label: "не начат" };
-    case "future":
-      return { tone: "muted", label: "впереди" };
-    default:
-      return { tone: "muted", label: "нет данных" };
-  }
-}
 
 /** Статус задачи: в процессе — warning, ожидает (на проверке, заблокирована) — accent, новая — accent, просрочена — danger. */
 export function taskStatus(task: Pick<MyTask, "status" | "isBlocked">): { label: string; tone: Tone } {
@@ -332,6 +203,14 @@ export function calendarGroups(items: CalendarItem[], today: string, locale: str
     });
 }
 
+/** «1 ч 32 мин» — длительность встречи; ноль часов — «32 мин». */
+export function hmLong(minutes: number, t: T): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (h === 0) return t("{m} мин", { m });
+  return m === 0 ? t("{h} ч", { h }) : t("{h} ч {m} мин", { h, m });
+}
+
 /** Подпись под названием: «Встреча · 30 мин», «Встреча · Бахтиёр Н.», «Отчёт», «Задача · просрочена». */
 export function calendarSubtitle(item: CalendarItem, t: T): string {
   const kind = t(CALENDAR_TYPES[item.type].label);
@@ -380,10 +259,4 @@ export function weekDelta(current: number, previous: number, t: T): { label: str
 export function barHeights(counts: number[]): number[] {
   const max = Math.max(...counts, 0);
   return counts.map((c) => (max === 0 ? 8 : Math.max(8, Math.round((c / max) * 100))));
-}
-
-/** Доля отработанного от плана для кольца, 0–1. */
-export function ringShare(worked: number | null, planned: number | null): number {
-  if (!worked || !planned || planned <= 0) return 0;
-  return Math.min(1, worked / planned);
 }

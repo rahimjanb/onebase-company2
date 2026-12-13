@@ -17,13 +17,22 @@ public sealed partial class CrmService
     /// <summary>Счета запасов в 1С (НСБУ): товары 29xx и материалы 10xx.</summary>
     public static readonly string[] StockAccounts = [.. FinanceChart.Goods, .. FinanceChart.Materials];
 
-    public static GoodsContext GoodsContextOf(Guid userId, IReadOnlySet<string> permissions) => new(userId, permissions.Contains(Permissions.GoodsManage));
+    public static GoodsContext GoodsContextOf(Guid userId, IReadOnlySet<string> permissions) =>
+        new(userId, permissions.Contains(Permissions.GoodsManage), permissions.Contains(Permissions.GoodsManage) || permissions.Contains(Permissions.GoodsCount));
 
     private static void RequireGoods(GoodsContext ctx)
     {
         if (!ctx.Manages)
         {
             throw new FieldForbiddenException("Это может сотрудник с правом вести товары (снабжение, руководитель продаж).");
+        }
+    }
+
+    private static void RequireCount(GoodsContext ctx)
+    {
+        if (!ctx.Counts && !ctx.Manages)
+        {
+            throw new FieldForbiddenException("Пересчёт склада ведёт кладовщик или сотрудник с правом вести товары.");
         }
     }
 

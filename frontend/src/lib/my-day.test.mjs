@@ -6,60 +6,27 @@ import {
   barHeights,
   calendarGroups,
   calendarSubtitle,
-  clock,
-  dayPill,
   daysBetween,
   duePill,
   fileKind,
   hhmm,
-  hm,
-  hmLong,
-  ringShare,
   taskStatus,
   todayIn,
   weekDelta,
-  weekTone,
 } from "./my-day.ts";
-import { titleCase } from "./users.ts";
 
 // Перевод в тестах — русский текст с подстановками, как у интерфейса без словаря.
 const t = (text, vars) => (vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : text);
 
-test("длительности: кольцо, неделя и телефон", () => {
-  assert.equal(hm(92, t), "1 ч 32 м");
-  assert.equal(hm(45, t), "45 м");
-  assert.equal(hmLong(2822, t), "47 ч 2 мин");
-  assert.equal(hmLong(480, t), "8 ч");
-  assert.equal(hmLong(12, t), "12 мин");
-  assert.equal(clock(92), "1:32");
-  assert.equal(clock(558), "9:18");
+test("время события: «08:52» из местного времени сервера", () => {
   assert.equal(hhmm("2026-10-31T08:52:00"), "08:52");
   assert.equal(hhmm("15:00:00"), "15:00");
-  assert.equal(ringShare(92, 480), 92 / 480);
-  assert.equal(ringShare(600, 480), 1);
-  assert.equal(ringShare(null, 480), 0);
 });
 
 test("сегодня по Ташкенту и разница дат", () => {
   assert.equal(todayIn(new Date("2026-10-31T20:30:00Z")), "2026-11-01");
   assert.equal(daysBetween("2026-10-31", "2026-11-02"), 2);
   assert.equal(daysBetween("2026-11-01", "2026-10-30"), -2);
-});
-
-const today = (status, extra = {}) => ({
-  status, shiftStart: "2026-10-31T09:00:00", shiftEnd: "2026-10-31T18:00:00", arrival: null, departure: null, lastMarkAt: null, workedMinutes: null,
-  plannedMinutes: 480, lateMinutes: null, earlyLeaveMinutes: null, break: null, leaveName: null, reason: null, ...extra,
-});
-
-test("пилюля статуса дня: вовремя, опоздание, не начат, выходной", () => {
-  assert.deepEqual(dayPill(today("at_work", { lateMinutes: 0 }), t), { label: "На работе · пришли вовремя", tone: "success" });
-  assert.deepEqual(dayPill(today("at_work", { lateMinutes: 12 }), t), { label: "Опоздание 12 мин", tone: "warning" });
-  assert.deepEqual(dayPill(today("not_started"), t), { label: "Рабочий день не начат", tone: "muted" });
-  assert.deepEqual(dayPill(today("day_off"), t), { label: "Выходной", tone: "muted" });
-  assert.equal(dayPill(today("out", { lastMarkAt: "2026-10-31T15:10:00" }), t).label, "Вышли в 15:10");
-  assert.equal(dayPill(null, t), null);
-  // Статус недели — не только цветом: у каждого есть подпись.
-  for (const s of ["ok", "late", "early_leave", "absent", "leave", "day_off", "not_started", "future", "unclear"]) assert.ok(weekTone(s).label, s);
 });
 
 test("срок задачи: просрочен — красный, сегодня и завтра — жёлтый, позже — дата", () => {
@@ -101,7 +68,7 @@ test("неделя календаря с понедельника", () => {
   assert.equal(parseDate("2026-11-02"), "2026-11-02");
 });
 
-test("документы, динамика и имена из Verifix", () => {
+test("документы и динамика", () => {
   assert.equal(fileKind("План продаж_ноябрь.xlsx"), "sheet");
   assert.equal(fileKind("Отчёт.pdf"), "pdf");
   assert.equal(fileKind("КП_шаблон.docx"), "doc");
@@ -110,6 +77,4 @@ test("документы, динамика и имена из Verifix", () => {
   assert.deepEqual(weekDelta(3, 3, t), { label: "как на прошлой неделе", tone: "muted" });
   assert.deepEqual(barHeights([0, 2, 4]), [8, 50, 100]);
   assert.deepEqual(barHeights([0, 0]), [8, 8]);
-  assert.equal(titleCase("BEKBERGANOV"), "Bekberganov");
-  assert.equal(titleCase("RAXIMJON XURSANDBEK O'G'LI"), "Raximjon Xursandbek O'g'li");
 });

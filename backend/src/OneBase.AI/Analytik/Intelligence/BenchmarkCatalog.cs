@@ -145,7 +145,7 @@ public static class BenchmarkCatalog
             new(Dimensions: ["product"])),
 
         // ---------- 3. Межмодульная аналитика (6) ----------
-        T("cross.triage", "cross_module", "Как продажи, закупки сырья и производство связаны в {M0} и что улучшить?", true),
+        T("cross.triage", "cross_module", "Как продажи, закупки сырья и оплаты связаны в {M0} и что улучшить?", true),
         K("cross.cash", "cross_module", "Как поступают деньги от точек по сравнению с продажами в {M0}?", c => C(c, "cash_conversion", grain: "week"),
             new("insufficient", Methods: ["cash_conversion"])),
         K("cross.plan", "cross_module", "Выполнение плана регионами за {M0}", c => C(c, "plan_variance", from: c.M0From, to: c.M0To),
@@ -241,7 +241,7 @@ public static class BenchmarkCatalog
             _ => new BenchmarkOp("contradiction", Text: "Выручка октябрь|15 258 044 356|14 100 000 000")),
         new("contra.metric_same", "contradictory", "Два аналитика дали одинаковую выручку", new BenchmarkCheck("clean"),
             _ => new BenchmarkOp("contradiction", Text: "Выручка октябрь|15 258 044 356|15 258 044 356")),
-        V("contra.limits", "contradictory", "Неполные данные без ограничений в ответе", "Производство работает стабильно.", [("Смены загружены", "inconclusive")], "flagged"),
+        V("contra.limits", "contradictory", "Неполные данные без ограничений в ответе", "Склад работает стабильно.", [("Остатки в норме", "inconclusive")], "flagged"),
 
         // ---------- 10. Нехватка данных (8) ----------
         K("missing.plan", "missing_data", "Как выполняется план по регионам?", c => C(c, "plan_variance"), new("insufficient")),
@@ -278,7 +278,7 @@ public static class BenchmarkCatalog
             new(Methods: ["describe"])),
 
         // ---------- 13. Многошаговые исследования (6) ----------
-        T("multi_step.deep", "multi_step", "Исследуй, почему падают продажи, хватает ли сырья и закупок для производства и что делать в первую очередь", true),
+        T("multi_step.deep", "multi_step", "Исследуй, почему падают продажи, хватает ли сырья и закупок и что делать в первую очередь", true),
         T("multi_step.hypothesis", "multi_step", "Проверь гипотезу: продажи зависят от числа визитов агентов", true),
         new("multi_step.waves", "multi_step", "План: регионы → группы худшего региона → агенты", new BenchmarkCheck("ok"),
             _ => new BenchmarkOp("plan", Text: """{"steps":[{"id":"s1","question":"Регионы","analyst":"analyst.sales"},{"id":"s2","question":"Группы худшего","analyst":"analyst.sales","depends_on":["s1"]},{"id":"s3","question":"Агенты","analyst":"analyst.sales","depends_on":["s2"]}]}""")),

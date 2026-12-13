@@ -36,7 +36,7 @@ public static partial class RouteIntent
         new("Закупки и снабжение", [KnowledgeSources.Procurement], ProcurementWords, ["supply"]),
         new("Задачи и проекты отделов", [KnowledgeSources.WorkTasks],
             ["задач", "проект", "просроч", "поручен", "дедлайн", "vazifa", "loyiha", "topshiriq", "вазифа", "лойиҳа", "лойиха", "топшириқ", "топширик"],
-            ["hr", "sales"], ProcurementWords),
+            ["sales"], ProcurementWords),
         new("Визиты, маршруты и полевая команда", [KnowledgeSources.SalesVisits],
             ["визит", "маршрут", "посещени", "торговых точ", "торговые точ", "торговой точ", "tashrif", "marshrut", "ташриф"],
             ["sales"]),
@@ -60,14 +60,14 @@ public static partial class RouteIntent
             ["sales", "marketing"]),
         new("Находки AI", [KnowledgeSources.AiAlerts],
             ["находк", "фокус дня", "нашел ai", "нашел ии", "нашел аи", "аномали", "topilma", "топилма"],
-            ["sales", "hr", "finance", "supply"]),
+            ["sales", "finance", "supply"]),
         new("CRM: сделки, долги клиентов, KPI менеджеров, ВЭД и партии сырья", [KnowledgeSources.CrmSales],
             ["сделк", "воронк", "crm", "срм", "kpi", "кпи", "менеджер", "вэд", "растамож", "таможн", "инвойс", "партии сырья", "партию сырья", "фура", "фуры", "фуру",
              "bitim", "menejer", "битим", "менежер"],
             ["sales", "supply"]),
         new("Сервис: заявки и плановое ТО", [KnowledgeSources.ServiceDesk],
             ["сервис", "инженер", "пусконалад", "ремонт", "гаранти", "плановое то", "техобслуж", "servis", "ta'mir", "таъмир"],
-            ["production", "sales"]),
+            ["sales", "supply"]),
         new("Товары: остатки и заказ", [KnowledgeSources.CrmGoods],
             ["товар", "запчаст", "расходник", "пора заказать", "залежал", "mahsulot", "ehtiyot qism", "маҳсулот", "эҳтиёт қисм"],
             ["supply", "sales"]),
@@ -81,11 +81,11 @@ public static partial class RouteIntent
         new("Документы базы знаний", [KnowledgeSources.Documents],
             ["регламент", "положение о", "положения о", "приказ", "инструкц", "=договор", "договора", "договору", "договоре", "договоры", "договоров", "документ", "контракт", "соглашени", "hujjat", "nizom", "shartnoma",
              "buyruq", "ҳужжат", "хужжат", "низом", "шартнома", "буйруқ", "буйрук"],
-            ["hr", "finance", "supply", "sales", "production", "marketing"]),
+            ["finance", "supply", "sales", "marketing"]),
     ];
 
     /// <summary>Отдел по умолчанию, когда область не определилась: у кого больше источников, при равенстве — в этом порядке.</summary>
-    private static readonly string[] DefaultPreference = ["sales", "finance", "hr", "supply", "production", "marketing"];
+    private static readonly string[] DefaultPreference = ["sales", "finance", "supply", "marketing"];
 
     /// <summary>Строчные буквы, «ё» → «е», все апострофы узбекской латиницы → «'».</summary>
     public static string Normalize(string? text) =>
@@ -171,7 +171,7 @@ public static partial class RouteIntent
         return (selected.Distinct().OrderBy(order.IndexOf).ToList(), denied);
     }
 
-    /// <summary>Сотрудник, когда область вопроса не определилась: больше всего источников данных у пользователя, при равенстве — продажи, финансы, HR…</summary>
+    /// <summary>Сотрудник, когда область вопроса не определилась: больше всего источников данных у пользователя, при равенстве — продажи, финансы, снабжение…</summary>
     public static string? DefaultAgent(IReadOnlyList<AgentConfig> available, IReadOnlyDictionary<string, IReadOnlySet<string>>? sources = null) =>
         available
             .Where(a => sources is null || (sources.TryGetValue(a.Code, out var s) && s.Count > 0))

@@ -217,7 +217,7 @@ internal sealed class GetDepartmentTasksTool(WorkTaskService tasks, IUserPermiss
     public override string Description =>
         "Задачи отделов OneBase (раздел «Задачи»). Возвращает: по каждому отделу, доступному пользователю, — сколько задач открыто, просрочено " +
         "и выполнено за последние days дней (по умолчанию 30); список задач — название, отдел, исполнитель, автор, приоритет, срок (yyyy-MM-dd), статус, " +
-        "просрочка в днях, дата и итог выполнения или причина отмены. Аргументы: department — код (sales, production, supply, finance, marketing, hr) " +
+        "просрочка в днях, дата и итог выполнения или причина отмены. Аргументы: department — код (sales, supply, finance, marketing) " +
         "или название отдела, без него — все доступные отделы; status — open (по умолчанию) / overdue / done / cancelled / all; assignee — исполнитель " +
         "(имя или «me»); days; limit — сколько задач в списке (20). Задачи отдела видят его сотрудники и руководство — к чужим отделам доступа нет. " +
         "Задачи торговых агентов и супервайзеров — не здесь, а в get_field_tasks.";
@@ -227,7 +227,7 @@ internal sealed class GetDepartmentTasksTool(WorkTaskService tasks, IUserPermiss
         "Задачи полевой команды продаж — get_field_tasks.";
 
     public override JsonElement InputSchema { get; } = Schema(
-        ("department", new { type = "string", description = "Отдел: код (sales, production, supply, finance, marketing, hr) или название («Финансы»). Без отдела — все отделы, доступные пользователю." }),
+        ("department", new { type = "string", description = "Отдел: код (sales, supply, finance, marketing) или название («Финансы»). Без отдела — все отделы, доступные пользователю." }),
         ("status", new
         {
             type = "string",

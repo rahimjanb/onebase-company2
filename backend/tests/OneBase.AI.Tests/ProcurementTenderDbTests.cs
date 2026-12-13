@@ -36,7 +36,7 @@ public class ProcurementTenderDbTests(DataManagerDb fixture) : IClassFixture<Dat
             new User { Login = $"tn-kpr-{s}", FullName = "Кладовщик", Department = dept }, Guid.Empty, s);
         db.Users.AddRange(org.Employee, org.Supply, org.Director, org.Keeper);
         await db.SaveChangesAsync();
-        return org with { Raw = await db.ProcurementCategories.Where(c => c.Code == "raw_materials").Select(c => c.Id).SingleAsync() };
+        return org with { Raw = await TestRawCategory.EnsureAsync(db) };
     }
 
     private async Task<T> As<T>(User user, string[] permissions, Func<ProcurementTenderService, ProcurementContext, Task<T>> act)

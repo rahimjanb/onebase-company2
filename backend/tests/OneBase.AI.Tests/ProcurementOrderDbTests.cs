@@ -288,6 +288,12 @@ public class ProcurementOrderDbTests(DataManagerDb fixture) : IClassFixture<Data
     public async Task Supplier_import_reads_real_world_sheet_with_continuation_rows_and_uzbek_headers()
     {
         var org = await SeedAsync();
+        using (var scope = fixture.Services.CreateScope())
+        {
+            // «сирё» в таблице — категория «Сырьё»: системной такой нет, её заводят в настройках снабжения.
+            await TestRawCategory.EnsureAsync(scope.ServiceProvider.GetRequiredService<OneBaseDbContext>());
+        }
+
         var s = Guid.NewGuid().ToString("N")[..5];
         var inn = $"30{Random.Shared.Next(1_000_000, 9_999_999)}";
         using var book = new XLWorkbook();

@@ -4,14 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  Boxes,
   BrainCircuit,
   ChartNoAxesColumn,
   ClipboardList,
   ClipboardPen,
   Database,
   DatabaseZap,
-  FlaskConical,
   Gavel,
   Grid3x3,
   Handshake,
@@ -26,7 +24,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   Truck,
-  UserPlus,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -51,10 +48,8 @@ const consultant: Section = { href: "/consultant", label: "Консультан�
 const sales: Section = { href: "/sales", label: "Продажи", icon: ChartNoAxesColumn };
 const tasksHref = "/tasks";
 
-/** На месте «Продаж» у тех, кому продажи не открыты: раздел своей роли. Техкарты — внутри «Технолога». */
+/** На месте «Продаж» у тех, кому продажи не открыты: раздел своей роли. */
 const roleSections: Record<RoleTab, Section> = {
-  recruitment: { href: "/hr/recruitment", label: "Подбор", icon: UserPlus },
-  technologist: { href: "/production/technologist", label: "Технолог", icon: FlaskConical, also: ["/production/recipes"] },
   procurement: { href: "/procurement", label: "Снабжение", icon: Truck },
 };
 
@@ -64,14 +59,13 @@ const fanSections: (FanItem & { allowed: (p: readonly string[]) => boolean })[] 
   { href: "/crm", label: "CRM", icon: Handshake, color: "#0ea5e9", allowed: (p) => canOpen("/crm", p) },
   { href: "/goods", label: "Товары", icon: Package, color: "#0d9488", allowed: (p) => canOpen("/goods", p) },
   { href: "/service", label: "Сервис", icon: Wrench, color: "#f97316", allowed: (p) => canOpen("/service", p) },
-  { href: "/departments", label: "Отделы", icon: Grid3x3, color: "#22b573", also: ["/sales", "/procurement", "/production", "/hr", "/finance"], allowed: (p) => canOpen("/departments", p) },
+  { href: "/departments", label: "Отделы", icon: Grid3x3, color: "#22b573", also: ["/sales", "/procurement", "/finance"], allowed: (p) => canOpen("/departments", p) },
   { href: "/base", label: "Файлы", icon: Database, color: "#ff8a00", also: ["/files"], allowed: (p) => canOpen("/base", p) },
   { href: "/data-manager", label: "Данные", icon: DatabaseZap, color: "#14b8a6", allowed: (p) => canOpen("/data-manager", p) },
   { href: tasksHref, label: "Задачи", icon: ClipboardList, color: "#8b5cf6", allowed: (p) => canOpen(tasksHref, p) },
   { href: "/campaigns", label: "Рассылки", icon: Send, color: "#0878ff", allowed: (p) => canOpen("/campaigns", p) },
   // Последним из разделов: вкладки нижней панели добираются из веера по порядку — у существующих ролей они не меняются.
   { href: "/requests", label: "Заявки", icon: ClipboardPen, color: "#f59e0b", allowed: (p) => canOpen("/requests", p) },
-  { href: "/twin", label: "Двойник", icon: Boxes, color: "#6366f1", allowed: (p) => canOpen("/twin", p) },
   { href: "/analytik", label: "Аналитик", icon: BrainCircuit, color: "#7c3aed", allowed: (p) => canOpen("/analytik", p) },
   { href: "/campaigns?new=1", label: "Новая рассылка", icon: MessageSquarePlus, color: "#f43f5e", action: true, allowed: (p) => canOpen("/campaigns", p) },
 ];
@@ -82,17 +76,16 @@ const isCurrent = (pathname: string, s: Section) => {
   return s.exact ? pathname === s.href : under(s.href) || (s.also ?? []).some(under);
 };
 
-/** Экраны во весь рост со своим полем ввода внизу — без нижней панели: открытый диалог в «Диалогах Telegram» подбора. */
-// Без нижнего меню: диалог Telegram в подборе и симулятор Аналитика (у него своя закреплённая панель «Параметры / Сохранить»).
-const fullScreen = (pathname: string) => /^\/hr\/recruitment\/telegram\/[^/]+/.test(pathname) || pathname === "/analytik/simulator";
+/** Экраны во весь рост без нижней панели: симулятор Аналитика (у него своя закреплённая панель «Параметры / Сохранить»). */
+const fullScreen = (pathname: string) => pathname === "/analytik/simulator";
 
 /**
  * Нижняя панель на телефоне, как в нативном приложении: стеклянная панель со скруглённым верхом, четыре вкладки и синяя кнопка меню
  * (четыре квадрата) по центру. Кнопка раскрывает веер круглых кнопок над панелью — остальные разделы (по правам) и «Новая рассылка»; фон затемняется
  * и размывается. Закрывается повторным нажатием, тапом по фону, Esc или выбором пункта. «Профиль» — шторка с темой и языком, привязкой Telegram
  * и выходом.
- * Вкладки: «Главная», «Консультант» (AI-консультант), «Продажи»; без прав на продажи на их месте — раздел роли: HR — «Подбор», технолог —
- * «Технолог», снабженец — «Снабжение» (lib/mobile-tabs). Нет доступа к вкладке и нет своей роли — первый доступный раздел из веера
+ * Вкладки: «Главная», «Консультант» (AI-консультант), «Продажи»; без прав на продажи на их месте — раздел роли: снабженец —
+ * «Снабжение» (lib/mobile-tabs). Нет доступа к вкладке и нет своей роли — первый доступный раздел из веера
  * («Задачи», «Отделы» …). Панель в потоке под областью
  * прокрутки — не двигается при прокрутке; при открытой клавиатуре прячется. Отступ снизу — под полоску «домой» (safe area).
  */
@@ -114,7 +107,7 @@ export function MobileNav({ me, canOpenSettings, permissions }: { me: Me | null;
     const candidates = [
       ...(allowed((p) => canOpen("/", p)) ? [home] : []),
       ...(allowed((p) => canOpen("/consultant", p)) ? [consultant] : []),
-      // Продажи — или, без прав на них, раздел своей роли (HR, технолог, снабженец).
+      // Продажи — или, без прав на них, раздел своей роли (технолог, снабженец).
       ...(allowed((p) => p.includes("sales.read")) ? [sales] : role ? [roleSections[role]] : []),
     ];
     const sections = fanSections.filter((s) => allowed(s.allowed));

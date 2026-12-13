@@ -308,10 +308,20 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
                 SupplyActive = db.Users.Any(u => u.Id == x.SupplyApproverId && u.IsActive),
             })
             .FirstOrDefaultAsync(ct);
+        // Финансист не выбран (или отключён) — согласует единственный сотрудник с ролью «Финансы»: иначе заявки на закупку ждали бы шаг
+        // финансиста без согласующего. Если таких несколько — финансиста нужно выбрать в «Настройки → Отделы → Снабжение».
+        var finance = s is { FinanceActive: true } ? s.FinanceApproverId : await SingleFinanceAsync(ct);
         return s is null
-            ? new RouteSettings(null, null, ProcurementSettings.DefaultDirectorLimit)
-            : new RouteSettings(s.FinanceActive ? s.FinanceApproverId : null, s.DirectorActive ? s.DirectorApproverId : null, s.DirectorLimit,
+            ? new RouteSettings(finance, null, ProcurementSettings.DefaultDirectorLimit)
+            : new RouteSettings(finance, s.DirectorActive ? s.DirectorApproverId : null, s.DirectorLimit,
                 s.SupplyActive ? s.SupplyApproverId : null, ProcurementRawRoute.Parse(s.RawRouteSteps));
+    }
+
+    private async Task<Guid?> SingleFinanceAsync(CancellationToken ct)
+    {
+        var ids = await db.Users.AsNoTracking().Where(u => u.IsActive && u.Roles.Any(x => x.Role.Name == ProcurementPeople.FinanceRole))
+            .Select(u => u.Id).Take(2).ToListAsync(ct);
+        return ids.Count == 1 ? ids[0] : null;
     }
 
     /// <summary>Кто согласует шаг «руководитель снабжения»: выбранный в настройках, а пока не выбран — руководители отдела «Снабжение».</summary>

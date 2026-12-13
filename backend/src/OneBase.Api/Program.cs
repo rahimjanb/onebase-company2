@@ -78,7 +78,7 @@ app.Use(async (context, next) =>
     await next(context);
 });
 app.UseExceptionHandler();
-// Выключенные модули (Modules:Disabled, AppModules): их API — 404, в том числе там, где отдельного права нет (цифровой двойник).
+// Выключенные модули (Modules:Disabled, AppModules): их API — 404.
 app.Use(async (context, next) =>
 {
     if (OneBase.Application.Security.AppModules.OffByPath(context.Request.Path.Value) is { } off)
@@ -91,7 +91,7 @@ app.Use(async (context, next) =>
     await next(context);
 });
 // Подключение папок отделов к Windows (WebDAV): свой вход по логину отдела, без JWT сайта. Снаружи — nginx :82 (FILE_STORAGE_DOMAIN):
-// он передаёт адрес без изменений (https://files.example.com/production → /production) и ставит X-Dav-Root; nginx :80 и :81 этот заголовок
+// он передаёт адрес без изменений (https://files.example.com/sales → /sales) и ставит X-Dav-Root; nginx :80 и :81 этот заголовок
 // у клиента стирают. Напрямую к API (на сервере) — /dav/….
 app.MapWhen(http => http.Request.Headers.ContainsKey("X-Dav-Root"), dav => dav.Run(OneBase.Api.Files.WebDavHandler.HandleAsync));
 app.Map("/dav", dav => dav.Run(OneBase.Api.Files.WebDavHandler.HandleAsync));

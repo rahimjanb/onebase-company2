@@ -45,8 +45,6 @@ public static class KnowledgeSources
     /// <summary>Задачи отделов OneBase: открытые, просроченные, выполненные, исполнители.</summary>
     public const string WorkTasks = "work.tasks";
 
-    /// <summary>HR (Verifix): сотрудники, посещаемость, опоздания, отсутствия, рабочее время и табели.</summary>
-    public const string HrAttendance = "hr.attendance";
     public const string SupplyProviders = "supply.providers";
 
     /// <summary>
@@ -137,11 +135,6 @@ public static class KnowledgeSources
             "sales.PnlValues, Regions, Directions, ai.DataChangeSets, DataFiles", "Продажи: P&L", Permissions.FinanceRead),
         new(WorkTasks, "Задачи отделов", "Задачи отделов OneBase: открытые, просроченные и выполненные, исполнители, сроки — только отделы, доступные пользователю.",
             "work.Tasks", "Задачи", Permissions.WorkTasks),
-        new(HrAttendance, "HR: сотрудники и посещаемость",
-            "Сотрудники из Verifix (подразделение, должность, график, статус, приём и увольнение), приходы и уходы, опоздания, ранние уходы, " +
-            "отсутствия, отпуска и больничные по документам Verifix, отработанные часы, табели и отчёты по подразделениям. ФОТ, кандидатов и оценок нет.",
-            "hr.Employees, References, AttendanceEvents, TimesheetDays, SyncRuns",
-            "HR: обзор, сотрудники, посещаемость, опоздания и отсутствия, рабочее время и табели, отчёты", Permissions.HrRead),
         new(Telegram, "Telegram: автоотчёты и рассылки",
             "Автоматические отчёты в Telegram (расписание 13 запусков, получатели РМ/СВ/ТП, отправки и ошибки) и рассылки (статусы, доставка).",
             "telegram.ReportJobs, ReportRuns, ReportSubscriptions, ReportDeliveries, Campaigns, CampaignRecipients",
@@ -151,7 +144,7 @@ public static class KnowledgeSources
             "ai.Alerts", "Обзор → Фокус дня; AI → Находки", Permissions.AgentsRun),
         new(Analytik.AnalytikTools.Source, "OneBase Intelligence (Аналитик)",
             "Каталог всей базы OneBase и запросы к ней по типизированному плану (только чтение, по правам пользователя), панель компании, план закупок, " +
-            "склад сырья, производство, финансы, персонал, прогнозы, риски, качество данных, управленческие отчёты. Только у команды «Аналитик».",
+            "склад сырья, финансы, прогнозы, риски, качество данных, управленческие отчёты. Только у команды «Аналитик».",
             "Все доступные таблицы (каталог analytik.*), analytik.Insights, Forecasts, Reports", "Аналитик", Permissions.AnalytikUse),
         new(CrmSales, "CRM и продажи компании",
             "Сделки и воронка (этапы, вероятность, суммы и валюты, ожидаемое закрытие, следующий шаг), журнал продаж и долги клиентов с просрочкой, " +

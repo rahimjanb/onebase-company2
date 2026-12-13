@@ -1,4 +1,4 @@
-import { Factory, Handshake, Landmark, Megaphone, Truck, Users, type LucideIcon } from "lucide-react";
+import { Handshake, Landmark, Megaphone, Truck, type LucideIcon } from "lucide-react";
 import type { RawAuthor, RawStep } from "./procurement";
 
 /** «Настройки → Отделы» (GET /api/settings/departments): отделы, руководители, маршрут заявок снабжения (GET /api/procurement/settings). */
@@ -29,20 +29,16 @@ export type SupplySettings = {
   supplyHeads?: string[] | null;
   /** Маршрут заявок «Закупка сырья»: шаги согласования по автору заявки. */
   rawSteps?: Record<RawAuthor, RawStep[]> | null;
-  /** Перерасход сырья по заданию на выпуск, %, выше которого строка помечается и руководитель производства получает уведомление. */
-  overconsumptionPercent?: number | null;
 };
 
-export const departmentIcons: Record<string, LucideIcon> = { sales: Handshake, production: Factory, supply: Truck, finance: Landmark, marketing: Megaphone, hr: Users };
+export const departmentIcons: Record<string, LucideIcon> = { sales: Handshake, supply: Truck, finance: Landmark, marketing: Megaphone };
 
 /** Что настраивается в отделе — подпись карточки и страницы; продажи настраиваются в своём разделе. */
 export const departmentAbout: Record<string, string> = {
   supply: "Маршрут согласования заявок на закупку: руководитель отдела, финансист, директор и лимит покупки без директора.",
   sales: "Оргструктура продаж, СВР, дилеры и цели — в разделе «Продажи: оргструктура и цели».",
-  production: "Руководители отдела: согласуют заявки сотрудников и управляют задачами отдела.",
   finance: "Руководители отдела: согласуют заявки сотрудников и управляют задачами отдела.",
   marketing: "Руководители отдела: согласуют заявки сотрудников и управляют задачами отдела.",
-  hr: "Руководители отдела: согласуют заявки сотрудников и управляют задачами отдела.",
 };
 
 /** «5 000 000» → 5000000; не число — null. */

@@ -36,6 +36,6 @@ public class IntegrationConnection
     public bool? LastTestOk { get; set; }
     public string? LastTestMessage { get; set; }
 
-    /// <summary>Прочие несекретные настройки интеграции (JSON), например у Verifix — client_id, организация, расписание синхронизации.</summary>
+    /// <summary>Прочие несекретные настройки интеграции (JSON), например расписание синхронизации.</summary>
     public string? SettingsJson { get; set; }
 }

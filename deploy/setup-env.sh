@@ -45,15 +45,16 @@ MINIO_ROOT_USER=onebase
 MINIO_ROOT_PASSWORD=$(secret 24)
 MINIO_BUCKET=onebase-files
 
-JWT_ISSUER=onebase
-JWT_AUDIENCE=onebase
+JWT_ISSUER=company2
+JWT_AUDIENCE=company2
 JWT_SIGNING_KEY=$(secret 48)
 
-# База переносится дампом — первый администратор уже есть, заново не создаётся.
+# Первый администратор создаётся после запуска: bash deploy/reset-admin.sh ЛОГИН (пароль вводится скрыто, не хранится в .env).
 SEED_ADMIN_EMAIL=
 SEED_ADMIN_PASSWORD=
 
-# Ключи AI и токены Linko хранятся в базе (зашифрованы) и переезжают вместе с ней — здесь пусто.
+# Ключи AI и токены company2 задаются в интерфейсе («Настройки → AI», «Интеграции») и хранятся в базе зашифрованными — здесь пусто.
+# Ключи и токены OneBase №1 сюда не копировать: у company2 — свои.
 LLM_PROVIDER=
 LLM_API_KEY=
 LLM_MODEL=
@@ -69,3 +70,4 @@ EOF
 
 chmod 600 .env
 echo "Готово: .env создан (доступ только владельцу)."
+echo "Дальше: docker compose up -d --build, затем первый администратор: bash deploy/reset-admin.sh ЛОГИН"

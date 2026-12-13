@@ -580,7 +580,7 @@ export function MissingInputs({
   const rest = inputs.filter((d) => !primary.includes(d));
   const [more, setMore] = useState(false);
   const known: Record<string, string> = {
-    "input.capacity": s?.capacityKgDay != null ? `${t("По сменам OneBase")}: ${num(s.capacityKgDay, 0)} ${t("кг/сут")}` : t("Смен нет — без ввода мощность не проверяется"),
+    "input.capacity": s?.capacityKgDay != null ? `${t("По сменам OneBase")}: ${num(s.capacityKgDay, 0)} ${t("кг/сут")}` : t("Без ввода мощность не проверяется"),
     "input.salary": t("Зарплат вне продаж в OneBase нет"),
     "input.opex": t("Расходов компании в OneBase нет"),
     "input.cash": t("Остатка денег в OneBase нет"),

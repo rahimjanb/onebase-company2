@@ -104,7 +104,7 @@ public sealed class TelegramCampaignService(
 
     // ---------- Справочники мастера ----------
 
-    /// <summary>Аккаунты для рассылок продаж: без аккаунтов, отданных другим подразделениям (номер HR в рассылках продаж не нужен).</summary>
+    /// <summary>Аккаунты для рассылок продаж: без аккаунтов, отданных другим подразделениям (их номера в рассылках продаж не нужны).</summary>
     public async Task<IReadOnlyList<CampaignAccount>> AccountsAsync(CancellationToken ct = default) =>
         await db.AccountsServing(TelegramDepartments.Sales).AsNoTracking().OrderBy(a => a.CreatedAt)
             .Select(a => new CampaignAccount(a.Id, a.Name, a.Username, a.Status.ToString())).ToListAsync(ct);

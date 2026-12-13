@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   BrainCircuit,
-  Boxes,
   Building2,
   CalendarDays,
   ChartColumn,
@@ -50,8 +49,7 @@ export const navGroups: NavGroup[] = [
       { href: "/crm", label: "CRM", icon: Handshake },
       { href: "/goods", label: "Товары", icon: Package },
       { href: "/service", label: "Сервис", icon: Wrench },
-      { href: "/twin", label: "Цифровой двойник", icon: Boxes, short: "Двойник" },
-      { href: "/departments", label: "Отделы", icon: Building2, also: ["/sales", "/procurement", "/production", "/hr", "/finance"] },
+      { href: "/departments", label: "Отделы", icon: Building2, also: ["/sales", "/procurement", "/finance"] },
       { href: "/tasks", label: "Задачи", icon: ListChecks },
       { href: "/requests", label: "Заявки", icon: ClipboardPen },
       { href: "/reports", label: "Отчёты", icon: ChartColumn, soon: true, badge: "скоро" },

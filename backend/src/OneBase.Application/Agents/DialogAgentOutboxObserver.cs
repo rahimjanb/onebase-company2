@@ -7,7 +7,7 @@ using OneBase.Domain.Telegram;
 namespace OneBase.Application.Agents;
 
 /// <summary>
-/// Сообщение отдела с ИИ-агентом (не HR — у HR свой центр исключений) не ушло: диалог — сотруднику, тем, кто управляет агентом, — уведомление.
+/// Сообщение отдела с ИИ-агентом (не продаж) не ушло: диалог — сотруднику, тем, кто управляет агентом, — уведомление.
 /// История отправленных сообщений записывается общим наблюдателем очереди.
 /// </summary>
 public sealed class DialogAgentOutboxObserver(IAppDbContext db, DialogAgentDelivery delivery, TimeProvider clock) : ITelegramOutboxObserver
@@ -16,7 +16,7 @@ public sealed class DialogAgentOutboxObserver(IAppDbContext db, DialogAgentDeliv
 
     public async Task OnFailedAsync(TelegramOutgoingMessage row, CancellationToken ct)
     {
-        if (row.ConversationId is not { } conversationId || row.Department is TelegramDepartments.Hr or TelegramDepartments.Sales)
+        if (row.ConversationId is not { } conversationId || row.Department is TelegramDepartments.Sales)
         {
             return;
         }
