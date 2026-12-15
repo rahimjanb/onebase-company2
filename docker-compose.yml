@@ -4,10 +4,18 @@
 # PostgreSQL 55433, Redis 56379, Qdrant 56333-56334, MinIO 59000-59001, nginx 58080.
 name: company2
 
+# Журналы контейнеров: не больше 3 файлов по 20 МБ на службу — без ограничения за месяцы они займут диск сервера.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -25,6 +33,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *logging
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
     volumes:
       - redis-data:/data
@@ -39,6 +48,7 @@ services:
   qdrant:
     image: qdrant/qdrant@sha256:12364fe851b9f17356fc88189fc06d1b521262e04659ec7345975b00c9246a10 # v1.19.1
     restart: unless-stopped
+    logging: *logging
     volumes:
       - qdrant-data:/qdrant/storage
     ports:
@@ -49,6 +59,7 @@ services:
     # Официальные образы minio/minio больше не публикуются; pgsty/minio — поддерживаемый форк community-версии.
     image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372 # RELEASE.2026-08-04T00-00-00Z
     restart: unless-stopped
+    logging: *logging
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -62,9 +73,13 @@ services:
   api:
     build: ./backend
     restart: unless-stopped
+    logging: *logging
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       TZ: Asia/Tashkent # «сегодня» и текущий месяц продаж — по Ташкенту
+      # Сервер 4 ГБ / 2 ядра: обычный сборщик мусора вместо серверного и экономия памяти — API держит в разы меньше памяти.
+      DOTNET_gcServer: "0"
+      DOTNET_GCConserveMemory: "5"
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD}
       Jwt__Issuer: ${JWT_ISSUER}
@@ -107,15 +122,19 @@ services:
   web:
     build: ./frontend
     restart: unless-stopped
+    logging: *logging
     environment:
       API_INTERNAL_URL: http://api:8080
       TZ: Asia/Tashkent
+      # Сервер 4 ГБ: куча Node.js до 768 МБ (по умолчанию — около половины памяти сервера).
+      NODE_OPTIONS: --max-old-space-size=768
     depends_on:
       - api
 
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
+    logging: *logging
     # Шаблон: при старте nginx подставляет PUBLIC_HOST (публичный домен) и пишет conf.d/default.conf.
     volumes:
       - ./infra/nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
@@ -137,6 +156,7 @@ services:
       context: ./backend
       dockerfile: src/OneBase.Finance.Integration.Worker/Dockerfile
     restart: unless-stopped
+    logging: *logging
     profiles: ["onec"]
     environment:
       TZ: Asia/Tashkent
@@ -171,6 +191,7 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
+    logging: *logging
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}

@@ -4,6 +4,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Сборка API берёт до ~3,2 ГБ памяти, а система при этом работает: без swap на сервере 4 ГБ компилятор убивается (код 137).
+if [[ -r /proc/meminfo ]]; then
+  total_kb=$(awk '/^(MemTotal|SwapTotal):/{s+=$2} END{print s}' /proc/meminfo)
+  if (( total_kb < 8 * 1024 * 1024 )); then
+    echo "Памяти вместе со swap меньше 8 ГБ — сборка API не поместится. Сначала swap: docs/deploy.md, раздел 2." >&2
+    exit 1
+  fi
+fi
+
 before=$(git rev-parse HEAD)
 git pull --ff-only
 # Служба 1С (профиль «onec») собирается вместе с API, если профиль включён в .env (COMPOSE_PROFILES=…,onec):

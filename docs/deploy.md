@@ -5,7 +5,7 @@
 отделы, роли и справочники CRM. Первого администратора создаёт `deploy/reset-admin.sh`, сотрудников — администратор
 в «Настройки → Пользователи и роли».
 
-Что нужно на сервере: Ubuntu 22.04 или 24.04, от 4 ГБ памяти (сборка фронтенда; для работы лучше 8 ГБ), от 20 ГБ диска,
+Что нужно на сервере: Ubuntu 22.04 или 24.04, от 4 ГБ памяти и 2 ядер, swap 8 ГБ (обязателен при 4 ГБ — см. ниже), от 30 ГБ диска,
 доступ по SSH. Домен — в Cloudflare. Название компании-клиента в домене, имени туннеля и именах на сервере не используется.
 
 ## 1. Cloudflare Tunnel
@@ -27,12 +27,16 @@ curl -fsSL https://get.docker.com | sudo sh          # Docker и docker compose 
 sudo usermod -aG docker "$USER"                     # затем выйти и зайти по SSH заново
 ```
 
-Swap на 6 ГБ — без него сборка API на сервере с 4 ГБ памяти падает с `exit code 137` (компилятору не хватает памяти):
+**Swap 8 ГБ.** Компилятор API на пике берёт около 3,2 ГБ — на сервере с 4 ГБ без swap он убивается (`exit code 137`),
+а `deploy/update.sh` без swap сборку не начинает. Работающей системе хватает обычной памяти (около 1–1,5 ГБ): swappiness 10 —
+swap используется только при нехватке, то есть во время сборки.
 
 ```bash
 swapon --show                                       # пусто — swap нет
-sudo fallocate -l 6G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab   # swap и после перезагрузки
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-onebase.conf && sudo sysctl -p /etc/sysctl.d/99-onebase.conf
+free -h                                             # Swap: 8,0Gi
 ```
 
 Репозиторий закрытый — сервер читает его своим ключом (deploy key, только чтение):
@@ -62,7 +66,7 @@ cd ~/onebase-company2
 bash deploy/setup-env.sh                  # спросит домен и токен туннеля; пароли и ключ JWT сгенерирует сам
 docker compose build api                  # по одному образу: вместе не помещаются в память небольшого сервера
 docker compose build web
-docker compose up -d                      # первая сборка — 15–25 минут
+docker compose up -d                      # на 2 ядрах: API — 10–20 минут, сайт — 5–10
 
 curl -s http://127.0.0.1:58080/health     # ответ: Healthy
 docker compose ps                         # все сервисы Up, cloudflared тоже
@@ -89,7 +93,8 @@ bash deploy/reset-admin.sh ЛОГИН          # первый администр
 cd ~/onebase-company2 && bash deploy/update.sh
 ```
 
-Скрипт забирает новую версию из GitHub, пересобирает `api` и `web`, перезапускает и ждёт ответа `/health`.
+Скрипт забирает новую версию из GitHub, по очереди пересобирает `api` и `web` (на 2 ядрах — 15–30 минут; система
+в это время работает, но медленнее — обновлять лучше вечером), перезапускает и ждёт ответа `/health`.
 Миграции базы применяются при старте API. Данные (тома Docker) не затрагиваются. Если изменилась конфигурация nginx
 или `docker-compose.yml`, скрипт сам пересоздаёт контейнер nginx.
 
