@@ -82,9 +82,12 @@ curl -X POST http://localhost:5180/api/auth/login \
 
 ## Продакшен
 
+Пошагово — [docs/deploy.md](docs/deploy.md): Cloudflare Tunnel, подготовка сервера, первый администратор, обновление.
+
 ```bash
-docker compose up -d --build                    # всё за Nginx на :80
-docker compose --profile tunnel up -d           # + Cloudflare Tunnel (нужен CLOUDFLARE_TUNNEL_TOKEN)
+bash deploy/setup-env.sh                        # .env: домен, токен туннеля, пароли (COMPOSE_PROFILES=tunnel)
+docker compose up -d --build                    # всё за nginx (127.0.0.1:58080) и Cloudflare Tunnel
+bash deploy/reset-admin.sh ЛОГИН                # первый администратор
 ```
 
 ## API
