@@ -12,7 +12,10 @@ services="api web"
 if docker compose config --services 2>/dev/null | grep -qx onec-worker; then
   services="$services onec-worker"
 fi
-docker compose build $services
+# По одному образу: сборка API и фронтенда вместе не помещается в память небольшого сервера.
+for service in $services; do
+  docker compose build "$service"
+done
 docker compose up -d
 # nginx читает шаблон только при старте: если конфигурация изменилась, пересоздаём контейнер,
 # иначе новые настройки не применятся.

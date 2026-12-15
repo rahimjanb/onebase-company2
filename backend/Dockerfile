@@ -3,7 +3,9 @@ WORKDIR /src
 COPY Directory.Build.props OneBase.slnx ./
 COPY src/ src/
 RUN dotnet restore src/OneBase.Api/OneBase.Api.csproj
-RUN dotnet publish src/OneBase.Api/OneBase.Api.csproj -c Release -o /app --no-restore
+# По одному проекту за раз и без сервера компиляции: на сервере с 4 ГБ параллельная сборка не помещается в память
+# (компилятор убивается с кодом 137).
+RUN dotnet publish src/OneBase.Api/OneBase.Api.csproj -c Release -o /app --no-restore -m:1 -p:UseSharedCompilation=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

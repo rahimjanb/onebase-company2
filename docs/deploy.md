@@ -27,6 +27,14 @@ curl -fsSL https://get.docker.com | sudo sh          # Docker и docker compose 
 sudo usermod -aG docker "$USER"                     # затем выйти и зайти по SSH заново
 ```
 
+Swap на 6 ГБ — без него сборка API на сервере с 4 ГБ памяти падает с `exit code 137` (компилятору не хватает памяти):
+
+```bash
+swapon --show                                       # пусто — swap нет
+sudo fallocate -l 6G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab   # swap и после перезагрузки
+```
+
 Репозиторий закрытый — сервер читает его своим ключом (deploy key, только чтение):
 
 ```bash
@@ -52,7 +60,9 @@ git clone git@github-onebase:rahimjanb/onebase-company2.git ~/onebase-company2
 ```bash
 cd ~/onebase-company2
 bash deploy/setup-env.sh                  # спросит домен и токен туннеля; пароли и ключ JWT сгенерирует сам
-docker compose up -d --build              # первая сборка — 5–15 минут
+docker compose build api                  # по одному образу: вместе не помещаются в память небольшого сервера
+docker compose build web
+docker compose up -d                      # первая сборка — 15–25 минут
 
 curl -s http://127.0.0.1:58080/health     # ответ: Healthy
 docker compose ps                         # все сервисы Up, cloudflared тоже
@@ -92,4 +102,4 @@ cd ~/onebase-company2 && bash deploy/update.sh
 | «This page couldn't load», в логе web — `does not match origin` | В `.env` нет `PUBLIC_HOST=ваш-домен`; добавить и `docker compose up -d` |
 | После входа снова страница входа | Сайт открыт по http — сессия ставится только по https. nginx перенаправляет сам, если задан `PUBLIC_HOST` |
 | «Неверный логин или пароль» у администратора | `bash deploy/reset-admin.sh ЛОГИН` — новый пароль (вводится скрыто), вход включается, роль «Администратор»; логина нет — создаётся |
-| Сборка падает по памяти | Меньше 4 ГБ: добавить swap (`sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`) |
+| Сборка падает: `exit code 137`, `"csc" exited with code 137` | Не хватило памяти: swap (раздел 2), образы собирать по одному — `docker compose build api`, затем `docker compose build web` |
