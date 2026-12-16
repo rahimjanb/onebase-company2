@@ -33,6 +33,14 @@ import {
   Users,
   Wallet,
   FileText,
+  Package,
+  History,
+  Building2,
+  Download,
+  Printer,
+  Ban,
+  ShieldCheck,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import { useT } from "@/i18n/client";
@@ -51,6 +59,11 @@ export const STEP_ICON: Record<WhatsNewIcon, LucideIcon> = {
   agentsKpi: TriangleAlert,
   pulse: HeartPulse,
   weeklyPdf: FileText,
+  stockSale: Package,
+  corrections: History,
+  quotes: FileText,
+  quoteSettings: Building2,
+  sheetsImport: FileSpreadsheet,
 };
 
 /** Цвет шага: текст и мягкий фон метки, переменная для свечения превью. */
@@ -370,6 +383,118 @@ export function WhatsNewPreview({ icon, color }: { icon: WhatsNewIcon; color: Wh
             <Chip icon={MapPin} tone={c.text}>{t("Регионы и СВР")}</Chip>
             <Chip icon={Store} tone={c.text}>{t("ДМП")}</Chip>
             <Chip icon={Target} tone={c.text}>{t("Цели")}</Chip>
+          </div>
+        </Card>
+      );
+    case "stockSale":
+      // Форма отгрузки: позиции склада с доступным остатком; последней не хватает — продажа не проводится.
+      return (
+        <Card icon={Package} color={color} title={t("Новая отгрузка")} badge="SL-…">
+          {[
+            { w: "58%", ok: true },
+            { w: "44%", ok: true },
+            { w: "50%", ok: false },
+          ].map((row, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-line-strong/70">
+                <Package className="size-3 text-ink-3" />
+              </span>
+              <Line w={row.w} className="flex-1" />
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.ok ? "bg-ok/15 text-ok" : "bg-bad/15 text-bad"}`}>
+                {row.ok ? t("доступно") : t("не хватает")}
+              </span>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={ShieldCheck} tone={c.text}>{t("Одна операция")}</Chip>
+            <Chip icon={Lock} tone={c.text}>{t("Без минуса")}</Chip>
+          </div>
+        </Card>
+      );
+    case "corrections":
+      // Журнал исправлений: было (зачёркнуто) → стало, причина; отмена со сторно.
+      return (
+        <Card icon={History} color={color} title={t("Журнал исправлений")} badge={t("с причиной")}>
+          {[0, 1].map((i) => (
+            <div key={i} className="flex flex-col gap-1.5 rounded-[10px] bg-muted px-3 py-2">
+              <span className="flex items-center gap-2">
+                <span className="w-12 shrink-0 text-[11px] text-ink-3">{t("Было")}</span>
+                <span aria-hidden className="relative block h-2 rounded-full bg-line-strong opacity-60" style={{ width: i ? "36%" : "48%" }}>
+                  <span className="absolute inset-x-0 top-1/2 h-px bg-ink-3" />
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <span className={`w-12 shrink-0 text-[11px] font-semibold ${c.text}`}>{t("Стало")}</span>
+                <span aria-hidden className={`block h-2 rounded-full ${c.dot}`} style={{ width: i ? "42%" : "54%" }} />
+              </span>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Ban} tone={c.text}>{t("Отмена")}</Chip>
+            <Chip icon={Undo2} tone={c.text}>{t("Возврат на склад")}</Chip>
+          </div>
+        </Card>
+      );
+    case "quotes":
+      // КП: позиции трёх видов, итог с НДС, кнопки PDF.
+      return (
+        <Card icon={FileText} color={color} title={t("Коммерческое предложение")} badge={t("Маржа 40 %")}>
+          {[
+            { label: t("в наличии"), w: "52%" },
+            { label: t("под заказ"), w: "60%" },
+            { label: t("работа"), w: "40%" },
+          ].map((row) => (
+            <div key={row.label} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.soft} ${c.text}`}>{row.label}</span>
+              <Line w={row.w} className="flex-1" />
+              <Line w="16%" />
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Download} tone={c.text}>{t("Скачать PDF")}</Chip>
+            <Chip icon={Printer} tone={c.text}>{t("Открыть PDF")}</Chip>
+            <Chip>{t("НДС 12 %")}</Chip>
+          </div>
+        </Card>
+      );
+    case "quoteSettings":
+      // Настройки КП: логотип и реквизиты (плашки без текста), значения по умолчанию.
+      return (
+        <Card icon={Building2} color={color} title={t("Реквизиты для КП")} badge="PDF">
+          <div className="flex gap-3 rounded-[10px] bg-muted p-3">
+            <span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-lg border ${c.border} ${c.soft}`}>
+              <ImageIcon className={`size-5 ${c.text}`} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+              <Line w="70%" />
+              <Line w="54%" />
+              <Line w="62%" />
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={ImageIcon} tone={c.text}>{t("Логотип")}</Chip>
+            <Chip tone={c.text}>{t("Маржа")}</Chip>
+            <Chip tone={c.text}>{t("НДС")}</Chip>
+            <Chip tone={c.text}>{t("Пошлина")}</Chip>
+          </div>
+        </Card>
+      );
+    case "sheetsImport":
+      // Предпросмотр переноса: четыре плитки (без чисел), списки проверки, запись после подтверждения.
+      return (
+        <Card icon={FileSpreadsheet} color={color} title={t("Предпросмотр переноса")} badge=".xlsx">
+          <div className="grid grid-cols-4 gap-2 max-md:grid-cols-2">
+            {[t("Клиенты"), t("Продажи"), t("Ремонты"), t("Товары")].map((label) => (
+              <span key={label} className="flex flex-col gap-1.5 rounded-[10px] bg-muted px-2.5 py-2">
+                <span className="truncate text-[11px] text-ink-3">{label}</span>
+                <span aria-hidden className={`block h-2.5 w-3/5 rounded-full ${c.dot}`} />
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={TriangleAlert} tone="text-warn">{t("Ошибки и дубли")}</Chip>
+            <Chip icon={Users} tone={c.text}>{t("Строки без пары")}</Chip>
+            <Chip icon={ShieldCheck} tone={c.text}>{t("Запись после подтверждения")}</Chip>
           </div>
         </Card>
       );

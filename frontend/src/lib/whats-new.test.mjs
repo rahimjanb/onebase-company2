@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { CURRENT_RELEASE, compareVersions, pluralRu, seenRelease, shouldShow, visibleSteps } from "./whats-new.ts";
 
 const ids = (access) => visibleSteps(CURRENT_RELEASE, access).map((s) => s.id);
-const all = ["weekly-pdf"];
+const all = ["stock-sale", "corrections", "quotes", "quote-settings", "sheets-import"];
 
 test("релиз: карточки, у каждой заголовок, 2–4 пункта, путь и раздел", () => {
   assert.deepEqual(CURRENT_RELEASE.steps.map((s) => s.id), all);
@@ -18,15 +18,13 @@ test("релиз: карточки, у каждой заголовок, 2–4 п
 });
 
 test("карточки — только разделов, открытых пользователю", () => {
-  // Релиз 08.12: недельные PDF-автоотчёты.
-  const admin = ["sales.read", "telegram.manage", "work.tasks", "analytik.use"];
-  assert.deepEqual(ids({ permissions: admin }), all);
-  // Недельные PDF — у кого Telegram-автоотчёты и «Продажи»; одних «Продаж» или одного Telegram мало.
-  assert.deepEqual(ids({ permissions: ["sales.read", "telegram.manage"] }), ["weekly-pdf"]);
-  assert.deepEqual(ids({ permissions: ["sales.read"], salesLevel: "Organization" }), []);
-  assert.deepEqual(ids({ permissions: ["telegram.manage"] }), []);
+  // Релиз 17.12: продажа со склада, отмена и исправление, КП, настройки КП, перенос из Google-таблиц.
+  assert.deepEqual(ids({ permissions: ["crm.use", "crm.manage"] }), all);
+  // Менеджер CRM: без настроек КП и переноса — это руководителю продаж (crm.manage).
+  assert.deepEqual(ids({ permissions: ["crm.use"] }), ["stock-sale", "corrections", "quotes"]);
+  // crm.manage без crm.use раздел CRM не открывает.
+  assert.deepEqual(ids({ permissions: ["crm.manage"] }), []);
   // Остальные разделы не менялись: окна нет.
-  assert.deepEqual(ids({ permissions: ["analytik.use"] }), []);
   assert.deepEqual(ids({ permissions: ["procurement.warehouse"] }), []);
   assert.deepEqual(ids({ permissions: ["work.tasks"] }), []);
   assert.deepEqual(ids({ permissions: [] }), []);
@@ -42,18 +40,22 @@ test("версии: по дню, затем по номеру за день", ()
   assert.equal(seenRelease(null, "2026-11-13"), false);
 });
 
-test("показ один раз: закрыто на сервере или в браузере — нет; новым пользователям — нет", () => {
+test("показ один раз: закрыто на сервере или в браузере — нет; этот релиз — и новым пользователям", () => {
   const r = CURRENT_RELEASE;
-  assert.equal(r.version, "2026-12-08");
+  assert.equal(r.version, "2026-12-17");
   const old = "2026-10-01T09:00:00Z";
   assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: old }, null, 3), true);
-  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-08", createdAt: old }, null, 3), false);
-  assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: old }, "2026-12-08", 3), false); // запрос не дошёл — окно не повторяется
-  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-06.2", createdAt: old }, "2026-12-06.2", 3), true); // окно 06.12 закрыто, это — нет
+  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-17", createdAt: old }, null, 3), false);
+  assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: old }, "2026-12-17", 3), false); // запрос не дошёл — окно не повторяется
+  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-08", createdAt: old }, "2026-12-08", 3), true); // прошлое окно закрыто, это — нет
   assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: old }, null, 0), false); // ни одной открытой карточки
-  // Пришёл в день релиза по Ташкенту (07.12 19:30 UTC = 08.12 00:30) — новый пользователь; накануне вечером — старый.
-  assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: "2026-12-07T19:30:00Z" }, null, 3), false);
-  assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: "2026-12-07T18:30:00Z" }, null, 3), true);
+  // Релиз для всех: сотрудник, заведённый после обновления, тоже видит окно (один раз).
+  assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: "2026-12-20T09:00:00Z" }, null, 3), true);
+  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-17", createdAt: "2026-12-20T09:00:00Z" }, null, 3), false);
+  // Обычный релиз: пришёл в день релиза по Ташкенту (16.12 19:30 UTC = 17.12 00:30) — новый пользователь, окна нет; накануне вечером — есть.
+  const usual = { ...r, forEveryone: false };
+  assert.equal(shouldShow(usual, { whatsNewSeen: null, createdAt: "2026-12-16T19:30:00Z" }, null, 3), false);
+  assert.equal(shouldShow(usual, { whatsNewSeen: null, createdAt: "2026-12-16T18:30:00Z" }, null, 3), true);
 });
 
 test("у каждой надписи окна и превью есть перевод на узбекский", () => {
