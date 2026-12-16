@@ -159,6 +159,16 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.CrmActivity> CrmActivities => Set<OneBase.Domain.Crm.CrmActivity>();
     public DbSet<OneBase.Domain.Crm.CrmSale> CrmSales => Set<OneBase.Domain.Crm.CrmSale>();
     public DbSet<OneBase.Domain.Crm.CrmReceipt> CrmReceipts => Set<OneBase.Domain.Crm.CrmReceipt>();
+    public DbSet<OneBase.Domain.Crm.CrmSaleDocument> CrmSaleDocuments => Set<OneBase.Domain.Crm.CrmSaleDocument>();
+    public DbSet<OneBase.Domain.Crm.CrmChange> CrmChanges => Set<OneBase.Domain.Crm.CrmChange>();
+    public DbSet<OneBase.Domain.Crm.CrmQuote> CrmQuotes => Set<OneBase.Domain.Crm.CrmQuote>();
+    public DbSet<OneBase.Domain.Crm.CrmQuoteLine> CrmQuoteLines => Set<OneBase.Domain.Crm.CrmQuoteLine>();
+    public DbSet<OneBase.Domain.Crm.CrmQuoteSettings> CrmQuoteSettings => Set<OneBase.Domain.Crm.CrmQuoteSettings>();
+    public DbSet<OneBase.Domain.Crm.CrmSheetImportRun> CrmSheetImportRuns => Set<OneBase.Domain.Crm.CrmSheetImportRun>();
+    public DbSet<OneBase.Domain.Crm.CrmSheetImportLink> CrmSheetImportLinks => Set<OneBase.Domain.Crm.CrmSheetImportLink>();
+    public DbSet<OneBase.Domain.Crm.CrmCatalogModel> CrmCatalogModels => Set<OneBase.Domain.Crm.CrmCatalogModel>();
+    public DbSet<OneBase.Domain.Crm.CrmCatalogPart> CrmCatalogParts => Set<OneBase.Domain.Crm.CrmCatalogPart>();
+    public DbSet<OneBase.Domain.Crm.CrmCatalogUsage> CrmCatalogUsages => Set<OneBase.Domain.Crm.CrmCatalogUsage>();
     public DbSet<OneBase.Domain.Crm.CrmRequest> CrmRequests => Set<OneBase.Domain.Crm.CrmRequest>();
     public DbSet<OneBase.Domain.Crm.CrmGoodsItem> CrmGoodsItems => Set<OneBase.Domain.Crm.CrmGoodsItem>();
     public DbSet<OneBase.Domain.Crm.CrmStockCount> CrmStockCounts => Set<OneBase.Domain.Crm.CrmStockCount>();

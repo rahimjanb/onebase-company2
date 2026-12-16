@@ -26,6 +26,7 @@ import {
 import { danger, Empty, Info, json, Panel, secondary, StageBadge, StatusBadge, td, th, useCrmAction } from "./CrmKit";
 import { ActivityFormSheet, ClientFormSheet, ContactFormSheet, DealFormSheet, EquipmentFormSheet, LossSheet, PaymentFormSheet } from "./CrmForms";
 import { ActivityItem, EquipmentTable } from "./CrmLists";
+import { ClientQuotesPanel } from "./CrmQuotes";
 import { ClientSalesPanel } from "./CrmSales";
 
 const small = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft";
@@ -118,6 +119,8 @@ export function ClientCardView({ client, form }: { client: ClientCard; form: For
           </Panel>
 
           <ClientSalesPanel client={client} form={form} />
+
+          <ClientQuotesPanel client={ref} />
 
           <Panel title="Сделки"
             action={<button type="button" onClick={() => setDeal(true)} className={small}><Plus className="size-3.5" aria-hidden /> {t("Сделка")}</button>}>

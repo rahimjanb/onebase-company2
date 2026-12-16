@@ -149,6 +149,7 @@ public static class DependencyInjection
 
         services.AddSingleton(dataManager);
         services.AddSingleton<IReportReader, DataManager.ReportReader>();
+        services.AddSingleton<IWorkbookReader, DataManager.WorkbookReader>();
         // Источники данных: таблицы Google Sheets → поля разделов продаж (через план изменений AI Data Manager), синхронизация по расписанию.
         // Строки таблиц Google — все: свой разбор xlsx без предела строк загрузок AI Data Manager (память бережёт предел размера книги в клиенте).
         var sheetReader = new DataManager.ReportReader(new OneBase.Application.DataManager.DataManagerOptions { MaxRowsPerSheet = int.MaxValue, MaxColumns = dataManager.MaxColumns });
@@ -262,6 +263,7 @@ public static class DependencyInjection
         // CRM: клиенты, сделки, оборудование у клиентов, история и шаги, справочники.
         services.AddScoped<OneBase.Application.Crm.CrmService>();
         services.AddScoped<OneBase.Application.Crm.CrmImportService>();
+        services.AddScoped<OneBase.Application.Crm.CrmSheetsImportService>();
         services.AddScoped<OneBase.Application.Crm.GoodsImportService>();
         services.AddScoped<OneBase.Application.Work.DepartmentSettingsService>();
         services.AddScoped<OneBase.Application.Work.CalendarService>();

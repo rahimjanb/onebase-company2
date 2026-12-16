@@ -77,6 +77,7 @@ const titles: Record<string, string> = {
   "/crm/activities": "Шаги",
   "/crm/equipment": "Оборудование у клиентов",
   "/crm/sales": "Продажи расходников",
+  "/crm/quotes": "Коммерческие предложения",
   "/crm/debts": "Долги клиентов",
   "/crm/requests": "Запросы на расходники",
   "/crm/shipments": "ВЭД: поставки оборудования",

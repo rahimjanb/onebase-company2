@@ -409,7 +409,8 @@ export type MovementKind =
   | "TransferIn"
   | "BatchEntry"
   | "Reversal"
-  | "SupplierReturn";
+  | "SupplierReturn"
+  | "Sale";
 export type StockDocumentKind =
   | "Receipt"
   | "Issue"
@@ -418,7 +419,8 @@ export type StockDocumentKind =
   | "Transfer"
   | "BatchEntry"
   | "Reversal"
-  | "SupplierReturn";
+  | "SupplierReturn"
+  | "Sale";
 
 /** Срок партии: ok, expiring — истекает, expired — просрочена, unknown — срок не указан (партия заблокирована до указания срока). */
 export type BatchState = "ok" | "expiring" | "expired" | "unknown";
@@ -699,6 +701,7 @@ export const movementKindLabel: Record<MovementKind, string> = {
   BatchEntry: "Ввод партий",
   Reversal: "Сторно",
   SupplierReturn: "Возврат поставщику",
+  Sale: "Отгрузка клиенту",
 };
 
 

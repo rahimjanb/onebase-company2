@@ -449,9 +449,9 @@ public sealed partial class CrmService
     {
         var lot = await db.CrmLots.FirstOrDefaultAsync(l => l.Id == id, ct) ?? throw new FieldNotFoundException("Партия не найдена.");
         RequireEdit(ctx, lot.ManagerId, "Партию");
-        if (await db.CrmSales.AnyAsync(s => s.LotId == id, ct))
+        if (await db.CrmSales.IgnoreQueryFilters().AnyAsync(s => s.LotId == id, ct))
         {
-            throw new FieldConflictException("Из партии уже продавали — сначала удалите её отгрузки в журнале продаж или закройте партию.");
+            throw new FieldConflictException("Из партии уже продавали (отгрузки остаются в истории, и отменённые) — закройте партию.");
         }
 
         db.CrmLots.Remove(lot);

@@ -320,6 +320,20 @@ public class CrmSale : Entity
     public Guid? LotId { get; set; }
     public CrmLot? Lot { get; set; }
 
+    /// <summary>Продажа (документ), в которую входит строка; null — строка, записанная до документов продаж.</summary>
+    public Guid? SaleDocumentId { get; set; }
+    public CrmSaleDocument? SaleDocument { get; set; }
+
+    /// <summary>Номер позиции в продаже (1, 2…); 0 — строка до документов продаж.</summary>
+    public int LineNo { get; set; }
+
+    /// <summary>Товар склада (карточка складского учёта), который списан этой строкой; null — позиция без склада (услуга, партия сырья).</summary>
+    public Guid? ItemId { get; set; }
+    public OneBase.Domain.Procurement.ProcurementItem? Item { get; set; }
+
+    /// <summary>Отменена вместе со своей продажей: в журнале, расчётах и сводках не участвует (фильтр модели).</summary>
+    public DateTimeOffset? CancelledAt { get; set; }
+
     public Guid? CreatedById { get; set; }
     public User? CreatedBy { get; set; }
 }
@@ -360,6 +374,15 @@ public class CrmReceipt : Entity
     public string? DocumentNumber { get; set; }
 
     public string? Notes { get; set; }
+
+    /// <summary>Ключ повтора формы: повторное нажатие не записывает оплату второй раз.</summary>
+    public Guid? ClientKey { get; set; }
+
+    /// <summary>Отменена (не удаляется): с причиной, кто и когда; в расчётах не участвует (фильтр модели).</summary>
+    public DateTimeOffset? CancelledAt { get; set; }
+    public Guid? CancelledById { get; set; }
+    public User? CancelledBy { get; set; }
+    public string? CancelReason { get; set; }
 
     public Guid? CreatedById { get; set; }
     public User? CreatedBy { get; set; }

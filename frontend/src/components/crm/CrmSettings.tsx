@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Plus, Sparkles } from "lucide-react";
+import { FileSpreadsheet, Plus, Sparkles } from "lucide-react";
 import { ErrorNote } from "@/components/tasks/TaskBadges";
 import { useT } from "@/i18n/client";
 import { dictionaryKinds, type DictionaryKind, type DictionaryRow, type FormData } from "@/lib/crm";
@@ -75,6 +76,14 @@ export function CrmSettingsView({ form }: { form: FormData }) {
   const [added, setAdded] = useState<number | null>(null);
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4">
+        <p className="min-w-0 flex-1 text-sm text-ink-2">
+          {t("Перенос из Google-таблиц компании: таблица CRM (клиенты, сделки, история, оборудование, сервис, продажи и оплаты, склад) и каталог запчастей — с предпросмотром, подтверждением и отчётом; повторная загрузка не задваивает.")}
+        </p>
+        <Link href="/crm/settings/sheets-import" className={secondary}>
+          <FileSpreadsheet className="size-4" aria-hidden /> {t("Перенос из Google-таблиц")}
+        </Link>
+      </div>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4">
         <p className="min-w-0 flex-1 text-sm text-ink-2">
           {t("Перенос из таблиц: клиенты, оборудование у клиентов, сделки, история, продажи расходников, оплаты и запросы — одним файлом Excel. Сначала файл проверяется, потом загружается.")}

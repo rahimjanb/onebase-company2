@@ -14,6 +14,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^1.48.0",
     "next": "^16",
+    "pdfmake": "^0.3.16",
     "react": "^19",
     "react-dom": "^19"
   },

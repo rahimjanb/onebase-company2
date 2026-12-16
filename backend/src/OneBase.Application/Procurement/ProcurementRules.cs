@@ -80,6 +80,7 @@ public static class ProcurementRules
         ProcurementStockDocumentKind.BatchEntry => "BE",
         ProcurementStockDocumentKind.Reversal => "STN",
         ProcurementStockDocumentKind.SupplierReturn => "SRT",
+        ProcurementStockDocumentKind.Sale => "SHP",
         _ => "INV",
     };
 

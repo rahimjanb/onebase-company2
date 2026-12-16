@@ -553,6 +553,30 @@ const dict: Dict = {
   "Новый": "Yangi",
   "Переговоры": "Muzokaralar",
   "Записей пока нет.": "Hozircha yozuvlar yo'q.",
+  // Продажа со склада, отмена и исправление с причиной.
+  "Артикул или название товара": "Tovar artikuli yoki nomi",
+  "доступно {n} {unit}": "mavjud {n} {unit}",
+  "Укажите причину исправления — она попадёт в журнал исправлений.": "Tuzatish sababini kiriting — u tuzatishlar jurnaliga yoziladi.",
+  "Укажите причину отмены в поле «Причина».": "Bekor qilish sababini «Sabab» maydoniga kiriting.",
+  "продажу {number}": "{number} sotuvini",
+  "отгрузку «{name}»": "«{name}» jo'natmasini",
+  "Отменить {what} от {date}? Товар со склада вернётся на склад, долг клиента пересчитается.":
+    "{date} dagi {what} bekor qilinsinmi? Ombordagi tovar omborga qaytadi, mijoz qarzi qayta hisoblanadi.",
+  "Отменить отгрузку": "Jo'natmani bekor qilish",
+  "Товар со склада": "Ombordan tovar",
+  "Изменение количества — исправление продажи: прежнее количество вернётся на склад, новое спишется.":
+    "Miqdorni o'zgartirish — sotuvni tuzatish: avvalgi miqdor omborga qaytadi, yangisi hisobdan chiqariladi.",
+  "на складе {n}, доступно {a} {unit}": "omborda {n}, mavjud {a} {unit}",
+  "Убрать": "Olib tashlash",
+  "Списывается со склада при сохранении. Не выбран — позиция без склада (услуга, доставка).":
+    "Saqlanganda ombordan hisobdan chiqariladi. Tanlanmasa — omborsiz pozitsiya (xizmat, yetkazib berish).",
+  "Без склада: «Доставка», «Пусконаладка». Товар — выберите выше.": "Omborsiz: «Yetkazib berish», «Ishga tushirish». Tovarni yuqorida tanlang.",
+  "Причина": "Sabab",
+  "Обязательна для исправления и отмены: кто, когда и почему — в журнале исправлений.":
+    "Tuzatish va bekor qilish uchun majburiy: kim, qachon va nima uchun — tuzatishlar jurnalida.",
+  "Отменить оплату {amount} сум от {date}? Долг клиента пересчитается.": "{date} dagi {amount} so'mlik to'lov bekor qilinsinmi? Mijoz qarzi qayta hisoblanadi.",
+  "Отменить оплату": "To'lovni bekor qilish",
+  "Отгрузка клиенту": "Mijozga jo'natish",
 };
 
 export default dict;

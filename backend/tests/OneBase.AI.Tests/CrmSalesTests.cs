@@ -150,7 +150,7 @@ public class CrmSalesDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
 
         // Чужой клиент — только его менеджер или руководитель; неверные данные не сохраняются.
         await Assert.ThrowsAsync<FieldForbiddenException>(() => crm.CreateSaleAsync(Boris(p), Sale(client, Today, "Клипса", 1, 1), default));
-        await Assert.ThrowsAsync<FieldForbiddenException>(() => crm.DeleteSaleAsync(Boris(p), id, default));
+        await Assert.ThrowsAsync<FieldForbiddenException>(() => crm.CancelSaleAsync(Boris(p), id, new CrmCancelInput("ошибка"), default));
         await Assert.ThrowsAsync<FieldValidationException>(() => crm.CreateSaleAsync(Anna(p), Sale(client, Today, "Клипса", 0, 1), default));
         await Assert.ThrowsAsync<FieldValidationException>(() => crm.CreateSaleAsync(Anna(p), Sale(client, Today, "Клипса", 1), default));
         await Assert.ThrowsAsync<FieldValidationException>(() => crm.CreateSaleAsync(Anna(p), Sale(client, Today, "Клипса", 1, 1, due: Today.AddDays(-1)), default));
@@ -158,8 +158,9 @@ public class CrmSalesDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         await Assert.ThrowsAsync<FieldForbiddenException>(() => crm.CreateSaleAsync(Anna(p), Sale(client, Today, "Клипса", 1, 1, manager: p.Boris.Id), default));
         await crm.CreateSaleAsync(Head(p), Sale(client, Today, "Клипса 18-11", 1, 1, manager: p.Boris.Id), default);
 
-        // Исправление: новая дата — новый срок по отсрочке; у клиента с продажами удаление запрещено — только архив.
-        await crm.UpdateSaleAsync(Anna(p), id, Sale(client, Today.AddDays(-10), "Клипса 15-8", 10_000, 120.5m, direction: clips), default);
+        // Исправление — только с причиной: новая дата — новый срок по отсрочке, строка та же; у клиента с продажами удаление запрещено — только архив.
+        await Assert.ThrowsAsync<FieldValidationException>(() => crm.UpdateSaleAsync(Anna(p), id, Sale(client, Today.AddDays(-10), "Клипса 15-8", 10_000, 120.5m, direction: clips), default));
+        Assert.Equal(id, await crm.UpdateSaleAsync(Anna(p), id, Sale(client, Today.AddDays(-10), "Клипса 15-8", 10_000, 120.5m, direction: clips) with { Reason = "перепутали дату" }, default));
         Assert.Equal(Today.AddDays(5), (await crm.GetClientAsync(Anna(p), client, default)).Sales.Sales.Single(x => x.Id == id).DueDate);
         await Assert.ThrowsAsync<FieldValidationException>(() => crm.DeleteClientAsync(Head(p), client, default));
         await Assert.ThrowsAsync<FieldValidationException>(() => crm.UpdateClientAsync(Anna(p), client, Client($"Колбасный цех {s}", p.Anna.Id, term: 400), default));
@@ -210,11 +211,11 @@ public class CrmSalesDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         Assert.Contains(dashboard.Receivables.Top, r => r.Client.Id == client && r.Debt == 60_000);
         Assert.True(dashboard.Receivables.Debt >= 60_000 && dashboard.Receivables.Advance >= 7_000);
 
-        // Оплату исправили задним числом — долг пересчитан; удалили — долг вернулся.
+        // Оплату исправили задним числом (с причиной) — долг пересчитан; отменили — долг вернулся.
         var receipt = (await crm.SearchReceiptsAsync(Anna(p), new CrmReceiptSearch(ClientId: client), default)).Items.Single();
-        await crm.UpdateReceiptAsync(Anna(p), receipt.Id, Receipt(client, Today.AddDays(-30), 180_000), default);
+        await crm.UpdateReceiptAsync(Anna(p), receipt.Id, Receipt(client, Today.AddDays(-30), 180_000) with { Reason = "сумма по выписке" }, default);
         Assert.Equal(0m, (await crm.GetClientAsync(Anna(p), client, default)).Sales.Debt);
-        await crm.DeleteReceiptAsync(Anna(p), receipt.Id, default);
+        await crm.CancelReceiptAsync(Anna(p), receipt.Id, new CrmCancelInput("платёж вернули"), default);
         Assert.Equal((180_000m, 150_000m), ((await crm.GetClientAsync(Anna(p), client, default)).Sales.Debt, (await crm.GetClientAsync(Anna(p), client, default)).Sales.Overdue));
     }
 

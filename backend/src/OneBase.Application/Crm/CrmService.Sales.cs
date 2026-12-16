@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using OneBase.Application.Field;
 using OneBase.Domain.Crm;
@@ -168,7 +169,8 @@ public sealed partial class CrmService
     {
         var rows = await q.AsNoTracking().Select(x => new
         {
-            x.Id, x.Date, x.Article, x.Quantity, x.Unit, x.Price, x.Amount, x.DueDate, x.DocumentNumber, x.Notes,
+            x.Id, x.Date, x.Article, x.Quantity, x.Unit, x.Price, x.Amount, x.DueDate, x.DocumentNumber, x.Notes, x.SaleDocumentId, x.ItemId,
+            SaleNumber = x.SaleDocument == null ? null : x.SaleDocument.Number,
             Client = new CrmRef(x.ClientId, x.Client!.Name),
             ClientManagerId = x.Client.ManagerId,
             Direction = x.Direction == null ? null : new CrmRef(x.Direction.Id, x.Direction.Name),
@@ -177,41 +179,122 @@ public sealed partial class CrmService
         }).ToListAsync(ct);
         var today = Today;
         return rows.Select(r => new CrmSaleRow(r.Id, r.Client, r.Direction, r.Date, r.Article, r.Quantity, r.Unit, r.Price, r.Amount, r.DueDate,
-            ledger.Paid(r.Id), ledger.Remaining(r.Id), ledger.IsOverdue(r.Id, today), r.DocumentNumber, r.Manager, r.Notes, CanEdit(ctx, r.ClientManagerId))).ToList();
+            ledger.Paid(r.Id), ledger.Remaining(r.Id), ledger.IsOverdue(r.Id, today), r.DocumentNumber, r.Manager, r.Notes, CanEdit(ctx, r.ClientManagerId),
+            r.SaleDocumentId, r.SaleNumber, r.ItemId)).ToList();
     }
 
-    public async Task<Guid> CreateSaleAsync(CrmContext ctx, CrmSaleInput input, CancellationToken ct)
+    /// <summary>Отгрузка — продажа из одной позиции (CreateSaleDocumentAsync); возвращает id строки журнала.</summary>
+    public async Task<Guid> CreateSaleAsync(CrmContext ctx, CrmSaleInput input, CancellationToken ct) =>
+        (await CreateSaleDocumentAsync(ctx, OneLine(input), ct)).FirstLineId;
+
+    private static CrmSaleDocumentInput OneLine(CrmSaleInput i) =>
+        new(i.ClientId, i.Date, i.DueDate, i.DirectionId, i.ManagerId, i.DocumentNumber, i.Notes,
+            [new CrmSaleLineInput(i.ItemId, i.Article, i.Quantity, i.Unit, i.Price, i.Amount)], i.ClientKey, i.Reason);
+
+    /// <summary>
+    /// Исправить строку журнала (причина обязательна). Товар и количество не меняются — строка правится на месте, в журнале исправлений —
+    /// было и стало. Меняется товар или количество — исправление всей продажи: она отменяется (товар — сторно) и проводится заново с новой
+    /// строкой. Возвращает id исправленной строки (при исправлении продажи — новой).
+    /// </summary>
+    public async Task<Guid> UpdateSaleAsync(CrmContext ctx, Guid id, CrmSaleInput input, CancellationToken ct)
     {
-        var sale = new CrmSale { Article = "", CreatedById = ctx.UserId };
-        await ApplySaleAsync(ctx, sale, input, true, ct);
-        db.CrmSales.Add(sale);
-        Audit(ctx, "crm.sale.create", "crm.client", sale.ClientId, new { Sale = sale.Id, sale.Date, sale.Article, sale.Quantity, sale.Amount });
+        var found = await db.CrmSales.AsNoTracking().Where(x => x.Id == id)
+            .Select(x => new { x.SaleDocumentId, x.ItemId, x.Quantity, x.LineNo, Lines = x.SaleDocument == null ? 1 : x.SaleDocument.Lines.Count(l => l.CancelledAt == null) })
+            .FirstOrDefaultAsync(ct) ?? throw new FieldNotFoundException("Отгрузка не найдена или отменена.");
+        var quantity = input.Quantity is { } q ? Math.Round(q, 3) : (decimal?)null;
+        var restock = input.ItemId != found.ItemId || (found.ItemId is not null && quantity != found.Quantity);
+        if (restock && found.SaleDocumentId is { } docId)
+        {
+            var doc = await stock.RetryAsync(async () =>
+            {
+                if (await PostedByKeyAsync(input.ClientKey, ct) is { } done)
+                {
+                    return (done.Id, LineNo: found.LineNo);
+                }
+
+                var lines = await db.CrmSales.AsNoTracking().Where(l => l.SaleDocumentId == docId).OrderBy(l => l.LineNo).ToListAsync(ct);
+                var replaced = lines.Select(l => l.Id == id
+                    ? new CrmSaleLineInput(input.ItemId, input.Article, input.Quantity, input.Unit, input.Price, input.Amount, input.DirectionId, null)
+                    : new CrmSaleLineInput(l.ItemId, l.Article, l.Quantity, l.Unit, l.Price, l.Amount, l.DirectionId, l.Notes)).ToList();
+                var posted = await CorrectCoreAsync(ctx, docId, OneLine(input) with { Lines = replaced }, ct);
+                await db.SaveChangesAsync(ct);
+                return (posted.Id, LineNo: lines.FindIndex(l => l.Id == id) + 1);
+            });
+            return await db.CrmSales.AsNoTracking().Where(l => l.SaleDocumentId == doc.Id && l.LineNo == doc.LineNo).Select(l => l.Id).FirstAsync(ct);
+        }
+
+        if (restock)
+        {
+            throw new FieldValidationException("Товар со склада выбирают в новой продаже: отмените эту отгрузку и проведите продажу заново.");
+        }
+
+        var sale = await db.CrmSales.Include(x => x.Client).Include(x => x.SaleDocument).FirstAsync(x => x.Id == id, ct);
+        RequireEdit(ctx, sale.Client!.ManagerId, "Клиента");
+        var reason = Reason(input.Reason, "исправления");
+        var before = Snapshot(sale, sale.Client.Name);
+        var (clientBefore, dateBefore, article, unit) = (sale.ClientId, sale.Date, sale.Article, sale.Unit);
+        await ApplySaleAsync(ctx, sale, input, false, ct);
+        if (sale.ItemId is not null)
+        {
+            (sale.Article, sale.Unit) = (article, unit); // позиция и единица товара склада — из карточки
+        }
+
+        if (sale.SaleDocument is { } header && (sale.ClientId != clientBefore || sale.Date != dateBefore))
+        {
+            if (found.Lines > 1)
+            {
+                throw new FieldValidationException($"В продаже {header.Number} несколько позиций — клиента и дату меняют исправлением всей продажи.");
+            }
+
+            (header.ClientId, header.Date, header.UpdatedAt) = (sale.ClientId, sale.Date, clock.GetUtcNow());
+        }
+
+        var client = sale.ClientId == clientBefore ? sale.Client.Name : await db.CrmClients.Where(c => c.Id == sale.ClientId).Select(c => c.Name).FirstAsync(ct);
+        var after = Snapshot(sale, client);
+        if (JsonSerializer.Serialize(before, ChangeJson) == JsonSerializer.Serialize(after, ChangeJson))
+        {
+            return sale.Id;
+        }
+
+        sale.UpdatedAt = clock.GetUtcNow();
+        Change(ctx, CrmChanges.Sale, sale.SaleDocumentId ?? sale.Id, CrmChanges.Update, clientBefore, reason, before, after);
+        Audit(ctx, "crm.sale.update", "crm.client", sale.ClientId, new { Sale = sale.Id, sale.Date, sale.Article, sale.Quantity, sale.Amount, reason });
         await db.SaveChangesAsync(ct);
         return sale.Id;
     }
 
-    public async Task UpdateSaleAsync(CrmContext ctx, Guid id, CrmSaleInput input, CancellationToken ct)
+    /// <summary>
+    /// Отменить отгрузку (причина обязательна): отменяется вся её продажа, товар возвращается на склад сторно. Строка, записанная до
+    /// документов продаж, склад не трогала — отменяется одна. Повторная отмена ничего не делает.
+    /// </summary>
+    public async Task CancelSaleAsync(CrmContext ctx, Guid id, CrmCancelInput input, CancellationToken ct)
     {
-        var sale = await db.CrmSales.Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Отгрузка не найдена.");
-        RequireEdit(ctx, sale.Client!.ManagerId, "Клиента");
-        await ApplySaleAsync(ctx, sale, input, false, ct);
-        sale.UpdatedAt = clock.GetUtcNow();
-        Audit(ctx, "crm.sale.update", "crm.client", sale.ClientId, new { Sale = sale.Id, sale.Date, sale.Article, sale.Quantity, sale.Amount });
-        await db.SaveChangesAsync(ct);
-    }
+        var docId = await db.CrmSales.AsNoTracking().IgnoreQueryFilters().Where(x => x.Id == id).Select(x => new { x.SaleDocumentId }).FirstOrDefaultAsync(ct)
+                    ?? throw new FieldNotFoundException("Отгрузка не найдена.");
+        if (docId.SaleDocumentId is { } doc)
+        {
+            await CancelSaleDocumentAsync(ctx, doc, input, ct);
+            return;
+        }
 
-    public async Task DeleteSaleAsync(CrmContext ctx, Guid id, CancellationToken ct)
-    {
-        var sale = await db.CrmSales.Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Отгрузка не найдена.");
+        var sale = await db.CrmSales.IgnoreQueryFilters().Include(x => x.Client).FirstAsync(x => x.Id == id, ct);
         RequireEdit(ctx, sale.Client!.ManagerId, "Клиента");
-        db.CrmSales.Remove(sale);
-        Audit(ctx, "crm.sale.delete", "crm.client", sale.ClientId, new { Sale = sale.Id, sale.Date, sale.Article, sale.Quantity, sale.Amount });
+        if (sale.CancelledAt is not null)
+        {
+            return;
+        }
+
+        var reason = Reason(input.Reason, "отмены");
+        Change(ctx, CrmChanges.Sale, sale.Id, CrmChanges.Cancel, sale.ClientId, reason, Snapshot(sale, sale.Client.Name), null);
+        sale.CancelledAt = clock.GetUtcNow();
+        Audit(ctx, "crm.sale.cancel", "crm.client", sale.ClientId, new { Sale = sale.Id, sale.Date, sale.Article, sale.Quantity, sale.Amount, reason });
         await db.SaveChangesAsync(ct);
     }
 
     /// <summary>
-    /// Отгрузка: сумма — указанная или количество × цена; срок оплаты — указанный или дата + отсрочка клиента. Клиент становится действующим
-    /// (лид — всегда, «спящий» и потерянный — если отгрузка свежая), направление отгрузки добавляется к его направлениям.
+    /// Правка строки на месте (товар и количество не меняются): клиент, дата, позиция, цена, сумма, срок оплаты, продавец, направление,
+    /// документ, примечание. Сумма — указанная или количество × цена; срок оплаты — указанный или дата + отсрочка клиента. Клиент становится
+    /// действующим, направление отгрузки — его направлением.
     /// </summary>
     private async Task ApplySaleAsync(CrmContext ctx, CrmSale sale, CrmSaleInput input, bool creating, CancellationToken ct)
     {
@@ -220,7 +303,7 @@ public sealed partial class CrmService
         RequireEdit(ctx, client.ManagerId, "Клиента");
         var date = input.Date ?? throw new FieldValidationException("Укажите дату отгрузки.");
         CheckDate(date, creating ? null : sale.Date, "Дата отгрузки");
-        var article = Required(input.Article, 200, "Позиция");
+        var article = Required(input.Article ?? (sale.ItemId is null ? null : sale.Article), 200, "Позиция");
         var quantity = Positive(input.Quantity, "Укажите количество.", "Количество должно быть больше нуля.", 3);
         if (input.Price is < 0 or >= MaxValue)
         {
@@ -229,50 +312,15 @@ public sealed partial class CrmService
 
         var price = input.Price is { } p ? Math.Round(p, 2) : (decimal?)null;
         var amount = Positive(input.Amount ?? (price is { } x ? quantity * x : null), "Укажите цену или сумму.", "Сумма отгрузки должна быть больше нуля.", 2);
-        var due = input.DueDate ?? date.AddDays(client.PaymentTermDays ?? DefaultTermDays);
-        if (due < date)
-        {
-            throw new FieldValidationException("Срок оплаты не может быть раньше отгрузки.");
-        }
-
-        if (due.DayNumber - date.DayNumber > 366)
-        {
-            throw new FieldValidationException("Срок оплаты — не позже года после отгрузки.");
-        }
-
+        var due = DueDate(input.DueDate, date, client.PaymentTermDays);
         var direction = await DictionaryAsync(input.DirectionId, CrmDictionaryKind.Direction, "Направление", creating ? null : sale.DirectionId, ct);
-        var manager = input.ManagerId;
-        if (manager != (creating ? null : sale.ManagerId) && manager is { } m)
-        {
-            // Продавцом можно записать себя или менеджера клиента; другого — руководитель.
-            if (!ctx.Manages && m != ctx.UserId && m != client.ManagerId)
-            {
-                throw new FieldForbiddenException("Записать продажу на другого менеджера может руководитель продаж.");
-            }
-
-            if (!await db.Users.AnyAsync(u => u.Id == m && u.IsActive, ct))
-            {
-                throw new FieldValidationException("Менеджер не найден.");
-            }
-        }
-
+        var manager = await SaleManagerAsync(ctx, client.ManagerId, input.ManagerId, creating ? null : sale.ManagerId, ct);
         var (unit, document, notes) = (Text(input.Unit, 16, "Единица"), Text(input.DocumentNumber, 100, "Номер документа"), Text(input.Notes, 2000, "Примечание"));
 
         (sale.ClientId, sale.DirectionId, sale.Date, sale.Article, sale.Quantity, sale.Unit, sale.Price, sale.Amount) =
             (clientId, direction, date, article, quantity, unit, price, amount);
         (sale.DueDate, sale.DocumentNumber, sale.ManagerId, sale.Notes) = (due, document, manager, notes);
-
-        var revive = client.Status == CrmClientStatus.Lead || (client.Status != CrmClientStatus.Active && date >= Today.AddDays(-ReviveDays));
-        if (revive)
-        {
-            client.Status = CrmClientStatus.Active;
-            client.UpdatedAt = clock.GetUtcNow();
-        }
-
-        if (direction is { } d && client.Directions.All(x => x.DirectionId != d))
-        {
-            db.CrmClientDirections.Add(new CrmClientDirection { ClientId = client.Id, DirectionId = d });
-        }
+        TouchClient(client, date, [direction]);
     }
 
     // ---------- Оплаты ----------
@@ -338,32 +386,59 @@ public sealed partial class CrmService
             .ToList();
     }
 
-    public async Task<Guid> CreateReceiptAsync(CrmContext ctx, CrmReceiptInput input, CancellationToken ct)
+    /// <summary>Записать оплату. Повтор с тем же ключом формы возвращает уже записанную.</summary>
+    public Task<Guid> CreateReceiptAsync(CrmContext ctx, CrmReceiptInput input, CancellationToken ct) => stock.RetryAsync(async () =>
     {
-        var receipt = new CrmReceipt { CreatedById = ctx.UserId };
+        if (input.ClientKey is { } key && await db.CrmReceipts.AsNoTracking().IgnoreQueryFilters().Where(r => r.ClientKey == key).Select(r => (Guid?)r.Id)
+                .FirstOrDefaultAsync(ct) is { } done)
+        {
+            return done;
+        }
+
+        var receipt = new CrmReceipt { CreatedById = ctx.UserId, ClientKey = input.ClientKey };
         await ApplyReceiptAsync(ctx, receipt, input, true, ct);
         db.CrmReceipts.Add(receipt);
         Audit(ctx, "crm.receipt.create", "crm.client", receipt.ClientId, new { Receipt = receipt.Id, receipt.Date, receipt.Amount, Method = receipt.Method.ToString() });
         await db.SaveChangesAsync(ct);
         return receipt.Id;
-    }
+    });
 
+    /// <summary>Исправить оплату (причина обязательна): в журнале исправлений — было и стало; без изменений ничего не пишется.</summary>
     public async Task UpdateReceiptAsync(CrmContext ctx, Guid id, CrmReceiptInput input, CancellationToken ct)
     {
-        var receipt = await db.CrmReceipts.Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Оплата не найдена.");
+        var receipt = await db.CrmReceipts.Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Оплата не найдена или отменена.");
         RequireEdit(ctx, receipt.Client!.ManagerId, "Клиента");
+        var reason = Reason(input.Reason, "исправления");
+        var (before, clientBefore) = (Snapshot(receipt, receipt.Client.Name), receipt.ClientId);
         await ApplyReceiptAsync(ctx, receipt, input, false, ct);
+        var client = receipt.ClientId == clientBefore ? receipt.Client.Name : await db.CrmClients.Where(c => c.Id == receipt.ClientId).Select(c => c.Name).FirstAsync(ct);
+        var after = Snapshot(receipt, client);
+        if (JsonSerializer.Serialize(before, ChangeJson) == JsonSerializer.Serialize(after, ChangeJson))
+        {
+            return;
+        }
+
         receipt.UpdatedAt = clock.GetUtcNow();
-        Audit(ctx, "crm.receipt.update", "crm.client", receipt.ClientId, new { Receipt = receipt.Id, receipt.Date, receipt.Amount, Method = receipt.Method.ToString() });
+        Change(ctx, CrmChanges.Receipt, receipt.Id, CrmChanges.Update, clientBefore, reason, before, after);
+        Audit(ctx, "crm.receipt.update", "crm.client", receipt.ClientId, new { Receipt = receipt.Id, receipt.Date, receipt.Amount, Method = receipt.Method.ToString(), reason });
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task DeleteReceiptAsync(CrmContext ctx, Guid id, CancellationToken ct)
+    /// <summary>Отменить оплату (не удаляется): причина обязательна, кто и когда; долг пересчитывается. Повторная отмена ничего не делает.</summary>
+    public async Task CancelReceiptAsync(CrmContext ctx, Guid id, CrmCancelInput input, CancellationToken ct)
     {
-        var receipt = await db.CrmReceipts.Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Оплата не найдена.");
+        var receipt = await db.CrmReceipts.IgnoreQueryFilters().Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id, ct)
+                      ?? throw new FieldNotFoundException("Оплата не найдена.");
         RequireEdit(ctx, receipt.Client!.ManagerId, "Клиента");
-        db.CrmReceipts.Remove(receipt);
-        Audit(ctx, "crm.receipt.delete", "crm.client", receipt.ClientId, new { Receipt = receipt.Id, receipt.Date, receipt.Amount, Method = receipt.Method.ToString() });
+        if (receipt.CancelledAt is not null)
+        {
+            return;
+        }
+
+        var reason = Reason(input.Reason, "отмены");
+        Change(ctx, CrmChanges.Receipt, receipt.Id, CrmChanges.Cancel, receipt.ClientId, reason, Snapshot(receipt, receipt.Client.Name), null);
+        (receipt.CancelledAt, receipt.CancelledById, receipt.CancelReason, receipt.UpdatedAt) = (clock.GetUtcNow(), ctx.UserId, reason, clock.GetUtcNow());
+        Audit(ctx, "crm.receipt.cancel", "crm.client", receipt.ClientId, new { Receipt = receipt.Id, receipt.Date, receipt.Amount, Method = receipt.Method.ToString(), reason });
         await db.SaveChangesAsync(ct);
     }
 

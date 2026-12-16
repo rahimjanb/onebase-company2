@@ -163,6 +163,224 @@ internal static class CrmModel
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSales_Users_CreatedById");
             e.HasIndex(x => x.LotId).HasDatabaseName("IX_CrmSales_LotId");
             e.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSales_Lots_LotId");
+            e.HasIndex(x => x.SaleDocumentId).HasDatabaseName("IX_CrmSales_SaleDocumentId");
+            e.HasOne(x => x.SaleDocument).WithMany(d => d.Lines).HasForeignKey(x => x.SaleDocumentId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmSales_SaleDocuments_SaleDocumentId");
+            e.HasIndex(x => x.ItemId).HasDatabaseName("IX_CrmSales_ItemId");
+            e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSales_ProcurementItems_ItemId");
+            // Отменённые строки (продажа отменена) не участвуют ни в журнале, ни в расчётах и сводках; видны только в продаже и истории.
+            e.HasQueryFilter(x => x.CancelledAt == null);
+        });
+
+        b.Entity<CrmSaleDocument>(e =>
+        {
+            e.ToTable("SaleDocuments", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmSaleDocuments");
+            e.Property(x => x.Number).HasMaxLength(32);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.CancelReason).HasMaxLength(1000);
+            e.HasIndex(x => x.Number).IsUnique().HasDatabaseName("UX_CrmSaleDocuments_Number");
+            e.HasIndex(x => x.ClientKey).IsUnique().HasFilter("\"ClientKey\" IS NOT NULL").HasDatabaseName("UX_CrmSaleDocuments_ClientKey");
+            e.HasIndex(x => x.ReplacesId).IsUnique().HasFilter("\"ReplacesId\" IS NOT NULL").HasDatabaseName("UX_CrmSaleDocuments_ReplacesId");
+            e.HasIndex(x => new { x.ClientId, x.Date }).HasDatabaseName("IX_CrmSaleDocuments_ClientId_Date");
+            e.HasIndex(x => x.Date).HasDatabaseName("IX_CrmSaleDocuments_Date");
+            e.HasIndex(x => x.CancelledAt).HasDatabaseName("IX_CrmSaleDocuments_CancelledAt");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSaleDocuments_Clients_ClientId");
+            e.HasOne(x => x.CancelledBy).WithMany().HasForeignKey(x => x.CancelledById).OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_CrmSaleDocuments_Users_CancelledById");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSaleDocuments_Users_CreatedById");
+            e.HasOne<OneBase.Domain.Procurement.ProcurementStockDocument>().WithMany().HasForeignKey(x => x.StockDocumentId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmSaleDocuments_StockDocuments_StockDocumentId");
+            e.HasOne<OneBase.Domain.Procurement.ProcurementStockDocument>().WithMany().HasForeignKey(x => x.ReversalDocumentId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmSaleDocuments_StockDocuments_ReversalDocumentId");
+            e.HasOne<CrmSaleDocument>().WithMany().HasForeignKey(x => x.ReplacesId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSaleDocuments_SaleDocuments_ReplacesId");
+        });
+
+        b.Entity<CrmChange>(e =>
+        {
+            e.ToTable("Changes", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmChanges");
+            e.Property(x => x.Entity).HasMaxLength(16);
+            e.Property(x => x.Action).HasMaxLength(16);
+            e.Property(x => x.Reason).HasMaxLength(1000);
+            e.Property(x => x.Before).HasColumnType("jsonb");
+            e.Property(x => x.After).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.Entity, x.EntityId }).HasDatabaseName("IX_CrmChanges_Entity_EntityId");
+            e.HasIndex(x => new { x.ClientId, x.CreatedAt }).HasDatabaseName("IX_CrmChanges_ClientId_CreatedAt");
+            e.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_CrmChanges_CreatedAt");
+            e.HasOne(x => x.Actor).WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmChanges_Users_ActorId");
+            e.HasOne<CrmClient>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmChanges_Clients_ClientId");
+        });
+
+        b.Entity<CrmQuote>(e =>
+        {
+            e.ToTable("Quotes", Schema, t =>
+            {
+                t.HasCheckConstraint("CK_CrmQuotes_ValidUntil", "\"ValidUntil\" >= \"Date\"");
+                t.HasCheckConstraint("CK_CrmQuotes_Margin", "\"MarginPercent\" >= 0 AND \"MarginPercent\" < 100");
+            });
+            e.HasKey(x => x.Id).HasName("PK_CrmQuotes");
+            e.Property(x => x.Number).HasMaxLength(32);
+            e.Property(x => x.BuyerName).HasMaxLength(300);
+            e.Property(x => x.BuyerCity).HasMaxLength(300);
+            e.Property(x => x.EquipmentText).HasMaxLength(500);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.VatPercent).HasPrecision(5, 2);
+            e.Property(x => x.MarginPercent).HasPrecision(5, 2);
+            e.Property(x => x.DutyPercent).HasPrecision(5, 2);
+            e.Property(x => x.RoundTo).HasPrecision(18, 2);
+            e.Property(x => x.EurRate).HasPrecision(18, 4);
+            e.Property(x => x.UsdRate).HasPrecision(18, 4);
+            e.Property(x => x.OrderOverhead).HasPrecision(18, 2);
+            e.Property(x => x.OverheadCurrency).HasMaxLength(3);
+            e.Property(x => x.PaymentTerms).HasMaxLength(500);
+            e.Property(x => x.DeliveryTime).HasMaxLength(500);
+            e.Property(x => x.DeliveryTerms).HasMaxLength(500);
+            e.Property(x => x.Notes).HasMaxLength(2000);
+            e.Property(x => x.Subtotal).HasPrecision(18, 2);
+            e.Property(x => x.VatAmount).HasPrecision(18, 2);
+            e.Property(x => x.Total).HasPrecision(18, 2);
+            e.Property(x => x.CostTotal).HasPrecision(18, 2);
+            e.Property(x => x.Supplier).HasColumnType("jsonb");
+            e.Property(x => x.CancelReason).HasMaxLength(1000);
+            e.HasIndex(x => new { x.Date, x.Number }).IsUnique().HasDatabaseName("UX_CrmQuotes_Date_Number");
+            e.HasIndex(x => new { x.ClientId, x.Date }).HasDatabaseName("IX_CrmQuotes_ClientId_Date");
+            e.HasIndex(x => x.Status).HasDatabaseName("IX_CrmQuotes_Status");
+            e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmQuotes_Clients_ClientId");
+            e.HasOne(x => x.Equipment).WithMany().HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuotes_Equipment_EquipmentId");
+            e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuotes_Users_ManagerId");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuotes_Users_CreatedById");
+            e.HasOne(x => x.CancelledBy).WithMany().HasForeignKey(x => x.CancelledById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuotes_Users_CancelledById");
+            e.HasOne<CrmQuote>().WithMany().HasForeignKey(x => x.CopiedFromId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmQuotes_Quotes_CopiedFromId");
+            e.HasMany(x => x.Lines).WithOne(x => x.Quote).HasForeignKey(x => x.QuoteId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmQuoteLines_Quotes_QuoteId");
+        });
+
+        b.Entity<CrmQuoteLine>(e =>
+        {
+            e.ToTable("QuoteLines", Schema, t => t.HasCheckConstraint("CK_CrmQuoteLines_Quantity", "\"Quantity\" > 0"));
+            e.HasKey(x => x.Id).HasName("PK_CrmQuoteLines");
+            e.Property(x => x.Source).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Article).HasMaxLength(100);
+            e.Property(x => x.Name).HasMaxLength(500);
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.Unit).HasMaxLength(16);
+            e.Property(x => x.UnitCost).HasPrecision(18, 4);
+            e.Property(x => x.CostCurrency).HasMaxLength(3);
+            e.Property(x => x.MarginPercent).HasPrecision(5, 2);
+            e.Property(x => x.PriceOverride).HasPrecision(18, 2);
+            e.Property(x => x.LandedCost).HasPrecision(18, 2);
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.QuoteId, x.LineNo }).IsUnique().HasDatabaseName("UX_CrmQuoteLines_QuoteId_LineNo");
+            e.HasIndex(x => x.ItemId).HasDatabaseName("IX_CrmQuoteLines_ItemId");
+            e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmQuoteLines_ProcurementItems_ItemId");
+        });
+
+        b.Entity<CrmQuoteSettings>(e =>
+        {
+            e.ToTable("QuoteSettings", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmQuoteSettings");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.SupplierName).HasMaxLength(300);
+            e.Property(x => x.Inn).HasMaxLength(32);
+            e.Property(x => x.LegalAddress).HasMaxLength(500);
+            e.Property(x => x.BankAccount).HasMaxLength(64);
+            e.Property(x => x.BankName).HasMaxLength(300);
+            e.Property(x => x.Mfo).HasMaxLength(16);
+            e.Property(x => x.OfficeAddress).HasMaxLength(500);
+            e.Property(x => x.Phone).HasMaxLength(64);
+            e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Website).HasMaxLength(200);
+            e.Property(x => x.SignerName).HasMaxLength(200);
+            e.Property(x => x.SignerTitle).HasMaxLength(200);
+            e.Property(x => x.AccentColor).HasMaxLength(7);
+            e.Property(x => x.VatPercent).HasPrecision(5, 2);
+            e.Property(x => x.MarginPercent).HasPrecision(5, 2);
+            e.Property(x => x.DutyPercent).HasPrecision(5, 2);
+            e.Property(x => x.RoundTo).HasPrecision(18, 2);
+            e.Property(x => x.PaymentTerms).HasMaxLength(500);
+            e.Property(x => x.DeliveryTime).HasMaxLength(500);
+            e.Property(x => x.DeliveryTerms).HasMaxLength(500);
+            e.HasOne<OneBase.Domain.Identity.User>().WithMany().HasForeignKey(x => x.UpdatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuoteSettings_Users_UpdatedById");
+        });
+
+        b.Entity<CrmSheetImportRun>(e =>
+        {
+            e.ToTable("SheetImportRuns", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmSheetImportRuns");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.FileName).HasMaxLength(300);
+            e.Property(x => x.FileHash).HasMaxLength(64);
+            e.Property(x => x.Totals).HasColumnType("jsonb");
+            e.Property(x => x.Report).HasColumnType("jsonb");
+            e.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_CrmSheetImportRuns_CreatedAt");
+            e.HasOne(x => x.Actor).WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmSheetImportRuns_Users_ActorId");
+        });
+
+        b.Entity<CrmSheetImportLink>(e =>
+        {
+            e.ToTable("SheetImportLinks", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmSheetImportLinks");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Sheet).HasMaxLength(100);
+            e.Property(x => x.Key).HasMaxLength(400);
+            e.Property(x => x.Entity).HasMaxLength(16);
+            e.Property(x => x.Hash).HasMaxLength(40);
+            e.HasIndex(x => new { x.Kind, x.Sheet, x.Key }).IsUnique().HasDatabaseName("UX_CrmSheetImportLinks_Kind_Sheet_Key");
+            e.HasIndex(x => new { x.Entity, x.EntityId }).HasDatabaseName("IX_CrmSheetImportLinks_Entity_EntityId");
+            e.HasOne<CrmSheetImportRun>().WithMany().HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSheetImportLinks_Runs_RunId");
+        });
+
+        b.Entity<CrmCatalogModel>(e =>
+        {
+            e.ToTable("CatalogModels", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmCatalogModels");
+            e.Property(x => x.Model).HasMaxLength(200);
+            e.Property(x => x.Type).HasMaxLength(200);
+            e.Property(x => x.Product).HasMaxLength(500);
+            e.Property(x => x.PurchasePrice).HasPrecision(18, 2);
+            e.Property(x => x.ClientPrice).HasPrecision(18, 2);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.Comment).HasMaxLength(2000);
+            e.HasIndex(x => new { x.ManufacturerId, x.Model }).IsUnique().AreNullsDistinct(false).HasDatabaseName("UX_CrmCatalogModels_Manufacturer_Model");
+            e.HasOne(x => x.Manufacturer).WithMany().HasForeignKey(x => x.ManufacturerId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmCatalogModels_Dictionary_ManufacturerId");
+        });
+
+        b.Entity<CrmCatalogPart>(e =>
+        {
+            e.ToTable("CatalogParts", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmCatalogParts");
+            e.Property(x => x.Article).HasMaxLength(100);
+            e.Property(x => x.ArticleKey).HasMaxLength(100);
+            e.Property(x => x.Name).HasMaxLength(500);
+            e.Property(x => x.NameRu).HasMaxLength(500);
+            e.Property(x => x.PartType).HasMaxLength(100);
+            e.Property(x => x.Comment).HasMaxLength(2000);
+            e.HasIndex(x => new { x.ManufacturerId, x.ArticleKey }).IsUnique().AreNullsDistinct(false).HasDatabaseName("UX_CrmCatalogParts_Manufacturer_ArticleKey");
+            e.HasIndex(x => x.ArticleKey).HasDatabaseName("IX_CrmCatalogParts_ArticleKey");
+            e.HasOne(x => x.Manufacturer).WithMany().HasForeignKey(x => x.ManufacturerId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmCatalogParts_Dictionary_ManufacturerId");
+        });
+
+        b.Entity<CrmCatalogUsage>(e =>
+        {
+            e.ToTable("CatalogUsages", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmCatalogUsages");
+            e.Property(x => x.Node).HasMaxLength(300);
+            e.Property(x => x.Position).HasMaxLength(50);
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.Name).HasMaxLength(500);
+            e.Property(x => x.NameRu).HasMaxLength(500);
+            e.Property(x => x.PartType).HasMaxLength(100);
+            e.Property(x => x.Source).HasMaxLength(500);
+            e.Property(x => x.Comment).HasMaxLength(2000);
+            e.HasIndex(x => new { x.ModelId, x.Node, x.Position, x.PartId, x.Seq }).IsUnique().HasDatabaseName("UX_CrmCatalogUsages_Model_Node_Position_Part_Seq");
+            e.HasIndex(x => x.PartId).HasDatabaseName("IX_CrmCatalogUsages_PartId");
+            e.HasOne(x => x.CatalogModel).WithMany().HasForeignKey(x => x.ModelId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmCatalogUsages_Models_ModelId");
+            e.HasOne(x => x.Part).WithMany().HasForeignKey(x => x.PartId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmCatalogUsages_Parts_PartId");
         });
 
         b.Entity<CrmReceipt>(e =>
@@ -173,11 +391,16 @@ internal static class CrmModel
             e.Property(x => x.Method).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.DocumentNumber).HasMaxLength(100);
             e.Property(x => x.Notes).HasMaxLength(2000);
+            e.Property(x => x.CancelReason).HasMaxLength(1000);
             e.HasIndex(x => new { x.ClientId, x.Date }).HasDatabaseName("IX_CrmReceipts_ClientId_Date");
             e.HasIndex(x => x.Date).HasDatabaseName("IX_CrmReceipts_Date");
+            e.HasIndex(x => x.ClientKey).IsUnique().HasFilter("\"ClientKey\" IS NOT NULL").HasDatabaseName("UX_CrmReceipts_ClientKey");
             e.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmReceipts_Clients_ClientId");
             e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmReceipts_Dictionary_DirectionId");
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmReceipts_Users_CreatedById");
+            e.HasOne(x => x.CancelledBy).WithMany().HasForeignKey(x => x.CancelledById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmReceipts_Users_CancelledById");
+            // Отменённые оплаты не участвуют в расчётах; видны только в истории.
+            e.HasQueryFilter(x => x.CancelledAt == null);
         });
 
         b.Entity<CrmRequest>(e =>

@@ -344,12 +344,19 @@ public sealed record CrmSaleRow(
     string? DocumentNumber,
     CrmRef? Manager,
     string? Notes,
-    bool CanEdit);
+    bool CanEdit,
+    Guid? SaleDocumentId = null,
+    string? SaleNumber = null,
+    Guid? ItemId = null);
 
 /// <summary>Страница журнала и итоги по всем найденным отгрузкам: количество, сумма, долг, просрочено.</summary>
 public sealed record CrmSalePage(IReadOnlyList<CrmSaleRow> Items, int Total, int Page, int PageSize, decimal Quantity, decimal Amount, decimal Debt, decimal Overdue);
 
-/// <summary>Отгрузка. Amount пусто — количество × цена; DueDate пусто — дата + отсрочка клиента; ManagerId пусто — менеджер клиента.</summary>
+/// <summary>
+/// Отгрузка (продажа из одной позиции). Amount пусто — количество × цена; DueDate пусто — дата + отсрочка клиента; ManagerId пусто —
+/// менеджер клиента. ItemId — товар склада: списывается со склада, позиция и единица — из карточки. ClientKey — ключ повтора формы.
+/// Reason — причина исправления (обязательна при правке).
+/// </summary>
 public sealed record CrmSaleInput(
     Guid? ClientId,
     Guid? DirectionId,
@@ -362,7 +369,69 @@ public sealed record CrmSaleInput(
     DateOnly? DueDate,
     string? DocumentNumber,
     Guid? ManagerId,
-    string? Notes);
+    string? Notes,
+    Guid? ItemId = null,
+    Guid? ClientKey = null,
+    string? Reason = null);
+
+/// <summary>Позиция продажи: товар склада (ItemId — списывается со склада) или позиция без склада (Article). Amount пусто — количество × цена.</summary>
+public sealed record CrmSaleLineInput(Guid? ItemId, string? Article, decimal? Quantity, string? Unit, decimal? Price, decimal? Amount, Guid? DirectionId = null, string? Notes = null);
+
+/// <summary>
+/// Продажа с позициями. DirectionId — направление позиций, у которых своё не указано. ClientKey — ключ повтора формы: повторная отправка
+/// возвращает уже проведённую продажу. Reason — причина исправления (обязательна для исправления).
+/// </summary>
+public sealed record CrmSaleDocumentInput(
+    Guid? ClientId,
+    DateOnly? Date,
+    DateOnly? DueDate,
+    Guid? DirectionId,
+    Guid? ManagerId,
+    string? DocumentNumber,
+    string? Notes,
+    IReadOnlyList<CrmSaleLineInput>? Lines,
+    Guid? ClientKey = null,
+    string? Reason = null);
+
+/// <summary>Проведённая продажа: id, номер, id первой строки журнала.</summary>
+public sealed record CrmSalePosted(Guid Id, string Number, Guid FirstLineId);
+
+/// <summary>Отмена продажи или оплаты: причина обязательна.</summary>
+public sealed record CrmCancelInput(string? Reason);
+
+public sealed record CrmSaleDocumentLine(Guid Id, CrmRef? Item, string Article, decimal Quantity, string? Unit, decimal? Price, decimal Amount, CrmRef? Direction,
+    DateOnly DueDate, string? Notes);
+
+/// <summary>Запись журнала исправлений: кто, когда, что, действие, причина, было и стало (JSON).</summary>
+public sealed record CrmChangeRow(Guid Id, DateTimeOffset At, CrmRef? Actor, string Entity, Guid EntityId, string Action, string Reason, string? Before, string? After);
+
+/// <summary>
+/// Продажа целиком: позиции, складской документ списания и сторно, отмена (кто, когда, причина), исправление (какую заменяет и чем заменена),
+/// журнал исправлений.
+/// </summary>
+public sealed record CrmSaleDocumentView(
+    Guid Id,
+    string Number,
+    CrmRef Client,
+    DateOnly Date,
+    string Status,
+    decimal Amount,
+    string? StockNumber,
+    string? ReversalNumber,
+    DateTimeOffset? CancelledAt,
+    CrmRef? CancelledBy,
+    string? CancelReason,
+    CrmRef? Replaces,
+    CrmRef? ReplacedBy,
+    CrmRef? CreatedBy,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<CrmSaleDocumentLine> Lines,
+    IReadOnlyList<CrmChangeRow> Changes,
+    bool CanEdit);
+
+/// <summary>Товар склада продаж для формы: на складе, в резерве, доступно к продаже, последняя цена продажи.</summary>
+public sealed record CrmStockItem(Guid Id, string Sku, string Name, string Unit, decimal OnHand, decimal Reserved, decimal Available, decimal? LastPrice,
+    decimal? UnitCost = null);
 
 /// <summary>Позиция из прошлых отгрузок для подсказки: последняя цена, единица и направление; сколько раз отгружалась.</summary>
 public sealed record CrmSaleArticle(string Article, string? Unit, decimal? Price, Guid? DirectionId, int Count);
@@ -395,7 +464,9 @@ public sealed record CrmReceiptRow(
 
 public sealed record CrmReceiptPage(IReadOnlyList<CrmReceiptRow> Items, int Total, int Page, int PageSize, decimal Amount);
 
-public sealed record CrmReceiptInput(Guid? ClientId, Guid? DirectionId, DateOnly? Date, decimal? Amount, string? Method, string? DocumentNumber, string? Notes);
+/// <summary>Оплата клиента. ClientKey — ключ повтора формы; Reason — причина исправления (обязательна при правке).</summary>
+public sealed record CrmReceiptInput(Guid? ClientId, Guid? DirectionId, DateOnly? Date, decimal? Amount, string? Method, string? DocumentNumber, string? Notes,
+    Guid? ClientKey = null, string? Reason = null);
 
 /// <summary>Долг по срокам: ещё не просрочен, просрочен на 1–30, 31–60, 61–90 и больше 90 дней.</summary>
 public sealed record CrmAging(decimal Current, decimal Days30, decimal Days60, decimal Days90, decimal Over90);

@@ -46,7 +46,8 @@ public static class CrmStages
 /// Видят всё сотрудники с правом crm.use; менеджер ведёт своих клиентов и сделки (и без менеджера), руководитель (crm.manage) — все, назначает
 /// менеджеров, ведёт справочники и удаляет. Каждое изменение пишется в журнал аудита.
 /// </summary>
-public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
+public sealed partial class CrmService(IAppDbContext db, TimeProvider clock, OneBase.Application.Procurement.ProcurementStockLedger stock,
+    OneBase.Application.Procurement.IProcurementNumbers numbers)
 {
     public static readonly string[] Currencies = ["EUR", "USD", "UZS"];
 
@@ -544,7 +545,9 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock)
             throw new FieldValidationException("У клиента есть сделки — переведите его в архив.");
         }
 
-        if (await db.CrmSales.AnyAsync(s => s.ClientId == id, ct) || await db.CrmReceipts.AnyAsync(r => r.ClientId == id, ct))
+        // И отменённые продажи и оплаты: они остаются в истории клиента.
+        if (await db.CrmSales.IgnoreQueryFilters().AnyAsync(s => s.ClientId == id, ct) || await db.CrmReceipts.IgnoreQueryFilters().AnyAsync(r => r.ClientId == id, ct)
+            || await db.CrmSaleDocuments.AnyAsync(d => d.ClientId == id, ct) || await db.CrmChanges.AnyAsync(c => c.ClientId == id, ct))
         {
             throw new FieldValidationException("У клиента есть продажи или оплаты — переведите его в архив.");
         }

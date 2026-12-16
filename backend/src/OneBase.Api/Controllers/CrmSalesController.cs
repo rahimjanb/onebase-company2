@@ -51,19 +51,39 @@ public sealed class CrmSalesController(CrmService crm) : ControllerBase
     [HttpPost("sales")]
     public async Task<IActionResult> CreateSale(CrmSaleInput input, CancellationToken ct) => Ok(new { id = await crm.CreateSaleAsync(Ctx, input, ct) });
 
+    /// <summary>Исправить отгрузку (причина обязательна); id — исправленной строки (при замене товара или количества — новой).</summary>
     [HttpPut("sales/{id:guid}")]
-    public async Task<IActionResult> UpdateSale(Guid id, CrmSaleInput input, CancellationToken ct)
+    public async Task<IActionResult> UpdateSale(Guid id, CrmSaleInput input, CancellationToken ct) => Ok(new { id = await crm.UpdateSaleAsync(Ctx, id, input, ct) });
+
+    /// <summary>Отменить отгрузку с её продажей (причина обязательна): товар возвращается на склад. Удаления нет.</summary>
+    [HttpPost("sales/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelSale(Guid id, CrmCancelInput input, CancellationToken ct)
     {
-        await crm.UpdateSaleAsync(Ctx, id, input, ct);
+        await crm.CancelSaleAsync(Ctx, id, input, ct);
         return NoContent();
     }
 
-    [HttpDelete("sales/{id:guid}")]
-    public async Task<IActionResult> DeleteSale(Guid id, CancellationToken ct)
+    // ---------- Продажи (документы с позициями) ----------
+
+    /// <summary>Товары склада продаж для формы: остаток, резерв, доступно, последняя цена.</summary>
+    [HttpGet("stock/items")]
+    public Task<List<CrmStockItem>> StockItems([FromQuery] string? q, [FromQuery] int take = 30, CancellationToken ct = default) => crm.StockItemsAsync(q, take, ct);
+
+    [HttpPost("sale-documents")]
+    public Task<CrmSalePosted> CreateSaleDocument(CrmSaleDocumentInput input, CancellationToken ct) => crm.CreateSaleDocumentAsync(Ctx, input, ct);
+
+    [HttpGet("sale-documents/{id:guid}")]
+    public Task<CrmSaleDocumentView> SaleDocument(Guid id, CancellationToken ct) => crm.GetSaleDocumentAsync(Ctx, id, ct);
+
+    [HttpPost("sale-documents/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelSaleDocument(Guid id, CrmCancelInput input, CancellationToken ct)
     {
-        await crm.DeleteSaleAsync(Ctx, id, ct);
+        await crm.CancelSaleDocumentAsync(Ctx, id, input, ct);
         return NoContent();
     }
+
+    [HttpPost("sale-documents/{id:guid}/correct")]
+    public Task<CrmSalePosted> CorrectSaleDocument(Guid id, CrmSaleDocumentInput input, CancellationToken ct) => crm.CorrectSaleDocumentAsync(Ctx, id, input, ct);
 
     // ---------- Оплаты ----------
 
@@ -92,10 +112,11 @@ public sealed class CrmSalesController(CrmService crm) : ControllerBase
         return NoContent();
     }
 
-    [HttpDelete("receipts/{id:guid}")]
-    public async Task<IActionResult> DeleteReceipt(Guid id, CancellationToken ct)
+    /// <summary>Отменить оплату (причина обязательна). Удаления нет.</summary>
+    [HttpPost("receipts/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelReceipt(Guid id, CrmCancelInput input, CancellationToken ct)
     {
-        await crm.DeleteReceiptAsync(Ctx, id, ct);
+        await crm.CancelReceiptAsync(Ctx, id, input, ct);
         return NoContent();
     }
 

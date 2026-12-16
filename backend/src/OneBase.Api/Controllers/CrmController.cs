@@ -46,6 +46,45 @@ public sealed class CrmController(CrmService crm) : ControllerBase
         return await import.ImportAsync(Ctx, stream, file.FileName, ct, dryRun);
     }
 
+    // ---------- Перенос из Google-таблиц ----------
+
+    /// <summary>Предпросмотр выгрузки (.xlsx таблицы CRM или каталога запчастей): что будет перенесено, ошибки, дубли — в базе ничего не меняется.</summary>
+    [HttpPost("sheets-import/preview")]
+    [RequestSizeLimit(CrmSheetsImportService.MaxBytes + 1024 * 1024)]
+    public async Task<SheetsImportResult> SheetsImportPreview(IFormFile? file, [FromServices] CrmSheetsImportService import, CancellationToken ct)
+    {
+        await using var stream = Upload(file).OpenReadStream();
+        return await import.PreviewAsync(Ctx, stream, file!.FileName, ct);
+    }
+
+    /// <summary>Запись после предпросмотра: тот же файл и его отпечаток (hash) из предпросмотра.</summary>
+    [HttpPost("sheets-import/apply")]
+    [RequestSizeLimit(CrmSheetsImportService.MaxBytes + 1024 * 1024)]
+    public async Task<SheetsImportResult> SheetsImportApply(IFormFile? file, [FromForm] string? hash, [FromServices] CrmSheetsImportService import, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(hash))
+        {
+            throw new FieldValidationException("Сначала проверьте файл (предпросмотр), затем подтвердите загрузку.");
+        }
+
+        await using var stream = Upload(file).OpenReadStream();
+        return await import.ApplyAsync(Ctx, stream, file!.FileName, hash, ct);
+    }
+
+    [HttpGet("sheets-import/runs")]
+    public Task<IReadOnlyList<SheetsImportRunRow>> SheetsImportRuns([FromServices] CrmSheetsImportService import, CancellationToken ct) => import.RunsAsync(Ctx, ct);
+
+    [HttpGet("sheets-import/runs/{id:guid}")]
+    public Task<SheetsImportResult> SheetsImportRun(Guid id, [FromServices] CrmSheetsImportService import, CancellationToken ct) => import.RunAsync(Ctx, id, ct);
+
+    /// <summary>Сопоставления «старый идентификатор строки таблицы → Id записи OneBase» (CSV).</summary>
+    [HttpGet("sheets-import/links.csv")]
+    public async Task<IActionResult> SheetsImportLinks([FromServices] CrmSheetsImportService import, CancellationToken ct) =>
+        File(await import.LinksCsvAsync(Ctx, ct), "text/csv; charset=utf-8", "sopostavleniya-tablitsy.csv");
+
+    private static IFormFile Upload(IFormFile? file) =>
+        file is { Length: > 0 } ? file : throw new FieldValidationException("Выберите файл .xlsx — выгрузку Google-таблицы («Файл → Скачать → Microsoft Excel»).");
+
     // ---------- Справочники ----------
 
     [HttpPost("dictionary")]

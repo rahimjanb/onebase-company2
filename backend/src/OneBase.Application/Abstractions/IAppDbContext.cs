@@ -116,6 +116,16 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Crm.CrmActivity> CrmActivities { get; }
     DbSet<OneBase.Domain.Crm.CrmSale> CrmSales { get; }
     DbSet<OneBase.Domain.Crm.CrmReceipt> CrmReceipts { get; }
+    DbSet<OneBase.Domain.Crm.CrmSaleDocument> CrmSaleDocuments { get; }
+    DbSet<OneBase.Domain.Crm.CrmChange> CrmChanges { get; }
+    DbSet<OneBase.Domain.Crm.CrmQuote> CrmQuotes { get; }
+    DbSet<OneBase.Domain.Crm.CrmQuoteLine> CrmQuoteLines { get; }
+    DbSet<OneBase.Domain.Crm.CrmQuoteSettings> CrmQuoteSettings { get; }
+    DbSet<OneBase.Domain.Crm.CrmSheetImportRun> CrmSheetImportRuns { get; }
+    DbSet<OneBase.Domain.Crm.CrmSheetImportLink> CrmSheetImportLinks { get; }
+    DbSet<OneBase.Domain.Crm.CrmCatalogModel> CrmCatalogModels { get; }
+    DbSet<OneBase.Domain.Crm.CrmCatalogPart> CrmCatalogParts { get; }
+    DbSet<OneBase.Domain.Crm.CrmCatalogUsage> CrmCatalogUsages { get; }
     DbSet<OneBase.Domain.Crm.CrmRequest> CrmRequests { get; }
     DbSet<OneBase.Domain.Crm.CrmGoodsItem> CrmGoodsItems { get; }
     DbSet<OneBase.Domain.Crm.CrmStockCount> CrmStockCounts { get; }

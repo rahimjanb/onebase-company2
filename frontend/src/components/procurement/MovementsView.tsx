@@ -12,7 +12,7 @@ import { dateRu, movementKindLabel, quantity, reversible, stampRu, type Movement
 
 const field =
   "h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20";
-const kinds: MovementKind[] = ["Receipt", "Issue", "WriteOff", "Adjustment", "TransferOut", "TransferIn", "BatchEntry", "Reversal", "SupplierReturn"];
+const kinds: MovementKind[] = ["Receipt", "Issue", "WriteOff", "Adjustment", "TransferOut", "TransferIn", "BatchEntry", "Reversal", "SupplierReturn", "Sale"];
 
 /**
  * Журнал движений склада: вид, склад (когда складов больше одного), даты, поиск по артикулу, названию и номеру документа; до/после по

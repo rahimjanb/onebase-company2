@@ -22,6 +22,8 @@ import {
   type RequestStatus,
   type SaleForm,
   type SaleRow,
+  type StockItem,
+  formKey,
 } from "@/lib/crm";
 import { area, ClientPicker, danger, DictSelect, Field, FormFooter, input, json, ManagerSelect, notNumber, numOrNull, orNull, useCrmAction } from "./CrmKit";
 
@@ -34,6 +36,7 @@ type SaleState = {
   client: Ref | null;
   directionId: string | null;
   date: string;
+  item: StockItem | null;
   article: string;
   quantity: string;
   unit: string;
@@ -43,12 +46,15 @@ type SaleState = {
   documentNumber: string;
   managerId: string | null;
   notes: string;
+  reason: string;
+  key: string;
 };
 
 const saleState = (s: SaleRow | null, client: Ref | null): SaleState => ({
   client: s?.client ?? client,
   directionId: s?.direction?.id ?? null,
   date: s?.date ?? todayIso(),
+  item: null,
   article: s?.article ?? "",
   quantity: s ? String(s.quantity) : "",
   unit: s?.unit ?? "",
@@ -58,11 +64,52 @@ const saleState = (s: SaleRow | null, client: Ref | null): SaleState => ({
   documentNumber: s?.documentNumber ?? "",
   managerId: null,
   notes: s?.notes ?? "",
+  reason: "",
+  key: formKey(),
 });
 
+/** Поиск товара склада продаж: артикул или название, остаток и доступно к продаже. */
+export function StockItemPicker({ onPick }: { onPick: (item: StockItem) => void }) {
+  const t = useT();
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<StockItem[]>([]);
+  useEffect(() => {
+    let stale = false;
+    const timer = setTimeout(() => {
+      bff<StockItem[]>(`crm/stock/items?take=20${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}`)
+        .then((list) => !stale && setItems(list))
+        .catch(() => !stale && setItems([]));
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
+  return (
+    <div className="space-y-1">
+      <input value={query} onChange={(e) => setQuery(e.target.value)} className={input} placeholder={t("Артикул или название товара")} autoComplete="off" />
+      {items.length > 0 && (
+        <ul className="max-h-48 overflow-auto rounded border border-line text-sm">
+          {items.map((i) => (
+            <li key={i.id}>
+              <button type="button" onClick={() => onPick(i)} className="flex w-full justify-between gap-2 px-2 py-1 text-left hover:bg-muted">
+                <span>
+                  {i.sku} {i.name}
+                </span>
+                <span className={i.available > 0 ? "text-ink-3" : "text-bad"}>{t("доступно {n} {unit}", { n: qty(i.available), unit: i.unit })}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /**
- * Отгрузка клиенту: позиция (подсказки — из прошлых отгрузок с последней ценой), количество, цена; сумма пусто — количество × цена; срок
- * оплаты пусто — дата + отсрочка клиента. Продавец пусто — менеджер клиента.
+ * Отгрузка клиенту. Товар со склада списывается при сохранении (не хватает — ничего не записывается); позиция без склада — услуга,
+ * доставка. Сумма пусто — количество × цена; срок оплаты пусто — дата + отсрочка клиента. Продавец пусто — менеджер клиента. Исправление и
+ * отмена — только с причиной (журнал исправлений); отмена возвращает товар на склад. Удаления нет.
  */
 export function SaleFormSheet({ open, onClose, form, sale, client = null }: { open: boolean; onClose: () => void; form: FormData; sale: SaleRow | null; client?: Ref | null }) {
   const t = useT();
@@ -93,6 +140,7 @@ export function SaleFormSheet({ open, onClose, form, sale, client = null }: { op
   }, [open, clientId, sale]);
   const set = (patch: Partial<SaleState>) => setState((s) => ({ ...s, ...patch }));
   const term = hints?.clientTermDays ?? hints?.defaultTermDays ?? 30;
+  const fromStock = state.item != null || sale?.itemId != null;
   const computed = useMemo(() => {
     const [q, p] = [numOrNull(state.quantity), numOrNull(state.price)];
     return q != null && p != null ? Math.round(q * p * 100) / 100 : null;
@@ -107,6 +155,8 @@ export function SaleFormSheet({ open, onClose, form, sale, client = null }: { op
       directionId: hint && !s.directionId ? hint.directionId : s.directionId,
     }));
   };
+  const pickItem = (item: StockItem) =>
+    setState((s) => ({ ...s, item, article: `${item.sku} ${item.name}`, unit: item.unit, price: s.price === "" && item.lastPrice != null ? String(item.lastPrice) : s.price }));
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!state.client) {
@@ -118,28 +168,43 @@ export function SaleFormSheet({ open, onClose, form, sale, client = null }: { op
       setError(t(notNumberText, { field: t(wrong) }));
       return;
     }
+    if (sale && !state.reason.trim()) {
+      setError(t("Укажите причину исправления — она попадёт в журнал исправлений."));
+      return;
+    }
     const body = {
       clientId: state.client.id,
       directionId: state.directionId,
       date: state.date || null,
-      article: orNull(state.article),
+      article: fromStock ? null : orNull(state.article),
       quantity: numOrNull(state.quantity),
-      unit: orNull(state.unit),
+      unit: fromStock ? null : orNull(state.unit),
       price: numOrNull(state.price),
       amount: numOrNull(state.amount),
       dueDate: state.dueDate || null,
       documentNumber: orNull(state.documentNumber),
       managerId: sale ? (sale.manager?.id ?? null) : state.managerId,
       notes: orNull(state.notes),
+      itemId: state.item?.id ?? sale?.itemId ?? null,
+      clientKey: state.key,
+      reason: sale ? state.reason.trim() : null,
     };
     void run(sale ? `crm/sales/${sale.id}` : "crm/sales", json(sale ? "PUT" : "POST", body), onClose);
   };
-  const remove = () => {
-    if (sale && window.confirm(t("Удалить отгрузку «{name}» от {date}?", { name: sale.article, date: dateLabel(sale.date) }))) void run(`crm/sales/${sale.id}`, json("DELETE"), onClose);
+  const cancel = () => {
+    if (!sale) return;
+    if (!state.reason.trim()) {
+      setError(t("Укажите причину отмены в поле «Причина»."));
+      return;
+    }
+    const what = sale.saleNumber ? t("продажу {number}", { number: sale.saleNumber }) : t("отгрузку «{name}»", { name: sale.article });
+    if (window.confirm(t("Отменить {what} от {date}? Товар со склада вернётся на склад, долг клиента пересчитается.", { what, date: dateLabel(sale.date) })))
+      void run(`crm/sales/${sale.id}/cancel`, json("POST", { reason: state.reason.trim() }), onClose);
   };
   return (
-    <Sheet open={open} onClose={onClose} title={t(sale ? "Отгрузка" : "Новая отгрузка")} subtitle={state.client?.name}
-      footer={<FormFooter busy={busy} error={error} onCancel={onClose} extra={sale?.canEdit ? <button type="button" onClick={remove} disabled={busy} className={danger}>{t("Удалить")}</button> : undefined} />}>
+    <Sheet open={open} onClose={onClose} title={t(sale ? "Отгрузка" : "Новая отгрузка")}
+      subtitle={[sale?.saleNumber, state.client?.name].filter(Boolean).join(" · ") || undefined}
+      footer={<FormFooter busy={busy} error={error} onCancel={onClose} extra={sale?.canEdit ? <button type="button" onClick={cancel} disabled={busy} className={danger}>{t("Отменить отгрузку")}</button> : undefined} />}>
       <form id="crm-form" onSubmit={submit} className="space-y-3">
         {!client && !sale && (
           <Field label="Клиент">
@@ -153,22 +218,47 @@ export function SaleFormSheet({ open, onClose, form, sale, client = null }: { op
           <Field label="Направление">
             <DictSelect form={form} kind="direction" value={state.directionId} onChange={(v) => set({ directionId: v })} />
           </Field>
-          <Field label="Позиция" wide hint="Артикул или название: «Клипса 15-8», «Петля 200 мм».">
-            <input value={state.article} onChange={(e) => pickArticle(e.target.value)} className={input} required maxLength={200} list="crm-sale-articles" autoComplete="off" />
-            <datalist id="crm-sale-articles">
-              {hints?.articles.map((a) => (
-                <option key={a.article} value={a.article}>
-                  {a.price != null ? `${sum(a.price)} ${t("сум")}` : ""}
-                </option>
-              ))}
-            </datalist>
-          </Field>
+          {fromStock ? (
+            <Field label="Товар со склада" wide hint={sale ? "Изменение количества — исправление продажи: прежнее количество вернётся на склад, новое спишется." : undefined}>
+              <div className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
+                <span>{state.article}</span>
+                {state.item && (
+                  <span className="flex items-center gap-2 text-ink-3">
+                    {t("на складе {n}, доступно {a} {unit}", { n: qty(state.item.onHand), a: qty(state.item.available), unit: state.item.unit })}
+                    <button type="button" onClick={() => set({ item: null, article: "", unit: "" })} className="underline">
+                      {t("Убрать")}
+                    </button>
+                  </span>
+                )}
+              </div>
+            </Field>
+          ) : (
+            <>
+              {!sale && (
+                <Field label="Товар со склада" wide hint="Списывается со склада при сохранении. Не выбран — позиция без склада (услуга, доставка).">
+                  <StockItemPicker onPick={pickItem} />
+                </Field>
+              )}
+              <Field label="Позиция" wide hint="Без склада: «Доставка», «Пусконаладка». Товар — выберите выше.">
+                <input value={state.article} onChange={(e) => pickArticle(e.target.value)} className={input} required maxLength={200} list="crm-sale-articles" autoComplete="off" />
+                <datalist id="crm-sale-articles">
+                  {hints?.articles.map((a) => (
+                    <option key={a.article} value={a.article}>
+                      {a.price != null ? `${sum(a.price)} ${t("сум")}` : ""}
+                    </option>
+                  ))}
+                </datalist>
+              </Field>
+            </>
+          )}
           <Field label="Количество">
             <input value={state.quantity} onChange={(e) => set({ quantity: e.target.value })} className={input} inputMode="decimal" required />
           </Field>
-          <Field label="Единица" hint="Пусто — штуки.">
-            <input value={state.unit} onChange={(e) => set({ unit: e.target.value })} className={input} maxLength={16} placeholder={t("шт")} />
-          </Field>
+          {!fromStock && (
+            <Field label="Единица" hint="Пусто — штуки.">
+              <input value={state.unit} onChange={(e) => set({ unit: e.target.value })} className={input} maxLength={16} placeholder={t("шт")} />
+            </Field>
+          )}
           <Field label="Цена за единицу, сум">
             <input value={state.price} onChange={(e) => set({ price: e.target.value })} className={input} inputMode="decimal" />
           </Field>
@@ -189,6 +279,11 @@ export function SaleFormSheet({ open, onClose, form, sale, client = null }: { op
           <Field label="Примечание" wide>
             <textarea value={state.notes} onChange={(e) => set({ notes: e.target.value })} className={area} maxLength={2000} />
           </Field>
+          {sale?.canEdit && (
+            <Field label="Причина" wide hint="Обязательна для исправления и отмены: кто, когда и почему — в журнале исправлений.">
+              <input value={state.reason} onChange={(e) => set({ reason: e.target.value })} className={input} maxLength={1000} />
+            </Field>
+          )}
         </div>
         {sale && (
           <p className="text-xs text-ink-3">
@@ -203,7 +298,10 @@ export function SaleFormSheet({ open, onClose, form, sale, client = null }: { op
 
 // ---------- Оплата клиента ----------
 
-/** Оплата клиента: гасит его самые ранние по сроку отгрузки (с направлением — сначала отгрузки этого направления). */
+/**
+ * Оплата клиента: гасит его самые ранние по сроку отгрузки (с направлением — сначала отгрузки этого направления). Исправление и отмена —
+ * только с причиной; удаления нет.
+ */
 export function ReceiptFormSheet({ open, onClose, form, receipt, client = null }: { open: boolean; onClose: () => void; form: FormData; receipt: ReceiptRow | null; client?: Ref | null }) {
   const t = useT();
   const blank = () => ({
@@ -214,6 +312,8 @@ export function ReceiptFormSheet({ open, onClose, form, receipt, client = null }
     method: receipt?.method ?? ("Bank" as ReceiptMethod),
     documentNumber: receipt?.documentNumber ?? "",
     notes: receipt?.notes ?? "",
+    reason: "",
+    key: formKey(),
   });
   const [state, setState] = useState(blank);
   const [run, busy, error, setError] = useCrmAction();
@@ -235,6 +335,10 @@ export function ReceiptFormSheet({ open, onClose, form, receipt, client = null }
       setError(t(notNumberText, { field: t("Сумма") }));
       return;
     }
+    if (receipt && !state.reason.trim()) {
+      setError(t("Укажите причину исправления — она попадёт в журнал исправлений."));
+      return;
+    }
     const body = {
       clientId: state.client.id,
       directionId: state.directionId,
@@ -243,16 +347,23 @@ export function ReceiptFormSheet({ open, onClose, form, receipt, client = null }
       method: state.method,
       documentNumber: orNull(state.documentNumber),
       notes: orNull(state.notes),
+      clientKey: state.key,
+      reason: receipt ? state.reason.trim() : null,
     };
     void run(receipt ? `crm/receipts/${receipt.id}` : "crm/receipts", json(receipt ? "PUT" : "POST", body), onClose);
   };
-  const remove = () => {
-    if (receipt && window.confirm(t("Удалить оплату {amount} сум от {date}?", { amount: sum(receipt.amount), date: dateLabel(receipt.date) })))
-      void run(`crm/receipts/${receipt.id}`, json("DELETE"), onClose);
+  const cancel = () => {
+    if (!receipt) return;
+    if (!state.reason.trim()) {
+      setError(t("Укажите причину отмены в поле «Причина»."));
+      return;
+    }
+    if (window.confirm(t("Отменить оплату {amount} сум от {date}? Долг клиента пересчитается.", { amount: sum(receipt.amount), date: dateLabel(receipt.date) })))
+      void run(`crm/receipts/${receipt.id}/cancel`, json("POST", { reason: state.reason.trim() }), onClose);
   };
   return (
     <Sheet open={open} onClose={onClose} title={t(receipt ? "Оплата клиента" : "Новая оплата")} subtitle={state.client?.name}
-      footer={<FormFooter busy={busy} error={error} onCancel={onClose} extra={receipt?.canEdit ? <button type="button" onClick={remove} disabled={busy} className={danger}>{t("Удалить")}</button> : undefined} />}>
+      footer={<FormFooter busy={busy} error={error} onCancel={onClose} extra={receipt?.canEdit ? <button type="button" onClick={cancel} disabled={busy} className={danger}>{t("Отменить оплату")}</button> : undefined} />}>
       <form id="crm-form" onSubmit={submit} className="space-y-3">
         {!client && !receipt && (
           <Field label="Клиент">
@@ -284,6 +395,11 @@ export function ReceiptFormSheet({ open, onClose, form, receipt, client = null }
           <Field label="Примечание">
             <input value={state.notes} onChange={(e) => set({ notes: e.target.value })} className={input} maxLength={2000} />
           </Field>
+          {receipt?.canEdit && (
+            <Field label="Причина" wide hint="Обязательна для исправления и отмены: кто, когда и почему — в журнале исправлений.">
+              <input value={state.reason} onChange={(e) => set({ reason: e.target.value })} className={input} maxLength={1000} />
+            </Field>
+          )}
         </div>
       </form>
     </Sheet>

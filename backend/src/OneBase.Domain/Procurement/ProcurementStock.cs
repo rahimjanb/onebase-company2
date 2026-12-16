@@ -244,6 +244,9 @@ public enum ProcurementMovementKind
 
     /// <summary>Возврат поставщику забракованной или заблокированной партии (минус).</summary>
     SupplierReturn,
+
+    /// <summary>Отгрузка клиенту по продаже CRM (минус); возвращается только отменой продажи в CRM.</summary>
+    Sale,
 }
 
 /// <summary>Состояние складского документа: приёмка по заказу сначала черновик (остатки не меняются) и проводится подтверждением.</summary>
@@ -275,6 +278,9 @@ public enum ProcurementStockDocumentKind
 
     /// <summary>Возврат поставщику забракованной или заблокированной партии (SRT-); не сторнируется.</summary>
     SupplierReturn,
+
+    /// <summary>Отгрузка по продаже CRM (SHP-): Reference — номер продажи. Здесь не сторнируется — только отменой продажи в CRM.</summary>
+    Sale,
 }
 
 /// <summary>

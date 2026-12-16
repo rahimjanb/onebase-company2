@@ -197,6 +197,7 @@ export const crmTabs: SectionTab[] = [
   { key: "clients", label: "Клиенты", href: "/crm/clients", icon: Building, description: "карточки клиентов, контакты, история" },
   { key: "deals", label: "Сделки", href: "/crm/deals", icon: KanbanSquare, description: "воронка продаж, договоры, графики платежей" },
   { key: "sales", label: "Продажи", href: "/crm/sales", icon: Receipt, description: "отгрузки расходников, оплаты, сводка, сверка с 1С" },
+  { key: "quotes", label: "КП", href: "/crm/quotes", icon: FileText, description: "коммерческие предложения: цена по марже, НДС, PDF клиенту" },
   { key: "debts", label: "Долги", href: "/crm/debts", icon: Wallet, description: "долги клиентов и просрочка оплаты" },
   { key: "requests", label: "Запросы", href: "/crm/requests", icon: Inbox, description: "запросы клиентов на расходники" },
   { key: "shipments", label: "ВЭД", href: "/crm/shipments", icon: Ship, description: "поставки оборудования: завод, путь, таможня, доставка, затраты" },
@@ -204,7 +205,7 @@ export const crmTabs: SectionTab[] = [
   { key: "activities", label: "Шаги", href: "/crm/activities", icon: ListChecks, description: "следующие шаги и история контактов" },
   { key: "kpi", label: "KPI менеджеров", short: "KPI", href: "/crm/kpi", icon: Gauge, description: "сделки, продажи, деньги и контакты менеджеров за месяц, план" },
   { key: "equipment", label: "Оборудование", href: "/crm/equipment", icon: Factory, description: "оборудование у клиентов: гарантия, обслуживание" },
-  { key: "settings", label: "Настройки", href: "/crm/settings", icon: SlidersHorizontal, permission: "crm.manage", description: "справочники CRM", rare: true },
+  { key: "settings", label: "Настройки", href: "/crm/settings", icon: SlidersHorizontal, permission: "crm.manage", description: "реквизиты для КП, справочники CRM", rare: true },
 ];
 
 export const goodsTabs: SectionTab[] = [

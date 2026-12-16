@@ -619,13 +619,13 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                 run.activityKeys.Add(ActivityKey(a.ClientId, a.Date, a.Summary));
             }
 
-            foreach (var x in await db.CrmSales.AsNoTracking().Select(x => new { x.ClientId, x.Date, x.Article, x.Quantity, x.Amount }).ToListAsync(ct))
+            foreach (var x in await db.CrmSales.AsNoTracking().IgnoreQueryFilters().Select(x => new { x.ClientId, x.Date, x.Article, x.Quantity, x.Amount }).ToListAsync(ct))
             {
                 var key = SaleKey(x.ClientId, x.Date, x.Article, x.Quantity, x.Amount);
                 run.salesBefore[key] = run.salesBefore.GetValueOrDefault(key) + 1;
             }
 
-            foreach (var x in await db.CrmReceipts.AsNoTracking().Select(x => new { x.ClientId, x.Date, x.Amount, x.DocumentNumber }).ToListAsync(ct))
+            foreach (var x in await db.CrmReceipts.AsNoTracking().IgnoreQueryFilters().Select(x => new { x.ClientId, x.Date, x.Amount, x.DocumentNumber }).ToListAsync(ct))
             {
                 var key = ReceiptKey(x.ClientId, x.Date, x.Amount, x.DocumentNumber);
                 run.receiptsBefore[key] = run.receiptsBefore.GetValueOrDefault(key) + 1;

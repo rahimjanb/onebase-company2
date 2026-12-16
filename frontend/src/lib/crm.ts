@@ -224,7 +224,19 @@ export type SaleRow = {
   manager: Ref | null;
   notes: string | null;
   canEdit: boolean;
+  /** Продажа (документ), в которую входит строка; null — строка до документов продаж. */
+  saleDocumentId: string | null;
+  saleNumber: string | null;
+  /** Товар склада, списанный строкой; null — позиция без склада. */
+  itemId: string | null;
 };
+
+/** Товар склада продаж: на складе, в резерве, доступно, последняя цена продажи. */
+export type StockItem = { id: string; sku: string; name: string; unit: string; onHand: number; reserved: number; available: number; lastPrice: number | null;
+  unitCost?: number | null };
+
+/** Ключ повтора формы: одна отправка формы — одна запись, сколько бы раз ни нажали «Сохранить». */
+export const formKey = () => crypto.randomUUID();
 
 export type SalePage = Page<SaleRow> & { quantity: number; amount: number; debt: number; overdue: number };
 
