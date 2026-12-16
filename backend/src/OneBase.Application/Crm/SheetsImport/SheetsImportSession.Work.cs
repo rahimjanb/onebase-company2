@@ -684,7 +684,7 @@ internal sealed partial class SheetsImportSession
                 if (apply)
                 {
                     var before = Snapshot(linked);
-                    FillTicket(linked, d);
+                    FillTicket(linked, d, saved: true);
                     Change("service", linked.Id, linked.ClientId, g.Name, line.Row, before, Snapshot(linked));
                 }
 
@@ -693,7 +693,7 @@ internal sealed partial class SheetsImportSession
             }
 
             var ticket = new CrmServiceTicket { ClientId = d.Client.Id, Title = d.Title, CreatedById = ctx.UserId };
-            FillTicket(ticket, d);
+            FillTicket(ticket, d, saved: false);
             if (apply)
             {
                 db.CrmServiceTickets.Add(ticket);
@@ -709,7 +709,8 @@ internal sealed partial class SheetsImportSession
         t.EquipmentId, Kind = t.Kind.ToString(), Status = t.Status.ToString(), t.Title, t.Description, t.Resolution, t.OpenedOn, t.DueDate, t.ClosedOn, t.EngineerId,
     };
 
-    private void FillTicket(CrmServiceTicket t, ServiceRow d)
+    /// <summary>saved — заявка уже в OneBase: новый выезд добавляется явно (иначе EF записал бы его как правку несуществующей строки).</summary>
+    private void FillTicket(CrmServiceTicket t, ServiceRow d, bool saved)
     {
         t.ClientId = d.Client.Id;
         t.EquipmentId = d.Machine?.Id;
@@ -729,7 +730,13 @@ internal sealed partial class SheetsImportSession
         var visit = t.Visits.OrderBy(v => v.Date).FirstOrDefault();
         if (visit is null)
         {
-            t.Visits.Add(new CrmServiceVisit { TicketId = t.Id, Date = d.Date, EngineerId = d.Engineer, Summary = Text(d.Work, 4000) });
+            visit = new CrmServiceVisit { TicketId = t.Id, Date = d.Date, EngineerId = d.Engineer, Summary = Text(d.Work, 4000) };
+            if (saved)
+            {
+                db.CrmServiceVisits.Add(visit);
+            }
+
+            t.Visits.Add(visit);
         }
         else
         {

@@ -604,6 +604,9 @@ internal sealed partial class SheetsImportSession
             };
             if (apply)
             {
+                // Явно: новый контакт у клиента, который уже есть в OneBase, найденный только через entity.Contacts, EF записал бы как правку
+                // несуществующей строки (ключ задан заранее) — и вся загрузка откатилась бы с ошибкой «affected 0 row(s)».
+                db.CrmContacts.Add(created);
                 entity.Contacts.Add(created);
             }
 

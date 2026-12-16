@@ -18,7 +18,7 @@ namespace OneBase.AI.Tests;
 public class CrmSheetsImportDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
 {
     /// <summary>Книга в памяти вместо файла: те же листы, что дал бы разбор .xlsx.</summary>
-    private sealed class Book(params ReportSheet[] sheets) : IWorkbookReader
+    internal sealed class Book(params ReportSheet[] sheets) : IWorkbookReader
     {
         public ReportDocument Read(Stream content, string fileName, IReadOnlyCollection<string> names, int maxColumns = 64) =>
             new(names.Select(n => sheets.FirstOrDefault(s => string.Equals(s.Name, n, StringComparison.OrdinalIgnoreCase))).OfType<ReportSheet>().ToList());
@@ -26,9 +26,11 @@ public class CrmSheetsImportDbTests(DataManagerDb fixture) : IClassFixture<DataM
         public IReadOnlyList<string> SheetNames(Stream content, string fileName) => sheets.Select(s => s.Name).ToList();
     }
 
-    private static ReportSheet Sheet(string name, params string[][] rows) => new(name, rows, rows.Length, rows.Max(r => r.Length), false);
+    internal static ReportSheet Sheet(string name, params string[][] rows) => new(name, rows, rows.Length, rows.Max(r => r.Length), false);
 
-    private async Task<SheetsImportResult> Run(Book book, string version, CrmContext ctx, bool apply, string? hash = null)
+    private Task<SheetsImportResult> Run(Book book, string version, CrmContext ctx, bool apply, string? hash = null) => Run(fixture, book, version, ctx, apply, hash);
+
+    internal static async Task<SheetsImportResult> Run(DataManagerDb fixture, Book book, string version, CrmContext ctx, bool apply, string? hash = null)
     {
         using var scope = fixture.Services.CreateScope();
         var sp = scope.ServiceProvider;
@@ -283,6 +285,66 @@ public class CrmSheetsImportDbTests(DataManagerDb fixture) : IClassFixture<DataM
         var ctx = new CrmContext(fixture.AdminId, true);
         var error = await Assert.ThrowsAsync<FieldValidationException>(() => Run(new Book(Sheet("Лист1", ["a"])), "x", ctx, apply: false));
         Assert.Contains("Не узнан файл", error.Message);
+    }
+}
+
+/// <summary>
+/// Загрузка поверх данных, уже заведённых в OneBase. Своя база: строка этого «файла» иначе встала бы на место строки другого файла из
+/// <see cref="CrmSheetsImportDbTests"/> и считалась бы его исправлением (так загрузка узнаёт переименованную в таблице строку).
+/// </summary>
+public class CrmSheetsImportOverExistingDataTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
+{
+    /// <summary>
+    /// Клиент, заведённый в OneBase до переноса (без связи с таблицей), получает контакт из таблицы новой строкой, а не правкой несуществующей
+    /// (было: «affected 0 row(s)», и вся загрузка откатывалась). Так же выезд, пропавший у перенесённой заявки сервиса, добавляется заново.
+    /// </summary>
+    [PostgresFact]
+    public async Task A_client_already_in_OneBase_gets_contacts_from_the_sheet_and_a_lost_service_visit_is_added_again()
+    {
+        fixture.Clock.Now = new DateTimeOffset(2026, 12, 17, 7, 0, 0, TimeSpan.Zero);
+        var head = new User { Login = "existing-head", FullName = "Руководитель Сервиса" };
+        var existing = new CrmClient { Name = "Сырный дом", CreatedById = head.Id };
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            db.Users.Add(head);
+            db.CrmClients.Add(existing);
+            await db.SaveChangesAsync();
+        }
+
+        var ctx = new CrmContext(head.Id, true);
+        CrmSheetsImportDbTests.Book Version(string work) => new(
+            CrmSheetsImportDbTests.Sheet("Клиенты",
+                ["Клиент", "Статус", "Основной контакт: должность", "Основной контакт: имя", "Основной контакт: телефон"],
+                ["Сырный  дом", "Клиент", "Технолог", "Ольга", "+998 90 222 33 44"]),
+            CrmSheetsImportDbTests.Sheet("Сервис журнал",
+                ["№ записи", "Дата", "Клиент", "Оборудование", "Тип работ", "Инженер", "Что сделано", "Статус работ"],
+                ["С-1", "2026-12-10", "Сырный дом", "", "Ремонт", "", work, "Выполнено"]));
+
+        var first = await CrmSheetsImportDbTests.Run(fixture, Version("Заменён нож"), "existing-v1", ctx, apply: true);
+        Assert.Equal((0, 1), (first.Sections.Single(s => s.Code == "clients").New, first.Sections.Single(s => s.Code == "clients").Matched));
+        Assert.Equal(1, first.Sections.Single(s => s.Code == "contacts").New);
+        Assert.Equal(1, first.Sections.Single(s => s.Code == "service").New);
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            Assert.Equal(1, await db.CrmClients.CountAsync(c => c.Name == "Сырный дом"));
+            var contact = await db.CrmContacts.SingleAsync(c => c.ClientId == existing.Id);
+            Assert.Equal(("Ольга", "Технолог", true), (contact.Name, contact.Position, contact.IsPrimary));
+            var ticket = await db.CrmServiceTickets.Include(t => t.Visits).SingleAsync(t => t.ClientId == existing.Id);
+            db.CrmServiceVisits.Remove(Assert.Single(ticket.Visits));
+            await db.SaveChangesAsync();
+        }
+
+        var second = await CrmSheetsImportDbTests.Run(fixture, Version("Заменён нож и пружина"), "existing-v2", ctx, apply: true);
+        Assert.Equal(1, second.Sections.Single(s => s.Code == "service").Changed);
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            var ticket = await db.CrmServiceTickets.Include(t => t.Visits).SingleAsync(t => t.ClientId == existing.Id);
+            Assert.Equal("Заменён нож и пружина", Assert.Single(ticket.Visits).Summary);
+            Assert.Equal(1, await db.CrmContacts.CountAsync(c => c.ClientId == existing.Id));
+        }
     }
 }
 
