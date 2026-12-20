@@ -526,12 +526,13 @@ public sealed partial class CrmService
         return new CrmDebtReport(today, rows, rows.Sum(r => r.Debt), rows.Sum(r => r.Overdue), rows.Sum(r => r.Advance), aging);
     }
 
-    /// <summary>Дебиторка для сводки CRM: итоги и десять крупнейших должников.</summary>
+    /// <summary>Дебиторка для сводки CRM: итоги и десять крупнейших должников — всех и с просрочкой.</summary>
     private async Task<CrmReceivables> ReceivablesAsync(CrmContext ctx, CancellationToken ct)
     {
         var report = await DebtsAsync(ctx, new CrmDebtSearch(), ct);
         var debtors = report.Rows.Where(r => r.Debt > 0).ToList();
-        return new CrmReceivables(report.Debt, report.Overdue, report.Advance, debtors.Count, debtors.Take(10).ToList());
+        var overdue = debtors.Where(r => r.Overdue > 0).ToList();
+        return new CrmReceivables(report.Debt, report.Overdue, report.Advance, debtors.Count, debtors.Take(10).ToList(), overdue.Count, overdue.Take(10).ToList());
     }
 
     /// <summary>Продажи клиента для карточки: последние 100 отгрузок, 50 оплат и 50 запросов, долг и продажи за 12 месяцев.</summary>

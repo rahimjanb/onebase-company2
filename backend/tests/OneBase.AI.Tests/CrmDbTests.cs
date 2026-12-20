@@ -351,5 +351,30 @@ public class CrmDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         Assert.Equal((1, 1, 1, 1, 1), (anna.Clients, anna.OpenDeals, anna.WonDeals, anna.Activities30, anna.OverdueSteps));
         Assert.Equal(["Lead", "Qualification", "Proposal", "Negotiation"], d.Stages.Select(x => x.Stage));
         Assert.Equal(1, (await crm.DashboardAsync(Anna(p), 2025, default)).WonDeals);
+        // Годы переключателя — из данных: 2025 (выручка прошлогодней сделки) и текущий, по возрастанию.
+        Assert.Contains(2025, d.Years);
+        Assert.Contains(Today.Year, d.Years);
+        Assert.Equal(d.Years.Order(), d.Years);
+
+        // «Экспорт»: те же цифры в Excel, у каждой валюты свои столбцы.
+        var (report, year) = await crm.DashboardWorkbookAsync(Anna(p), 2026, default);
+        Assert.Equal(2026, year);
+        Assert.Equal(["Показатели", "Воронка", "Клиенты", "Причины проигрыша", "Долги клиентов", "Выручка по месяцам"], report.Sheets.Select(x => x.Name));
+        var funnel = report.Sheets[1];
+        Assert.Equal(["Этап", "Сделок", "Сумма, EUR", "С учётом вероятности, EUR", "Сумма, UZS", "С учётом вероятности, UZS"], funnel.Columns.Select(c => c.Header));
+        var negotiation = funnel.Rows.Single(r => r[0].GetString() == "Переговоры");
+        Assert.Equal((1, 100_000m, 60_000m, 0m), (negotiation[1].GetInt32(), negotiation[2].GetDecimal(), negotiation[3].GetDecimal(), negotiation[4].GetDecimal()));
+        var revenue = report.Sheets[5];
+        Assert.Equal(("03.2026", 200_000m), (Assert.Single(revenue.Rows)[0].GetString(), revenue.Rows[0][2].GetDecimal()));
+    }
+
+    [Fact]
+    public void Dashboard_years_are_the_years_with_deals_plus_the_current_and_the_chosen_one()
+    {
+        DateOnly? Day(int y) => new DateOnly(y, 5, 1);
+        Assert.Equal([2024, 2026], CrmService.DashboardYears([Day(2024), null, Day(2024)], 2026, 2026));
+        Assert.Equal([2019, 2026], CrmService.DashboardYears([], 2026, 2019));
+        // Будущие даты (договор на следующий год) не добавляют год; лет не больше шести последних.
+        Assert.Equal([2021, 2022, 2023, 2024, 2025, 2026], CrmService.DashboardYears([Day(2027), .. Enumerable.Range(2015, 12).Select(y => (DateOnly?)Day(y))], 2026, 2026));
     }
 }

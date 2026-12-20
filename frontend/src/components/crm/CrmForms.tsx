@@ -275,12 +275,12 @@ type DealState = {
   notes: string;
 };
 
-const dealState = (d: DealCard | null, form: FormData, client: Ref | null): DealState => ({
+const dealState = (d: DealCard | null, form: FormData, client: Ref | null, stage?: DealStage): DealState => ({
   clientId: d?.client.id ?? client?.id ?? null,
   title: d?.title ?? "",
   directionId: d?.direction?.id ?? null,
   manufacturerId: d?.manufacturer?.id ?? null,
-  stage: d?.stage ?? "Lead",
+  stage: d?.stage ?? stage ?? "Lead",
   probability: d ? String(d.probability) : "",
   amount: d ? String(d.amount) : "",
   currency: d?.currency ?? form.currencies[0] ?? "EUR",
@@ -309,25 +309,28 @@ export function DealFormSheet({
   form,
   deal,
   client,
+  stage,
 }: {
   open: boolean;
   onClose: () => void;
   form: FormData;
   deal: DealCard | null;
   client?: Ref | null;
+  /** Этап новой сделки (кнопка «+» в колонке воронки); пусто — «Лид». */
+  stage?: DealStage;
 }) {
   const t = useT();
   const router = useRouter();
-  const [state, setState] = useState(() => dealState(deal, form, client ?? null));
+  const [state, setState] = useState(() => dealState(deal, form, client ?? null, stage));
   const [picked, setPicked] = useState<Ref | null>(null);
   const [run, busy, error, setError] = useCrmAction();
   useEffect(() => {
     if (open) {
-      setState(dealState(deal, form, client ?? null));
+      setState(dealState(deal, form, client ?? null, stage));
       setPicked(null);
       setError(null);
     }
-  }, [open, deal, form, client, setError]);
+  }, [open, deal, form, client, stage, setError]);
   const set = (patch: Partial<DealState>) => setState((s) => ({ ...s, ...patch }));
   const managerLocked = !form.manages && deal !== null && deal.manager !== null && deal.manager.id !== form.userId;
   const date = (v: string) => (v === "" ? null : v);

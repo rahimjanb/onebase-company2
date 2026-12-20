@@ -210,6 +210,10 @@ public class CrmSalesDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         var dashboard = await crm.DashboardAsync(Anna(p), null, default);
         Assert.Contains(dashboard.Receivables.Top, r => r.Client.Id == client && r.Debt == 60_000);
         Assert.True(dashboard.Receivables.Debt >= 60_000 && dashboard.Receivables.Advance >= 7_000);
+        // С просрочкой — отдельно: число должников и крупнейшие из них (фильтр «С просрочкой» на обзоре).
+        Assert.Contains(dashboard.Receivables.TopOverdue, r => r.Client.Id == client && r.Overdue == 30_000);
+        Assert.All(dashboard.Receivables.TopOverdue, r => Assert.True(r.Overdue > 0));
+        Assert.True(dashboard.Receivables.OverdueDebtors >= 1 && dashboard.Receivables.OverdueDebtors <= dashboard.Receivables.Debtors);
 
         // Оплату исправили задним числом (с причиной) — долг пересчитан; отменили — долг вернулся.
         var receipt = (await crm.SearchReceiptsAsync(Anna(p), new CrmReceiptSearch(ClientId: client), default)).Items.Single();

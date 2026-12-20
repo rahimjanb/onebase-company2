@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OneBase.Application.Reports;
 using OneBase.Domain.Crm;
 
 namespace OneBase.Application.Crm;
@@ -17,7 +18,7 @@ public sealed partial class CrmService
         var clients = await db.CrmClients.AsNoTracking().Where(c => c.ArchivedAt == null).Select(c => new { c.Status, c.ManagerId }).ToListAsync(ct);
         var deals = await db.CrmDeals.AsNoTracking().Select(d => new
         {
-            d.Id, d.Stage, d.Amount, d.Currency, d.Probability, d.CommissionPercent, d.ManagerId, d.ContractDate, d.RevenueMonth, d.ClosedOn,
+            d.Id, d.Stage, d.Amount, d.Currency, d.Probability, d.CommissionPercent, d.ManagerId, d.ContractDate, d.RevenueMonth, d.ClosedOn, d.CreatedAt,
             Direction = d.Direction == null ? null : d.Direction.Name,
             LossReason = d.LossReason == null ? null : d.LossReason.Name,
         }).ToListAsync(ct);
@@ -93,6 +94,28 @@ public sealed partial class CrmService
             mySteps,
             warranty,
             payments,
-            await ReceivablesAsync(ctx, ct));
+            await ReceivablesAsync(ctx, ct),
+            DashboardYears(deals.Select(d => (DateOnly?)DateOnly.FromDateTime(d.CreatedAt.ToOffset(TimeSpan.FromHours(5)).DateTime))
+                .Concat(deals.Select(d => Month(d.RevenueMonth, d.ContractDate))).Concat(deals.Select(d => d.ClosedOn)), today.Year, y));
+    }
+
+    /// <summary>«Экспорт» обзора: те же цифры за год в Excel (CrmDashboardExport); должники — все, а не десять крупнейших.</summary>
+    public async Task<(AiReportContent Report, int Year)> DashboardWorkbookAsync(CrmContext ctx, int? year, CancellationToken ct)
+    {
+        var data = await DashboardAsync(ctx, year, ct);
+        var debts = await DebtsAsync(ctx, new CrmDebtSearch(), ct);
+        return (CrmDashboardExport.Build(data, debts.Rows.Where(r => r.Debt > 0).ToList()), data.Year);
+    }
+
+    /// <summary>
+    /// Годы для переключателя сводки: в которых есть сделки (заведены, выиграны или закрыты), текущий и выбранный — по возрастанию, не больше
+    /// шести последних (выбранный — всегда).
+    /// </summary>
+    public static IReadOnlyList<int> DashboardYears(IEnumerable<DateOnly?> dates, int current, int selected)
+    {
+        var years = dates.OfType<DateOnly>().Select(d => d.Year).Where(v => v is >= 2000 and <= 2100 && v <= current).Append(current).Distinct()
+            .OrderByDescending(v => v).Take(6).ToHashSet();
+        years.Add(selected);
+        return years.Order().ToList();
     }
 }

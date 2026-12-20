@@ -1,0 +1,89 @@
+/*
+ * «CRM → Сделки»: свои токены страницы поверх общей палитры CRM (CrmPalette.module.css, класс .palette — фон, карточки, текст, акцент).
+ * Только внутри содержимого страницы: верхняя строка приложения, общие компоненты и глобальные стили не меняются.
+ * --dl-column — фон колонок доски; --dl-highlight — выбранная секция полосы этапов; --dl-badge — бейдж вероятности; --dl-stage-* — цвета
+ * этапов (точка и полоса этапа; этапы и порядок — из API, цвета — эта палитра).
+ */
+.deals {
+  --dl-column: #ecebe6;
+  --dl-highlight: #f7f8fe;
+  --dl-badge: #f5f4f1;
+  --dl-drop: #eceffd;
+  --dl-card-hover: #cfccc4;
+  --dl-stage-empty: #e6e4df;
+  --dl-stage-Lead: #94a3f0;
+  --dl-stage-Qualification: #7286ea;
+  --dl-stage-Proposal: #5068e2;
+  --dl-stage-Negotiation: #2f4bdb;
+  --dl-stage-Contract: #3baa74;
+  --dl-stage-Prepayment: #119c5b;
+  --dl-stage-Shipment: #0b7a47;
+  --dl-stage-Installation: #08653b;
+  --dl-stage-Completed: #054f2d;
+  --dl-stage-Lost: #e5675c;
+}
+
+/* Тёмная тема — те же три случая, что у палитры CRM: явный выбор, тёмная OneBase по умолчанию и системная. */
+:global(:root[data-theme="dark"]) .deals,
+:global(:root[data-brand="onebase"]:not([data-theme="light"])) .deals {
+  --dl-column: rgb(255 255 255 / 0.035);
+  --dl-highlight: rgb(91 124 255 / 0.12);
+  --dl-badge: #18233b;
+  --dl-drop: rgb(91 124 255 / 0.16);
+  --dl-card-hover: #3a4868;
+  --dl-stage-empty: #26324c;
+  --dl-stage-Lead: #4e64c6;
+  --dl-stage-Qualification: #5c74e3;
+  --dl-stage-Proposal: #7b93f5;
+  --dl-stage-Negotiation: #a3b8ff;
+  --dl-stage-Contract: #2f9e69;
+  --dl-stage-Prepayment: #3cc28a;
+  --dl-stage-Shipment: #5fd39f;
+  --dl-stage-Installation: #86e0b6;
+  --dl-stage-Completed: #aeeccd;
+  --dl-stage-Lost: #f07a6e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .deals {
+    --dl-column: rgb(255 255 255 / 0.035);
+    --dl-highlight: rgb(91 124 255 / 0.12);
+    --dl-badge: #18233b;
+    --dl-drop: rgb(91 124 255 / 0.16);
+    --dl-card-hover: #3a4868;
+    --dl-stage-empty: #26324c;
+    --dl-stage-Lead: #4e64c6;
+    --dl-stage-Qualification: #5c74e3;
+    --dl-stage-Proposal: #7b93f5;
+    --dl-stage-Negotiation: #a3b8ff;
+    --dl-stage-Contract: #2f9e69;
+    --dl-stage-Prepayment: #3cc28a;
+    --dl-stage-Shipment: #5fd39f;
+    --dl-stage-Installation: #86e0b6;
+    --dl-stage-Completed: #aeeccd;
+    --dl-stage-Lost: #f07a6e;
+  }
+}
+
+/* Ряды чипов и плашек этапов на телефоне: прокрутка вбок без полосы прокрутки. */
+.rail {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Затухание доски справа (80 px), пока есть что листать вправо: маска, а не наложение — фон под доской виден в любой теме. */
+.fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 80px), transparent);
+}
+
+/* Колонка доски: тонкая полоса прокрутки, не съедающая ширину карточек. */
+.column {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}

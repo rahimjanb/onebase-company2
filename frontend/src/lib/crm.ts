@@ -198,6 +198,8 @@ export type Dashboard = {
   warrantyEnding: EquipmentRow[];
   paymentsDue: PaymentDue[];
   receivables: Receivables;
+  /** Годы переключателя: с данными по сделкам, текущий и выбранный — по возрастанию. */
+  years?: number[];
 };
 
 // ---------- Продажи расходников: журнал отгрузок, оплаты, долги, запросы ----------
@@ -275,7 +277,8 @@ export type DebtRow = {
 };
 
 export type DebtReport = { today: string; rows: DebtRow[]; debt: number; overdue: number; advance: number; aging: Aging };
-export type Receivables = { debt: number; overdue: number; advance: number; debtors: number; top: DebtRow[] };
+/** Дебиторка в сводке: итоги, должники (из них с просрочкой) и по десять крупнейших — всех и с просрочкой. */
+export type Receivables = { debt: number; overdue: number; advance: number; debtors: number; top: DebtRow[]; overdueDebtors?: number; topOverdue?: DebtRow[] };
 
 export type ClientSales = {
   termDays: number;

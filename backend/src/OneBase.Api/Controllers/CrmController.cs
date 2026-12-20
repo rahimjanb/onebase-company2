@@ -29,6 +29,14 @@ public sealed class CrmController(CrmService crm) : ControllerBase
     [HttpGet("dashboard")]
     public Task<CrmDashboard> Dashboard([FromQuery] int? year, CancellationToken ct) => crm.DashboardAsync(Ctx, year, ct);
 
+    /// <summary>«Экспорт» обзора CRM: показатели, воронка, клиенты, причины проигрыша, все должники и выручка по месяцам за год — Excel.</summary>
+    [HttpGet("dashboard/xlsx")]
+    public async Task<IActionResult> DashboardWorkbook([FromQuery] int? year, [FromServices] OneBase.Application.Reports.IReportWorkbookWriter excel, CancellationToken ct)
+    {
+        var (report, y) = await crm.DashboardWorkbookAsync(Ctx, year, ct);
+        return File(excel.Write(report, DateTimeOffset.UtcNow), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"crm-overview-{y}.xlsx");
+    }
+
     /// <summary>
     /// Загрузка из таблицы (Excel или CSV; листы клиентов, оборудования, сделок и истории узнаются сами) — руководитель продаж.
     /// dryRun=true — проверка файла: что и куда попадёт, без сохранения.
@@ -189,6 +197,39 @@ public sealed class CrmController(CrmService crm) : ControllerBase
         [FromQuery] int pageSize = 100,
         CancellationToken ct = default) =>
         crm.SearchDealsAsync(Ctx, new CrmDealSearch(q, stage, manager, direction, client, mine, year, sort, desc, page, pageSize), ct);
+
+    /// <summary>Итоги этапов воронки по тем же отборам (по умолчанию — воронка, stage=board): сделок, суммы по валютам, вероятность.</summary>
+    [HttpGet("deals/stages")]
+    public Task<IReadOnlyList<CrmDealStageTotal>> DealStages(
+        [FromQuery] string? q,
+        [FromQuery] string? stage,
+        [FromQuery] Guid? manager,
+        [FromQuery] Guid? direction,
+        [FromQuery] Guid? client,
+        [FromQuery] bool mine = false,
+        [FromQuery] int? year = null,
+        CancellationToken ct = default) =>
+        crm.DealStagesAsync(Ctx, new CrmDealSearch(q, stage, manager, direction, client, mine, year), ct);
+
+    /// <summary>«Экспорт» страницы «Сделки»: сделки по отборам страницы и итоги этапов — Excel.</summary>
+    [HttpGet("deals/xlsx")]
+    public async Task<IActionResult> DealsWorkbook(
+        [FromQuery] string? q,
+        [FromQuery] string? stage,
+        [FromQuery] Guid? manager,
+        [FromQuery] Guid? direction,
+        [FromQuery] Guid? client,
+        [FromServices] OneBase.Application.Reports.IReportWorkbookWriter excel,
+        [FromQuery] bool mine = false,
+        [FromQuery] int? year = null,
+        [FromQuery] string? sort = null,
+        [FromQuery] bool desc = false,
+        CancellationToken ct = default)
+    {
+        var report = await crm.DealsWorkbookAsync(Ctx, new CrmDealSearch(q, stage, manager, direction, client, mine, year, sort, desc), ct);
+        return File(excel.Write(report, DateTimeOffset.UtcNow), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"crm-deals-{crm.Today:yyyy-MM-dd}.xlsx");
+    }
 
     [HttpGet("deals/{id:guid}")]
     public Task<CrmDealCard> Deal(Guid id, CancellationToken ct) => crm.GetDealAsync(Ctx, id, ct);

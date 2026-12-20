@@ -307,7 +307,8 @@ public sealed record CrmDashboard(
     IReadOnlyList<CrmActivityRow> MySteps,
     IReadOnlyList<CrmEquipmentRow> WarrantyEnding,
     IReadOnlyList<CrmPaymentDue> PaymentsDue,
-    CrmReceivables Receivables);
+    CrmReceivables Receivables,
+    IReadOnlyList<int> Years);
 
 /// <summary>Платёж клиента по графику сделки, срок которого прошёл или наступит в ближайшие 30 дней.</summary>
 public sealed record CrmPaymentDue(Guid DealId, string Deal, CrmRef Client, DateOnly DueDate, decimal Amount, string Currency, bool Overdue);
@@ -498,8 +499,11 @@ public sealed record CrmDebtRow(
 
 public sealed record CrmDebtReport(DateOnly Today, IReadOnlyList<CrmDebtRow> Rows, decimal Debt, decimal Overdue, decimal Advance, CrmAging Aging);
 
-/// <summary>Дебиторка в сводке CRM: долг, просрочено, авансы, сколько клиентов должны, крупнейшие должники.</summary>
-public sealed record CrmReceivables(decimal Debt, decimal Overdue, decimal Advance, int Debtors, IReadOnlyList<CrmDebtRow> Top);
+/// <summary>
+/// Дебиторка в сводке CRM: долг, просрочено, авансы, сколько клиентов должны (из них с просрочкой), крупнейшие должники — все и с просрочкой.
+/// </summary>
+public sealed record CrmReceivables(decimal Debt, decimal Overdue, decimal Advance, int Debtors, IReadOnlyList<CrmDebtRow> Top, int OverdueDebtors,
+    IReadOnlyList<CrmDebtRow> TopOverdue);
 
 /// <summary>Продажи клиента для карточки: отсрочка, продажи за 12 месяцев, последняя отгрузка, долг; последние отгрузки, оплаты и запросы.</summary>
 public sealed record CrmClientSales(

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OneBase.Application.Field;
+using OneBase.Application.Reports;
 using OneBase.Domain.Crm;
 
 namespace OneBase.Application.Crm;
@@ -13,19 +14,84 @@ public sealed partial class CrmService
 
     public async Task<PageResult<CrmDealRow>> SearchDealsAsync(CrmContext ctx, CrmDealSearch s, CancellationToken ct)
     {
+        var q = FilterDeals(ctx, s);
+        var total = await q.CountAsync(ct);
+        var pageSize = Math.Clamp(s.PageSize, 5, 500);
+        var page = Math.Max(s.Page, 1);
+        var items = await DealRowsAsync(OrderDeals(q, s).Skip((page - 1) * pageSize).Take(pageSize), ct);
+        return new PageResult<CrmDealRow>(items, total, page, pageSize);
+    }
+
+    /// <summary>
+    /// Итоги этапов воронки по тем же отборам, что и список (по умолчанию Stage = "board"): сколько сделок, суммы по валютам (валюты не
+    /// складываются, нулевые не показываются), суммы с учётом вероятности и разброс вероятности сделок этапа. Считается по всем сделкам этапа,
+    /// а не по загруженным карточкам; этапы — все, по порядку воронки, пустые — с нулём.
+    /// </summary>
+    public async Task<IReadOnlyList<CrmDealStageTotal>> DealStagesAsync(CrmContext ctx, CrmDealSearch s, CancellationToken ct)
+    {
+        var groups = await FilterDeals(ctx, s with { Stage = string.IsNullOrWhiteSpace(s.Stage) ? "board" : s.Stage })
+            .GroupBy(d => new { d.Stage, d.Currency })
+            .Select(g => new
+            {
+                g.Key.Stage,
+                g.Key.Currency,
+                Deals = g.Count(),
+                Amount = g.Sum(d => d.Amount),
+                Weighted = g.Sum(d => d.Amount * d.Probability / 100m),
+                MinProbability = g.Min(d => d.Probability),
+                MaxProbability = g.Max(d => d.Probability),
+            })
+            .ToListAsync(ct);
+        return CrmStages.Order.Select(stage =>
+        {
+            var at = groups.Where(g => g.Stage == stage).OrderBy(g => CurrencyRank(g.Currency)).ThenBy(g => g.Currency).ToList();
+            return new CrmDealStageTotal(stage.ToString(), at.Sum(g => g.Deals),
+                at.Where(g => g.Amount != 0).Select(g => new CrmMoney(g.Currency, g.Amount)).ToList(),
+                at.Where(g => g.Weighted != 0).Select(g => new CrmMoney(g.Currency, Math.Round(g.Weighted, 2))).ToList(),
+                at.Count == 0 ? null : at.Min(g => g.MinProbability),
+                at.Count == 0 ? null : at.Max(g => g.MaxProbability));
+        }).ToList();
+    }
+
+    /// <summary>«Экспорт» сделок: все сделки по отборам страницы (без постраничности, не больше 20 000) и итоги этапов — Excel.</summary>
+    public async Task<AiReportContent> DealsWorkbookAsync(CrmContext ctx, CrmDealSearch s, CancellationToken ct)
+    {
+        var rows = await DealRowsAsync(OrderDeals(FilterDeals(ctx, s), s).Take(20_000), ct);
+        var stages = await DealStagesAsync(ctx, s, ct);
+        return CrmDealsExport.Build(rows, stages, s.Stage);
+    }
+
+    private static int CurrencyRank(string currency) => Array.IndexOf(Currencies, currency) is var i && i >= 0 ? i : Currencies.Length;
+
+    /// <summary>
+    /// Отборы сделок. Stage: пусто или "all" — все; "board" — воронка (завершённые и проигранные — только закрытые за 90 дней); "board:&lt;Этап&gt;" —
+    /// один этап воронки (колонка доски) с тем же окном для закрытых; "open", "won", "lost", "closed" — группы этапов; иначе — один этап.
+    /// </summary>
+    private IQueryable<CrmDeal> FilterDeals(CrmContext ctx, CrmDealSearch s)
+    {
         var q = db.CrmDeals.AsNoTracking();
         var (open, won) = (CrmStages.Open, CrmStages.Won);
         var boardSince = Today.AddDays(-BoardClosedDays);
-        q = s.Stage?.Trim().ToLowerInvariant() switch
+        var scope = s.Stage?.Trim().ToLowerInvariant();
+        if (scope is not null && scope.StartsWith("board:", StringComparison.Ordinal))
         {
-            null or "" or "all" => q,
-            "board" => q.Where(d => (d.Stage != CrmDealStage.Completed && d.Stage != CrmDealStage.Lost) || d.ClosedOn >= boardSince),
-            "open" => q.Where(d => open.Contains(d.Stage)),
-            "won" => q.Where(d => won.Contains(d.Stage)),
-            "lost" => q.Where(d => d.Stage == CrmDealStage.Lost),
-            "closed" => q.Where(d => d.Stage == CrmDealStage.Lost || d.Stage == CrmDealStage.Completed),
-            _ => Parse<CrmDealStage>(s.Stage, "Этап") is { } stage ? q.Where(d => d.Stage == stage) : q,
-        };
+            var column = Parse<CrmDealStage>(s.Stage!.Trim()[6..], "Этап") ?? throw new FieldValidationException("Этап: укажите этап воронки.");
+            q = q.Where(d => d.Stage == column && ((d.Stage != CrmDealStage.Completed && d.Stage != CrmDealStage.Lost) || d.ClosedOn >= boardSince));
+        }
+        else
+        {
+            q = scope switch
+            {
+                null or "" or "all" => q,
+                "board" => q.Where(d => (d.Stage != CrmDealStage.Completed && d.Stage != CrmDealStage.Lost) || d.ClosedOn >= boardSince),
+                "open" => q.Where(d => open.Contains(d.Stage)),
+                "won" => q.Where(d => won.Contains(d.Stage)),
+                "lost" => q.Where(d => d.Stage == CrmDealStage.Lost),
+                "closed" => q.Where(d => d.Stage == CrmDealStage.Lost || d.Stage == CrmDealStage.Completed),
+                _ => Parse<CrmDealStage>(s.Stage, "Этап") is { } stage ? q.Where(d => d.Stage == stage) : q,
+            };
+        }
+
         if (s.Mine)
         {
             q = q.Where(d => d.ManagerId == ctx.UserId);
@@ -61,10 +127,15 @@ public sealed partial class CrmService
             q = q.Where(d => d.Title.ToLower().Contains(text) || d.Client!.Name.ToLower().Contains(text) || (d.ContractNumber != null && d.ContractNumber.ToLower().Contains(text)));
         }
 
-        var total = await q.CountAsync(ct);
-        var pageSize = Math.Clamp(s.PageSize, 5, 500);
-        var page = Math.Max(s.Page, 1);
-        q = (s.Sort, s.Desc) switch
+        return q;
+    }
+
+    /// <summary>
+    /// Порядок списка: сумма, срок закрытия, клиент, недавно изменённые; по умолчанию — сначала новые. Равные (например, сделки без суммы)
+    /// дальше — по дате и Id: порядок однозначный, и «ещё N» в колонке доски не повторяет и не пропускает сделки.
+    /// </summary>
+    private static IQueryable<CrmDeal> OrderDeals(IQueryable<CrmDeal> q, CrmDealSearch s) =>
+        ((s.Sort, s.Desc) switch
         {
             ("amount", false) => q.OrderBy(d => d.Amount),
             ("amount", true) => q.OrderByDescending(d => d.Amount),
@@ -75,10 +146,7 @@ public sealed partial class CrmService
             ("updated", _) => q.OrderByDescending(d => d.UpdatedAt ?? d.CreatedAt),
             (_, false) => q.OrderByDescending(d => d.CreatedAt),
             _ => q.OrderBy(d => d.CreatedAt),
-        };
-        var items = await DealRowsAsync(q.Skip((page - 1) * pageSize).Take(pageSize), ct);
-        return new PageResult<CrmDealRow>(items, total, page, pageSize);
-    }
+        }).ThenByDescending(d => d.CreatedAt).ThenBy(d => d.Id);
 
     private async Task<List<CrmDealRow>> DealRowsAsync(IQueryable<CrmDeal> q, CancellationToken ct)
     {

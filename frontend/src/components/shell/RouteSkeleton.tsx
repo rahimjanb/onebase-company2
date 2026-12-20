@@ -10,6 +10,7 @@ import { useT } from "@/i18n/client";
 import { useHomeKind } from "./HomeKind";
 import { PageBody, PageHeader, type Crumb } from "./PageHeader";
 import { requestTabs, taskTabs } from "./sections";
+import { CrmOverviewSkeleton } from "@/components/crm/CrmOverviewSkeleton";
 
 /** Плашка на месте данных: мягкое мерцание (globals.css, .skel). */
 function Sk({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
@@ -672,6 +673,7 @@ export function RouteSkeleton({ inSales = false }: { inSales?: boolean }) {
       </>
     );
   }
+  if (pathname === "/crm") return <CrmOverviewSkeleton />;
   if (pathname.startsWith("/sales")) return <SalesSkeleton pathname={pathname} outside={!inSales} />;
   if (pathname === "/tasks") return <TasksOverviewSkeleton pathname={pathname} />;
   if (pathname === "/tasks/board") return <BoardSkeleton />;

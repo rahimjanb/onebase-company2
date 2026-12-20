@@ -3,40 +3,28 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, KanbanSquare, Plus, Search, Table2 } from "lucide-react";
+import { AlertTriangle, Check, Plus, Search } from "lucide-react";
 import { ErrorNote } from "@/components/tasks/TaskBadges";
 import { useT } from "@/i18n/client";
 import {
   activityKindLabels,
-  byStage,
   clientHref,
   clientStatusLabels,
   dateLabel,
   dealHref,
-  money,
-  moneyList,
-  monthLabel,
-  openStages,
   options,
-  stageLabels,
-  stageOrder,
   sum,
-  sumByCurrency,
   warrantyLabels,
   warrantyTone,
-  wonStages,
   type ActivityRow,
   type ClientRow,
   type ClientStatus,
-  type DealRow,
-  type DealStage,
   type EquipmentRow,
   type FormData,
   type Page,
-  type Ref,
 } from "@/lib/crm";
-import { card, input, json, primary, secondary, StageBadge, StatusBadge, td, th, useCrmAction } from "./CrmKit";
-import { ClientFormSheet, DealFormSheet, LossSheet } from "./CrmForms";
+import { card, input, json, primary, secondary, StatusBadge, td, th, useCrmAction } from "./CrmKit";
+import { ClientFormSheet } from "./CrmForms";
 import { CrmImportButton } from "./CrmImport";
 
 /** Отборы в адресе страницы: смена — переход с новыми параметрами (страница перезапрашивает данные на сервере). */
@@ -231,213 +219,6 @@ export function ClientsView({ data, form }: { data: Page<ClientRow>; form: FormD
           </table>
         </div>
       )}
-      <Pager page={data.page} pageSize={data.pageSize} total={data.total} />
-    </>
-  );
-}
-
-// ---------- Сделки ----------
-
-export function NewDealButton({ form }: { form: FormData }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className={primary}>
-        <Plus className="size-4" aria-hidden /> <span className="max-sm:sr-only">{t("Новая сделка")}</span>
-      </button>
-      <DealFormSheet open={open} onClose={() => setOpen(false)} form={form} deal={null} />
-    </>
-  );
-}
-
-function DealFilters({ form, board }: { form: FormData; board: boolean }) {
-  const t = useT();
-  const { params, apply } = useFilters();
-  return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <SearchBox placeholder="Сделка, клиент, номер договора" />
-      {!board && (
-        <FilterSelect name="stage" label="Этап" all="Все этапы"
-          items={[
-            { value: "open", label: t("Открытые") },
-            { value: "won", label: t("Выигранные") },
-            { value: "lost", label: t("Проигранные") },
-            ...stageOrder.map((s) => ({ value: s, label: t(stageLabels[s]) })),
-          ]} />
-      )}
-      <FilterSelect name="manager" label="Менеджер" all="Все менеджеры" items={form.managers.map((m) => ({ value: m.id, label: m.name }))} />
-      <FilterSelect name="direction" label="Направление" all="Все направления" items={options(form, "direction").map((d) => ({ value: d.id, label: d.name }))} />
-      <Toggle name="mine" label="Мои" />
-      {params.get("year") && (
-        // Год приходит со сводки («Выиграно за год»): виден и снимается, а не тянется незаметно в другие отборы и воронку.
-        <button type="button" onClick={() => apply({ year: null })}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm text-ink hover:bg-muted">
-          {t("Год: {value}", { value: params.get("year") ?? "" })} <span aria-hidden>×</span>
-          <span className="sr-only">{t("Снять отбор")}</span>
-        </button>
-      )}
-      <div className="ml-auto inline-flex rounded-lg border border-line p-0.5">
-        <button type="button" onClick={() => apply({ view: null })} aria-pressed={board}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm ${board ? "bg-muted font-medium text-ink" : "text-ink-3"}`}>
-          <KanbanSquare className="size-4" aria-hidden /> {t("Воронка")}
-        </button>
-        <button type="button" onClick={() => apply({ view: "table" })} aria-pressed={!board}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm ${!board ? "bg-muted font-medium text-ink" : "text-ink-3"}`}>
-          <Table2 className="size-4" aria-hidden /> {t("Таблица")}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** Сделки: воронка (колонки этапов, перенос карточки — смена этапа; «Проиграна» — с причиной) или таблица с отборами. */
-export function DealsView({ data, form, board }: { data: Page<DealRow>; form: FormData; board: boolean }) {
-  const t = useT();
-  return (
-    <>
-      <DealFilters form={form} board={board} />
-      {board && data.total > data.items.length && (
-        <p className="mb-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
-          {t("На доске первые {shown} сделок из {total} — уточните отбор (менеджер, направление) или откройте таблицу.", { shown: data.items.length, total: data.total })}
-        </p>
-      )}
-      {board ? <DealBoard deals={data.items} form={form} /> : <DealTable data={data} />}
-    </>
-  );
-}
-
-function DealBoard({ deals, form }: { deals: DealRow[]; form: FormData }) {
-  const t = useT();
-  const groups = byStage(deals);
-  const [run, , error] = useCrmAction();
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [lossFor, setLossFor] = useState<string | null>(null);
-  const columns: DealStage[] = [...openStages, ...wonStages, "Lost"];
-  const drop = (stage: DealStage) => {
-    const id = dragging;
-    setDragging(null);
-    if (!id) return;
-    const deal = deals.find((d) => d.id === id);
-    if (!deal || deal.stage === stage) return;
-    if (stage === "Lost") return setLossFor(id);
-    void run(`crm/deals/${id}/stage`, json("POST", { stage }));
-  };
-  return (
-    <>
-      {error && <p role="alert" className="mb-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{error}</p>}
-      <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-        <div className="flex min-w-max gap-3">
-          {columns.map((stage) => {
-            const items = groups[stage];
-            return (
-              <section key={stage} onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  // Без preventDefault Firefox открыл бы ссылку карточки, которую перетащили.
-                  e.preventDefault();
-                  drop(stage);
-                }}
-                className={`flex w-64 shrink-0 flex-col rounded-xl border border-line bg-surface-2 ${dragging ? "outline-dashed outline-1 outline-line-strong" : ""}`}>
-                <header className="border-b border-line px-3 py-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <StageBadge stage={stage} />
-                    <span className="text-xs tabular-nums text-ink-3">{items.length}</span>
-                  </div>
-                  <div className="mt-1 truncate text-xs tabular-nums text-ink-3" title={moneyList(sumByCurrency(items))}>
-                    {moneyList(sumByCurrency(items))}
-                  </div>
-                </header>
-                <ul className="flex flex-1 flex-col gap-2 p-2">
-                  {items.map((d) => (
-                    <li key={d.id} draggable
-                      onDragStart={(e) => {
-                        // Firefox начинает перенос, только если в нём есть данные.
-                        e.dataTransfer.setData("text/plain", d.id);
-                        e.dataTransfer.effectAllowed = "move";
-                        setDragging(d.id);
-                      }}
-                      onDragEnd={() => setDragging(null)}
-                      className={`rounded-lg border bg-surface p-2.5 text-sm shadow-sm ${d.overdue ? "border-bad/50" : "border-line"} ${dragging === d.id ? "opacity-50" : ""}`}>
-                      <Link href={dealHref(d.id)} draggable={false} className="block font-medium text-ink hover:text-accent">
-                        {d.title}
-                      </Link>
-                      <Link href={clientHref(d.client.id)} draggable={false} className="block truncate text-xs text-ink-3 hover:text-accent">
-                        {d.client.name}
-                      </Link>
-                      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold tabular-nums text-ink">{money(d.amount, d.currency)}</span>
-                        <span className="tabular-nums text-ink-3">{d.probability}%</span>
-                      </div>
-                      {d.nextStep && (
-                        <div className={`mt-1 truncate text-xs ${d.overdue ? "text-bad" : "text-ink-3"}`} title={d.nextStep}>
-                          {dateLabel(d.nextStepDue)} · {d.nextStep}
-                        </div>
-                      )}
-                      {d.manager && <div className="mt-1 truncate text-xs text-ink-3">{d.manager.name}</div>}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
-      </div>
-      <p className="mt-2 text-xs text-ink-3">{t("Перетащите карточку в другую колонку, чтобы сменить этап.")}</p>
-      <LossSheet open={lossFor !== null} onClose={() => setLossFor(null)} form={form} dealId={lossFor} />
-    </>
-  );
-}
-
-function DealTable({ data }: { data: Page<DealRow> }) {
-  const t = useT();
-  if (data.items.length === 0) return <p className={`${card} px-4 py-10 text-center text-sm text-ink-3`}>{t("Сделок не найдено.")}</p>;
-  return (
-    <>
-      <div className={`${card} overflow-x-auto`}>
-        <table className="w-full min-w-[960px] border-collapse">
-          <thead>
-            <tr>
-              <th className={th}>{t("Сделка")}</th>
-              <th className={th}>{t("Этап")}</th>
-              <th className={`${th} text-right`}>{t("Сумма")}</th>
-              <th className={`${th} text-right`}>{t("Комиссия")}</th>
-              <th className={th}>{t("Направление")}</th>
-              <th className={th}>{t("Менеджер")}</th>
-              <th className={th}>{t("Закрытие")}</th>
-              <th className={th}>{t("Следующий шаг")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((d) => (
-              <tr key={d.id} className="hover:bg-muted/40">
-                <td className={td}>
-                  <Link href={dealHref(d.id)} className="font-medium text-ink hover:text-accent">
-                    {d.title}
-                  </Link>
-                  <Link href={clientHref(d.client.id)} className="block text-xs text-ink-3 hover:text-accent">
-                    {d.client.name}
-                  </Link>
-                </td>
-                <td className={td}>
-                  <StageBadge stage={d.stage} />
-                  <div className="mt-0.5 text-xs text-ink-3">{d.probability}%</div>
-                </td>
-                <td className={`${td} whitespace-nowrap text-right tabular-nums`}>{money(d.amount, d.currency)}</td>
-                <td className={`${td} whitespace-nowrap text-right tabular-nums text-ink-2`}>{d.commission != null ? money(d.commission, d.currency) : "—"}</td>
-                <td className={`${td} text-ink-2`}>{[d.direction?.name, d.manufacturer?.name].filter(Boolean).join(" · ") || "—"}</td>
-                <td className={`${td} text-ink-2`}>{d.manager?.name ?? "—"}</td>
-                <td className={`${td} whitespace-nowrap text-ink-2`}>
-                  {d.contractDate ? dateLabel(d.contractDate) : dateLabel(d.expectedCloseDate)}
-                  {d.revenueMonth && <div className="text-xs text-ink-3">{t("выручка {m}", { m: monthLabel(d.revenueMonth) })}</div>}
-                </td>
-                <td className={td}>
-                  {d.nextStep ? <span className={d.overdue ? "text-bad" : "text-ink-2"}>{dateLabel(d.nextStepDue)} · {d.nextStep}</span> : <span className="text-ink-3">—</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
       <Pager page={data.page} pageSize={data.pageSize} total={data.total} />
     </>
   );
