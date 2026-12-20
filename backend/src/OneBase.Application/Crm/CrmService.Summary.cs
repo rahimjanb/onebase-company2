@@ -46,6 +46,9 @@ public sealed partial class CrmService
             }
         }
 
+        // Сверху — «Требует внимания»: тот же список, что на главной «Обзор».
+        await Add("attention", "Требует внимания", "/", async () => (await HomeAttentionAsync(userId, permissions, ct)).Items.Select(AttentionItem).ToList());
+
         if (permissions.Contains(Permissions.CrmUse))
         {
             var ctx = Context(userId, permissions);

@@ -354,7 +354,9 @@ public class ManagementDbTests(DataManagerDb fixture) : IClassFixture<DataManage
         await crm.CreateLotAsync(new CrmContext(director.Id, true),
             new LotInput($"МДМ куриный {s}", "Poultry Export", "Беларусь", null, null, null, "USD", 1.2m, 12_000, 20_000, Today.AddDays(-10)), default);
         var full = await crm.ManagementSummaryAsync(director.Id, granted!, default);
-        Assert.Equal(["crm", "trade", "service", "goods", "finance", "issues"], full.Sections.Select(x => x.Key));
+        // Сверху — «Требует внимания» (тот же список, что на главной), когда в нём что-то есть; дальше — разделы по правам.
+        Assert.Equal(["crm", "trade", "service", "goods", "finance", "issues"], full.Sections.Select(x => x.Key).SkipWhile(k => k == "attention"));
+        Assert.DoesNotContain("attention", full.Sections.Skip(1).Select(x => x.Key));
         Assert.All(full.Sections.SelectMany(x => x.Items), i => Assert.NotEqual("ошибка", i.Value)); // каждый раздел посчитан на настоящей базе
         Assert.Equal(Today, full.Date);
 
@@ -484,7 +486,7 @@ public class ManagementDbTests(DataManagerDb fixture) : IClassFixture<DataManage
 
         var summary = await Run(head, "get_management_summary", new { });
         Assert.Equal(["CRM", "Сервис", "Товары", "Финансы", "Вопросы"], // «ВЭД и партии» — только когда есть поставки или партии
-            summary.GetProperty("sections").EnumerateArray().Select(x => x.GetProperty("title").GetString()).Where(t => t != "ВЭД и партии сырья"));
+            summary.GetProperty("sections").EnumerateArray().Select(x => x.GetProperty("title").GetString()).Where(t => t is not ("ВЭД и партии сырья" or "Требует внимания")));
 
         foreach (var (name, args) in new (string, object)[]
                  {

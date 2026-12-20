@@ -20,6 +20,7 @@ import myDay from "./myDay";
 import requests from "./requests";
 import crm from "./crm";
 import crmDeals from "./crmDeals";
+import homeOverview from "./homeOverview";
 import quotes from "./quotes";
 import sheetsImport from "./sheetsImport";
 import goods from "./goods";
@@ -55,6 +56,7 @@ export const uz: Dict = {
   // CRM — в начале: те же слова в словарях разделов (клиент, менеджер, сделка) перекрывают перевод отсюда.
   ...crm,
   ...crmDeals,
+  ...homeOverview,
   ...quotes,
   ...sheetsImport,
   ...goods,

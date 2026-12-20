@@ -1,0 +1,129 @@
+/*
+ * Главная «Обзор» — свои токены поверх палитры CRM (CrmPalette.module.css, класс .palette на корне содержимого). Только содержимое страницы:
+ * верхняя строка приложения, нижнее меню телефона, общие обёртки и глобальные стили не меняются.
+ * Цвета по ТЗ: красный — только то, что требует действия (просрочка, разрыв, ниже минимума, без инженера); жёлтый — «скоро» (пора заказать,
+ * прошла дата закрытия, срочные); остальное — основной цвет. Текст на мягких заливках — тёмные оттенки (не ниже 4,5:1, WCAG AA).
+ */
+.home {
+  --color-warn: #b54708;
+  --color-warn-soft: #fef3e2;
+  --home-warn-icon: #f79009;
+  --home-bad: #d92d20;
+  --home-bad-soft: #fdeeec;
+  --home-ok: #119c5b;
+  --home-ok-soft: #e7f6ee;
+  --home-attention-border: #f3c9c4;
+  --home-attention-head: #fff7f6;
+  --home-calm-border: #b7e3cb;
+  --home-calm-head: #f3fbf6;
+  --home-gap-bg: #fff4f2;
+  --home-gap-border: #f3c9c4;
+  --home-in: #119c5b;
+  --home-out: #c9c6bf;
+  --home-stage-1: #94a3f0;
+  --home-stage-2: #7286ea;
+  --home-stage-3: #5068e2;
+  --home-stage-4: #2f4bdb;
+  --home-current: #b9c3f3;
+  --home-sk: #f0eeea;
+  --home-focus: linear-gradient(135deg, #f3f6ff 0%, #eaf0ff 55%, #f6f4ff 100%);
+  --home-focus-border: #dbe2fb;
+  --home-step: #ffffff;
+}
+
+:global(:root[data-theme="dark"]) .home,
+:global(:root[data-brand="onebase"]:not([data-theme="light"])) .home {
+  --color-warn: #f6bd6a;
+  --color-warn-soft: rgb(246 189 106 / 0.14);
+  --home-warn-icon: #f6a53a;
+  --home-bad: #ff6b5e;
+  --home-bad-soft: rgb(255 107 94 / 0.14);
+  --home-ok: #4fd88f;
+  --home-ok-soft: rgb(79 216 143 / 0.14);
+  --home-attention-border: rgb(255 107 94 / 0.38);
+  --home-attention-head: rgb(255 107 94 / 0.07);
+  --home-calm-border: rgb(79 216 143 / 0.35);
+  --home-calm-head: rgb(79 216 143 / 0.06);
+  --home-gap-bg: rgb(255 107 94 / 0.08);
+  --home-gap-border: rgb(255 107 94 / 0.4);
+  --home-in: #4fd88f;
+  --home-out: #4a5672;
+  --home-stage-1: #3a4677;
+  --home-stage-2: #4e64c6;
+  --home-stage-3: #6d87f2;
+  --home-stage-4: #a3b8ff;
+  --home-current: #3a4677;
+  --home-sk: #1b2742;
+  --home-focus: linear-gradient(135deg, #142245 0%, #17285a 55%, #1a2250 100%);
+  --home-focus-border: #2a3a68;
+  --home-step: #111a2e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .home {
+    --color-warn: #f6bd6a;
+    --color-warn-soft: rgb(246 189 106 / 0.14);
+    --home-warn-icon: #f6a53a;
+    --home-bad: #ff6b5e;
+    --home-bad-soft: rgb(255 107 94 / 0.14);
+    --home-ok: #4fd88f;
+    --home-ok-soft: rgb(79 216 143 / 0.14);
+    --home-attention-border: rgb(255 107 94 / 0.38);
+    --home-attention-head: rgb(255 107 94 / 0.07);
+    --home-calm-border: rgb(79 216 143 / 0.35);
+    --home-calm-head: rgb(79 216 143 / 0.06);
+    --home-gap-bg: rgb(255 107 94 / 0.08);
+    --home-gap-border: rgb(255 107 94 / 0.4);
+    --home-in: #4fd88f;
+    --home-out: #4a5672;
+    --home-stage-1: #3a4677;
+    --home-stage-2: #4e64c6;
+    --home-stage-3: #6d87f2;
+    --home-stage-4: #a3b8ff;
+    --home-current: #3a4677;
+    --home-sk: #1b2742;
+    --home-focus: linear-gradient(135deg, #142245 0%, #17285a 55%, #1a2250 100%);
+    --home-focus-border: #2a3a68;
+    --home-step: #111a2e;
+  }
+}
+
+.home {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Заготовка блока (пока идут данные): плашки той же формы, без общего индикатора. */
+.sk {
+  display: block;
+  border-radius: 6px;
+  background: var(--home-sk);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.focus {
+  background: var(--home-focus);
+  border-color: var(--home-focus-border);
+}
+
+/*
+ * Сетка с разделителями (пункты «Требует внимания», счётчики): каждая ячейка рисует линию справа и снизу; сетка заходит на 1px за край
+ * обёртки (overflow: hidden), поэтому у последней колонки и последнего ряда линии не видно — при любом числе ячеек и колонок.
+ */
+.cells {
+  margin: 0 -1px -1px 0;
+}
+
+.cells > * {
+  box-shadow: inset -1px -1px 0 var(--ov-divider);
+}
