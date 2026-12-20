@@ -117,6 +117,17 @@ public class FinancePlannedPayment : Entity
     /// <summary>Серия ежемесячных платежей, созданных вместе.</summary>
     public Guid? SeriesId { get; set; }
 
+    /// <summary>
+    /// Платёж по заказу поставщику (снабжение): оплата поставщику по инвойсу (CostKind пусто) или затрата заказа — таможня, пошлина, фрахт,
+    /// брокер… (CostKind). Затрата «в себестоимость» (InCost) при приёмке делится на позиции заказа пропорционально их сумме; Rate — курс
+    /// валюты к суму для этого пересчёта. ClientKey — повтор формы не запишет платёж второй раз.
+    /// </summary>
+    public Guid? PurchaseOrderId { get; set; }
+    public CrmShipmentCostKind? CostKind { get; set; }
+    public bool InCost { get; set; }
+    public decimal? Rate { get; set; }
+    public Guid? ClientKey { get; set; }
+
     public Guid? CreatedById { get; set; }
     public User? CreatedBy { get; set; }
 }

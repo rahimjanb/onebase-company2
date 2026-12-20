@@ -218,6 +218,7 @@ export const serviceTabs: SectionTab[] = [
   { key: "tickets", label: "Заявки", href: "/service", icon: Wrench, description: "заявки клиентов: ремонт, ТО, гарантия, пусконаладка" },
   { key: "plan", label: "Плановое ТО", short: "ТО", href: "/service/plan", icon: CalendarClock, description: "когда обслуживать оборудование клиентов" },
   { key: "report", label: "Инженеры", href: "/service/report", icon: ChartColumn, description: "выезды, часы и работы инженеров за период" },
+  { key: "cash", label: "Касса", href: "/service/cash", icon: Banknote, permission: "service.cash", description: "наличные у инженеров и возвраты клиентам по заявкам" },
 ];
 
 /** «Управление»: вопросы руководства и сводка по разделам (то же — утром в Telegram). */

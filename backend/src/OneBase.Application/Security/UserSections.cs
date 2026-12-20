@@ -39,9 +39,9 @@ public static class UserSections
         // Вести товары (цены, минимумы, пересчёт) и пересчёт склада (кладовщик) — только у роли с этими правами: галочка раздела даёт просмотр.
         new(Goods, "Товары", "Остатки товаров по 1С, когда заказать, залежавшиеся позиции, план закупок, пересчёт склада.",
             [Permissions.GoodsRead, Permissions.GoodsManage, Permissions.GoodsCount], [Permissions.GoodsRead]),
-        // Инженер и руководитель сервиса — только у роли с этими правами: галочка раздела даёт просмотр и приём заявок.
+        // Инженер, руководитель сервиса и касса — только у роли с этими правами: галочка раздела даёт просмотр и приём заявок.
         new(Service, "Сервис", "Заявки клиентов по оборудованию: пусконаладка, ТО, ремонт, гарантия; выезды инженеров, запчасти, плановое ТО.",
-            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage], [Permissions.ServiceUse]),
+            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage, Permissions.ServiceCash], [Permissions.ServiceUse]),
         // Вести любые вопросы и назначать ответственных — только у роли с этим правом: галочка раздела даёт участие (ставить, вести свои).
         new(Manage, "Управление", "Вопросы и решения руководства: срочность, сфера, ответственный, срок; утренняя сводка по разделам в OneBase и Telegram.",
             [Permissions.IssuesUse, Permissions.IssuesManage], [Permissions.IssuesUse]),

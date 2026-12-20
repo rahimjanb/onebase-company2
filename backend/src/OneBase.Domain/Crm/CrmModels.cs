@@ -331,6 +331,9 @@ public class CrmSale : Entity
     public Guid? ItemId { get; set; }
     public OneBase.Domain.Procurement.ProcurementItem? Item { get; set; }
 
+    /// <summary>Строка запчасти сервисной заявки, проданная этой строкой (продажа по заявке).</summary>
+    public Guid? ServicePartId { get; set; }
+
     /// <summary>Отменена вместе со своей продажей: в журнале, расчётах и сводках не участвует (фильтр модели).</summary>
     public DateTimeOffset? CancelledAt { get; set; }
 
@@ -377,6 +380,12 @@ public class CrmReceipt : Entity
 
     /// <summary>Ключ повтора формы: повторное нажатие не записывает оплату второй раз.</summary>
     public Guid? ClientKey { get; set; }
+
+    /// <summary>
+    /// Возврат денег клиенту: сумма отрицательная, ссылка на исходную оплату (возврат по сервисной заявке оформляет касса). У обычной оплаты —
+    /// null, сумма больше нуля.
+    /// </summary>
+    public Guid? RefundOfId { get; set; }
 
     /// <summary>Отменена (не удаляется): с причиной, кто и когда; в расчётах не участвует (фильтр модели).</summary>
     public DateTimeOffset? CancelledAt { get; set; }

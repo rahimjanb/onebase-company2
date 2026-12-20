@@ -247,6 +247,12 @@ public enum ProcurementMovementKind
 
     /// <summary>Отгрузка клиенту по продаже CRM (минус); возвращается только отменой продажи в CRM.</summary>
     Sale,
+
+    /// <summary>Гарантийная выдача по сервисной заявке (минус, из резерва заявки, с себестоимостью) — в продажи не входит.</summary>
+    WarrantyIssue,
+
+    /// <summary>Возврат запчасти по сервисной заявке от инженера или клиента (плюс, с себестоимостью выдачи).</summary>
+    ServiceReturn,
 }
 
 /// <summary>Состояние складского документа: приёмка по заказу сначала черновик (остатки не меняются) и проводится подтверждением.</summary>
@@ -281,6 +287,12 @@ public enum ProcurementStockDocumentKind
 
     /// <summary>Отгрузка по продаже CRM (SHP-): Reference — номер продажи. Здесь не сторнируется — только отменой продажи в CRM.</summary>
     Sale,
+
+    /// <summary>Гарантийная выдача по сервисной заявке (WR-): получатель — инженер. Здесь не сторнируется — возврат оформляется в заявке.</summary>
+    WarrantyIssue,
+
+    /// <summary>Возврат запчастей по сервисной заявке (RT-): от инженера (не пригодилось) или от клиента. Не сторнируется.</summary>
+    ServiceReturn,
 }
 
 /// <summary>
@@ -325,6 +337,9 @@ public class ProcurementStockDocument : Entity
 
     /// <summary>Заявка, по которой выдано.</summary>
     public Guid? RequestId { get; set; }
+
+    /// <summary>Сервисная заявка (crm): гарантийная выдача, возврат, отгрузка по продаже из заявки.</summary>
+    public Guid? ServiceTicketId { get; set; }
 
     /// <summary>Кто получил товар (выдача).</summary>
     public string? Receiver { get; set; }

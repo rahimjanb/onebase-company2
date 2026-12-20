@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using OneBase.Application.Field;
 using OneBase.Application.Security;
 using OneBase.Domain.Crm;
+using OneBase.Domain.Procurement;
 
 namespace OneBase.Application.Crm;
 
@@ -18,7 +19,7 @@ public sealed partial class CrmService
     public static bool IsClosed(CrmServiceStatus status) => status is CrmServiceStatus.Done or CrmServiceStatus.Cancelled;
 
     public static ServiceContext ServiceContextOf(Guid userId, IReadOnlySet<string> permissions) =>
-        new(userId, permissions.Contains(Permissions.ServiceManage), permissions.Contains(Permissions.ServiceEngineer));
+        new(userId, permissions.Contains(Permissions.ServiceManage), permissions.Contains(Permissions.ServiceEngineer), permissions.Contains(Permissions.ServiceCash));
 
     /// <summary>Гарантия и пусконаладка (обычно по договору поставки) — бесплатно для клиента, остальное — платно.</summary>
     public static bool DefaultBillable(CrmServiceKind kind) => kind is not (CrmServiceKind.Warranty or CrmServiceKind.Commissioning);
@@ -97,8 +98,10 @@ public sealed partial class CrmService
         public int Visits { get; init; }
         public decimal Hours { get; init; }
         public decimal Labor { get; init; }
+        public decimal Fees { get; init; }
         public decimal Expenses { get; init; }
         public decimal Parts { get; init; }
+        public bool? Warranty { get; init; }
     }
 
     private static IQueryable<TicketData> TicketRows(IQueryable<CrmServiceTicket> q) => q.Select(t => new TicketData
@@ -112,8 +115,12 @@ public sealed partial class CrmService
         Status = t.Status, Closed = t.Status == CrmServiceStatus.Done || t.Status == CrmServiceStatus.Cancelled,
         OpenedOn = t.OpenedOn, DueDate = t.DueDate, PlannedOn = t.PlannedOn, ClosedOn = t.ClosedOn,
         EngineerId = t.EngineerId, EngineerName = t.Engineer != null ? t.Engineer.FullName : null, CreatedById = t.CreatedById, Billable = t.Billable,
-        Visits = t.Visits.Count, Hours = t.Visits.Sum(v => (decimal?)v.Hours) ?? 0, Labor = t.Visits.Sum(v => (decimal?)v.LaborAmount) ?? 0,
-        Expenses = t.Visits.Sum(v => (decimal?)v.Expenses) ?? 0, Parts = t.Parts.Sum(p => (decimal?)p.Amount) ?? 0,
+        // Запланированный выезд — без часов и сумм; считаются проведённые. Отменённые строки запчастей не считаются. Работы — по выездам и
+        // стоимость работ по ремонту из диагноза (платная заявка).
+        Visits = t.Visits.Count(v => v.Status == CrmServiceVisitStatus.Done), Hours = t.Visits.Sum(v => (decimal?)v.Hours) ?? 0,
+        Labor = (t.Visits.Sum(v => (decimal?)v.LaborAmount) ?? 0) + (t.RepairPrice ?? 0), Fees = t.Visits.Sum(v => (decimal?)(v.VisitFee + v.DiagnosticsFee)) ?? 0,
+        Expenses = t.Visits.Sum(v => (decimal?)v.Expenses) ?? 0, Parts = t.Parts.Where(p => p.CancelledAt == null).Sum(p => (decimal?)p.Amount) ?? 0,
+        Warranty = t.Warranty,
     });
 
     private ServiceRow Row(TicketData t)
@@ -121,7 +128,7 @@ public sealed partial class CrmService
         var equipment = t.EquipmentId is { } e ? new ServiceEquipmentRef(e, t.Model ?? "", t.Manufacturer, t.Serial, t.WarrantyUntil) : null;
         return new ServiceRow(t.Id, t.Number, t.Title, new CrmRef(t.ClientId, t.ClientName), equipment, t.Kind.ToString(), t.Priority.ToString(), t.Status.ToString(),
             t.OpenedOn, t.DueDate, t.PlannedOn, t.ClosedOn, Ref(t.EngineerId, t.EngineerName), t.Billable, !t.Closed && t.DueDate < Today, t.Visits, t.Hours, t.Labor,
-            t.Parts, t.Labor + t.Parts, t.Expenses);
+            t.Parts, t.Labor + t.Fees + t.Parts, t.Expenses, t.Fees, ServiceFlow.Label(t.Status), t.Warranty);
     }
 
     public async Task<ServicePage> SearchTicketsAsync(ServiceContext ctx, ServiceSearch s, CancellationToken ct)
@@ -212,7 +219,7 @@ public sealed partial class CrmService
             "planned" => s.Desc ? data.OrderByDescending(t => t.PlannedOn) : data.OrderBy(t => t.PlannedOn == null).ThenBy(t => t.PlannedOn),
             "closed" => s.Desc ? data.OrderByDescending(t => t.ClosedOn) : data.OrderBy(t => t.ClosedOn == null).ThenBy(t => t.ClosedOn),
             "client" => s.Desc ? data.OrderByDescending(t => t.ClientName) : data.OrderBy(t => t.ClientName),
-            "total" => s.Desc ? data.OrderByDescending(t => t.Labor + t.Parts) : data.OrderBy(t => t.Labor + t.Parts),
+            "total" => s.Desc ? data.OrderByDescending(t => t.Labor + t.Fees + t.Parts) : data.OrderBy(t => t.Labor + t.Fees + t.Parts),
             "hours" => s.Desc ? data.OrderByDescending(t => t.Hours) : data.OrderBy(t => t.Hours),
             // По умолчанию: открытые выше, авария выше, ближе срок выше, новые выше.
             _ => data.OrderBy(t => t.Closed).ThenByDescending(t => t.PriorityRank).ThenBy(t => t.DueDate == null).ThenBy(t => t.DueDate).ThenByDescending(t => t.Number),
@@ -228,16 +235,16 @@ public sealed partial class CrmService
         var open = await scope.Where(t => t.Status != CrmServiceStatus.Done && t.Status != CrmServiceStatus.Cancelled)
             .Select(t => new { t.Priority, t.Status, t.DueDate, t.EngineerId }).ToListAsync(ct);
         var done = await scope.CountAsync(t => t.Status == CrmServiceStatus.Done && t.ClosedOn >= month, ct);
-        var hours = await scope.SelectMany(t => t.Visits).Where(v => v.Date >= month).SumAsync(v => (decimal?)v.Hours, ct) ?? 0;
+        var hours = await scope.SelectMany(t => t.Visits).Where(v => v.Date >= month && v.Status == CrmServiceVisitStatus.Done).SumAsync(v => (decimal?)v.Hours, ct) ?? 0;
         return new ServiceTotals(open.Count, open.Count(t => t.Priority == CrmServicePriority.Urgent), open.Count(t => t.DueDate < today),
-            open.Count(t => t.Status == CrmServiceStatus.WaitingParts), open.Count(t => t.EngineerId is null), done, hours);
+            open.Count(t => t.Status is CrmServiceStatus.WaitingParts or CrmServiceStatus.AwaitingInvoice), open.Count(t => t.EngineerId is null), done, hours);
     }
 
     public async Task<ServiceOptions> ServiceOptionsAsync(ServiceContext ctx, CancellationToken ct)
     {
         var ids = await db.ActiveUsersWithAsync(Permissions.ServiceEngineer, ct, withoutAdmin: true);
         var engineers = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).OrderBy(u => u.FullName).Select(u => new CrmRef(u.Id, u.FullName)).ToListAsync(ct);
-        return new ServiceOptions(engineers, ctx.Manages, ctx.Engineer, ctx.UserId);
+        return new ServiceOptions(engineers, ctx.Manages, ctx.Engineer, ctx.UserId, ctx.Cash);
     }
 
     /// <summary>Клиенты для заявки (без архивных): поиск по названию, ИНН, телефону — инженеру раздел CRM не нужен.</summary>
@@ -269,56 +276,220 @@ public sealed partial class CrmService
             CreatedBy = t.CreatedBy == null ? null : new CrmRef(t.CreatedBy.Id, t.CreatedBy.FullName),
             Client = new { t.Client!.Id, t.Client.Name, t.Client.Phone, t.Client.Address },
             Contact1 = t.Client.Contacts.OrderByDescending(c => c.IsPrimary).ThenBy(c => c.Name).Select(c => new { c.Name, c.Phone }).FirstOrDefault(),
+            t.ContactPhone, t.Address, t.Diagnosis, t.RequiredWork, t.DiagnosedAt, t.RepairedAt,
+            DiagnosedBy = db.Users.Where(u => u.Id == t.DiagnosedById).Select(u => u.FullName).FirstOrDefault(),
+            RepairedBy = db.Users.Where(u => u.Id == t.RepairedById).Select(u => u.FullName).FirstOrDefault(),
         }).FirstAsync(ct);
         var visits = await db.CrmServiceVisits.AsNoTracking().Where(v => v.TicketId == id).OrderBy(v => v.Date).ThenBy(v => v.CreatedAt)
-            .Select(v => new ServiceVisitRow(v.Id, v.Date, v.Engineer == null ? null : new CrmRef(v.Engineer.Id, v.Engineer.FullName), v.Hours, v.LaborAmount, v.Expenses, v.Summary))
+            .Select(v => new ServiceVisitRow(v.Id, v.Date, v.Engineer == null ? null : new CrmRef(v.Engineer.Id, v.Engineer.FullName), v.Hours, v.LaborAmount, v.Expenses, v.Summary,
+                v.Status.ToString(), v.VisitFee, v.DiagnosticsFee))
             .ToListAsync(ct);
-        var parts = await db.CrmServiceParts.AsNoTracking().Where(p => p.TicketId == id).OrderBy(p => p.CreatedAt)
-            .Select(p => new { p.Id, p.ItemSourceId, p.Name, p.Quantity, p.Price, p.Amount }).ToListAsync(ct);
+        var parts = await db.CrmServiceParts.AsNoTracking().Where(p => p.TicketId == id).OrderBy(p => p.CreatedAt).ToListAsync(ct);
         var itemIds = parts.Where(p => p.ItemSourceId != null).Select(p => p.ItemSourceId!).Distinct().ToList();
         var items = (await db.OneCItems.AsNoTracking().Where(i => itemIds.Contains(i.SourceEntityId)).Select(i => new { i.SourceEntityId, i.Code, i.Unit, i.IsDeleted })
             .ToListAsync(ct)).GroupBy(i => i.SourceEntityId).ToDictionary(g => g.Key, g => g.OrderBy(i => i.IsDeleted).First());
+
+        // Строки карточкой склада: единица, остаток на складе по умолчанию, заявка снабжения, резерв и заказано.
+        var stockIds = parts.Where(p => p.ItemId != null).Select(p => p.ItemId!.Value).Distinct().ToList();
+        var units = await db.ProcurementItems.AsNoTracking().Where(i => stockIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.UnitCode, ct);
+        var warehouse = stockIds.Count > 0 ? await stock.DefaultWarehouseIdAsync(ct) : Guid.Empty;
+        var balances = await db.ProcurementStockBalances.AsNoTracking().Where(b => b.WarehouseId == warehouse && stockIds.Contains(b.ItemId))
+            .ToDictionaryAsync(b => b.ItemId, b => (b.OnHand, b.Reserved), ct);
+        var requestItemIds = parts.Where(p => p.RequestItemId != null).Select(p => p.RequestItemId!.Value).ToList();
+        var requests = await db.ProcurementRequestItems.AsNoTracking().Where(i => requestItemIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.RequestId, i.Request!.Number }).ToDictionaryAsync(i => i.Id, ct);
+        var supply = await serviceSync.SupplyAsync(requestItemIds, ct);
+        var invoices = await InvoiceCostsAsync(requestItemIds, ct);
+
+        // КП по заявке: действующее (последнее не отменённое), устарело ли, источники цены строк-запчастей; модели, к которым подходит запчасть.
+        var quoteList = await db.CrmQuotes.AsNoTracking().Where(q => q.ServiceTicketId == id).OrderBy(q => q.CreatedAt).ThenBy(q => q.Id).ToListAsync(ct);
+        var activeQuote = ServiceTicketSync.ActiveQuote(quoteList);
+        var quoteLines = activeQuote is null ? [] : await db.CrmQuoteLines.AsNoTracking().Where(l => l.QuoteId == activeQuote.Id).ToListAsync(ct);
+        var outdated = activeQuote is not null && ServiceTicketSync.QuoteOutdated(parts.Where(p => p.ItemId != null && p.CancelledAt == null).ToList(), quoteLines);
+        var quoteRows = quoteList.Select(q => new ServiceQuoteRow(q.Id, q.Number, q.Date, q.Status.ToString(), Plain(q.Subtotal), Plain(q.Total), Plain(q.PrepaymentPercent),
+            ServiceTicketSync.PrepaymentOf(q), q.Id == activeQuote?.Id && outdated, q.Id == activeQuote?.Id, q.CancelReason)).ToList();
+        var keys = parts.Where(p => p.Article != null).Select(p => ArticleKeyOf(p.Article)).Where(k => k.Length > 0).Distinct().ToList();
+        var models = (await db.CrmCatalogUsages.AsNoTracking().Where(u => keys.Contains(u.Part!.ArticleKey))
+                .Select(u => new { u.Part!.ArticleKey, u.CatalogModel!.Model }).Distinct().ToListAsync(ct))
+            .GroupBy(m => m.ArticleKey).ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(m => m.Model).OrderBy(m => m).Take(20).ToList());
         var partRows = parts.Select(p =>
         {
             var item = p.ItemSourceId is { } x ? items.GetValueOrDefault(x) : null;
-            return new ServicePartRow(p.Id, p.ItemSourceId, p.Name, item?.Code, item?.Unit, p.Quantity, p.Price, p.Amount);
+            if (p.ItemId is not { } stockId)
+            {
+                return new ServicePartRow(p.Id, p.ItemSourceId, p.Name, item?.Code, item?.Unit, p.Quantity, p.Price, p.Amount);
+            }
+
+            var (onHand, reserved) = balances.GetValueOrDefault(stockId);
+            var s = p.RequestItemId is { } ri ? supply.GetValueOrDefault(ri) : default;
+            var request = p.RequestItemId is { } r ? requests.GetValueOrDefault(r) : null;
+            var sources = quoteLines.Where(l => l.ServicePartId == p.Id).OrderBy(l => l.LineNo).Select(l => l.CostSource?.ToString() ?? "Price").Distinct().ToList();
+            // Закупка за единицу из действующего КП (своя закупка вручную, склад или инвойс на момент сборки) — в валюте строки КП.
+            var costLine = quoteLines.Where(l => l.ServicePartId == p.Id && l.UnitCost != null).OrderBy(l => l.LineNo).FirstOrDefault();
+            return new ServicePartRow(p.Id, null, p.Name, null, units.GetValueOrDefault(stockId), p.Quantity, p.Price, p.Amount, stockId, p.Article, p.UnitCost,
+                p.CostSource?.ToString(), p.IssuedQty, p.ReturnedQty, p.CancelledAt is not null, request?.RequestId, request?.Number, onHand, Math.Max(0, onHand - reserved),
+                s.Reserved, s.OnOrder, PartStage(p, s.Reserved, s.OnOrder),
+                p.RequestItemId is { } inv && invoices.TryGetValue(inv, out var invoice) ? invoice.Price : null, sources.Count == 0 ? null : string.Join(",", sources),
+                models.GetValueOrDefault(ArticleKeyOf(p.Article)), costLine?.UnitCost, costLine?.CostCurrency);
         }).ToList();
+
+        var events = await db.CrmServiceEvents.AsNoTracking().Where(e => e.TicketId == id).OrderBy(e => e.CreatedAt)
+            .Select(e => new ServiceEventRow(e.Id, e.CreatedAt, e.Kind.ToString(), e.Text, e.Actor == null ? null : e.Actor.FullName,
+                e.FromStatus == null ? null : e.FromStatus.ToString(), e.ToStatus == null ? null : e.ToStatus.ToString(), e.RefType, e.RefId))
+            .ToListAsync(ct);
+        var supplyRows = (await db.ProcurementRequests.AsNoTracking().Where(r => r.ServiceTicketId == id).OrderBy(r => r.CreatedAt)
+                .Select(r => new { r.Id, r.Number, r.Status, r.CreatedAt }).ToListAsync(ct))
+            .Select(r => new ServiceSupplyRow(r.Id, r.Number, r.Status.ToString(), OneBase.Application.Procurement.ProcurementRules.Label(r.Status), r.CreatedAt)).ToList();
+        var movements = await db.ProcurementStockMovements.AsNoTracking().Where(m => m.Document!.ServiceTicketId == id)
+            .Select(m => new { m.DocumentId, m.Document!.Number, m.Document.Kind, m.Document.CreatedAt, m.Document.Receiver, m.Document.Comment, m.Item!.Sku, m.Item.UnitCode, m.Quantity, m.UnitCost })
+            .ToListAsync(ct);
+        var documents = movements.GroupBy(m => m.DocumentId).Select(g =>
+            {
+                var d = g.First();
+                var lines = string.Join(", ", g.GroupBy(m => (m.Sku, m.UnitCode)).Select(l => $"{l.Key.Sku} — {OneBase.Application.Procurement.ProcurementRules.Quantity(Math.Abs(l.Sum(m => m.Quantity)))} {l.Key.UnitCode}"));
+                return new ServiceStockDocRow(g.Key, d.Number, d.Kind.ToString(), d.CreatedAt, d.Receiver, d.Comment, lines);
+            })
+            .OrderBy(d => d.At).ToList();
+
+        // Расходы компании: гарантийная выдача по себестоимости за вычетом возвратов (у платной заявки возврат — к продаже); расходы на выезды.
+        var ticket = await db.CrmServiceTickets.AsNoTracking().FirstAsync(t => t.Id == id, ct);
+        var warrantyParts = ticket.Warranty != true ? 0
+            : movements.Where(m => m.Kind is ProcurementStockDocumentKind.WarrantyIssue or ProcurementStockDocumentKind.ServiceReturn).Sum(m => -m.Quantity * (m.UnitCost ?? 0));
+        var problems = IsClosed(ticket.Status) ? [] : ServiceFlow.CompletionProblems(await serviceSync.FactsAsync(ticket, ct));
+        var details = new ServiceDetails(extra.ContactPhone, extra.Address, ticket.Warranty, data.WarrantyUntil is { } until && until >= data.OpenedOn, extra.Diagnosis,
+            extra.RequiredWork, extra.DiagnosedAt, extra.DiagnosedBy, extra.RepairedAt, extra.RepairedBy, ServiceFlow.Label(ticket.Status), Plain(ticket.RepairPrice));
+
         var client = new ServiceClientInfo(extra.Client.Id, extra.Client.Name, extra.Client.Phone, extra.Client.Address, extra.Contact1?.Name, extra.Contact1?.Phone);
         return new ServiceCard(Row(data), extra.Description, extra.Contact, extra.Resolution, extra.Deal, extra.CreatedBy, extra.CreatedAt, client, visits, partRows,
-            CanEditTicket(ctx, data.EngineerId, data.CreatedById));
+            CanEditTicket(ctx, data.EngineerId, data.CreatedById), details, events, supplyRows, documents, problems,
+            new ServiceCosts(Math.Round(warrantyParts, 2), data.Expenses), quoteRows, await ServicePurchasesAsync(parts, ct), await ServiceMoneyAsync(ctx, ticket, ct));
+    }
+
+    /// <summary>Этап строки запчасти карточкой склада: new, reserved, ordered, purchase, issued, returned, cancelled.</summary>
+    public static string PartStage(CrmServicePart p, decimal reserved, decimal onOrder)
+    {
+        if (p.CancelledAt is not null)
+        {
+            return "cancelled";
+        }
+
+        if (p.IssuedQty > 0 && p.IssuedQty >= p.Quantity)
+        {
+            return p.ReturnedQty >= p.IssuedQty ? "returned" : "issued";
+        }
+
+        if (p.RequestItemId is null)
+        {
+            return "new";
+        }
+
+        var missing = Math.Max(0, p.Quantity - p.IssuedQty - reserved);
+        return missing == 0 ? "reserved" : onOrder >= missing ? "ordered" : "purchase";
     }
 
     // ---------- Заявка ----------
 
-    public async Task<Guid> CreateTicketAsync(ServiceContext ctx, ServiceTicketInput input, CancellationToken ct)
+    /// <summary>Новая заявка: статус — по фактам (новая, назначен инженер, запланирован выезд), запись «создана» в историю.</summary>
+    public Task<Guid> CreateTicketAsync(ServiceContext ctx, ServiceTicketInput input, CancellationToken ct) => stock.RetryAsync(async () =>
     {
         var ticket = new CrmServiceTicket { Title = "", CreatedById = ctx.UserId, OpenedOn = Today };
         await ApplyTicketAsync(ctx, ticket, input, true, ct);
         db.CrmServiceTickets.Add(ticket);
+        ticket.Status = ServiceFlow.Status(await serviceSync.FactsAsync(ticket, ct));
+        serviceSync.Event(ticket.Id, CrmServiceEventKind.Created, ctx.UserId, $"Заявка создана: {ticket.Title}. Статус — {ServiceFlow.Label(ticket.Status)}", to: ticket.Status);
         Audit(ctx, "service.ticket.create", ticket.Id, new { ticket.Title, Kind = ticket.Kind.ToString(), ticket.ClientId, ticket.EquipmentId });
         await db.SaveChangesAsync(ct);
         return ticket.Id;
-    }
+    });
 
-    public async Task UpdateTicketAsync(ServiceContext ctx, Guid id, ServiceTicketInput input, CancellationToken ct)
+    /// <summary>Изменить заявку. Статус не выбирается — пересчитывается по фактам (назначен инженер, дата выезда); смена инженера и даты — в историю.</summary>
+    public Task UpdateTicketAsync(ServiceContext ctx, Guid id, ServiceTicketInput input, CancellationToken ct) => stock.RetryAsync(async () =>
     {
         var ticket = await db.CrmServiceTickets.FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new FieldNotFoundException("Заявка не найдена.");
         RequireTicket(ctx, ticket);
+        var (engineer, planned, warranty) = (ticket.EngineerId, ticket.PlannedOn, ticket.Warranty);
         await ApplyTicketAsync(ctx, ticket, input, false, ct);
         ticket.UpdatedAt = clock.GetUtcNow();
+        if (ticket.EngineerId != engineer)
+        {
+            var name = ticket.EngineerId is { } e ? await db.Users.AsNoTracking().Where(u => u.Id == e).Select(u => u.FullName).FirstAsync(ct) : null;
+            serviceSync.Event(ticket.Id, CrmServiceEventKind.Updated, ctx.UserId, name is null ? "Инженер снят" : $"Инженер: {name}");
+        }
+
+        if (ticket.PlannedOn != planned)
+        {
+            serviceSync.Event(ticket.Id, CrmServiceEventKind.Updated, ctx.UserId, ticket.PlannedOn is { } d ? $"Дата выезда: {d:dd.MM.yyyy}" : "Дата выезда снята");
+        }
+
+        if (ticket.Warranty != warranty)
+        {
+            serviceSync.Event(ticket.Id, CrmServiceEventKind.Updated, ctx.UserId, ticket.Warranty == true ? "Гарантийный случай — бесплатно для клиента" : "Платный ремонт");
+        }
+
+        if (!IsClosed(ticket.Status))
+        {
+            await serviceSync.RefreshAsync(ticket, ctx.UserId, ct);
+        }
+
         Audit(ctx, "service.ticket.update", ticket.Id, new { ticket.Number, ticket.Title, Status = ticket.Status.ToString(), ticket.EngineerId });
         await db.SaveChangesAsync(ct);
-    }
+        return true;
+    });
 
+    /// <summary>
+    /// Статус из прежнего выбора: «выполнена» — выполнить с проверками, «отменена» — отменить (причина — в «что сделано»), открытый статус для
+    /// закрытой заявки — вернуть в работу. «Ждём запчасти» вручную — только до диагноза и без запчастей карточкой склада (как раньше). Иначе
+    /// статус меняется сам по событиям заявки — выбрать можно только тот, что уже есть.
+    /// </summary>
     public async Task SetTicketStatusAsync(ServiceContext ctx, Guid id, ServiceStatusInput input, CancellationToken ct)
     {
-        var ticket = await db.CrmServiceTickets.FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new FieldNotFoundException("Заявка не найдена.");
-        RequireTicket(ctx, ticket);
         var status = Parse<CrmServiceStatus>(input.Status, "Статус") ?? throw new FieldValidationException("Выберите статус.");
-        await ChangeStatusAsync(ticket, status, input.Resolution is null ? ticket.Resolution : Text(input.Resolution, 4000, "Что сделано"), input.ClosedOn, ct);
-        ticket.UpdatedAt = clock.GetUtcNow();
-        Audit(ctx, "service.ticket.status", ticket.Id, new { ticket.Number, Status = status.ToString(), ticket.ClosedOn });
-        await db.SaveChangesAsync(ct);
+        if (status == CrmServiceStatus.Done)
+        {
+            await CompleteTicketAsync(ctx, id, new ServiceCloseInput(input.Resolution, input.ClosedOn), ct);
+            return;
+        }
+
+        if (status == CrmServiceStatus.Cancelled)
+        {
+            await CancelTicketAsync(ctx, id, new ServiceCancelInput(input.Resolution), ct);
+            return;
+        }
+
+        var current = await db.CrmServiceTickets.AsNoTracking().Where(t => t.Id == id).Select(t => (CrmServiceStatus?)t.Status).FirstOrDefaultAsync(ct)
+                      ?? throw new FieldNotFoundException("Заявка не найдена.");
+        if (IsClosed(current))
+        {
+            await ReopenTicketAsync(ctx, id, ct);
+            return;
+        }
+
+        await stock.RetryAsync(async () =>
+        {
+            var t = await EditableTicketAsync(ctx, id, ct);
+            var facts = await serviceSync.FactsAsync(t, ct);
+            var next = status == CrmServiceStatus.WaitingParts && !facts.Diagnosed && facts.Parts.Count == 0
+                ? CrmServiceStatus.WaitingParts
+                : ServiceFlow.Status(facts with { Current = t.Status == CrmServiceStatus.WaitingParts ? CrmServiceStatus.InProgress : t.Status });
+            // Снять ручное «ждём запчасти» — статус по фактам заявки, какой бы ни был выбран.
+            var leavingManualWait = t.Status == CrmServiceStatus.WaitingParts && status != CrmServiceStatus.WaitingParts && facts.Parts.Count == 0;
+            if (next != status && !leavingManualWait)
+            {
+                throw new FieldConflictException(
+                    $"Статус меняется сам по событиям заявки (выезды, диагноз, запчасти, оплата) — сейчас «{ServiceFlow.Label(next)}». Выполнить и отменить заявку можно отдельными действиями.");
+            }
+
+            if (next != t.Status)
+            {
+                serviceSync.Event(t.Id, CrmServiceEventKind.Status, ctx.UserId, $"Статус: {ServiceFlow.Label(t.Status)} → {ServiceFlow.Label(next)}", from: t.Status, to: next);
+                t.Status = next;
+            }
+
+            t.UpdatedAt = clock.GetUtcNow();
+            Audit(ctx, "service.ticket.status", t.Id, new { t.Number, Status = next.ToString() });
+            await db.SaveChangesAsync(ct);
+            return true;
+        });
     }
 
     public async Task DeleteTicketAsync(ServiceContext ctx, Guid id, CancellationToken ct)
@@ -329,6 +500,22 @@ public sealed partial class CrmService
         if (!ctx.Manages && (ticket.CreatedById != ctx.UserId || ticket.Visits.Count > 0 || ticket.Parts.Count > 0))
         {
             throw new FieldForbiddenException("Удалить заявку с выездами или запчастями (или чужую) может руководитель сервиса.");
+        }
+
+        // Склад и снабжение по заявке — история учёта: такую заявку только отменяют.
+        if (await db.ProcurementRequests.AnyAsync(r => r.ServiceTicketId == id, ct) || await db.ProcurementStockDocuments.AnyAsync(d => d.ServiceTicketId == id, ct))
+        {
+            throw new FieldConflictException("По заявке есть заявки снабжения или складские документы — её нельзя удалить, можно только отменить.");
+        }
+
+        if (await db.CrmQuotes.AnyAsync(q => q.ServiceTicketId == id, ct))
+        {
+            throw new FieldConflictException("По заявке собрано КП — её нельзя удалить, можно только отменить.");
+        }
+
+        if (await db.CrmServicePayments.AnyAsync(p => p.TicketId == id, ct) || await db.CrmSaleDocuments.AnyAsync(d => d.ServiceTicketId == id, ct))
+        {
+            throw new FieldConflictException("По заявке есть оплаты или продажи — её нельзя удалить, можно только отменить.");
         }
 
         db.CrmServiceTickets.Remove(ticket);
@@ -342,6 +529,11 @@ public sealed partial class CrmService
         if (clientId != ticket.ClientId && !await db.CrmClients.AnyAsync(c => c.Id == clientId, ct))
         {
             throw new FieldNotFoundException("Клиент не найден.");
+        }
+
+        if (!creating && clientId != ticket.ClientId && await db.CrmQuotes.AnyAsync(q => q.ServiceTicketId == ticket.Id && q.Status != CrmQuoteStatus.Cancelled, ct))
+        {
+            throw new FieldConflictException("По заявке собрано КП на этого клиента — клиента не сменить (отмените КП или заведите новую заявку).");
         }
 
         if (input.EquipmentId is { } equipment && !await db.CrmEquipment.AnyAsync(e => e.Id == equipment && e.ClientId == clientId, ct))
@@ -389,14 +581,65 @@ public sealed partial class CrmService
         }
 
         var engineer = await EngineerAsync(input.EngineerId, ticket.EngineerId, ct);
-        var resolution = Text(input.Resolution, 4000, "Что сделано");
+        var phone = Text(input.ContactPhone, 50, "Телефон");
+        var address = Text(input.Address, 300, "Адрес");
+
+        // «Что сделано»: не передано — без изменений; у выполненной заявки не стирается.
+        if (input.Resolution is not null)
+        {
+            var resolution = Text(input.Resolution, 4000, "Что сделано");
+            if (resolution is null && ticket.Status == CrmServiceStatus.Done)
+            {
+                throw new FieldValidationException("Опишите, что сделано.");
+            }
+
+            ticket.Resolution = resolution;
+        }
+
         (ticket.ClientId, ticket.EquipmentId, ticket.DealId, ticket.Kind, ticket.Priority, ticket.Title) = (clientId, input.EquipmentId, input.DealId, kind, priority, title);
         (ticket.Description, ticket.Contact, ticket.OpenedOn, ticket.DueDate, ticket.PlannedOn, ticket.EngineerId) =
             (Text(input.Description, 4000, "Описание"), Text(input.Contact, 300, "Контакт"), opened, input.DueDate, input.PlannedOn, engineer);
-        ticket.Billable = input.Billable ?? (creating ? DefaultBillable(kind) : ticket.Billable);
-        var status = Parse<CrmServiceStatus>(input.Status, "Статус")
-                     ?? (creating && input.PlannedOn is not null ? CrmServiceStatus.Planned : ticket.Status);
-        await ChangeStatusAsync(ticket, status, resolution, null, ct);
+        (ticket.ContactPhone, ticket.Address) = (phone, address);
+        if (input.Warranty is { } warranty && warranty != ticket.Warranty)
+        {
+            await ApplyWarrantyAsync(ticket, warranty, ct);
+        }
+
+        ticket.Billable = ticket.Warranty is { } w ? !w : input.Billable ?? (creating ? DefaultBillable(kind) : ticket.Billable);
+    }
+
+    /// <summary>
+    /// Решение по гарантии. Гарантийный случай бесплатен для клиента: стоимость выездов для клиента должна быть пустой, цены запчастей
+    /// карточкой склада обнуляются. Решение не меняется, если запчасти уже выданы.
+    /// </summary>
+    private async Task ApplyWarrantyAsync(CrmServiceTicket t, bool warranty, CancellationToken ct)
+    {
+        var parts = await serviceSync.StockPartsAsync(t.Id, ct);
+        if (t.Warranty is { } was && was != warranty && parts.Any(p => p.IssuedQty > 0))
+        {
+            throw new FieldConflictException("По заявке уже выданы запчасти — решение по гарантии не изменить. Сначала оформите их возврат.");
+        }
+
+        if (warranty && t.Warranty == false)
+        {
+            var (quotes, _) = await serviceSync.QuotesAsync(t.Id, ct);
+            if (ServiceTicketSync.ActiveQuote(quotes) is { Status: CrmQuoteStatus.Sent or CrmQuoteStatus.Accepted } issued)
+            {
+                throw new FieldConflictException($"Клиенту выставлено КП № {issued.Number} — гарантийным случай не сделать: сначала отмените КП (CRM → КП).");
+            }
+        }
+
+        if (warranty)
+        {
+            t.RepairPrice = null;
+            await RequireFreeVisitsAsync(t.Id, ct);
+            foreach (var p in parts)
+            {
+                (p.Price, p.Amount) = (0, 0);
+            }
+        }
+
+        (t.Warranty, t.Billable) = (warranty, !warranty);
     }
 
     /// <summary>
@@ -453,52 +696,75 @@ public sealed partial class CrmService
         return ticket;
     }
 
-    public async Task<Guid> AddVisitAsync(ServiceContext ctx, Guid ticketId, ServiceVisitInput input, CancellationToken ct)
+    /// <summary>Выезд: проведённый (часы, суммы, что сделано) или запланированный (в том числе повторный). Статус заявки — по выездам.</summary>
+    public Task<Guid> AddVisitAsync(ServiceContext ctx, Guid ticketId, ServiceVisitInput input, CancellationToken ct) => stock.RetryAsync(async () =>
     {
         var ticket = await EditableTicketAsync(ctx, ticketId, ct);
         var visit = new CrmServiceVisit { TicketId = ticket.Id };
         await ApplyVisitAsync(ctx, ticket, visit, input, true, ct);
         db.CrmServiceVisits.Add(visit);
 
-        // Первый выезд: заявка — в работе, без инженера — на инженера выезда.
-        if (ticket.Status is CrmServiceStatus.New or CrmServiceStatus.Planned)
-        {
-            ticket.Status = CrmServiceStatus.InProgress;
-        }
-
+        // Заявка без инженера — на инженера выезда.
         ticket.EngineerId ??= visit.EngineerId;
-        ticket.UpdatedAt = clock.GetUtcNow();
-        Audit(ctx, "service.visit.create", ticket.Id, new { ticket.Number, visit.Date, visit.Hours, visit.LaborAmount });
+        serviceSync.Event(ticket.Id, CrmServiceEventKind.Visit, ctx.UserId, VisitText(visit, null));
+        await serviceSync.RefreshAsync(ticket, ctx.UserId, ct);
+        Audit(ctx, "service.visit.create", ticket.Id, new { ticket.Number, visit.Date, Status = visit.Status.ToString(), visit.Hours, visit.LaborAmount });
         await db.SaveChangesAsync(ct);
         return visit.Id;
-    }
+    });
 
-    public async Task UpdateVisitAsync(ServiceContext ctx, Guid id, ServiceVisitInput input, CancellationToken ct)
+    /// <summary>Изменить выезд; запланированный, который состоялся, — отметить проведённым (статус Done, дата не позже сегодня).</summary>
+    public Task UpdateVisitAsync(ServiceContext ctx, Guid id, ServiceVisitInput input, CancellationToken ct) => stock.RetryAsync(async () =>
     {
         var visit = await db.CrmServiceVisits.FirstOrDefaultAsync(v => v.Id == id, ct) ?? throw new FieldNotFoundException("Выезд не найден.");
         var ticket = await EditableTicketAsync(ctx, visit.TicketId, ct);
+        var was = visit.Status;
         await ApplyVisitAsync(ctx, ticket, visit, input, false, ct);
         visit.UpdatedAt = clock.GetUtcNow();
-        Audit(ctx, "service.visit.update", ticket.Id, new { ticket.Number, visit.Date, visit.Hours, visit.LaborAmount });
+        serviceSync.Event(ticket.Id, CrmServiceEventKind.Visit, ctx.UserId, VisitText(visit, was));
+        await serviceSync.RefreshAsync(ticket, ctx.UserId, ct);
+        Audit(ctx, "service.visit.update", ticket.Id, new { ticket.Number, visit.Date, Status = visit.Status.ToString(), visit.Hours, visit.LaborAmount });
         await db.SaveChangesAsync(ct);
-    }
+        return true;
+    });
 
-    public async Task DeleteVisitAsync(ServiceContext ctx, Guid id, CancellationToken ct)
+    public Task DeleteVisitAsync(ServiceContext ctx, Guid id, CancellationToken ct) => stock.RetryAsync(async () =>
     {
         var visit = await db.CrmServiceVisits.FirstOrDefaultAsync(v => v.Id == id, ct) ?? throw new FieldNotFoundException("Выезд не найден.");
         var ticket = await EditableTicketAsync(ctx, visit.TicketId, ct);
         db.CrmServiceVisits.Remove(visit);
+        serviceSync.Event(ticket.Id, CrmServiceEventKind.Visit, ctx.UserId,
+            visit.Status == CrmServiceVisitStatus.Planned ? $"Отменён запланированный выезд на {visit.Date:dd.MM.yyyy}" : $"Удалён выезд {visit.Date:dd.MM.yyyy}");
+        await serviceSync.RefreshAsync(ticket, ctx.UserId, ct);
         Audit(ctx, "service.visit.delete", ticket.Id, new { ticket.Number, visit.Date, visit.Hours });
         await db.SaveChangesAsync(ct);
+        return true;
+    });
+
+    private static string VisitText(CrmServiceVisit v, CrmServiceVisitStatus? was)
+    {
+        if (v.Status == CrmServiceVisitStatus.Planned)
+        {
+            return was is null ? $"Запланирован выезд на {v.Date:dd.MM.yyyy}" : $"Запланированный выезд: {v.Date:dd.MM.yyyy}";
+        }
+
+        var head = was is null or CrmServiceVisitStatus.Planned ? $"Выезд {v.Date:dd.MM.yyyy} проведён" : $"Выезд {v.Date:dd.MM.yyyy} изменён";
+        return head + (v.Hours > 0 ? $", {v.Hours:0.##} ч" : "") + (v.Summary is { } s ? $": {s}" : "");
     }
 
     private async Task ApplyVisitAsync(ServiceContext ctx, CrmServiceTicket ticket, CrmServiceVisit visit, ServiceVisitInput input, bool creating, CancellationToken ct)
     {
+        var status = Parse<CrmServiceVisitStatus>(input.Status, "Выезд") ?? (creating ? CrmServiceVisitStatus.Done : visit.Status);
+        if (status == CrmServiceVisitStatus.Planned && input.Date is null)
+        {
+            throw new FieldValidationException("Укажите дату запланированного выезда.");
+        }
+
         var date = input.Date ?? Today;
         CheckDate(date, creating ? null : visit.Date, "Дата выезда");
-        if (date > Today)
+        if (status == CrmServiceVisitStatus.Done && date > Today)
         {
-            throw new FieldValidationException("Выезд записывается после него — дата не может быть в будущем. Запланированный выезд — дата выезда в заявке.");
+            throw new FieldValidationException("Проведённый выезд записывается после него — дата не может быть в будущем. Будущий выезд — запланированный.");
         }
 
         if (date < ticket.OpenedOn)
@@ -517,45 +783,32 @@ public sealed partial class CrmService
             throw new FieldValidationException("Стоимость работ указана неверно.");
         }
 
+        if (input.VisitFee is < 0 or >= MaxValue || input.DiagnosticsFee is < 0 or >= MaxValue)
+        {
+            throw new FieldValidationException("Стоимость выезда или диагностики указана неверно.");
+        }
+
         if (input.Expenses is < 0 or >= MaxValue)
         {
             throw new FieldValidationException("Расходы указаны неверно.");
         }
 
+        var (labor, visitFee, diagnosticsFee, expenses) =
+            (Math.Round(input.LaborAmount ?? 0, 2), Math.Round(input.VisitFee ?? 0, 2), Math.Round(input.DiagnosticsFee ?? 0, 2), Math.Round(input.Expenses ?? 0, 2));
+        if (status == CrmServiceVisitStatus.Planned && (hours > 0 || labor > 0 || visitFee > 0 || diagnosticsFee > 0 || expenses > 0))
+        {
+            throw new FieldValidationException("Запланированный выезд — без часов и сумм: их записывают, когда выезд проведён.");
+        }
+
+        if (ticket.Warranty == true && (labor > 0 || visitFee > 0 || diagnosticsFee > 0))
+        {
+            throw new FieldValidationException("Гарантийный случай бесплатен для клиента — стоимость работ, выезда и диагностики не указывается (расходы компании — можно).");
+        }
+
         var engineerId = input.EngineerId ?? (creating ? ticket.EngineerId ?? (ctx.Engineer ? ctx.UserId : null) : visit.EngineerId);
         visit.EngineerId = await EngineerAsync(engineerId, creating ? ticket.EngineerId : visit.EngineerId, ct);
-        (visit.Date, visit.Hours, visit.LaborAmount, visit.Expenses, visit.Summary) =
-            (date, Math.Round(hours, 2), Math.Round(input.LaborAmount ?? 0, 2), Math.Round(input.Expenses ?? 0, 2), Text(input.Summary, 4000, "Что сделано"));
-    }
-
-    public async Task<Guid> AddPartAsync(ServiceContext ctx, Guid ticketId, ServicePartInput input, CancellationToken ct)
-    {
-        var ticket = await EditableTicketAsync(ctx, ticketId, ct);
-        var part = new CrmServicePart { TicketId = ticket.Id, Name = "" };
-        await ApplyPartAsync(part, input, ct);
-        db.CrmServiceParts.Add(part);
-        Audit(ctx, "service.part.create", ticket.Id, new { ticket.Number, part.Name, part.Quantity, part.Amount });
-        await db.SaveChangesAsync(ct);
-        return part.Id;
-    }
-
-    public async Task UpdatePartAsync(ServiceContext ctx, Guid id, ServicePartInput input, CancellationToken ct)
-    {
-        var part = await db.CrmServiceParts.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new FieldNotFoundException("Запчасть не найдена.");
-        var ticket = await EditableTicketAsync(ctx, part.TicketId, ct);
-        await ApplyPartAsync(part, input, ct);
-        part.UpdatedAt = clock.GetUtcNow();
-        Audit(ctx, "service.part.update", ticket.Id, new { ticket.Number, part.Name, part.Quantity, part.Amount });
-        await db.SaveChangesAsync(ct);
-    }
-
-    public async Task DeletePartAsync(ServiceContext ctx, Guid id, CancellationToken ct)
-    {
-        var part = await db.CrmServiceParts.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new FieldNotFoundException("Запчасть не найдена.");
-        var ticket = await EditableTicketAsync(ctx, part.TicketId, ct);
-        db.CrmServiceParts.Remove(part);
-        Audit(ctx, "service.part.delete", ticket.Id, new { ticket.Number, part.Name, part.Quantity });
-        await db.SaveChangesAsync(ct);
+        (visit.Status, visit.Date, visit.Hours, visit.LaborAmount, visit.VisitFee, visit.DiagnosticsFee, visit.Expenses, visit.Summary) =
+            (status, date, Math.Round(hours, 2), labor, visitFee, diagnosticsFee, expenses, Text(input.Summary, 4000, "Что сделано"));
     }
 
     private async Task ApplyPartAsync(CrmServicePart part, ServicePartInput input, CancellationToken ct)
@@ -692,10 +945,11 @@ public sealed partial class CrmService
             throw new FieldValidationException("Период — от одного дня до года.");
         }
 
-        var visits = await db.CrmServiceVisits.AsNoTracking().Where(v => v.Date >= start && v.Date <= end)
+        var visits = await db.CrmServiceVisits.AsNoTracking().Where(v => v.Date >= start && v.Date <= end && v.Status == CrmServiceVisitStatus.Done)
             .Select(v => new { v.EngineerId, v.Hours, v.LaborAmount, v.Expenses, v.Ticket!.Kind }).ToListAsync(ct);
         var done = await db.CrmServiceTickets.AsNoTracking().Where(t => t.Status == CrmServiceStatus.Done && t.ClosedOn >= start && t.ClosedOn <= end)
-            .Select(t => new { t.EngineerId, t.Kind, t.OpenedOn, ClosedOn = t.ClosedOn!.Value, Parts = t.Parts.Sum(p => (decimal?)p.Amount) ?? 0 }).ToListAsync(ct);
+            .Select(t => new { t.EngineerId, t.Kind, t.OpenedOn, ClosedOn = t.ClosedOn!.Value, Parts = t.Parts.Where(p => p.CancelledAt == null).Sum(p => (decimal?)p.Amount) ?? 0 })
+            .ToListAsync(ct);
         var opened = await db.CrmServiceTickets.AsNoTracking().Where(t => t.OpenedOn >= start && t.OpenedOn <= end).GroupBy(t => t.Kind)
             .Select(g => new { Kind = g.Key, Count = g.Count() }).ToListAsync(ct);
         var open = await db.CrmServiceTickets.AsNoTracking().Where(t => t.EngineerId != null && t.Status != CrmServiceStatus.Done && t.Status != CrmServiceStatus.Cancelled)
@@ -718,6 +972,32 @@ public sealed partial class CrmService
             .Where(r => r.Opened > 0 || r.Done > 0 || r.Hours > 0 || r.Labor > 0).ToList();
         double? avg = done.Count > 0 ? Math.Round(done.Average(t => (double)(t.ClosedOn.DayNumber - t.OpenedOn.DayNumber)), 1) : null;
         return new ServiceReport(start, end, engineers, kinds, visits.Sum(v => v.Hours), visits.Sum(v => v.LaborAmount), done.Sum(t => t.Parts),
-            visits.Sum(v => v.Expenses), avg);
+            visits.Sum(v => v.Expenses), avg, await ServiceMoneyReportAsync(start, end, ct));
+    }
+
+    /// <summary>
+    /// Деньги сервиса за период: выручка по заявкам — проведённые продажи (запчасти — со складом, услуги — без), по дате продажи; расходы на
+    /// гарантию — гарантийная выдача по себестоимости за вычетом возвратов (по дню документа, Ташкент) и расходы на проведённые выезды
+    /// гарантийных заявок; оплаты по заявкам — проведённые за вычетом возвратов, по дате оплаты; наличные у инженеров — сейчас.
+    /// </summary>
+    private async Task<ServiceMoneyReport> ServiceMoneyReportAsync(DateOnly start, DateOnly end, CancellationToken ct)
+    {
+        var sales = await db.CrmSales.AsNoTracking()
+            .Where(l => l.SaleDocument!.ServiceTicketId != null && l.SaleDocument.Status == CrmSaleDocumentStatus.Posted && l.Date >= start && l.Date <= end)
+            .GroupBy(l => l.ItemId != null).Select(g => new { Parts = g.Key, Amount = g.Sum(l => l.Amount) }).ToListAsync(ct);
+        var from = new DateTimeOffset(start.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(5)).ToUniversalTime();
+        var to = new DateTimeOffset(end.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(5)).ToUniversalTime();
+        var warrantyParts = await db.ProcurementStockMovements.AsNoTracking()
+            .Where(m => m.CreatedAt >= from && m.CreatedAt < to && m.Document!.ServiceTicketId != null
+                        && (m.Kind == ProcurementMovementKind.WarrantyIssue
+                            || (m.Kind == ProcurementMovementKind.ServiceReturn && db.CrmServiceTickets.Any(t => t.Id == m.Document.ServiceTicketId && t.Warranty == true))))
+            .SumAsync(m => (decimal?)(-m.Quantity * (m.UnitCost ?? 0)), ct) ?? 0;
+        var warrantyVisits = await db.CrmServiceVisits.AsNoTracking()
+            .Where(v => v.Status == CrmServiceVisitStatus.Done && v.Date >= start && v.Date <= end && v.Ticket!.Warranty == true).SumAsync(v => (decimal?)v.Expenses, ct) ?? 0;
+        var received = await db.CrmServicePayments.AsNoTracking().Where(p => p.Status == CrmServicePaymentStatus.Posted && p.Date >= start && p.Date <= end)
+            .SumAsync(p => (decimal?)p.Amount, ct) ?? 0;
+        var atEngineers = await db.CrmServicePayments.AsNoTracking().Where(p => p.Status == CrmServicePaymentStatus.AtEngineer).SumAsync(p => (decimal?)p.Amount, ct) ?? 0;
+        return new ServiceMoneyReport(sales.Where(x => x.Parts).Sum(x => x.Amount), sales.Where(x => !x.Parts).Sum(x => x.Amount), Math.Round(warrantyParts, 2),
+            warrantyVisits, received, atEngineers);
     }
 }

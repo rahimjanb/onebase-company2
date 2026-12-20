@@ -8,7 +8,8 @@ namespace OneBase.Api.Controllers;
 
 /// <summary>
 /// «Сервис»: заявки клиентов по оборудованию, выезды инженеров и запчасти, плановое ТО по интервалам, загрузка инженеров. Смотреть и создавать
-/// заявки — service.use; вести заявку — её инженер (service.engineer), автор или руководитель сервиса (service.manage).
+/// заявки — service.use; вести заявку — её инженер (service.engineer), автор или руководитель сервиса (service.manage); касса сервиса —
+/// проведение оплат, возвраты (service.cash).
 /// </summary>
 [ApiController]
 [Authorize]
@@ -110,6 +111,128 @@ public sealed class ServiceController(CrmService crm) : ControllerBase
     public async Task<IActionResult> DeletePart(Guid id, CancellationToken ct)
     {
         await crm.DeletePartAsync(Ctx, id, ct);
+        return NoContent();
+    }
+
+    // ---------- Полный цикл: диагноз, склад и снабжение, выдача, возврат, закрытие ----------
+
+    /// <summary>Запчасти для выбора: карточки склада (остаток, себестоимость) и детали каталога завода; подходящие к модели заявки — выше.</summary>
+    [HttpGet("parts/search")]
+    public Task<List<ServicePartOption>> PartOptions([FromQuery] string? q, [FromQuery] Guid? ticket, [FromQuery] int take = 20, CancellationToken ct = default) =>
+        crm.ServicePartOptionsAsync(q, ticket, take, ct);
+
+    [HttpPut("tickets/{id:guid}/diagnosis")]
+    public async Task<IActionResult> Diagnosis(Guid id, ServiceDiagnosisInput input, CancellationToken ct)
+    {
+        await crm.SetDiagnosisAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    /// <summary>Передать запчасти на склад и в снабжение: резерв имеющегося, закупка недостающего. Вернёт заявку снабжения.</summary>
+    [HttpPost("tickets/{id:guid}/parts/supply")]
+    public async Task<IActionResult> Supply(Guid id, ServiceSupplyInput input, CancellationToken ct) =>
+        Ok(new { requestId = await crm.SupplyPartsAsync(Ctx, id, input, ct) });
+
+    [HttpPost("parts/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelPart(Guid id, ServicePartCancelInput input, CancellationToken ct)
+    {
+        await crm.CancelPartAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    /// <summary>Гарантийная выдача запчастей из резерва заявки (WR-). Вернёт складской документ.</summary>
+    [HttpPost("tickets/{id:guid}/issue")]
+    public async Task<IActionResult> Issue(Guid id, ServiceIssueInput input, CancellationToken ct) =>
+        Ok(new { documentId = await crm.IssuePartsAsync(Ctx, id, input, ct) });
+
+    /// <summary>Возврат выданных запчастей на склад (RT-) от инженера или клиента. Вернёт складской документ.</summary>
+    [HttpPost("tickets/{id:guid}/returns")]
+    public async Task<IActionResult> Return(Guid id, ServiceReturnInput input, CancellationToken ct) =>
+        Ok(new { documentId = await crm.ReturnPartsAsync(Ctx, id, input, ct) });
+
+    /// <summary>Действующее КП платной заявки (как в CRM); 204 — КП ещё нет.</summary>
+    [HttpGet("tickets/{id:guid}/quote")]
+    public async Task<IActionResult> Quote(Guid id, CancellationToken ct) =>
+        await crm.ServiceQuoteAsync(Ctx, id, ct) is { } quote ? Ok(quote) : NoContent();
+
+    /// <summary>Собрать КП из платной заявки (выезды, работы, запчасти со склада и под заказ). Вернёт КП.</summary>
+    [HttpPost("tickets/{id:guid}/quote")]
+    public async Task<IActionResult> BuildQuote(Guid id, ServiceQuoteInput input, CancellationToken ct) =>
+        Ok(new { quoteId = await crm.BuildServiceQuoteAsync(Ctx, id, input, ct) });
+
+    /// <summary>Статус действующего КП заявки: Sent — выставлено клиенту, Accepted — согласовано, Rejected — отказ, Draft — в черновик.</summary>
+    [HttpPost("tickets/{id:guid}/quote/status")]
+    public async Task<IActionResult> QuoteStatus(Guid id, CrmQuoteStatusInput input, CancellationToken ct)
+    {
+        await crm.SetServiceQuoteStatusAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    /// <summary>Счёт на оплату по действующему КП (номер, дата) — тот, кто ведёт заявку, или касса.</summary>
+    [HttpPost("tickets/{id:guid}/quote/invoice")]
+    public async Task<IActionResult> QuoteInvoice(Guid id, ServiceInvoiceInput input, CancellationToken ct)
+    {
+        await crm.SetQuoteInvoiceAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    // ---------- Оплаты и касса сервиса ----------
+
+    /// <summary>Записать оплату: наличные у инженера (кто ведёт заявку) или проведённую кассой (наличные, безнал по счёту). Вернёт оплату.</summary>
+    [HttpPost("tickets/{id:guid}/payments")]
+    public async Task<IActionResult> RecordPayment(Guid id, ServicePaymentInput input, CancellationToken ct) =>
+        Ok(new { id = await crm.RecordPaymentAsync(Ctx, id, input, ct) });
+
+    /// <summary>Касса принимает наличные инженера: номер ПКО или чека — оплата клиента появляется в журнале оплат.</summary>
+    [HttpPost("payments/{id:guid}/post")]
+    public async Task<IActionResult> PostPayment(Guid id, ServicePaymentPostInput input, CancellationToken ct)
+    {
+        await crm.PostPaymentAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    /// <summary>Отменить ошибочную оплату или возврат (причина).</summary>
+    [HttpPost("payments/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelPayment(Guid id, ServicePaymentCancelInput input, CancellationToken ct)
+    {
+        await crm.CancelPaymentAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    /// <summary>Вернуть деньги клиенту по проведённой оплате (касса). Вернёт запись возврата.</summary>
+    [HttpPost("payments/{id:guid}/refund")]
+    public async Task<IActionResult> RefundPayment(Guid id, ServiceRefundInput input, CancellationToken ct) =>
+        Ok(new { id = await crm.RefundPaymentAsync(Ctx, id, input, ct) });
+
+    /// <summary>Касса сервиса: наличные у инженеров и деньги к возврату по отменённым заявкам.</summary>
+    [HttpGet("cash")]
+    public Task<ServiceCashDesk> CashDesk(CancellationToken ct) => crm.ServiceCashDeskAsync(Ctx, ct);
+
+    [HttpPost("tickets/{id:guid}/repaired")]
+    public async Task<IActionResult> Repaired(Guid id, ServiceResultInput input, CancellationToken ct)
+    {
+        await crm.MarkRepairedAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tickets/{id:guid}/complete")]
+    public async Task<IActionResult> Complete(Guid id, ServiceCloseInput input, CancellationToken ct)
+    {
+        await crm.CompleteTicketAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tickets/{id:guid}/cancel")]
+    public async Task<IActionResult> Cancel(Guid id, ServiceCancelInput input, CancellationToken ct)
+    {
+        await crm.CancelTicketAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tickets/{id:guid}/reopen")]
+    public async Task<IActionResult> Reopen(Guid id, CancellationToken ct)
+    {
+        await crm.ReopenTicketAsync(Ctx, id, ct);
         return NoContent();
     }
 

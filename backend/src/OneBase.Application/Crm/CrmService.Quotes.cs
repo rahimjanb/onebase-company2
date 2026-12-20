@@ -246,8 +246,11 @@ public sealed partial class CrmService
         return quote.Id;
     });
 
-    /// <summary>Черновик правится свободно; выставленное, принятое и отказное КП — с причиной (было/стало — в журнале). Отменённое не правится.</summary>
-    public async Task UpdateQuoteAsync(CrmContext ctx, Guid id, CrmQuoteInput input, CancellationToken ct)
+    /// <summary>
+    /// Черновик правится свободно; выставленное, принятое и отказное КП — с причиной (было/стало — в журнале). Отменённое не правится. КП по
+    /// сервисной заявке — только цены, маржа и условия (позиции — из заявки); правка попадает в историю заявки.
+    /// </summary>
+    public Task UpdateQuoteAsync(CrmContext ctx, Guid id, CrmQuoteInput input, CancellationToken ct) => stock.RetryAsync(async () =>
     {
         var quote = await QuoteForEditAsync(ctx, id, ct);
         if (quote.Status == CrmQuoteStatus.Cancelled)
@@ -260,9 +263,11 @@ public sealed partial class CrmService
             throw new FieldValidationException("Клиента в КП не меняют — сделайте новое КП.");
         }
 
+        await RequireServiceQuoteStructureAsync(quote, input, ct);
         var issued = quote.Status != CrmQuoteStatus.Draft;
         var reason = issued ? Reason(input.Reason, "исправления выставленного КП") : null;
         var before = issued ? QuoteSnapshot(quote) : null;
+        var costs = quote.ServiceTicketId is null ? null : quote.Lines.ToDictionary(l => l.Id, l => (l.UnitCost, l.CostCurrency));
         await ApplyQuoteAsync(quote, input, quote.Client!.Name, ct);
         quote.UpdatedAt = clock.GetUtcNow();
         if (issued)
@@ -270,33 +275,60 @@ public sealed partial class CrmService
             var after = QuoteSnapshot(quote);
             if (JsonSerializer.Serialize(before, ChangeJson) == JsonSerializer.Serialize(after, ChangeJson))
             {
-                return;
+                return true;
             }
 
             Change(ctx, CrmChanges.Quote, quote.Id, CrmChanges.Update, quote.ClientId, reason!, before, after);
         }
 
+        if (costs is not null)
+        {
+            // Закупку строки-запчасти поменяли вручную — источник цены «вручную».
+            foreach (var line in quote.Lines.Where(l => l.ServiceKind == CrmQuoteServiceKind.Part && costs.TryGetValue(l.Id, out var c) && c != (l.UnitCost, l.CostCurrency)))
+            {
+                line.CostSource = line.UnitCost is null ? null : CrmServiceCostSource.Manual;
+            }
+
+            await AfterServiceQuoteAsync(quote, ctx.UserId,
+                $"КП № {quote.Number} исправлено в CRM{(reason is null ? "" : $" ({reason})")}: {OneBase.Application.Procurement.ProcurementRules.Money(quote.Total)} сум с НДС", false, ct);
+        }
+
         Audit(ctx, "crm.quote.update", "crm.quote", quote.Id, new { quote.Number, quote.Total });
         await db.SaveChangesAsync(ct);
-    }
+        return true;
+    });
 
     /// <summary>
     /// Статус: Sent — выставить клиенту (нужны реквизиты; снимок реквизитов сохраняется в КП), Accepted — принято, Rejected — отказ,
-    /// Draft — вернуть в черновик (с причиной). Всё — в журнале исправлений.
+    /// Draft — вернуть в черновик (с причиной). Всё — в журнале исправлений; КП по сервисной заявке — и в истории заявки, статус заявки меняется.
     /// </summary>
-    public async Task SetQuoteStatusAsync(CrmContext ctx, Guid id, CrmQuoteStatusInput input, CancellationToken ct)
+    public Task SetQuoteStatusAsync(CrmContext ctx, Guid id, CrmQuoteStatusInput input, CancellationToken ct) => stock.RetryAsync(async () =>
     {
         var quote = await QuoteForEditAsync(ctx, id, ct);
+        if (await ApplyQuoteStatusAsync(ctx, quote, input, ct) is { } text)
+        {
+            await AfterServiceQuoteAsync(quote, ctx.UserId, text, quote.Status == CrmQuoteStatus.Accepted, ct);
+            await db.SaveChangesAsync(ct);
+        }
+
+        return true;
+    });
+
+    /// <summary>Смена статуса КП без сохранения: проверки, снимок реквизитов, журнал. Возвращает текст для истории (null — статус тот же).</summary>
+    private async Task<string?> ApplyQuoteStatusAsync(CrmContext ctx, CrmQuote quote, CrmQuoteStatusInput input, CancellationToken ct)
+    {
         var target = Parse<CrmQuoteStatus>(input.Status, "Статус") ?? throw new FieldValidationException("Укажите статус.");
         if (target == quote.Status)
         {
-            return;
+            return null;
         }
 
         if (quote.Status == CrmQuoteStatus.Cancelled || target == CrmQuoteStatus.Cancelled)
         {
             throw new FieldConflictException(target == CrmQuoteStatus.Cancelled ? "Отмена КП — отдельной кнопкой, с причиной." : "КП отменено — сделайте копию.");
         }
+
+        await RequireServiceQuoteStatusAsync(quote, target, ct);
 
         string reason;
         switch (target)
@@ -336,7 +368,16 @@ public sealed partial class CrmService
         quote.UpdatedAt = clock.GetUtcNow();
         Change(ctx, CrmChanges.Quote, quote.Id, CrmChanges.Status, quote.ClientId, reason, new { status = before }, new { status = target.ToString() });
         Audit(ctx, "crm.quote.status", "crm.quote", quote.Id, new { quote.Number, Status = target.ToString() });
-        await db.SaveChangesAsync(ct);
+        var money = OneBase.Application.Procurement.ProcurementRules.Money(quote.Total);
+        return target switch
+        {
+            CrmQuoteStatus.Sent => $"КП № {quote.Number} выставлено клиенту: {money} сум с НДС",
+            CrmQuoteStatus.Accepted => $"Клиент согласовал КП № {quote.Number}: {money} сум с НДС"
+                                       + (quote.ServiceTicketId is null ? ""
+                                           : $", предоплата до выдачи запчастей — {OneBase.Application.Procurement.ProcurementRules.Money(ServiceTicketSync.PrepaymentOf(quote))} сум"),
+            CrmQuoteStatus.Rejected => $"Клиент отказался от КП № {quote.Number}: {reason}",
+            _ => $"КП № {quote.Number} возвращено в черновик: {reason}",
+        };
     }
 
     private static void RequireIssued(CrmQuote quote)
@@ -347,13 +388,13 @@ public sealed partial class CrmService
         }
     }
 
-    /// <summary>Отменить КП (причина обязательна). Удаления нет: отменённое остаётся в списке и в журнале.</summary>
-    public async Task CancelQuoteAsync(CrmContext ctx, Guid id, CrmCancelInput input, CancellationToken ct)
+    /// <summary>Отменить КП (причина обязательна). Удаления нет: отменённое остаётся в списке и в журнале. КП по сервисной заявке — и в её истории.</summary>
+    public Task CancelQuoteAsync(CrmContext ctx, Guid id, CrmCancelInput input, CancellationToken ct) => stock.RetryAsync(async () =>
     {
         var quote = await QuoteForEditAsync(ctx, id, ct);
         if (quote.Status == CrmQuoteStatus.Cancelled)
         {
-            return;
+            return true;
         }
 
         var reason = Reason(input.Reason, "отмены");
@@ -364,8 +405,10 @@ public sealed partial class CrmService
         quote.CancelReason = reason;
         Change(ctx, CrmChanges.Quote, quote.Id, CrmChanges.Cancel, quote.ClientId, reason, new { status = before }, null);
         Audit(ctx, "crm.quote.cancel", "crm.quote", quote.Id, new { quote.Number, reason });
+        await AfterServiceQuoteAsync(quote, ctx.UserId, $"КП № {quote.Number} отменено: {reason}", false, ct);
         await db.SaveChangesAsync(ct);
-    }
+        return true;
+    });
 
     /// <summary>Копия КП — новый черновик на сегодня (следующий номер, курсы — текущие ручные, если заданы), строки те же.</summary>
     public Task<Guid> CopyQuoteAsync(CrmContext ctx, Guid id, CancellationToken ct) => stock.RetryAsync(async () =>

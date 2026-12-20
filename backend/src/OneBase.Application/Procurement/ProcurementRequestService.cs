@@ -805,6 +805,11 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
             }
 
             var kind = input.Kind ?? ProcurementRequestKind.Regular;
+            if (kind == ProcurementRequestKind.Service)
+            {
+                throw new FieldValidationException("Заявку на запчасти для сервиса создают из сервисной заявки («Сервис» → заявка → «Запчасти»).");
+            }
+
             if (kind == ProcurementRequestKind.Raw)
             {
                 RequireRawAuthor(ctx);

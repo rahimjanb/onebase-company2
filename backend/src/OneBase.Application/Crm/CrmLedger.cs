@@ -15,8 +15,9 @@ public sealed record CrmDebt(decimal Debt, decimal Overdue, decimal Advance, Dat
 /// <summary>
 /// Расчёты с клиентами по журналу продаж. Оплаты клиента идут по дате и гасят его отгрузки по порядку сроков оплаты (раньше срок — раньше
 /// гасится); оплата с направлением гасит сначала отгрузки этого направления, остаток — остальные. Что осталось от оплат после всех
-/// отгрузок — аванс клиента. Отгрузка оплачена не полностью и срок прошёл — долг просрочен. Сколько оплачено по каждой отгрузке, не
-/// хранится: оплату можно исправить задним числом, и всё пересчитается.
+/// отгрузок — аванс клиента. Возврат денег клиенту (отрицательная оплата) сначала уменьшает аванс, остаток снова открывает долг по
+/// отгрузкам — с самых поздних по сроку. Отгрузка оплачена не полностью и срок прошёл — долг просрочен. Сколько оплачено по каждой
+/// отгрузке, не хранится: оплату можно исправить задним числом, и всё пересчитается.
 /// </summary>
 public sealed class CrmLedger
 {
@@ -38,6 +39,12 @@ public sealed class CrmLedger
 
         foreach (var receipt in receipts.OrderBy(r => r.Date).ThenBy(r => r.Order))
         {
+            if (receipt.Amount < 0)
+            {
+                ledger.Refund(receipt.ClientId, -receipt.Amount);
+                continue;
+            }
+
             var left = receipt.Amount;
             if (byClient.TryGetValue(receipt.ClientId, out var open))
             {
@@ -56,6 +63,29 @@ public sealed class CrmLedger
         }
 
         return ledger;
+    }
+
+    /// <summary>Возврат денег: из аванса клиента, остаток — снимается с оплаченного по отгрузкам, начиная с самых поздних по сроку.</summary>
+    private void Refund(Guid clientId, decimal amount)
+    {
+        var fromAdvance = Math.Min(amount, advance.GetValueOrDefault(clientId));
+        if (fromAdvance > 0)
+        {
+            advance[clientId] -= fromAdvance;
+            amount -= fromAdvance;
+        }
+
+        foreach (var sale in Enumerable.Reverse(byClient.GetValueOrDefault(clientId, [])))
+        {
+            if (amount <= 0)
+            {
+                break;
+            }
+
+            var take = Math.Min(amount, paid[sale.Id]);
+            paid[sale.Id] -= take;
+            amount -= take;
+        }
     }
 
     private decimal Apply(IEnumerable<CrmLedgerSale> open, decimal left)

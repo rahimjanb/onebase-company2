@@ -91,6 +91,7 @@ const titles: Record<string, string> = {
   "/service": "Сервис",
   "/service/plan": "Плановое ТО",
   "/service/report": "Загрузка инженеров",
+  "/service/cash": "Касса сервиса",
   "/manage": "Вопросы руководства",
   "/manage/summary": "Сводка руководителю",
   ...Object.fromEntries(salesTabs.map((tab) => [tab.href, tab.label])),

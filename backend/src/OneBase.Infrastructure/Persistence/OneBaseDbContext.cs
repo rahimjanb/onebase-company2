@@ -176,6 +176,8 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.CrmServiceTicket> CrmServiceTickets => Set<OneBase.Domain.Crm.CrmServiceTicket>();
     public DbSet<OneBase.Domain.Crm.CrmServiceVisit> CrmServiceVisits => Set<OneBase.Domain.Crm.CrmServiceVisit>();
     public DbSet<OneBase.Domain.Crm.CrmServicePart> CrmServiceParts => Set<OneBase.Domain.Crm.CrmServicePart>();
+    public DbSet<OneBase.Domain.Crm.CrmServiceEvent> CrmServiceEvents => Set<OneBase.Domain.Crm.CrmServiceEvent>();
+    public DbSet<OneBase.Domain.Crm.CrmServicePayment> CrmServicePayments => Set<OneBase.Domain.Crm.CrmServicePayment>();
     public DbSet<OneBase.Domain.Crm.CrmShipment> CrmShipments => Set<OneBase.Domain.Crm.CrmShipment>();
     public DbSet<OneBase.Domain.Crm.CrmShipmentCost> CrmShipmentCosts => Set<OneBase.Domain.Crm.CrmShipmentCost>();
     public DbSet<OneBase.Domain.Crm.CrmLot> CrmLots => Set<OneBase.Domain.Crm.CrmLot>();

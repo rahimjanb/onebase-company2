@@ -133,6 +133,8 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Crm.CrmServiceTicket> CrmServiceTickets { get; }
     DbSet<OneBase.Domain.Crm.CrmServiceVisit> CrmServiceVisits { get; }
     DbSet<OneBase.Domain.Crm.CrmServicePart> CrmServiceParts { get; }
+    DbSet<OneBase.Domain.Crm.CrmServiceEvent> CrmServiceEvents { get; }
+    DbSet<OneBase.Domain.Crm.CrmServicePayment> CrmServicePayments { get; }
     DbSet<OneBase.Domain.Crm.CrmShipment> CrmShipments { get; }
     DbSet<OneBase.Domain.Crm.CrmShipmentCost> CrmShipmentCosts { get; }
     DbSet<OneBase.Domain.Crm.CrmLot> CrmLots { get; }

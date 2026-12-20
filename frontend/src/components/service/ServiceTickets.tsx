@@ -104,6 +104,8 @@ export function ServiceListView({ data, options }: { data: ServicePage; options:
                     <div className="text-xs text-ink-3">
                       {t(serviceKindLabels[r.kind])} · {dateLabel(r.openedOn)}
                       {!r.billable && ` · ${t("бесплатно")}`}
+                      {r.warranty === true && r.kind !== "Warranty" && <span className="text-accent"> · {t("гарантия")}</span>}
+                      {r.warranty === false && ` · ${t("платный ремонт")}`}
                     </div>
                   </td>
                   <td className={td}>
@@ -327,17 +329,6 @@ export function TicketSheet({ open, onClose, options, card }: { open: boolean; o
             ))}
           </select>
         </Field>
-        {card && (
-          <Field label="Статус">
-            <select className={input} value={state.status} onChange={(e) => set({ status: e.target.value as ServiceStatus })}>
-              {serviceStatusOrder.map((x) => (
-                <option key={x} value={x}>
-                  {t(serviceStatusLabels[x])}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
         <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink-2">
           <input type="checkbox" checked={state.billable} onChange={(e) => {
             setBillableTouched(true);

@@ -48,6 +48,12 @@ public class CrmSaleDocument : Entity
     /// <summary>Исправление: какую (отменённую) продажу заменяет эта.</summary>
     public Guid? ReplacesId { get; set; }
 
+    /// <summary>
+    /// Продажа по сервисной заявке: запчасти при выдаче (списание из резерва заявки) или услуги (выезд, диагностика, работы) при выполнении.
+    /// Отменяется и исправляется только из заявки (возврат запчастей, возврат заявки в работу).
+    /// </summary>
+    public Guid? ServiceTicketId { get; set; }
+
     public Guid? CreatedById { get; set; }
     public User? CreatedBy { get; set; }
 

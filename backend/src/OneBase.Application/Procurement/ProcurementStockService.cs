@@ -308,6 +308,8 @@ public sealed class ProcurementStockService(IAppDbContext db, ProcurementStockLe
         ProcurementMovementKind.Reversal => L("Сторно", "Storno"),
         ProcurementMovementKind.SupplierReturn => L("Возврат поставщику", "Yetkazib beruvchiga qaytarish"),
         ProcurementMovementKind.Sale => L("Отгрузка клиенту", "Mijozga jo'natish"),
+        ProcurementMovementKind.WarrantyIssue => L("Гарантийная выдача", "Kafolat bo'yicha berish"),
+        ProcurementMovementKind.ServiceReturn => L("Возврат по сервису", "Servis bo'yicha qaytarish"),
         _ => kind.ToString(),
     };
 

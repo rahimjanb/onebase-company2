@@ -168,7 +168,8 @@ public sealed class ProcurementReceiptService(
     ProcurementStockLedger ledger,
     UserNotifier notifier,
     ProcurementDocumentService documents,
-    ProcurementOrderService orders)
+    ProcurementOrderService orders,
+    OneBase.Application.Crm.ServiceTicketSync serviceTickets)
 {
     private static DateTimeOffset Now => DateTimeOffset.UtcNow;
 
@@ -641,10 +642,14 @@ public sealed class ProcurementReceiptService(
         var activeReservations = await db.ProcurementStockReservations
             .Where(x => requestItemIds.Contains(x.RequestItemId) && x.Status == ProcurementReservationStatus.Active).ToDictionaryAsync(x => x.RequestItemId, ct);
         doc.ActorId = ctx.UserId;
+
+        // Себестоимость прихода — цена заказа плюс доля затрат заказа «в себестоимость» (таможня, фрахт…), внесённых до приёмки.
+        var extras = await ProcurementOrderCosts.UnitExtrasAsync(db, [order.Id], ct);
         foreach (var (line, orderItem, requestItem, quantity) in takes)
         {
             orderItem.ReceivedQty += quantity;
-            ledger.ReceiveForRequest(doc, balances[line.ItemId!.Value], requestItem, quantity, orderItem.UnitPrice, orderItem.Name, activeReservations);
+            ledger.ReceiveForRequest(doc, balances[line.ItemId!.Value], requestItem, quantity, Math.Round(orderItem.UnitPrice + extras.GetValueOrDefault(orderItem.Id), 2),
+                orderItem.Name, activeReservations);
         }
 
         doc.Status = ProcurementStockDocumentStatus.Posted;
@@ -681,6 +686,8 @@ public sealed class ProcurementReceiptService(
 
         await NotifyAsync(ctx, doc, order, takes.Select(a => (a.RequestItem, a.OrderItem, a.Quantity)).ToList(), problems.Select(a => (a.OrderItem, a.Line)).ToList(),
             summary, delivered, ct);
+        await serviceTickets.AfterProcurementAsync(takes.Select(a => a.RequestItem.RequestId), ctx.UserId, OneBase.Domain.Crm.CrmServiceEventKind.Received,
+            $"Поступило на склад ({doc.Number}) по заказу {order.Number}: {summary}", "stock", doc.Id, ct);
     }
 
     /// <summary>

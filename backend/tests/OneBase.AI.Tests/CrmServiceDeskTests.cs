@@ -127,7 +127,7 @@ public class CrmServiceDeskDbTests(DataManagerDb fixture) : IClassFixture<DataMa
         var page = await crm.SearchTicketsAsync(w.Head, new ServiceSearch(w.S), default);
         Assert.Equal(2, page.Total);
         var row = page.Items[0]; // авария выше
-        Assert.Equal((id, "Urgent", "New", true, true), (row.Id, row.Priority, row.Status, row.Overdue, row.Billable));
+        Assert.Equal((id, "Urgent", "Assigned", true, true), (row.Id, row.Priority, row.Status, row.Overdue, row.Billable)); // инженер назначен — статус по событию
         var warranty = page.Items[1];
         Assert.Equal(("Planned", false, row.Number + 1), (warranty.Status, warranty.Billable, warranty.Number)); // дата выезда — «запланирована»; гарантия бесплатно
         Assert.Equal(new ServiceTotals(2, 1, 1, 0, 1, 0, 0), page.Totals);

@@ -759,6 +759,9 @@ public sealed class ProcurementArrivalService(IAppDbContext db, IProcurementNumb
         var differences = new List<string>();
         var total = 0m;
         var receiptLineNo = 0;
+
+        // Покупка по заказу: к цене — доля затрат заказа «в себестоимость» (таможня, фрахт…), внесённых до приёмки.
+        var extras = order is null ? new Dictionary<Guid, decimal>() : await ProcurementOrderCosts.UnitExtrasAsync(db, [order.Id], ct);
         foreach (var line in acceptable)
         {
             var l = byLine[line.Id];
@@ -832,7 +835,7 @@ public sealed class ProcurementArrivalService(IAppDbContext db, IProcurementNumb
                 continue;
             }
 
-            var cost = ProcurementUnitRules.CostToBase(ti?.Price ?? oi!.UnitPrice, factor);
+            var cost = ProcurementUnitRules.CostToBase(ti?.Price ?? Math.Round(oi!.UnitPrice + extras.GetValueOrDefault(oi.Id), 2), factor);
             var requestItem = oi?.RequestItem;
             if (ledger.Tracks(card.Id))
             {

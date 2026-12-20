@@ -82,6 +82,14 @@ internal static class FinancePlanModel
             e.Property(x => x.Note).HasMaxLength(1000);
             e.HasIndex(x => new { x.PaidOn, x.Date }).HasDatabaseName("IX_FinancePlannedPayments_PaidOn_Date");
             e.HasIndex(x => x.SeriesId).HasDatabaseName("IX_FinancePlannedPayments_SeriesId");
+            e.Property(x => x.CostKind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Rate).HasPrecision(18, 4);
+            e.HasIndex(x => x.PurchaseOrderId).HasFilter("\"PurchaseOrderId\" IS NOT NULL").HasDatabaseName("IX_FinancePlannedPayments_PurchaseOrderId");
+            e.HasOne<OneBase.Domain.Procurement.ProcurementPurchaseOrder>().WithMany().HasForeignKey(x => x.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_FinancePlannedPayments_PurchaseOrders_PurchaseOrderId");
+            e.HasIndex(x => x.CreatedById).HasDatabaseName("IX_PlannedPayments_CreatedById");
+            e.HasIndex(x => new { x.CreatedById, x.ClientKey }).IsUnique().HasFilter("\"ClientKey\" IS NOT NULL")
+                .HasDatabaseName("IX_FinancePlannedPayments_CreatedById_ClientKey");
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_FinancePlannedPayments_Users_CreatedById");
         });

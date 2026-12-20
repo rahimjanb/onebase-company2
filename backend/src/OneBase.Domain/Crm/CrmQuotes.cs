@@ -27,6 +27,15 @@ public enum CrmQuoteLineSource
     Manual,
 }
 
+/// <summary>Что за строка КП по сервисной заявке: выезд, диагностика, работы, запчасть. Хранится строкой.</summary>
+public enum CrmQuoteServiceKind
+{
+    Visit,
+    Diagnostics,
+    Labor,
+    Part,
+}
+
 /// <summary>
 /// Коммерческое предложение клиенту: номер «ДД/ММ-N», дата, срок действия, покупатель (название, город, оборудование — как в шапке КП),
 /// параметры цены (маржа, пошлина, округление, курсы на дату КП, сертификат и логистика на позиции под заказ), условия, строки и итоги в сумах.
@@ -109,6 +118,17 @@ public class CrmQuote : Entity
     /// <summary>КП, скопированное из другого (новая редакция).</summary>
     public Guid? CopiedFromId { get; set; }
 
+    /// <summary>КП по сервисной заявке (собирается из заявки; у заявки одно действующее КП, новая редакция отменяет прежнее).</summary>
+    public Guid? ServiceTicketId { get; set; }
+
+    /// <summary>Предоплата до выдачи запчастей, % от итога КП (0 — выдача без предоплаты, долг — в дебиторке).</summary>
+    public decimal PrepaymentPercent { get; set; } = 100m;
+
+    /// <summary>Счёт на оплату, выставленный по КП (безнал): номер и дата.</summary>
+    public string? InvoiceNumber { get; set; }
+
+    public DateOnly? InvoicedOn { get; set; }
+
     public List<CrmQuoteLine> Lines { get; set; } = [];
 }
 
@@ -151,6 +171,14 @@ public class CrmQuoteLine : Entity
 
     /// <summary>Сумма строки без НДС, сум.</summary>
     public decimal Amount { get; set; }
+
+    /// <summary>КП по сервисной заявке: выезд, диагностика, работы или запчасть, и откуда строка — выезд или строка запчасти заявки.</summary>
+    public CrmQuoteServiceKind? ServiceKind { get; set; }
+    public Guid? ServicePartId { get; set; }
+    public Guid? ServiceVisitId { get; set; }
+
+    /// <summary>Откуда закупка строки-запчасти КП по сервисной заявке: склад (себестоимость), инвойс поставщика, вручную.</summary>
+    public CrmServiceCostSource? CostSource { get; set; }
 }
 
 /// <summary>

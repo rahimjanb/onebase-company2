@@ -108,7 +108,7 @@ export type UsersView = {
 export const sectionPermissions = new Set([
   "sales.read", "finance.read", "work.tasks", "files.read", "files.write", "files.read.all", "files.manage",
   "ai.agents.run", "ai.data.manage", "telegram.campaigns", "analytik.use", "analytik.manage", "crm.use", "crm.manage", "goods.read", "goods.manage", "goods.count",
-  "service.use", "service.engineer", "service.manage", "finance.plan", "issues.use", "issues.manage",
+  "service.use", "service.engineer", "service.manage", "service.cash", "finance.plan", "issues.use", "issues.manage",
 ]);
 
 /**

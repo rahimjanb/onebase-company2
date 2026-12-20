@@ -99,6 +99,16 @@ public class ProcurementOffer : Entity
 
     public ProcurementOfferStatus Status { get; set; } = ProcurementOfferStatus.Proposed;
 
+    /// <summary>
+    /// Инвойс (проформа) поставщика, на котором основано предложение: номер, дата, валюта (UZS, EUR, USD), сумма в валюте, курс к суму.
+    /// Цены строк — в сумах (по курсу инвойса); заказ из предложения получает тот же инвойс.
+    /// </summary>
+    public string? InvoiceNumber { get; set; }
+    public DateOnly? InvoiceDate { get; set; }
+    public string? InvoiceCurrency { get; set; }
+    public decimal? InvoiceAmount { get; set; }
+    public decimal? InvoiceRate { get; set; }
+
     /// <summary>Итог предложения: позиции + НДС (если цены без НДС) + доставка.</summary>
     public decimal Total { get; set; }
 
@@ -214,6 +224,21 @@ public class ProcurementPurchaseOrder : Entity
 
     /// <summary>Задача ответственному в «Задачах» (отдел «Снабжение»).</summary>
     public Guid? TaskId { get; set; }
+
+    /// <summary>
+    /// Инвойс поставщика по заказу: номер, дата, валюта (UZS, EUR, USD), сумма в валюте, курс к суму. Документ к оплате — цены строк заказа
+    /// по-прежнему в сумах и меняются правкой заказа (с согласованием директора, если дороже).
+    /// </summary>
+    public string? InvoiceNumber { get; set; }
+    public DateOnly? InvoiceDate { get; set; }
+    public string? InvoiceCurrency { get; set; }
+    public decimal? InvoiceAmount { get; set; }
+    public decimal? InvoiceRate { get; set; }
+
+    /// <summary>Доставка: отгружено поставщиком, растаможено, номер ГТД. Поступление — приёмкой на склад.</summary>
+    public DateOnly? ShippedOn { get; set; }
+    public DateOnly? ClearedOn { get; set; }
+    public string? CustomsDeclaration { get; set; }
 
     /// <summary>
     /// Покупка снабжения («Куплено» по заявке): снабженец купил сам — заказ сразу закрыт и оприходован на склад, без отправки поставщику,

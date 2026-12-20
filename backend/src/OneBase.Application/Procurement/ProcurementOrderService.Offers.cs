@@ -18,7 +18,12 @@ public sealed record ProcurementOfferInput(
     string? Warranty,
     int? Quality,
     string? Comment,
-    IReadOnlyList<ProcurementOfferLineInput>? Lines);
+    IReadOnlyList<ProcurementOfferLineInput>? Lines,
+    string? InvoiceNumber = null,
+    DateOnly? InvoiceDate = null,
+    string? InvoiceCurrency = null,
+    decimal? InvoiceAmount = null,
+    decimal? InvoiceRate = null);
 
 /// <summary>Цена предложения по позиции: за единицу, с НДС (для сравнения), сумма; BestPrice — самая низкая цена с НДС среди предложений.</summary>
 public sealed record ProcurementOfferLineView(Guid RequestItemId, string Name, string UnitCode, decimal Quantity, decimal UnitPrice, decimal GrossPrice, decimal Sum, string? Note, bool BestPrice);
@@ -51,7 +56,12 @@ public sealed record ProcurementOfferView(
     IReadOnlyList<ProcurementDocumentView> Documents,
     string? CreatedByName,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<ProcurementOfferOrder> Orders);
+    IReadOnlyList<ProcurementOfferOrder> Orders,
+    string? InvoiceNumber = null,
+    DateOnly? InvoiceDate = null,
+    string? InvoiceCurrency = null,
+    decimal? InvoiceAmount = null,
+    decimal? InvoiceRate = null);
 
 public sealed record ProcurementOfferOrder(Guid Id, string Number, ProcurementOrderStatus Status);
 
@@ -140,7 +150,8 @@ public sealed partial class ProcurementOrderService
                         Math.Round(i.Quantity * i.UnitPrice, 2), i.Note, compare && live.Contains(o) && g == gross[i.RequestItemId]);
                 }).ToList(),
                 docs[o.Id], o.CreatedById is { } c ? creators.GetValueOrDefault(c) : null, o.CreatedAt,
-                orders.Where(x => x.OfferId == o.Id).Select(x => new ProcurementOfferOrder(x.Id, x.Number, x.Status)).ToList());
+                orders.Where(x => x.OfferId == o.Id).Select(x => new ProcurementOfferOrder(x.Id, x.Number, x.Status)).ToList(), o.InvoiceNumber, o.InvoiceDate,
+                o.InvoiceCurrency, o.InvoiceAmount, o.InvoiceRate);
         }).ToList();
         return new ProcurementComparison(r.Id, r.Number, r.Title, r.Status, items, views, ctx.Manages && Offerable.Contains(r.Status),
             ctx.Manages && Orderable.Contains(r.Status) && items.Any(i => i.ToPurchase > i.OrderedQty));
@@ -199,6 +210,7 @@ public sealed partial class ProcurementOrderService
         }
 
         CheckMoney(input.DeliveryCost, "Доставка");
+        var invoice = InvoiceOf(input.InvoiceNumber, input.InvoiceDate, input.InvoiceCurrency, input.InvoiceAmount, input.InvoiceRate, false);
         var lines = (input.Lines ?? []).ToList();
         if (lines.Count == 0)
         {
@@ -241,6 +253,7 @@ public sealed partial class ProcurementOrderService
         offer.Warranty = Text(input.Warranty, 200, "Гарантия");
         offer.Quality = input.Quality;
         offer.Comment = Text(input.Comment, 2000, "Комментарий");
+        (offer.InvoiceNumber, offer.InvoiceDate, offer.InvoiceCurrency, offer.InvoiceAmount, offer.InvoiceRate) = invoice;
         foreach (var old in offer.Items.ToList())
         {
             offer.Items.Remove(old);
@@ -267,8 +280,13 @@ public sealed partial class ProcurementOrderService
         db.ProcurementAuditLogs.Add(new ProcurementAuditLog
         {
             DocType = ProcurementRules.RequestDoc, DocId = r.Id, ActorId = ctx.UserId, Action = "offer",
-            Text = $"{(isNew ? "Добавлено" : "Изменено")} предложение «{supplier.Name}»: {ProcurementRequestService.Positions(parsed.Count)}, итог {ProcurementRules.Money(offer.Total)} сум",
+            Text = $"{(isNew ? "Добавлено" : "Изменено")} предложение «{supplier.Name}»: {ProcurementRequestService.Positions(parsed.Count)}, итог {ProcurementRules.Money(offer.Total)} сум"
+                   + (invoice.Number is { } inv ? $", инвойс № {inv} на {ProcurementRules.Money(invoice.Amount!.Value)} {invoice.Currency}" : ""),
         });
+        await serviceTickets.AfterProcurementAsync([r.Id], ctx.UserId, OneBase.Domain.Crm.CrmServiceEventKind.Invoice,
+            $"{(isNew ? "Получено" : "Изменено")} предложение поставщика «{supplier.Name}» на {ProcurementRules.Money(offer.Total)} сум"
+            + (invoice.Number is { } no ? $", инвойс № {no} от {invoice.Date:dd.MM.yyyy} на {ProcurementRules.Money(invoice.Amount!.Value)} {invoice.Currency}" : ""),
+            "request", r.Id, ct);
         await db.SaveChangesAsync(ct);
         return offer.Id;
     }

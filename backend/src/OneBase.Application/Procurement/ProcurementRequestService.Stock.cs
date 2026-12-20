@@ -58,6 +58,11 @@ public sealed partial class ProcurementRequestService
         }
 
         var r = await RequireTrackedAsync(ctx, requestId, ct);
+        if (r.Kind == ProcurementRequestKind.Service)
+        {
+            throw new FieldConflictException("Запчасти по сервисной заявке выдаются в заявке сервиса — там выдача связывается с ремонтом.");
+        }
+
         if (!ProcurementRules.Issuable(r.Status))
         {
             throw new FieldConflictException($"Заявка «{ProcurementRules.Label(r.Status)}» — выдача по ней недоступна.");

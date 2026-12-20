@@ -81,6 +81,8 @@ public static class ProcurementRules
         ProcurementStockDocumentKind.Reversal => "STN",
         ProcurementStockDocumentKind.SupplierReturn => "SRT",
         ProcurementStockDocumentKind.Sale => "SHP",
+        ProcurementStockDocumentKind.WarrantyIssue => "WR",
+        ProcurementStockDocumentKind.ServiceReturn => "RT",
         _ => "INV",
     };
 

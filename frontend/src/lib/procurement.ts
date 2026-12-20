@@ -17,10 +17,13 @@ export type RequestStatus =
 
 export type RequestPriority = "Low" | "Normal" | "High" | "Urgent";
 
-/** Тип заявки: обычная закупка или закупка сырья (только позиции категорий сырья; создают финансист, аналитик и снабжение). */
-export type RequestKind = "Regular" | "Raw";
+/**
+ * Тип заявки: обычная закупка, закупка сырья (только позиции категорий сырья; создают финансист, аналитик и снабжение) или запчасти для
+ * сервиса (создаёт сервисная заявка при передаче запчастей на склад и в снабжение — без согласования; выдача — в сервисной заявке).
+ */
+export type RequestKind = "Regular" | "Raw" | "Service";
 
-export const requestKindLabel: Record<RequestKind, string> = { Regular: "Обычная закупка", Raw: "Закупка сырья" };
+export const requestKindLabel: Record<RequestKind, string> = { Regular: "Обычная закупка", Raw: "Закупка сырья", Service: "Запчасти для сервиса" };
 
 /** Шаг маршрута заявок «Закупка сырья» и автор заявки — как в «Настройки → Отделы → Снабжение». */
 export type RawStep = "analyst" | "finance" | "director" | "director_limit";
@@ -410,7 +413,9 @@ export type MovementKind =
   | "BatchEntry"
   | "Reversal"
   | "SupplierReturn"
-  | "Sale";
+  | "Sale"
+  | "WarrantyIssue"
+  | "ServiceReturn";
 export type StockDocumentKind =
   | "Receipt"
   | "Issue"
@@ -420,7 +425,9 @@ export type StockDocumentKind =
   | "BatchEntry"
   | "Reversal"
   | "SupplierReturn"
-  | "Sale";
+  | "Sale"
+  | "WarrantyIssue"
+  | "ServiceReturn";
 
 /** Срок партии: ok, expiring — истекает, expired — просрочена, unknown — срок не указан (партия заблокирована до указания срока). */
 export type BatchState = "ok" | "expiring" | "expired" | "unknown";
@@ -702,6 +709,8 @@ export const movementKindLabel: Record<MovementKind, string> = {
   Reversal: "Сторно",
   SupplierReturn: "Возврат поставщику",
   Sale: "Отгрузка клиенту",
+  WarrantyIssue: "Гарантийная выдача",
+  ServiceReturn: "Возврат по сервису",
 };
 
 
@@ -1035,6 +1044,12 @@ export type Offer = {
   createdByName: string | null;
   createdAt: string;
   orders: { id: string; number: string; status: OrderStatus }[];
+  /** Инвойс поставщика к предложению: номер, дата, валюта (UZS, EUR, USD), сумма в валюте, курс к суму. */
+  invoiceNumber?: string | null;
+  invoiceDate?: string | null;
+  invoiceCurrency?: string | null;
+  invoiceAmount?: number | null;
+  invoiceRate?: number | null;
 };
 
 export type Comparison = {
@@ -1137,6 +1152,85 @@ export type OrderDetail = {
   claims: Claim[];
   deliveredAt: string | null;
   completedAt: string | null;
+  /** Инвойс, доставка, оплаты и затраты заказа. */
+  finance?: OrderFinance | null;
+};
+
+/** Вид платежа по заказу: оплата поставщику или статья затрат. */
+export type OrderMoneyKind =
+  | "Payment"
+  | "Freight"
+  | "Duty"
+  | "ImportVat"
+  | "Broker"
+  | "Certification"
+  | "Storage"
+  | "Insurance"
+  | "LocalDelivery"
+  | "Other";
+
+/** Платёж по заказу — строка платёжного календаря «Финансов». */
+export type OrderMoney = {
+  id: string;
+  kind: OrderMoneyKind;
+  date: string;
+  amount: number;
+  currency: string;
+  rate: number | null;
+  amountUzs: number | null;
+  paidOn: string | null;
+  counterparty: string | null;
+  documentNumber: string | null;
+  note: string | null;
+  inCost: boolean;
+};
+
+export type OrderFinance = {
+  invoiceNumber: string | null;
+  invoiceDate: string | null;
+  invoiceCurrency: string | null;
+  invoiceAmount: number | null;
+  invoiceRate: number | null;
+  invoiceUzs: number | null;
+  shippedOn: string | null;
+  clearedOn: string | null;
+  customsDeclaration: string | null;
+  money: OrderMoney[];
+  paidToSupplier: { currency: string; amount: number }[];
+  /** Затраты «в себестоимость», сум: при приёмке делятся на позиции. */
+  costsUzs: number;
+  /** Может вносить оплаты и затраты: снабжение или «Финансы: план». */
+  canMoney: boolean;
+};
+
+export type OrderInvoiceInput = { number: string; date: string; currency: string; amount: number; rate: number | null };
+export type OrderDeliveryInput = { shippedOn: string | null; clearedOn: string | null; customsDeclaration: string | null };
+export type OrderMoneyInput = {
+  kind: OrderMoneyKind;
+  date: string | null;
+  amount: number;
+  currency: string | null;
+  rate?: number | null;
+  paidOn?: string | null;
+  counterparty?: string | null;
+  documentNumber?: string | null;
+  note?: string | null;
+  inCost?: boolean | null;
+  clientKey?: string | null;
+};
+
+/** Названия видов платежа по заказу. */
+export const ORDER_MONEY_LABELS: Record<OrderMoneyKind, string> = {
+  Payment: "Оплата поставщику",
+  Freight: "Фрахт",
+  Duty: "Пошлина",
+  ImportVat: "НДС на импорт",
+  Broker: "Брокер",
+  Certification: "Сертификация",
+  Storage: "Хранение",
+  Insurance: "Страховка",
+  LocalDelivery: "Доставка по Узбекистану",
+  Other: "Прочее",
 };
 
 // ---------- Приёмка ----------

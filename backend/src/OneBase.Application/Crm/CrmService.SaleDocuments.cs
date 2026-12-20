@@ -102,6 +102,8 @@ public sealed partial class CrmService
             return true;
         }
 
+        await RequireNotServiceSaleAsync(doc.ServiceTicketId, ct);
+
         var reason = Reason(input.Reason, "отмены");
         var before = Snapshot(doc);
         await CancelCoreAsync(ctx, doc, reason, ct);
@@ -136,6 +138,8 @@ public sealed partial class CrmService
             throw new FieldConflictException($"Продажа {old.Number} отменена — исправлять нечего.");
         }
 
+        await RequireNotServiceSaleAsync(old.ServiceTicketId, ct);
+
         var reason = Reason(input.Reason, "исправления");
         var before = Snapshot(old);
         await CancelCoreAsync(ctx, old, reason, ct);
@@ -169,6 +173,32 @@ public sealed partial class CrmService
             doc.StockDocumentId is { } s ? stockNumbers.GetValueOrDefault(s) : null, doc.ReversalDocumentId is { } rv ? stockNumbers.GetValueOrDefault(rv) : null,
             doc.CancelledAt, doc.CancelledBy, doc.CancelReason, replaces, replacedBy, doc.CreatedBy, doc.CreatedAt, doc.Lines, changes,
             CanEdit(ctx, doc.ClientManagerId) && doc.Status == CrmSaleDocumentStatus.Posted);
+    }
+
+    /// <summary>
+    /// Продажа по сервисной заявке исправляется только из заявки: запчасти — возвратом (склад и сумма продажи вместе), услуги — возвратом заявки
+    /// в работу. Иначе разойдутся склад, выдача по заявке и её оплата.
+    /// </summary>
+    private async Task RequireNotServiceSaleAsync(Guid? ticketId, CancellationToken ct)
+    {
+        if (ticketId is { } id)
+        {
+            var number = await db.CrmServiceTickets.AsNoTracking().Where(t => t.Id == id).Select(t => t.Number).FirstAsync(ct);
+            throw new FieldConflictException(
+                $"Это продажа по сервисной заявке №{number} — она исправляется в заявке: запчасти — возвратом, услуги — возвратом заявки в работу.");
+        }
+    }
+
+    /// <summary>Оплата по сервисной заявке (или возврат денег по ней) исправляется только в кассе сервиса — в заявке.</summary>
+    private async Task RequireNotServiceReceiptAsync(CrmReceipt receipt, CancellationToken ct)
+    {
+        var number = await db.CrmServicePayments.AsNoTracking().Where(p => p.ReceiptId == receipt.Id).Select(p => (int?)p.Ticket!.Number).FirstOrDefaultAsync(ct);
+        if (number is not null || receipt.RefundOfId is not null)
+        {
+            throw new FieldConflictException(number is { } n
+                ? $"Это оплата по сервисной заявке №{n} — её отменяют и исправляют в кассе сервиса (в заявке), чтобы не разошлись оплата заявки и журнал."
+                : "Это возврат денег клиенту — его отменяют в кассе сервиса (в заявке).");
+        }
     }
 
     /// <summary>Журнал исправлений по записям (новые сверху).</summary>

@@ -196,6 +196,15 @@ export function ServiceReportView({ data }: { data: ServiceReport }) {
         <Kpi label="Расходы на выезды, сум" value={sum(data.expenses)} />
         <Kpi label="Среднее время выполнения" value={data.avgCloseDays === null ? "—" : t("{n} дн.", { n: data.avgCloseDays })} note={t("от обращения до закрытия")} />
       </div>
+      {data.money && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Kpi label="Выручка: запчасти" value={sum(data.money.partsRevenue)} note={t("продажи по заявкам, при выдаче")} />
+          <Kpi label="Выручка: услуги" value={sum(data.money.servicesRevenue)} note={t("выезды, диагностика, работы — при выполнении")} />
+          <Kpi label="Гарантия за счёт компании" value={sum(data.money.warrantyParts + data.money.warrantyVisits)} note={t("запчасти {parts} · выезды {visits}", { parts: sum(data.money.warrantyParts), visits: sum(data.money.warrantyVisits) })} />
+          <Kpi label="Поступило по заявкам" value={sum(data.money.received)} note={t("проведённые оплаты за вычетом возвратов")} />
+          <Kpi label="Наличные у инженеров" value={sum(data.money.atEngineers)} note={t("сейчас, не сданы в кассу")} href={data.money.atEngineers > 0 ? "/service/cash" : undefined} />
+        </div>
+      )}
       <div className={`${card} overflow-x-auto`}>
         <table className="w-full min-w-[820px] border-collapse">
           <thead>

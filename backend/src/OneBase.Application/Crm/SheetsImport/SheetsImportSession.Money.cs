@@ -25,6 +25,9 @@ internal sealed partial class SheetsImportSession
 
     private List<CrmSale> dbSales = [];
     private List<CrmReceipt> dbReceipts = [];
+
+    /// <summary>Оплаты клиента, проведённые по сервисным заявкам: загрузка их узнаёт (не задваивает), но не исправляет.</summary>
+    private HashSet<Guid> serviceReceipts = [];
     private readonly HashSet<Guid> takenMoney = [];
     private readonly Dictionary<(Guid Client, string Direction), (string Name, decimal Sales, decimal Paid)> balances = [];
     private Section? derivedSection;
@@ -33,6 +36,7 @@ internal sealed partial class SheetsImportSession
     {
         dbSales = await db.CrmSales.ToListAsync(ct);
         dbReceipts = await db.CrmReceipts.ToListAsync(ct);
+        serviceReceipts = (await db.CrmServicePayments.Where(p => p.ReceiptId != null).Select(p => p.ReceiptId!.Value).ToListAsync(ct)).ToHashSet();
     }
 
     private sealed record SaleRow(ClientRef Client, string Direction, DateOnly Date, string Article, decimal Quantity, string Unit, decimal? Price, decimal Amount,
@@ -687,6 +691,14 @@ internal sealed partial class SheetsImportSession
             if (act == Act.Same)
             {
                 section.Same++;
+                return;
+            }
+
+            if (serviceReceipts.Contains(receipt.Id))
+            {
+                section.Same++;
+                Warnings.Add(new SheetsImportIssue(sheet, line.Row,
+                    $"«{d.Client.Name}», {Fmt(d.Date)}: строка изменилась, но это оплата по сервисной заявке — исправьте её в заявке (касса сервиса)."));
                 return;
             }
 

@@ -140,7 +140,8 @@ public sealed record ProcurementOrderDetail(
     IReadOnlyList<ProcurementOrderReceiptRef>? Receipts = null,
     IReadOnlyList<ProcurementClaimView>? Claims = null,
     DateTimeOffset? DeliveredAt = null,
-    DateTimeOffset? CompletedAt = null);
+    DateTimeOffset? CompletedAt = null,
+    ProcurementOrderFinance? Finance = null);
 
 /// <summary>Утверждённая потребность для нового заказа: позиция заявки «к закупке», сколько уже заказано и сколько осталось.</summary>
 public sealed record ProcurementNeedRow(
@@ -171,7 +172,8 @@ public sealed partial class ProcurementOrderService(
     IProcurementNumbers numbers,
     UserNotifier notifier,
     ProcurementStockLedger ledger,
-    ProcurementDocumentService documents)
+    ProcurementDocumentService documents,
+    OneBase.Application.Crm.ServiceTicketSync serviceTickets)
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -386,7 +388,8 @@ public sealed partial class ProcurementOrderService(
             o.OrderDate, o.ExpectedDate, ProcurementOrderRules.IsOverdue(o.Status, o.ExpectedDate, FieldClock.Today), o.PaymentTerms, o.Discount, o.VatRate,
             o.PricesIncludeVat, o.DeliveryCost, o.Subtotal, o.VatAmount, o.Total, o.Comment, o.ApprovalRound, o.ApprovedAt,
             o.ApprovedById is { } a ? names.GetValueOrDefault(a) : null, o.CreatedAt, o.CreatedById is { } c ? names.GetValueOrDefault(c) : null, o.Version, o.TaskId,
-            items, approvals, await documents.ListAsync(ctx, ProcurementOrderRules.OrderDoc, id, ct), history, can, reasons, receipts, claims, o.DeliveredAt, o.CompletedAt);
+            items, approvals, await documents.ListAsync(ctx, ProcurementOrderRules.OrderDoc, id, ct), history, can, reasons, receipts, claims, o.DeliveredAt, o.CompletedAt,
+            await FinanceAsync(ctx, o, ct));
     }
 
     // ---------- Создание и правка ----------
@@ -419,6 +422,12 @@ public sealed partial class ProcurementOrderService(
         {
             offer.Status = ProcurementOfferStatus.Selected;
             offer.UpdatedAt = Now;
+            if (offer.InvoiceNumber is not null && offer.SupplierId == order.SupplierId)
+            {
+                // Инвойс поставщика, полученный к предложению, переходит в заказ — к нему вносят оплату.
+                (order.InvoiceNumber, order.InvoiceDate, order.InvoiceCurrency, order.InvoiceAmount, order.InvoiceRate) =
+                    (offer.InvoiceNumber, offer.InvoiceDate, offer.InvoiceCurrency, offer.InvoiceAmount, offer.InvoiceRate);
+            }
         }
 
         await CreateTaskAsync(ctx, order, supplier.Name, ct);
@@ -427,6 +436,8 @@ public sealed partial class ProcurementOrderService(
             await SubmitCoreAsync(ctx, order, needs, ct);
         }
 
+        await serviceTickets.AfterProcurementAsync(needs.Values.Select(i => i.RequestId), ctx.UserId, OneBase.Domain.Crm.CrmServiceEventKind.Invoice,
+            $"Оформлен заказ поставщику «{supplier.Name}» ({order.Number}) на {ProcurementRules.Money(order.Total)} сум", "order", order.Id, ct);
         await db.SaveChangesAsync(ct);
         return order.Id;
     });
@@ -582,6 +593,9 @@ public sealed partial class ProcurementOrderService(
                 throw new FieldValidationException($"«{item.Name}»: цена — не отрицательная, не больше двух знаков после запятой.");
             }
         }
+
+        // Позиции платных сервисных заявок — к заказу после согласования КП клиентом и предоплаты (проверяется только добавляемое количество).
+        await serviceTickets.RequireOrderableAsync(lines.Where(l => l.Quantity > mine.GetValueOrDefault(l.RequestItemId)).Select(l => l.RequestItemId), ct);
 
         order.SupplierId = supplier.Id;
         order.OfferId = input.OfferId ?? order.OfferId;
@@ -879,6 +893,8 @@ public sealed partial class ProcurementOrderService(
                 $"{order.Supplier!.Name}{(order.ExpectedDate is { } expected ? $" · ожидается {expected:dd.MM.yyyy}" : "")}", $"/requests/{r.RequestId}");
         }
 
+        await serviceTickets.AfterProcurementAsync(initiators.Select(r => r.RequestId), ctx.UserId, OneBase.Domain.Crm.CrmServiceEventKind.Ordered,
+            $"Заказано у поставщика {order.Supplier!.Name} (заказ {order.Number}){(order.ExpectedDate is { } due ? $", ожидается {due:dd.MM.yyyy}" : "")}", "order", order.Id, ct);
         await db.SaveChangesAsync(ct);
         return true;
     });
@@ -921,9 +937,18 @@ public sealed partial class ProcurementOrderService(
             notifier.Notify(order.ResponsibleId, UserNotificationKind.ProcurementStatus, $"Заказ {order.Number} отменён", note, $"/procurement/orders/{order.Id}");
         }
 
+        await serviceTickets.AfterProcurementAsync(await RequestIdsAsync(order, ct), ctx.UserId, OneBase.Domain.Crm.CrmServiceEventKind.Ordered,
+            $"Заказ поставщику {order.Number} отменён{(note is null ? "" : $": {note}")}", "order", order.Id, ct);
         await db.SaveChangesAsync(ct);
         return true;
     });
+
+    /// <summary>Заявки, по позициям которых оформлен заказ.</summary>
+    private async Task<List<Guid>> RequestIdsAsync(ProcurementPurchaseOrder order, CancellationToken ct)
+    {
+        var itemIds = order.Items.Select(i => i.RequestItemId).Distinct().ToList();
+        return await db.ProcurementRequestItems.AsNoTracking().Where(i => itemIds.Contains(i.Id)).Select(i => i.RequestId).Distinct().ToListAsync(ct);
+    }
 
     /// <summary>Отменённый заказ освобождает «заказано» у позиций заявок.</summary>
     private async Task ReleaseAsync(ProcurementPurchaseOrder order, CancellationToken ct)

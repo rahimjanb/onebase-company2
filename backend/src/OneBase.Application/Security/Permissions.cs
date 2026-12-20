@@ -116,6 +116,12 @@ public static class Permissions
     public const string ServiceManage = "service.manage";
 
     /// <summary>
+    /// Касса сервиса (бухгалтер): принять наличные у инженеров и провести через кассу, отметить поступление по счёту, выставить счёт по КП,
+    /// отменить ошибочную оплату, вернуть деньги клиенту.
+    /// </summary>
+    public const string ServiceCash = "service.cash";
+
+    /// <summary>
     /// «Управление»: трекер вопросов руководства (видеть все, ставить, писать ход, вести свои — где автор или ответственный) и утренняя
     /// сводка по разделам (в OneBase и в Telegram).
     /// </summary>
@@ -149,6 +155,7 @@ public static class Permissions
         ServiceUse,
         ServiceEngineer,
         ServiceManage,
+        ServiceCash,
         IssuesUse,
         IssuesManage,
         FinanceRead,

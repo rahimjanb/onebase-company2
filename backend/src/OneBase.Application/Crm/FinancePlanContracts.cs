@@ -61,7 +61,7 @@ public sealed record PaymentCalendar(DateOnly From, int Weeks, decimal Opening, 
 // ---------- Плановые платежи ----------
 
 public sealed record PlannedRow(Guid Id, DateOnly Date, string Flow, string Category, decimal Amount, string Currency, string? Counterparty, string? DocumentNumber,
-    string? Note, DateOnly? PaidOn, bool Overdue, Guid? SeriesId);
+    string? Note, DateOnly? PaidOn, bool Overdue, Guid? SeriesId, Guid? PurchaseOrderId = null, string? CostKind = null, bool InCost = false);
 
 /// <summary>Плановый платёж; RepeatUntil — повторять ежемесячно до этой даты (только при создании, до 36 платежей).</summary>
 public sealed record PlannedInput(DateOnly? Date, string? Flow, string? Category, decimal? Amount, string? Currency, string? Counterparty, string? DocumentNumber,

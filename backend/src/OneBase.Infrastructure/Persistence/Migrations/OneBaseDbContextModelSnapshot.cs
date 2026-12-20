@@ -4571,6 +4571,13 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
 
+                    b.Property<string>("InvoiceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly?>("InvoicedOn")
+                        .HasColumnType("date");
+
                     b.Property<Guid?>("ManagerId")
                         .HasColumnType("uuid");
 
@@ -4600,12 +4607,19 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<decimal>("PrepaymentPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
                     b.Property<decimal>("RoundTo")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTimeOffset?>("SentAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ServiceTicketId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -4654,6 +4668,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ManagerId");
 
+                    b.HasIndex("ServiceTicketId")
+                        .HasDatabaseName("IX_CrmQuotes_ServiceTicketId");
+
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_CrmQuotes_Status");
 
@@ -4667,6 +4684,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.ToTable("Quotes", "crm", t =>
                         {
                             t.HasCheckConstraint("CK_CrmQuotes_Margin", "\"MarginPercent\" >= 0 AND \"MarginPercent\" < 100");
+
+                            t.HasCheckConstraint("CK_CrmQuotes_Prepayment", "\"PrepaymentPercent\" >= 0 AND \"PrepaymentPercent\" <= 100");
 
                             t.HasCheckConstraint("CK_CrmQuotes_ValidUntil", "\"ValidUntil\" >= \"Date\"");
                         });
@@ -4690,6 +4709,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
+
+                    b.Property<string>("CostSource")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -4728,6 +4751,16 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("QuoteId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ServiceKind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("ServicePartId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ServiceVisitId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -4750,6 +4783,11 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ItemId")
                         .HasDatabaseName("IX_CrmQuoteLines_ItemId");
+
+                    b.HasIndex("ServicePartId")
+                        .HasDatabaseName("IX_CrmQuoteLines_ServicePartId");
+
+                    b.HasIndex("ServiceVisitId");
 
                     b.HasIndex("QuoteId", "LineNo")
                         .IsUnique()
@@ -4918,6 +4956,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<Guid?>("RefundOfId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -4938,12 +4979,16 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DirectionId");
 
+                    b.HasIndex("RefundOfId")
+                        .HasDatabaseName("IX_CrmReceipts_RefundOfId")
+                        .HasFilter("\"RefundOfId\" IS NOT NULL");
+
                     b.HasIndex("ClientId", "Date")
                         .HasDatabaseName("IX_CrmReceipts_ClientId_Date");
 
                     b.ToTable("Receipts", "crm", t =>
                         {
-                            t.HasCheckConstraint("CK_CrmReceipts_Amount", "\"Amount\" > 0");
+                            t.HasCheckConstraint("CK_CrmReceipts_Amount", "\"Amount\" > 0 OR (\"Amount\" < 0 AND \"RefundOfId\" IS NOT NULL)");
                         });
                 });
 
@@ -5096,6 +5141,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("SaleDocumentId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ServicePartId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Unit")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
@@ -5124,6 +5172,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SaleDocumentId")
                         .HasDatabaseName("IX_CrmSales_SaleDocumentId");
+
+                    b.HasIndex("ServicePartId")
+                        .HasDatabaseName("IX_CrmSales_ServicePartId")
+                        .HasFilter("\"ServicePartId\" IS NOT NULL");
 
                     b.HasIndex("ClientId", "Date")
                         .HasDatabaseName("IX_CrmSales_ClientId_Date");
@@ -5180,6 +5232,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ReversalDocumentId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ServiceTicketId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -5223,12 +5278,70 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ReversalDocumentId");
 
+                    b.HasIndex("ServiceTicketId")
+                        .HasDatabaseName("IX_CrmSaleDocuments_ServiceTicketId")
+                        .HasFilter("\"ServiceTicketId\" IS NOT NULL");
+
                     b.HasIndex("StockDocumentId");
 
                     b.HasIndex("ClientId", "Date")
                         .HasDatabaseName("IX_CrmSaleDocuments_ClientId_Date");
 
                     b.ToTable("SaleDocuments", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmServiceEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("RefId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RefType")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ToStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmServiceEvents");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("TicketId", "CreatedAt")
+                        .HasDatabaseName("IX_CrmServiceEvents_TicketId_CreatedAt");
+
+                    b.ToTable("ServiceEvents", "crm");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Crm.CrmServicePart", b =>
@@ -5241,8 +5354,26 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<string>("Article")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CostSource")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("IssuedQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<Guid?>("ItemId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ItemSourceId")
                         .HasMaxLength(128)
@@ -5261,8 +5392,19 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
 
+                    b.Property<Guid?>("RequestItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("ReturnedQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
                     b.Property<Guid>("TicketId")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -5270,12 +5412,152 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("PK_CrmServiceParts");
 
+                    b.HasIndex("ItemId")
+                        .HasDatabaseName("IX_CrmServiceParts_ItemId");
+
+                    b.HasIndex("RequestItemId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CrmServiceParts_RequestItemId")
+                        .HasFilter("\"RequestItemId\" IS NOT NULL");
+
                     b.HasIndex("TicketId")
                         .HasDatabaseName("IX_CrmServiceParts_TicketId");
 
                     b.ToTable("ServiceParts", "crm", t =>
                         {
                             t.HasCheckConstraint("CK_CrmServiceParts_Amounts", "\"Quantity\" > 0 AND \"Amount\" >= 0 AND (\"Price\" IS NULL OR \"Price\" >= 0)");
+
+                            t.HasCheckConstraint("CK_CrmServiceParts_Issued", "\"ReturnedQty\" >= 0 AND \"ReturnedQty\" <= \"IssuedQty\" AND \"IssuedQty\" <= \"Quantity\"");
+
+                            t.HasCheckConstraint("CK_CrmServiceParts_UnitCost", "\"UnitCost\" IS NULL OR \"UnitCost\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmServicePayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CancelledById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ClientKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DocumentNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("InvoiceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("PostedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PostedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("QuoteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReceiptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReceivedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RefundOfId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmServicePayments");
+
+                    b.HasIndex("CancelledById");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("PostedById");
+
+                    b.HasIndex("QuoteId");
+
+                    b.HasIndex("ReceiptId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CrmServicePayments_ReceiptId")
+                        .HasFilter("\"ReceiptId\" IS NOT NULL");
+
+                    b.HasIndex("ReceivedById");
+
+                    b.HasIndex("RefundOfId")
+                        .HasDatabaseName("IX_CrmServicePayments_RefundOfId")
+                        .HasFilter("\"RefundOfId\" IS NOT NULL");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("IX_CrmServicePayments_TicketId");
+
+                    b.HasIndex("CreatedById", "ClientKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CrmServicePayments_CreatedById_ClientKey")
+                        .HasFilter("\"ClientKey\" IS NOT NULL");
+
+                    b.HasIndex("Status", "Date")
+                        .HasDatabaseName("IX_CrmServicePayments_Status_Date");
+
+                    b.ToTable("ServicePayments", "crm", t =>
+                        {
+                            t.HasCheckConstraint("CK_CrmServicePayments_Amount", "(\"Amount\" > 0 AND \"RefundOfId\" IS NULL) OR (\"Amount\" < 0 AND \"RefundOfId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CrmServicePayments_Posted", "\"Status\" <> 'Posted' OR \"ReceiptId\" IS NOT NULL");
                         });
                 });
 
@@ -5285,8 +5567,16 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<bool>("Billable")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("CancelMoney")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid");
@@ -5298,6 +5588,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<string>("ContactPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -5308,6 +5602,16 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset?>("DiagnosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DiagnosedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Diagnosis")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
@@ -5341,6 +5645,20 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<decimal?>("RepairPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset?>("RepairedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RepairedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequiredWork")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
                     b.Property<string>("Resolution")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
@@ -5358,6 +5676,15 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<bool?>("Warranty")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id")
                         .HasName("PK_CrmServiceTickets");
 
@@ -5371,6 +5698,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DealId");
 
+                    b.HasIndex("DiagnosedById");
+
                     b.HasIndex("EngineerId")
                         .HasDatabaseName("IX_CrmServiceTickets_EngineerId");
 
@@ -5381,10 +5710,15 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_CrmServiceTickets_Number");
 
+                    b.HasIndex("RepairedById");
+
                     b.HasIndex("Status", "DueDate")
                         .HasDatabaseName("IX_CrmServiceTickets_Status_DueDate");
 
-                    b.ToTable("ServiceTickets", "crm");
+                    b.ToTable("ServiceTickets", "crm", t =>
+                        {
+                            t.HasCheckConstraint("CK_CrmServiceTickets_RepairPrice", "\"RepairPrice\" IS NULL OR \"RepairPrice\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("OneBase.Domain.Crm.CrmServiceVisit", b =>
@@ -5398,6 +5732,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
+
+                    b.Property<decimal>("DiagnosticsFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<Guid?>("EngineerId")
                         .HasColumnType("uuid");
@@ -5414,6 +5752,13 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Done");
+
                     b.Property<string>("Summary")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
@@ -5423,6 +5768,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("VisitFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id")
                         .HasName("PK_CrmServiceVisits");
@@ -5438,6 +5787,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.ToTable("ServiceVisits", "crm", t =>
                         {
                             t.HasCheckConstraint("CK_CrmServiceVisits_Amounts", "\"LaborAmount\" >= 0 AND \"Expenses\" >= 0");
+
+                            t.HasCheckConstraint("CK_CrmServiceVisits_Fees", "\"VisitFee\" >= 0 AND \"DiagnosticsFee\" >= 0");
 
                             t.HasCheckConstraint("CK_CrmServiceVisits_Hours", "\"Hours\" BETWEEN 0 AND 500");
                         });
@@ -6051,6 +6402,13 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<Guid?>("ClientKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CostKind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("Counterparty")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -6078,12 +6436,22 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)");
 
+                    b.Property<bool>("InCost")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
                     b.Property<DateOnly?>("PaidOn")
                         .HasColumnType("date");
+
+                    b.Property<Guid?>("PurchaseOrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Rate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<Guid?>("SeriesId")
                         .HasColumnType("uuid");
@@ -6094,10 +6462,20 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("PK_FinancePlannedPayments");
 
-                    b.HasIndex("CreatedById");
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_PlannedPayments_CreatedById");
+
+                    b.HasIndex("PurchaseOrderId")
+                        .HasDatabaseName("IX_FinancePlannedPayments_PurchaseOrderId")
+                        .HasFilter("\"PurchaseOrderId\" IS NOT NULL");
 
                     b.HasIndex("SeriesId")
                         .HasDatabaseName("IX_FinancePlannedPayments_SeriesId");
+
+                    b.HasIndex("CreatedById", "ClientKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FinancePlannedPayments_CreatedById_ClientKey")
+                        .HasFilter("\"ClientKey\" IS NOT NULL");
 
                     b.HasIndex("PaidOn", "Date")
                         .HasDatabaseName("IX_FinancePlannedPayments_PaidOn_Date");
@@ -10367,6 +10745,25 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<int?>("DeliveryDays")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("InvoiceAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("InvoiceCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateOnly?>("InvoiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("InvoiceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal?>("InvoiceRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
                     b.Property<string>("PaymentTerms")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -10525,6 +10922,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("CancelledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("ClearedOn")
+                        .HasColumnType("date");
+
                     b.Property<Guid?>("ClientKey")
                         .HasColumnType("uuid");
 
@@ -10540,6 +10940,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("CustomsDeclaration")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<DateTimeOffset?>("DeliveredAt")
                         .HasColumnType("timestamp with time zone");
@@ -10560,6 +10964,25 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly?>("ExpectedDate")
                         .HasColumnType("date");
+
+                    b.Property<decimal?>("InvoiceAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("InvoiceCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateOnly?>("InvoiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("InvoiceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal?>("InvoiceRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<string>("Number")
                         .IsRequired()
@@ -10587,6 +11010,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("ResponsibleId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("ShippedOn")
+                        .HasColumnType("date");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -11136,6 +11562,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("ServiceTicketId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -11167,6 +11596,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.HasIndex("Number")
                         .IsUnique()
                         .HasDatabaseName("IX_ProcurementRequests_Number");
+
+                    b.HasIndex("ServiceTicketId")
+                        .HasDatabaseName("IX_ProcurementRequests_ServiceTicketId");
 
                     b.HasIndex("DepartmentId", "CreatedAt")
                         .HasDatabaseName("IX_ProcurementRequests_DepartmentId_CreatedAt");
@@ -11498,6 +11930,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ReversesDocumentId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ServiceTicketId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -11547,6 +11982,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_ProcurementStockDocuments_ReversesDocumentId")
                         .HasFilter("\"ReversesDocumentId\" IS NOT NULL");
+
+                    b.HasIndex("ServiceTicketId")
+                        .HasDatabaseName("IX_ProcurementStockDocuments_ServiceTicketId");
 
                     b.HasIndex("SupplierId")
                         .HasDatabaseName("IX_ProcurementStockDocuments_SupplierId");
@@ -16487,6 +16925,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_CrmQuotes_Users_ManagerId");
 
+                    b.HasOne("OneBase.Domain.Crm.CrmServiceTicket", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceTicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmQuotes_ServiceTickets_ServiceTicketId");
+
                     b.Navigation("CancelledBy");
 
                     b.Navigation("Client");
@@ -16512,6 +16956,18 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_CrmQuoteLines_Quotes_QuoteId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmServicePart", null)
+                        .WithMany()
+                        .HasForeignKey("ServicePartId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmQuoteLines_ServiceParts_ServicePartId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmServiceVisit", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceVisitId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmQuoteLines_ServiceVisits_ServiceVisitId");
 
                     b.Navigation("Item");
 
@@ -16553,6 +17009,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("DirectionId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_CrmReceipts_Dictionary_DirectionId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmReceipt", null)
+                        .WithMany()
+                        .HasForeignKey("RefundOfId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmReceipts_Receipts_RefundOfId");
 
                     b.Navigation("CancelledBy");
 
@@ -16644,6 +17106,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_CrmSales_SaleDocuments_SaleDocumentId");
 
+                    b.HasOne("OneBase.Domain.Crm.CrmServicePart", null)
+                        .WithMany()
+                        .HasForeignKey("ServicePartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmSales_ServiceParts_ServicePartId");
+
                     b.Navigation("Client");
 
                     b.Navigation("CreatedBy");
@@ -16692,6 +17160,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_CrmSaleDocuments_StockDocuments_ReversalDocumentId");
 
+                    b.HasOne("OneBase.Domain.Crm.CrmServiceTicket", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceTicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmSaleDocuments_ServiceTickets_ServiceTicketId");
+
                     b.HasOne("OneBase.Domain.Procurement.ProcurementStockDocument", null)
                         .WithMany()
                         .HasForeignKey("StockDocumentId")
@@ -16705,14 +17179,113 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmServiceEvent", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmServiceEvents_Users_ActorId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmServiceTicket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmServiceEvents_ServiceTickets_TicketId");
+
+                    b.Navigation("Actor");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Crm.CrmServicePart", b =>
                 {
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementItem", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmServiceParts_Items_ItemId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementRequestItem", null)
+                        .WithMany()
+                        .HasForeignKey("RequestItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmServiceParts_RequestItems_RequestItemId");
+
                     b.HasOne("OneBase.Domain.Crm.CrmServiceTicket", "Ticket")
                         .WithMany("Parts")
                         .HasForeignKey("TicketId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_CrmServiceParts_ServiceTickets_TicketId");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("Ticket");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmServicePayment", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmServicePayments_Users_CancelledById");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmClient", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmServicePayments_Clients_ClientId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmServicePayments_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "PostedBy")
+                        .WithMany()
+                        .HasForeignKey("PostedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmServicePayments_Users_PostedById");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmQuote", null)
+                        .WithMany()
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmServicePayments_Quotes_QuoteId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmReceipt", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmServicePayments_Receipts_ReceiptId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "ReceivedBy")
+                        .WithMany()
+                        .HasForeignKey("ReceivedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmServicePayments_Users_ReceivedById");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmServicePayment", null)
+                        .WithMany()
+                        .HasForeignKey("RefundOfId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrmServicePayments_ServicePayments_RefundOfId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmServiceTicket", "Ticket")
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmServicePayments_ServiceTickets_TicketId");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("PostedBy");
+
+                    b.Navigation("ReceivedBy");
 
                     b.Navigation("Ticket");
                 });
@@ -16738,6 +17311,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_CrmServiceTickets_Deals_DealId");
 
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("DiagnosedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmServiceTickets_Users_DiagnosedById");
+
                     b.HasOne("OneBase.Domain.Identity.User", "Engineer")
                         .WithMany()
                         .HasForeignKey("EngineerId")
@@ -16749,6 +17328,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_CrmServiceTickets_Equipment_EquipmentId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("RepairedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmServiceTickets_Users_RepairedById");
 
                     b.Navigation("Client");
 
@@ -16926,6 +17511,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CreatedById")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_FinancePlannedPayments_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementPurchaseOrder", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinancePlannedPayments_PurchaseOrders_PurchaseOrderId");
 
                     b.Navigation("CreatedBy");
                 });
@@ -17725,6 +18316,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_ProcurementRequests_Users_InitiatorId");
 
+                    b.HasOne("OneBase.Domain.Crm.CrmServiceTicket", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceTicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementRequests_ServiceTickets_ServiceTicketId");
+
                     b.Navigation("Department");
 
                     b.Navigation("Initiator");
@@ -17862,6 +18459,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ReversesDocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_ProcurementStockDocuments_StockDocuments_ReversesDocumentId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmServiceTicket", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceTicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementStockDocuments_ServiceTickets_ServiceTicketId");
 
                     b.HasOne("OneBase.Domain.Procurement.ProcurementSupplier", null)
                         .WithMany()

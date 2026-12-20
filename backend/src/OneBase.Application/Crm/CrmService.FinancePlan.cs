@@ -3,6 +3,7 @@ using OneBase.Application.Field;
 using OneBase.Application.Finance;
 using OneBase.Application.Security;
 using OneBase.Domain.Crm;
+using OneBase.Domain.Procurement;
 using OneBase.Finance.Integration.Contracts;
 
 namespace OneBase.Application.Crm;
@@ -441,7 +442,7 @@ public sealed partial class CrmService
 
     private PlannedRow PlannedRowOf(FinancePlannedPayment p) =>
         new(p.Id, p.Date, p.Flow.ToString(), p.Category.ToString(), p.Amount, p.Currency, p.Counterparty, p.DocumentNumber, p.Note, p.PaidOn, p.PaidOn is null && p.Date < Today,
-            p.SeriesId);
+            p.SeriesId, p.PurchaseOrderId, p.CostKind?.ToString(), p.InCost);
 
     public async Task<PlannedPage> SearchPlannedAsync(PlannedSearch s, CancellationToken ct)
     {
@@ -517,9 +518,20 @@ public sealed partial class CrmService
     {
         RequirePlan(ctx);
         var payment = await db.FinancePlannedPayments.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new FieldNotFoundException("Платёж не найден.");
+        var before = (payment.Flow, payment.Category, payment.Amount, payment.Currency, payment.PaidOn);
         ApplyPlanned(payment, input, false);
+        if (payment.PurchaseOrderId is not null && (payment.Flow, payment.Category, payment.Amount, payment.Currency) != (before.Flow, before.Category, before.Amount, before.Currency))
+        {
+            throw new FieldConflictException("Платёж по заказу поставщику: сумму, валюту и статью меняют в заказе — удалите ошибочную строку там и внесите заново.");
+        }
+
         payment.UpdatedAt = clock.GetUtcNow();
         Audit(ctx, "finance.planned.update", "finance.planned", payment.Id, new { payment.Date, payment.Amount, payment.Currency, payment.PaidOn });
+        if (payment.PaidOn != before.PaidOn)
+        {
+            await OrderMoneyEventAsync(ctx, payment, payment.PaidOn is { } d ? $"оплачено {d:dd.MM.yyyy}" : "отметка об оплате снята", ct);
+        }
+
         await db.SaveChangesAsync(ct);
     }
 
@@ -528,9 +540,15 @@ public sealed partial class CrmService
     {
         RequirePlan(ctx);
         var payment = await db.FinancePlannedPayments.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new FieldNotFoundException("Платёж не найден.");
+        var before = payment.PaidOn;
         payment.PaidOn = paid ? PaidDate(paidOn) : null;
         payment.UpdatedAt = clock.GetUtcNow();
         Audit(ctx, "finance.planned.paid", "finance.planned", payment.Id, new { payment.PaidOn });
+        if (payment.PaidOn != before)
+        {
+            await OrderMoneyEventAsync(ctx, payment, payment.PaidOn is { } d ? $"оплачено {d:dd.MM.yyyy}" : "отметка об оплате снята", ct);
+        }
+
         await db.SaveChangesAsync(ct);
     }
 
@@ -539,6 +557,22 @@ public sealed partial class CrmService
     {
         RequirePlan(ctx);
         var payment = await db.FinancePlannedPayments.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new FieldNotFoundException("Платёж не найден.");
+        if (payment.PurchaseOrderId is { } orderId)
+        {
+            // Те же правила, что в заказе: оплаченное не удаляют; затрата, учтённая в себестоимости принятого, остаётся.
+            if (payment.PaidOn is not null)
+            {
+                throw new FieldConflictException("Платёж по заказу оплачен — сначала снимите отметку об оплате.");
+            }
+
+            if (payment.InCost && await db.ProcurementStockDocuments.AnyAsync(d => d.OrderId == orderId && d.Status == ProcurementStockDocumentStatus.Posted, ct))
+            {
+                throw new FieldConflictException("Затрата уже учтена в себестоимости принятого по заказу — её не удалить.");
+            }
+
+            await OrderMoneyEventAsync(ctx, payment, "удалена", ct);
+        }
+
         var remove = new List<FinancePlannedPayment> { payment };
         if (series && payment.SeriesId is { } seriesId)
         {
@@ -548,6 +582,25 @@ public sealed partial class CrmService
         db.FinancePlannedPayments.RemoveRange(remove);
         Audit(ctx, "finance.planned.delete", "finance.planned", payment.Id, new { payment.Date, payment.Amount, Count = remove.Count });
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Платёж по заказу поставщику изменён в календаре — запись в историю заказа и сервисных заявок, чьи позиции в заказе.</summary>
+    private async Task OrderMoneyEventAsync(PlanContext ctx, FinancePlannedPayment payment, string what, CancellationToken ct)
+    {
+        if (payment.PurchaseOrderId is not { } orderId)
+        {
+            return;
+        }
+
+        var number = await db.ProcurementPurchaseOrders.AsNoTracking().Where(o => o.Id == orderId).Select(o => o.Number).FirstAsync(ct);
+        var label = payment.CostKind is { } kind ? $"Затрата «{OneBase.Application.Procurement.ProcurementOrderService.CostLabel(kind)}»" : "Оплата поставщику";
+        var text = $"{label} {OneBase.Application.Procurement.ProcurementRules.Money(payment.Amount)} {payment.Currency}: {what} (платёжный календарь)";
+        db.ProcurementAuditLogs.Add(new ProcurementAuditLog
+        {
+            DocType = OneBase.Application.Procurement.ProcurementOrderRules.OrderDoc, DocId = orderId, ActorId = ctx.UserId, Action = "payment", Text = text,
+        });
+        var requestIds = await db.ProcurementPurchaseOrderItems.AsNoTracking().Where(i => i.OrderId == orderId).Select(i => i.RequestItem!.RequestId).Distinct().ToListAsync(ct);
+        await serviceSync.AfterProcurementAsync(requestIds, ctx.UserId, CrmServiceEventKind.Ordered, $"Заказ {number}: {text}", "order", orderId, ct);
     }
 
     private DateOnly PaidDate(DateOnly? paidOn)

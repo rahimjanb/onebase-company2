@@ -78,7 +78,8 @@ public sealed class ProcurementPurchaseService(
     IProcurementNumbers numbers,
     ProcurementStockLedger ledger,
     UserNotifier notifier,
-    IAuditLogger audit)
+    IAuditLogger audit,
+    OneBase.Application.Crm.ServiceTicketSync serviceTickets)
 {
     /// <summary>Префикс артикула карточки склада, созданной при покупке.</summary>
     public const string SkuPrefix = "SKU";
@@ -194,6 +195,9 @@ public sealed class ProcurementPurchaseService(
 
                 bought.Add((item, line.Quantity, line.Price, line.Batches));
             }
+
+            // Позиции платной сервисной заявки — покупка после согласования КП клиентом и предоплаты.
+            await serviceTickets.RequireOrderableAsync(bought.Select(b => b.Item.Id), ct);
 
             var reference = Text(input.Reference, 100, "Номер чека или накладной");
             var comment = Text(input.Comment, 1000, "Комментарий");
@@ -316,6 +320,8 @@ public sealed class ProcurementPurchaseService(
                 Notify(ctx, financier, UserNotificationKind.ProcurementStatus, $"Куплено дороже согласованного: заявка {r.Number}", dearerText, $"/requests/{r.Id}");
             }
 
+            await serviceTickets.AfterProcurementAsync([r.Id], ctx.UserId, OneBase.Domain.Crm.CrmServiceEventKind.Received,
+                $"Куплено и оприходовано ({doc.Number}, {order.Number}): {summary}", "stock", doc.Id, ct);
             await db.SaveChangesAsync(ct);
             foreach (var card in cards.Values.Where(c => c.Created).DistinctBy(c => c.Id))
             {
@@ -433,6 +439,8 @@ public sealed class ProcurementPurchaseService(
             Notify(ctx, financier, UserNotificationKind.ProcurementStatus, $"Куплено дороже согласованного: заявка {r.Number}", dearerText, $"/requests/{r.Id}");
         }
 
+        await serviceTickets.AfterProcurementAsync([r.Id], ctx.UserId, OneBase.Domain.Crm.CrmServiceEventKind.Ordered,
+            $"Куплено у «{supplier.Name}» ({order.Number}) — привезёт поставщик {when}: {summary}", "order", order.Id, ct);
         await db.SaveChangesAsync(ct);
         foreach (var card in cards.Values.Where(c => c.Created).DistinctBy(c => c.Id))
         {

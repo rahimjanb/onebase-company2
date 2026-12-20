@@ -19,6 +19,7 @@ import {
   Undo2,
   UserCheck,
   Wheat,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { useT } from "@/i18n/client";
@@ -59,13 +60,14 @@ export function RequestStatusPill({ status, className = "" }: { status: RequestS
   );
 }
 
-/** Метка «Закупка сырья» — только у заявок на сырьё (обычная заявка без метки). */
+/** Метка «Закупка сырья» или «Запчасти для сервиса» (обычная заявка без метки). */
 export function RequestKindPill({ kind, className = "" }: { kind?: RequestKind; className?: string }) {
   const t = useT();
-  if (kind !== "Raw") return null;
+  if (kind !== "Raw" && kind !== "Service") return null;
+  const Icon = kind === "Raw" ? Wheat : Wrench;
   return (
     <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-muted px-[7px] py-0.5 text-[11px] font-semibold leading-4 text-ink-2 ${className}`}>
-      <Wheat className="size-[11px]" strokeWidth={2.25} aria-hidden />
+      <Icon className="size-[11px]" strokeWidth={2.25} aria-hidden />
       {t(requestKindLabel[kind])}
     </span>
   );

@@ -348,6 +348,45 @@ public sealed class ProcurementPurchasingController(
         return NoContent();
     }
 
+    // ---------- Инвойс, доставка, оплаты и затраты заказа ----------
+
+    /// <summary>Инвойс поставщика по заказу: номер, дата, валюта, сумма, курс (снабжение).</summary>
+    [HttpPut("orders/{id:guid}/invoice")]
+    public async Task<IActionResult> OrderInvoice(Guid id, ProcurementInvoiceInput input, CancellationToken ct)
+    {
+        await orders.SetInvoiceAsync(await ContextAsync(ct), id, input, ct);
+        return NoContent();
+    }
+
+    /// <summary>Доставка заказа: отгружено, растаможено, ГТД (снабжение).</summary>
+    [HttpPut("orders/{id:guid}/delivery")]
+    public async Task<IActionResult> OrderDelivery(Guid id, ProcurementDeliveryInput input, CancellationToken ct)
+    {
+        await orders.SetDeliveryAsync(await ContextAsync(ct), id, input, ct);
+        return NoContent();
+    }
+
+    /// <summary>Оплата поставщику или затрата по заказу — строка платёжного календаря (снабжение или «Финансы: план»).</summary>
+    [HttpPost("orders/{id:guid}/money")]
+    public async Task<IActionResult> AddOrderMoney(Guid id, ProcurementOrderMoneyInput input, CancellationToken ct) =>
+        Ok(new { id = await orders.AddMoneyAsync(await ContextAsync(ct), id, input, ct) });
+
+    /// <summary>Отметить оплату платежа по заказу (Paid = false — снять отметку).</summary>
+    [HttpPost("order-money/{id:guid}/pay")]
+    public async Task<IActionResult> PayOrderMoney(Guid id, OrderMoneyPayBody body, CancellationToken ct)
+    {
+        await orders.PayMoneyAsync(await ContextAsync(ct), id, body.Paid ?? true, body.PaidOn, ct);
+        return NoContent();
+    }
+
+    /// <summary>Удалить ошибочный неоплаченный платёж по заказу.</summary>
+    [HttpDelete("order-money/{id:guid}")]
+    public async Task<IActionResult> DeleteOrderMoney(Guid id, CancellationToken ct)
+    {
+        await orders.DeleteMoneyAsync(await ContextAsync(ct), id, ct);
+        return NoContent();
+    }
+
     // ---------- Приёмка ----------
 
     /// <summary>Заказы, которые ждут приёмки (заказаны или поставлены частично).</summary>
@@ -410,6 +449,8 @@ public sealed class ProcurementPurchasingController(
     public sealed record OrderedBody(DateOnly? OrderDate);
 
     public sealed record DeliveredBody(DateOnly? Date);
+
+    public sealed record OrderMoneyPayBody(bool? Paid, DateOnly? PaidOn);
 
     public sealed record VersionBody(uint? Version);
 }

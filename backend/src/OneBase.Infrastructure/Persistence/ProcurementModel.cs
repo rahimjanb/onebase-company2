@@ -35,6 +35,9 @@ internal static class ProcurementModel
             e.HasIndex(x => new { x.DepartmentId, x.CreatedAt }).HasDatabaseName("IX_ProcurementRequests_DepartmentId_CreatedAt");
             e.HasIndex(x => new { x.InitiatorId, x.ClientKey }).IsUnique().HasFilter("\"ClientKey\" IS NOT NULL")
                 .HasDatabaseName("IX_ProcurementRequests_InitiatorId_ClientKey");
+            e.HasIndex(x => x.ServiceTicketId).HasDatabaseName("IX_ProcurementRequests_ServiceTicketId");
+            e.HasOne<OneBase.Domain.Crm.CrmServiceTicket>().WithMany().HasForeignKey(x => x.ServiceTicketId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_ProcurementRequests_ServiceTickets_ServiceTicketId");
             e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_ProcurementRequests_Departments_DepartmentId");
             e.HasOne(x => x.Initiator).WithMany().HasForeignKey(x => x.InitiatorId).OnDelete(DeleteBehavior.Restrict)
@@ -420,6 +423,9 @@ internal static class ProcurementModel
             e.HasIndex(x => x.Number).IsUnique().HasDatabaseName("IX_ProcurementStockDocuments_Number");
             e.HasIndex(x => new { x.Kind, x.CreatedAt }).HasDatabaseName("IX_ProcurementStockDocuments_Kind_CreatedAt");
             e.HasIndex(x => x.RequestId).HasDatabaseName("IX_ProcurementStockDocuments_RequestId");
+            e.HasIndex(x => x.ServiceTicketId).HasDatabaseName("IX_ProcurementStockDocuments_ServiceTicketId");
+            e.HasOne<OneBase.Domain.Crm.CrmServiceTicket>().WithMany().HasForeignKey(x => x.ServiceTicketId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_ProcurementStockDocuments_ServiceTickets_ServiceTicketId");
             e.HasIndex(x => new { x.OrderId, x.Status }).HasDatabaseName("IX_ProcurementStockDocuments_OrderId_Status");
             e.HasIndex(x => new { x.Status, x.PostedAt }).HasDatabaseName("IX_ProcurementStockDocuments_Status_PostedAt");
             e.HasIndex(x => x.DepartmentId).HasDatabaseName("IX_ProcurementStockDocuments_DepartmentId");
@@ -635,6 +641,10 @@ internal static class ProcurementModel
             e.Property(x => x.Comment).HasMaxLength(2000);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.Total).HasPrecision(18, 2);
+            e.Property(x => x.InvoiceNumber).HasMaxLength(100);
+            e.Property(x => x.InvoiceCurrency).HasMaxLength(3);
+            e.Property(x => x.InvoiceAmount).HasPrecision(18, 2);
+            e.Property(x => x.InvoiceRate).HasPrecision(18, 4);
             e.HasIndex(x => x.RequestId).HasDatabaseName("IX_ProcurementOffers_RequestId");
             e.HasIndex(x => x.SupplierId).HasDatabaseName("IX_ProcurementOffers_SupplierId");
             e.HasOne(x => x.Request).WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade)
@@ -674,6 +684,11 @@ internal static class ProcurementModel
             e.Property(x => x.Total).HasPrecision(18, 2);
             e.Property(x => x.Comment).HasMaxLength(2000);
             e.Property(x => x.ApprovedSnapshot).HasColumnType("jsonb");
+            e.Property(x => x.InvoiceNumber).HasMaxLength(100);
+            e.Property(x => x.InvoiceCurrency).HasMaxLength(3);
+            e.Property(x => x.InvoiceAmount).HasPrecision(18, 2);
+            e.Property(x => x.InvoiceRate).HasPrecision(18, 4);
+            e.Property(x => x.CustomsDeclaration).HasMaxLength(100);
             e.Property(x => x.Version).IsRowVersion();
             e.HasIndex(x => x.Number).IsUnique().HasDatabaseName("IX_ProcurementPurchaseOrders_Number");
             e.HasIndex(x => new { x.Status, x.ExpectedDate }).HasDatabaseName("IX_ProcurementPurchaseOrders_Status_ExpectedDate");

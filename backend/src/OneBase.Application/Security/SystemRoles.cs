@@ -96,7 +96,7 @@ public static class SystemRoles
             Permissions.AgentsRun, Permissions.ApprovalsDecide, Permissions.AuditRead, Permissions.WorkTasks,
             Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings,
             Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse, Permissions.ServiceManage,
-            Permissions.IssuesUse, Permissions.IssuesManage, Permissions.AnalytikUse, Permissions.AnalytikManage,
+            Permissions.ServiceCash, Permissions.IssuesUse, Permissions.IssuesManage, Permissions.AnalytikUse, Permissions.AnalytikManage,
         ]),
         new(SalesHead, "Коммерческий директор: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники, KPI и планы менеджеров; "
                        + "товары и план закупок; сервисные заявки клиентов; вопросы руководства; консультант, файлы.", "sales",
@@ -127,9 +127,10 @@ public static class SystemRoles
         new(FinanceRole, "Финансы: оплаты и расходы по 1С, план (бюджет, платёжный календарь, кредиты, наличные), согласование заявок на шаге "
                          + "финансиста, вопросы руководства; консультант, файлы.", "finance",
             [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.IssuesUse, .. Employee]),
-        new(AccountantRole, "Бухгалтерия и касса: оплаты и расходы по 1С, наличные и план, остатки товаров, вопросы руководства; консультант, файлы.",
+        new(AccountantRole, "Бухгалтерия и касса: оплаты и расходы по 1С, наличные и план, касса сервиса (оплаты по сервисным заявкам, возвраты), "
+                            + "остатки товаров, вопросы руководства; консультант, файлы.",
             "finance",
-            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
+            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.ServiceUse, Permissions.ServiceCash, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
         new(MarketingRole, "Маркетинг и сайт: клиенты и лиды в CRM, вопросы руководства; консультант, файлы.", "marketing",
             [Permissions.CrmUse, Permissions.IssuesUse, .. Employee]),
         new(EmployeeRole, "Рядовой сотрудник: «Мой день», свои задачи, календарь, файлы своего отдела, консультант. Отдел — в карточке пользователя.", null,
@@ -169,6 +170,10 @@ public static class SystemRoles
         (SalesHead, Permissions.ServiceUse),
         (Director, Permissions.ServiceUse),
         (Director, Permissions.ServiceManage),
+        // Касса сервиса (оплаты по заявкам, возвраты) — бухгалтеру; директору — по умолчанию.
+        (Director, Permissions.ServiceCash),
+        (AccountantRole, Permissions.ServiceUse),
+        (AccountantRole, Permissions.ServiceCash),
         (FinanceRole, Permissions.FinancePlan),
         (Director, Permissions.FinancePlan),
         // «Управление» (вопросы руководства и утренняя сводка): директор ведёт все вопросы, отделы участвуют.
@@ -217,6 +222,7 @@ public static class SystemRoles
         [Permissions.ServiceUse] = "Сервис: заявки и план ТО",
         [Permissions.ServiceEngineer] = "Сервис: инженер (свои заявки и выезды)",
         [Permissions.ServiceManage] = "Сервис: все заявки, инженеры, интервалы ТО",
+        [Permissions.ServiceCash] = "Сервис: касса (оплаты по заявкам, возвраты)",
         [Permissions.IssuesUse] = "Управление: вопросы и утренняя сводка",
         [Permissions.IssuesManage] = "Управление: все вопросы, ответственные, закрытие",
         [Permissions.FinanceRead] = "Финансы",

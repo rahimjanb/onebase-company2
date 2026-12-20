@@ -168,6 +168,8 @@ internal static class CrmModel
                 .HasConstraintName("FK_CrmSales_SaleDocuments_SaleDocumentId");
             e.HasIndex(x => x.ItemId).HasDatabaseName("IX_CrmSales_ItemId");
             e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSales_ProcurementItems_ItemId");
+            e.HasIndex(x => x.ServicePartId).HasFilter("\"ServicePartId\" IS NOT NULL").HasDatabaseName("IX_CrmSales_ServicePartId");
+            e.HasOne<CrmServicePart>().WithMany().HasForeignKey(x => x.ServicePartId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSales_ServiceParts_ServicePartId");
             // Отменённые строки (продажа отменена) не участвуют ни в журнале, ни в расчётах и сводках; видны только в продаже и истории.
             e.HasQueryFilter(x => x.CancelledAt == null);
         });
@@ -194,6 +196,9 @@ internal static class CrmModel
             e.HasOne<OneBase.Domain.Procurement.ProcurementStockDocument>().WithMany().HasForeignKey(x => x.ReversalDocumentId).OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_CrmSaleDocuments_StockDocuments_ReversalDocumentId");
             e.HasOne<CrmSaleDocument>().WithMany().HasForeignKey(x => x.ReplacesId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmSaleDocuments_SaleDocuments_ReplacesId");
+            e.HasIndex(x => x.ServiceTicketId).HasFilter("\"ServiceTicketId\" IS NOT NULL").HasDatabaseName("IX_CrmSaleDocuments_ServiceTicketId");
+            e.HasOne<CrmServiceTicket>().WithMany().HasForeignKey(x => x.ServiceTicketId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmSaleDocuments_ServiceTickets_ServiceTicketId");
         });
 
         b.Entity<CrmChange>(e =>
@@ -218,6 +223,7 @@ internal static class CrmModel
             {
                 t.HasCheckConstraint("CK_CrmQuotes_ValidUntil", "\"ValidUntil\" >= \"Date\"");
                 t.HasCheckConstraint("CK_CrmQuotes_Margin", "\"MarginPercent\" >= 0 AND \"MarginPercent\" < 100");
+                t.HasCheckConstraint("CK_CrmQuotes_Prepayment", "\"PrepaymentPercent\" >= 0 AND \"PrepaymentPercent\" <= 100");
             });
             e.HasKey(x => x.Id).HasName("PK_CrmQuotes");
             e.Property(x => x.Number).HasMaxLength(32);
@@ -252,6 +258,11 @@ internal static class CrmModel
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuotes_Users_CreatedById");
             e.HasOne(x => x.CancelledBy).WithMany().HasForeignKey(x => x.CancelledById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuotes_Users_CancelledById");
             e.HasOne<CrmQuote>().WithMany().HasForeignKey(x => x.CopiedFromId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmQuotes_Quotes_CopiedFromId");
+            e.Property(x => x.PrepaymentPercent).HasPrecision(5, 2);
+            e.Property(x => x.InvoiceNumber).HasMaxLength(100);
+            e.HasIndex(x => x.ServiceTicketId).HasDatabaseName("IX_CrmQuotes_ServiceTicketId");
+            e.HasOne<CrmServiceTicket>().WithMany().HasForeignKey(x => x.ServiceTicketId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmQuotes_ServiceTickets_ServiceTicketId");
             e.HasMany(x => x.Lines).WithOne(x => x.Quote).HasForeignKey(x => x.QuoteId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmQuoteLines_Quotes_QuoteId");
         });
 
@@ -274,6 +285,13 @@ internal static class CrmModel
             e.HasIndex(x => new { x.QuoteId, x.LineNo }).IsUnique().HasDatabaseName("UX_CrmQuoteLines_QuoteId_LineNo");
             e.HasIndex(x => x.ItemId).HasDatabaseName("IX_CrmQuoteLines_ItemId");
             e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmQuoteLines_ProcurementItems_ItemId");
+            e.Property(x => x.ServiceKind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.CostSource).HasConversion<string>().HasMaxLength(16);
+            e.HasIndex(x => x.ServicePartId).HasDatabaseName("IX_CrmQuoteLines_ServicePartId");
+            e.HasOne<CrmServicePart>().WithMany().HasForeignKey(x => x.ServicePartId).OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_CrmQuoteLines_ServiceParts_ServicePartId");
+            e.HasOne<CrmServiceVisit>().WithMany().HasForeignKey(x => x.ServiceVisitId).OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_CrmQuoteLines_ServiceVisits_ServiceVisitId");
         });
 
         b.Entity<CrmQuoteSettings>(e =>
@@ -385,7 +403,8 @@ internal static class CrmModel
 
         b.Entity<CrmReceipt>(e =>
         {
-            e.ToTable("Receipts", Schema, t => t.HasCheckConstraint("CK_CrmReceipts_Amount", "\"Amount\" > 0"));
+            // Сумма больше нуля; возврат денег клиенту — меньше нуля и только со ссылкой на исходную оплату.
+            e.ToTable("Receipts", Schema, t => t.HasCheckConstraint("CK_CrmReceipts_Amount", "\"Amount\" > 0 OR (\"Amount\" < 0 AND \"RefundOfId\" IS NOT NULL)"));
             e.HasKey(x => x.Id).HasName("PK_CrmReceipts");
             e.Property(x => x.Amount).HasPrecision(18, 2);
             e.Property(x => x.Method).HasConversion<string>().HasMaxLength(16);
@@ -399,6 +418,8 @@ internal static class CrmModel
             e.HasOne(x => x.Direction).WithMany().HasForeignKey(x => x.DirectionId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmReceipts_Dictionary_DirectionId");
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmReceipts_Users_CreatedById");
             e.HasOne(x => x.CancelledBy).WithMany().HasForeignKey(x => x.CancelledById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmReceipts_Users_CancelledById");
+            e.HasIndex(x => x.RefundOfId).HasFilter("\"RefundOfId\" IS NOT NULL").HasDatabaseName("IX_CrmReceipts_RefundOfId");
+            e.HasOne<CrmReceipt>().WithMany().HasForeignKey(x => x.RefundOfId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmReceipts_Receipts_RefundOfId");
             // Отменённые оплаты не участвуют в расчётах; видны только в истории.
             e.HasQueryFilter(x => x.CancelledAt == null);
         });
@@ -470,7 +491,7 @@ internal static class CrmModel
         b.HasSequence<int>("ServiceTicketNumbers", Schema);
         b.Entity<CrmServiceTicket>(e =>
         {
-            e.ToTable("ServiceTickets", Schema);
+            e.ToTable("ServiceTickets", Schema, t => t.HasCheckConstraint("CK_CrmServiceTickets_RepairPrice", "\"RepairPrice\" IS NULL OR \"RepairPrice\" >= 0"));
             e.HasKey(x => x.Id).HasName("PK_CrmServiceTickets");
             e.Property(x => x.Number).HasDefaultValueSql("nextval('crm.\"ServiceTicketNumbers\"')");
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
@@ -480,6 +501,17 @@ internal static class CrmModel
             e.Property(x => x.Description).HasMaxLength(4000);
             e.Property(x => x.Contact).HasMaxLength(300);
             e.Property(x => x.Resolution).HasMaxLength(4000);
+            e.Property(x => x.ContactPhone).HasMaxLength(50);
+            e.Property(x => x.Address).HasMaxLength(300);
+            e.Property(x => x.Diagnosis).HasMaxLength(4000);
+            e.Property(x => x.RequiredWork).HasMaxLength(4000);
+            e.Property(x => x.RepairPrice).HasPrecision(18, 2);
+            e.Property(x => x.CancelMoney).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasOne<OneBase.Domain.Identity.User>().WithMany().HasForeignKey(x => x.DiagnosedById).OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_CrmServiceTickets_Users_DiagnosedById");
+            e.HasOne<OneBase.Domain.Identity.User>().WithMany().HasForeignKey(x => x.RepairedById).OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_CrmServiceTickets_Users_RepairedById");
             e.HasIndex(x => x.Number).IsUnique().HasDatabaseName("UX_CrmServiceTickets_Number");
             e.HasIndex(x => new { x.Status, x.DueDate }).HasDatabaseName("IX_CrmServiceTickets_Status_DueDate");
             e.HasIndex(x => x.ClientId).HasDatabaseName("IX_CrmServiceTickets_ClientId");
@@ -501,11 +533,15 @@ internal static class CrmModel
             {
                 t.HasCheckConstraint("CK_CrmServiceVisits_Hours", "\"Hours\" BETWEEN 0 AND 500");
                 t.HasCheckConstraint("CK_CrmServiceVisits_Amounts", "\"LaborAmount\" >= 0 AND \"Expenses\" >= 0");
+                t.HasCheckConstraint("CK_CrmServiceVisits_Fees", "\"VisitFee\" >= 0 AND \"DiagnosticsFee\" >= 0");
             });
             e.HasKey(x => x.Id).HasName("PK_CrmServiceVisits");
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16).HasDefaultValue(CrmServiceVisitStatus.Done);
             e.Property(x => x.Hours).HasPrecision(8, 2);
             e.Property(x => x.LaborAmount).HasPrecision(18, 2);
             e.Property(x => x.Expenses).HasPrecision(18, 2);
+            e.Property(x => x.VisitFee).HasPrecision(18, 2);
+            e.Property(x => x.DiagnosticsFee).HasPrecision(18, 2);
             e.Property(x => x.Summary).HasMaxLength(4000);
             e.HasIndex(x => x.TicketId).HasDatabaseName("IX_CrmServiceVisits_TicketId");
             e.HasIndex(x => new { x.Date, x.EngineerId }).HasDatabaseName("IX_CrmServiceVisits_Date_EngineerId");
@@ -514,14 +550,79 @@ internal static class CrmModel
 
         b.Entity<CrmServicePart>(e =>
         {
-            e.ToTable("ServiceParts", Schema, t => t.HasCheckConstraint("CK_CrmServiceParts_Amounts", "\"Quantity\" > 0 AND \"Amount\" >= 0 AND (\"Price\" IS NULL OR \"Price\" >= 0)"));
+            e.ToTable("ServiceParts", Schema, t =>
+            {
+                t.HasCheckConstraint("CK_CrmServiceParts_Amounts", "\"Quantity\" > 0 AND \"Amount\" >= 0 AND (\"Price\" IS NULL OR \"Price\" >= 0)");
+                t.HasCheckConstraint("CK_CrmServiceParts_Issued", "\"ReturnedQty\" >= 0 AND \"ReturnedQty\" <= \"IssuedQty\" AND \"IssuedQty\" <= \"Quantity\"");
+                t.HasCheckConstraint("CK_CrmServiceParts_UnitCost", "\"UnitCost\" IS NULL OR \"UnitCost\" >= 0");
+            });
             e.HasKey(x => x.Id).HasName("PK_CrmServiceParts");
             e.Property(x => x.ItemSourceId).HasMaxLength(128);
+            e.Property(x => x.Article).HasMaxLength(100);
             e.Property(x => x.Name).HasMaxLength(300);
             e.Property(x => x.Quantity).HasPrecision(18, 3);
             e.Property(x => x.Price).HasPrecision(18, 2);
             e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.UnitCost).HasPrecision(18, 2);
+            e.Property(x => x.CostSource).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.IssuedQty).HasPrecision(18, 3);
+            e.Property(x => x.ReturnedQty).HasPrecision(18, 3);
             e.HasIndex(x => x.TicketId).HasDatabaseName("IX_CrmServiceParts_TicketId");
+            e.HasIndex(x => x.ItemId).HasDatabaseName("IX_CrmServiceParts_ItemId");
+            e.HasIndex(x => x.RequestItemId).IsUnique().HasFilter("\"RequestItemId\" IS NOT NULL").HasDatabaseName("UX_CrmServiceParts_RequestItemId");
+            e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmServiceParts_Items_ItemId");
+            e.HasOne<OneBase.Domain.Procurement.ProcurementRequestItem>().WithMany().HasForeignKey(x => x.RequestItemId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmServiceParts_RequestItems_RequestItemId");
+        });
+
+        b.Entity<CrmServiceEvent>(e =>
+        {
+            e.ToTable("ServiceEvents", Schema);
+            e.HasKey(x => x.Id).HasName("PK_CrmServiceEvents");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.FromStatus).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.ToStatus).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Text).HasMaxLength(1000);
+            e.Property(x => x.RefType).HasMaxLength(16);
+            e.HasIndex(x => new { x.TicketId, x.CreatedAt }).HasDatabaseName("IX_CrmServiceEvents_TicketId_CreatedAt");
+            e.HasOne<CrmServiceTicket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_CrmServiceEvents_ServiceTickets_TicketId");
+            e.HasOne(x => x.Actor).WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServiceEvents_Users_ActorId");
+        });
+
+        b.Entity<CrmServicePayment>(e =>
+        {
+            e.ToTable("ServicePayments", Schema, t =>
+            {
+                // Оплата — больше нуля; возврат — меньше нуля и со ссылкой на оплату. Проведённая — с оплатой клиента в журнале.
+                t.HasCheckConstraint("CK_CrmServicePayments_Amount", "(\"Amount\" > 0 AND \"RefundOfId\" IS NULL) OR (\"Amount\" < 0 AND \"RefundOfId\" IS NOT NULL)");
+                t.HasCheckConstraint("CK_CrmServicePayments_Posted", "\"Status\" <> 'Posted' OR \"ReceiptId\" IS NOT NULL");
+            });
+            e.HasKey(x => x.Id).HasName("PK_CrmServicePayments");
+            e.Property(x => x.Method).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.InvoiceNumber).HasMaxLength(100);
+            e.Property(x => x.DocumentNumber).HasMaxLength(100);
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.Property(x => x.CancelReason).HasMaxLength(1000);
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasIndex(x => x.TicketId).HasDatabaseName("IX_CrmServicePayments_TicketId");
+            e.HasIndex(x => new { x.Status, x.Date }).HasDatabaseName("IX_CrmServicePayments_Status_Date");
+            e.HasIndex(x => x.ReceiptId).IsUnique().HasFilter("\"ReceiptId\" IS NOT NULL").HasDatabaseName("UX_CrmServicePayments_ReceiptId");
+            e.HasIndex(x => x.RefundOfId).HasFilter("\"RefundOfId\" IS NOT NULL").HasDatabaseName("IX_CrmServicePayments_RefundOfId");
+            e.HasIndex(x => new { x.CreatedById, x.ClientKey }).IsUnique().HasFilter("\"ClientKey\" IS NOT NULL").HasDatabaseName("UX_CrmServicePayments_CreatedById_ClientKey");
+            e.HasOne(x => x.Ticket).WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmServicePayments_ServiceTickets_TicketId");
+            e.HasOne<CrmClient>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmServicePayments_Clients_ClientId");
+            e.HasOne<CrmQuote>().WithMany().HasForeignKey(x => x.QuoteId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmServicePayments_Quotes_QuoteId");
+            e.HasOne<CrmReceipt>().WithMany().HasForeignKey(x => x.ReceiptId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CrmServicePayments_Receipts_ReceiptId");
+            e.HasOne<CrmServicePayment>().WithMany().HasForeignKey(x => x.RefundOfId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CrmServicePayments_ServicePayments_RefundOfId");
+            e.HasOne(x => x.ReceivedBy).WithMany().HasForeignKey(x => x.ReceivedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServicePayments_Users_ReceivedById");
+            e.HasOne(x => x.PostedBy).WithMany().HasForeignKey(x => x.PostedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServicePayments_Users_PostedById");
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmServicePayments_Users_CreatedById");
+            e.HasOne<OneBase.Domain.Identity.User>().WithMany().HasForeignKey(x => x.CancelledById).OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_CrmServicePayments_Users_CancelledById");
         });
 
         // ---------- ВЭД и партии ----------

@@ -199,8 +199,13 @@ public sealed partial class CrmService
     public async Task<Guid> UpdateSaleAsync(CrmContext ctx, Guid id, CrmSaleInput input, CancellationToken ct)
     {
         var found = await db.CrmSales.AsNoTracking().Where(x => x.Id == id)
-            .Select(x => new { x.SaleDocumentId, x.ItemId, x.Quantity, x.LineNo, Lines = x.SaleDocument == null ? 1 : x.SaleDocument.Lines.Count(l => l.CancelledAt == null) })
+            .Select(x => new
+            {
+                x.SaleDocumentId, x.ItemId, x.Quantity, x.LineNo, Lines = x.SaleDocument == null ? 1 : x.SaleDocument.Lines.Count(l => l.CancelledAt == null),
+                ServiceTicketId = x.SaleDocument == null ? null : x.SaleDocument.ServiceTicketId,
+            })
             .FirstOrDefaultAsync(ct) ?? throw new FieldNotFoundException("Отгрузка не найдена или отменена.");
+        await RequireNotServiceSaleAsync(found.ServiceTicketId, ct);
         var quantity = input.Quantity is { } q ? Math.Round(q, 3) : (decimal?)null;
         var restock = input.ItemId != found.ItemId || (found.ItemId is not null && quantity != found.Quantity);
         if (restock && found.SaleDocumentId is { } docId)
@@ -408,6 +413,7 @@ public sealed partial class CrmService
     {
         var receipt = await db.CrmReceipts.Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new FieldNotFoundException("Оплата не найдена или отменена.");
         RequireEdit(ctx, receipt.Client!.ManagerId, "Клиента");
+        await RequireNotServiceReceiptAsync(receipt, ct);
         var reason = Reason(input.Reason, "исправления");
         var (before, clientBefore) = (Snapshot(receipt, receipt.Client.Name), receipt.ClientId);
         await ApplyReceiptAsync(ctx, receipt, input, false, ct);
@@ -434,6 +440,8 @@ public sealed partial class CrmService
         {
             return;
         }
+
+        await RequireNotServiceReceiptAsync(receipt, ct);
 
         var reason = Reason(input.Reason, "отмены");
         Change(ctx, CrmChanges.Receipt, receipt.Id, CrmChanges.Cancel, receipt.ClientId, reason, Snapshot(receipt, receipt.Client.Name), null);
@@ -493,7 +501,7 @@ public sealed partial class CrmService
         var stats = await sales.GroupBy(x => x.ClientId)
             .Select(g => new { g.Key, Last = g.Max(x => x.Date), Year = g.Sum(x => x.Date > yearAgo ? x.Amount : 0) })
             .ToDictionaryAsync(x => x.Key, ct);
-        var paidOn = await db.CrmReceipts.Where(x => ids.Contains(x.ClientId)).GroupBy(x => x.ClientId)
+        var paidOn = await db.CrmReceipts.Where(x => ids.Contains(x.ClientId) && x.Amount > 0).GroupBy(x => x.ClientId)
             .Select(g => new { g.Key, Last = g.Max(x => x.Date) })
             .ToDictionaryAsync(x => x.Key, x => x.Last, ct);
 
