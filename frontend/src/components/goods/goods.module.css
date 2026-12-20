@@ -1,0 +1,193 @@
+/*
+ * Палитра экранов «Товары → Остатки» и «Товары → План закупок» (ТЗ редизайна, общий стиль с «Обзором CRM» и «Сделками»). Только внутри
+ * содержимого этих двух страниц: корень содержимого получает класс .goods; верхняя строка модуля, нижняя навигация телефона, общие
+ * компоненты и глобальные стили не меняются. Токены приложения (bg-surface, text-ink, border-line…) внутри .goods заменены значениями ТЗ,
+ * свои токены — --gd-*.
+ * Контраст (WCAG AA): приглушённый текст — #6E6D75, а не #9A99A1 из ТЗ (2,6:1 на белом); красный, жёлтый и зелёный текст на мягкой
+ * заливке — тёмные оттенки (--gd-bad-ink, --gd-warn-ink, --gd-ok-ink, не ниже 4,8:1). #9A99A1 — только для неважного (--color-ink-4).
+ */
+.goods {
+  --color-page: #f5f4f1;
+  --color-surface: #ffffff;
+  --color-surface-solid: #ffffff;
+  --color-muted: #f3f2ef;
+  --color-muted-solid: #f3f2ef;
+  --color-line: #e6e4df;
+  --color-line-strong: #d6d3cc;
+  --color-ink: #17171c;
+  --color-ink-2: #5f5f69;
+  --color-ink-3: #6e6d75;
+  --color-ink-4: #9a99a1;
+  --color-accent: #2f4bdb;
+  --color-accent-strong: #2540c4;
+  --color-accent-soft: #eceffd;
+  --color-bad: #d92d20;
+  --color-bad-soft: #fdeeec;
+  --color-ok: #119c5b;
+  --color-ok-soft: #e7f6ee;
+  --color-warn: #b54708;
+  --color-warn-soft: #fef3e2;
+
+  --gd-bg: #f5f4f1;
+  --gd-divider: #efede9;
+  --gd-head: #fafaf8;
+  --gd-track: #eeece8;
+  --gd-note: #eeece8;
+  --gd-mark: #17171c;
+  --gd-link: #2f4bdb;
+  --gd-accent-hover: #2540c4;
+  --gd-bad: #d92d20;
+  --gd-bad-ink: #b42318;
+  --gd-bad-soft: #fdeeec;
+  --gd-bad-line: #f3c9c4;
+  --gd-warn: #f79009;
+  --gd-warn-ink: #b54708;
+  --gd-warn-soft: #fef3e2;
+  --gd-warn-line: #f5ddb8;
+  --gd-ok: #119c5b;
+  --gd-ok-ink: #0b7a45;
+  --gd-ok-soft: #e7f6ee;
+  --gd-chip: #17171c;
+  --gd-chip-ink: #ffffff;
+  --gd-chip-badge: rgb(255 255 255 / 0.16);
+
+  background-color: var(--gd-bg);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Тёмная тема — те же случаи, что у приложения: явный выбор, тёмная OneBase по умолчанию (пока не выбрана светлая) и системная. Фон
+   страницы прозрачный — под содержимым тот же фон, что под верхней строкой; карточки непрозрачные, без теней. */
+:global(:root[data-theme="dark"]) .goods,
+:global(:root[data-brand="onebase"]:not([data-theme="light"])) .goods {
+  --color-page: transparent;
+  --color-surface: #111a2e;
+  --color-surface-solid: #111a2e;
+  --color-muted: #18233b;
+  --color-muted-solid: #18233b;
+  --color-line: #26324c;
+  --color-line-strong: #34415f;
+  --color-ink: #f2f5fb;
+  --color-ink-2: #c3cce0;
+  --color-ink-3: #9aa6c0;
+  --color-ink-4: #75819c;
+  --color-accent: #3d5ce6;
+  --color-accent-strong: #a9bcff;
+  --color-accent-soft: rgb(91 124 255 / 0.18);
+  --color-bad: #ff6b5e;
+  --color-bad-soft: rgb(255 107 94 / 0.14);
+  --color-ok: #4fd88f;
+  --color-ok-soft: rgb(79 216 143 / 0.14);
+  --color-warn: #f6bd6a;
+  --color-warn-soft: rgb(246 189 106 / 0.14);
+
+  --gd-bg: transparent;
+  --gd-divider: #1c2740;
+  --gd-head: #142039;
+  --gd-track: #22304d;
+  --gd-note: #18233b;
+  --gd-mark: #f2f5fb;
+  --gd-link: #a9bcff;
+  --gd-accent-hover: #4a68f0;
+  --gd-bad: #ff6b5e;
+  --gd-bad-ink: #ff8a80;
+  --gd-bad-soft: rgb(255 107 94 / 0.14);
+  --gd-bad-line: rgb(255 107 94 / 0.4);
+  --gd-warn: #f5a524;
+  --gd-warn-ink: #f6bd6a;
+  --gd-warn-soft: rgb(246 189 106 / 0.14);
+  --gd-warn-line: rgb(246 189 106 / 0.4);
+  --gd-ok: #4fd88f;
+  --gd-ok-ink: #6ee7a8;
+  --gd-ok-soft: rgb(79 216 143 / 0.14);
+  --gd-chip: #f2f5fb;
+  --gd-chip-ink: #111a2e;
+  --gd-chip-badge: rgb(17 26 46 / 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .goods {
+    --color-page: transparent;
+    --color-surface: #111a2e;
+    --color-surface-solid: #111a2e;
+    --color-muted: #18233b;
+    --color-muted-solid: #18233b;
+    --color-line: #26324c;
+    --color-line-strong: #34415f;
+    --color-ink: #f2f5fb;
+    --color-ink-2: #c3cce0;
+    --color-ink-3: #9aa6c0;
+    --color-ink-4: #75819c;
+    --color-accent: #3d5ce6;
+    --color-accent-strong: #a9bcff;
+    --color-accent-soft: rgb(91 124 255 / 0.18);
+    --color-bad: #ff6b5e;
+    --color-bad-soft: rgb(255 107 94 / 0.14);
+    --color-ok: #4fd88f;
+    --color-ok-soft: rgb(79 216 143 / 0.14);
+    --color-warn: #f6bd6a;
+    --color-warn-soft: rgb(246 189 106 / 0.14);
+
+    --gd-bg: transparent;
+    --gd-divider: #1c2740;
+    --gd-head: #142039;
+    --gd-track: #22304d;
+    --gd-note: #18233b;
+    --gd-mark: #f2f5fb;
+    --gd-link: #a9bcff;
+    --gd-accent-hover: #4a68f0;
+    --gd-bad: #ff6b5e;
+    --gd-bad-ink: #ff8a80;
+    --gd-bad-soft: rgb(255 107 94 / 0.14);
+    --gd-bad-line: rgb(255 107 94 / 0.4);
+    --gd-warn: #f5a524;
+    --gd-warn-ink: #f6bd6a;
+    --gd-warn-soft: rgb(246 189 106 / 0.14);
+    --gd-warn-line: rgb(246 189 106 / 0.4);
+    --gd-ok: #4fd88f;
+    --gd-ok-ink: #6ee7a8;
+    --gd-ok-soft: rgb(79 216 143 / 0.14);
+    --gd-chip: #f2f5fb;
+    --gd-chip-ink: #111a2e;
+    --gd-chip-badge: rgb(17 26 46 / 0.12);
+  }
+}
+
+/* Цифры — одной ширины во всех таблицах и показателях экранов. */
+.goods :global(.tabular-nums),
+.goods table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ряды чипов на телефоне: прокрутка вбок без полосы прокрутки (страница вбок не прокручивается). */
+.rail {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Заготовка на время загрузки: мягкое мерцание; без него при «уменьшить движение». */
+.sk {
+  display: block;
+  background: var(--gd-track);
+  border-radius: 6px;
+  animation: gd-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
+
+@keyframes gd-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

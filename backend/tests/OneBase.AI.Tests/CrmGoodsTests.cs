@@ -150,6 +150,11 @@ public class CrmGoodsDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         var page = await crm.SearchGoodsAsync(new GoodsSearch(w.S, Status: "stale"), default);
         Assert.Equal([w.B], page.Items.Select(r => r.ItemId));
         Assert.Equal((2, 101_000m, 1, 5_000m), (page.Totals.Items, page.Totals.Value, page.Totals.Stale, page.Totals.StaleValue));
+        Assert.Equal((1, 0), (page.Totals.Ok, page.Totals.None));
+
+        // «По срочности»: залежавшийся нож — после клипсы в норме (а по состоянию — раньше неё).
+        Assert.Equal([w.A, w.B], (await crm.SearchGoodsAsync(new GoodsSearch(w.S, Sort: "urgency"), default)).Items.Select(r => r.ItemId));
+        Assert.Equal([w.B, w.A], (await crm.SearchGoodsAsync(new GoodsSearch(w.S, Sort: "status"), default)).Items.Select(r => r.ItemId));
         Assert.Equal(new DateOnly(2026, 11, 1), page.BalancesMonth);
         await Assert.ThrowsAsync<FieldValidationException>(() => crm.SearchGoodsAsync(new GoodsSearch(Months: 0), default));
 
@@ -194,6 +199,14 @@ public class CrmGoodsDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         Assert.Equal(($"Поставщик {w.S}", w.A, 150m, 300m, "order"), (group.Supplier, row.ItemId, row.Need, row.Amount, row.Status));
         Assert.Equal([new CrmMoney("EUR", 300m)], plan.Totals);
         Assert.Equal(0, plan.NoPrice);
+        Assert.Equal([$"Поставщик {w.S}"], plan.Suppliers!);
+        Assert.True(plan.HasData);
+
+        // Отбор по поставщику: позиции только его; список поставщиков для выбора — прежний.
+        Assert.Single((await crm.PlanAsync(new GoodsPlanSearch(3, 12, Search: w.S, Supplier: $"Поставщик {w.S}"), default)).Groups);
+        var other = await crm.PlanAsync(new GoodsPlanSearch(3, 12, Search: w.S, Supplier: "Поставщик не указан"), default);
+        Assert.Equal((0, 0), (other.Groups.Count, other.Rows));
+        Assert.Equal([$"Поставщик {w.S}"], other.Suppliers!);
         await Assert.ThrowsAsync<FieldValidationException>(() => crm.PlanAsync(new GoodsPlanSearch(0), default));
     }
 

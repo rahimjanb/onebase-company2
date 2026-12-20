@@ -268,7 +268,8 @@ public sealed partial class CrmService
         var data = await GoodsRowsAsync(months, NullIfEmpty(s.WarehouseId), null, ct);
         var rows = Filter(data.Rows, s.Search, s.DirectionId, s.WearOnly).ToList();
         var totals = new GoodsTotals(rows.Count, rows.Sum(r => r.Value), rows.Count(r => r.Status == CrmGoodsMath.Order), rows.Count(r => r.Status == CrmGoodsMath.Soon),
-            rows.Count(r => r.Status == CrmGoodsMath.Stale), rows.Where(r => r.Status == CrmGoodsMath.Stale).Sum(r => r.Value), rows.Count(r => r.MinQty is > 0 && r.Qty <= r.MinQty));
+            rows.Count(r => r.Status == CrmGoodsMath.Stale), rows.Where(r => r.Status == CrmGoodsMath.Stale).Sum(r => r.Value), rows.Count(r => r.MinQty is > 0 && r.Qty <= r.MinQty),
+            rows.Count(r => r.Status == CrmGoodsMath.Ok), rows.Count(r => r.Status == CrmGoodsMath.None));
         rows = status switch
         {
             null or "" or "all" => rows,
@@ -285,14 +286,33 @@ public sealed partial class CrmService
             ("orderby", var d) => d ? rows.OrderByDescending(r => r.OrderBy ?? DateOnly.MinValue) : rows.OrderBy(r => r.OrderBy ?? DateOnly.MaxValue),
             ("lastsale", var d) => d ? rows.OrderByDescending(r => r.LastSale ?? DateOnly.MinValue) : rows.OrderBy(r => r.LastSale ?? DateOnly.MinValue),
             ("status", var d) => d ? rows.OrderByDescending(r => StatusOrder(r.Status)) : rows.OrderBy(r => StatusOrder(r.Status)).ThenBy(r => r.OrderBy ?? DateOnly.MaxValue),
+            ("urgency", _) => rows.OrderBy(r => UrgencyOrder(r.Status)).ThenBy(r => r.OrderBy ?? DateOnly.MaxValue),
             (_, true) => rows.OrderByDescending(r => r.Name),
             _ => rows.OrderBy(r => r.Name),
         };
         var pageSize = Math.Clamp(s.PageSize, 5, 500);
         var page = Math.Max(s.Page, 1);
         var items = sorted.ThenBy(r => r.Name).ThenBy(r => r.ItemId).Skip((page - 1) * pageSize).Take(pageSize).ToList();
-        return new GoodsPage(items, rows.Count, page, pageSize, totals, Today, data.Month, data.HasData, months, CrmGoodsMath.StaleDays, CrmGoodsMath.DefaultLeadDays);
+        return new GoodsPage(items, rows.Count, page, pageSize, totals, Today, data.Month, data.HasData, months, CrmGoodsMath.StaleDays, CrmGoodsMath.DefaultLeadDays,
+            await OneCSyncedAtAsync(ct));
     }
+
+    /// <summary>
+    /// Срочность (сортировка «по срочности»): пора заказывать, скоро, в норме, залежалось, без движения; внутри — по дате «заказать до», раньше —
+    /// выше. Залежавшиеся — в конце, даже если расход за период есть.
+    /// </summary>
+    private static int UrgencyOrder(string status) => status switch
+    {
+        CrmGoodsMath.Order => 0,
+        CrmGoodsMath.Soon => 1,
+        CrmGoodsMath.Ok => 2,
+        CrmGoodsMath.Stale => 3,
+        _ => 4,
+    };
+
+    /// <summary>Когда закончилась последняя успешная загрузка из 1С (не проверка связи); загрузок не было — null.</summary>
+    private Task<DateTimeOffset?> OneCSyncedAtAsync(CancellationToken ct) =>
+        db.OneCSyncRuns.AsNoTracking().Where(r => r.Status == RunStatuses.Succeeded && r.Kind != RunKinds.Test).MaxAsync(r => (DateTimeOffset?)r.FinishedAt, ct);
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -452,13 +472,23 @@ public sealed partial class CrmService
             .ToList();
 
         const string NoSupplier = "Поставщик не указан";
-        var groups = rows.GroupBy(x => x.Row.Supplier ?? NoSupplier)
-            .OrderBy(g => g.Key == NoSupplier).ThenBy(g => g.Key)
+        string SupplierOf(GoodsRow r) => r.Supplier ?? NoSupplier;
+        var suppliers = rows.Select(x => SupplierOf(x.Row)).Distinct().OrderBy(x => x == NoSupplier).ThenBy(x => x).ToList();
+        if (NullIfEmpty(s.Supplier) is { } only)
+        {
+            rows = rows.Where(x => SupplierOf(x.Row) == only).ToList();
+        }
+
+        // Порядок поставщиков — по сумме заказа в сумах (по курсам плана; валюта без курса в порядок не входит), без поставщика — последним.
+        var rates = await RatesAsync(ct);
+        var groups = rows.GroupBy(x => SupplierOf(x.Row))
             .Select(g => new GoodsPlanGroup(g.Key,
                 g.Select(x => x.Plan).OrderBy(p => StatusOrder(p.Status)).ThenBy(p => p.OrderBy ?? DateOnly.MaxValue).ThenBy(p => p.Name).ToList(),
                 Money(g.Select(x => x.Plan))))
+            .OrderBy(g => g.Supplier == NoSupplier).ThenByDescending(g => g.Totals.Sum(m => Uzs(m.Amount, m.Currency, rates) ?? 0)).ThenBy(g => g.Supplier)
             .ToList();
-        return new GoodsPlan(Today, s.Horizon, s.Months, groups, Money(rows.Select(x => x.Plan)), rows.Count, rows.Count(x => x.Plan.Amount is null));
+        return new GoodsPlan(Today, s.Horizon, s.Months, groups, Money(rows.Select(x => x.Plan)), rows.Count, rows.Count(x => x.Plan.Amount is null), suppliers,
+            data.HasData, await OneCSyncedAtAsync(ct));
     }
 
     private static List<CrmMoney> Money(IEnumerable<GoodsPlanRow> rows) =>

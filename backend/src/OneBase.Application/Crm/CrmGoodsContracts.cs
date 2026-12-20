@@ -54,10 +54,16 @@ public sealed record GoodsRow(
     string Status,
     bool HasSettings);
 
-/// <summary>Итоги по отбору: позиций, стоимость запаса, заказать сейчас, скоро, залежалось (и на сколько), ниже минимума.</summary>
-public sealed record GoodsTotals(int Items, decimal Value, int ToOrder, int Soon, int Stale, decimal StaleValue, int BelowMin);
+/// <summary>
+/// Итоги по отбору (поиск, направление, склад, износные — без состояния): позиций, стоимость запаса, заказать сейчас, скоро, залежалось
+/// (и на сколько), ниже минимума, в норме, без движения — счётчики вкладок состояний.
+/// </summary>
+public sealed record GoodsTotals(int Items, decimal Value, int ToOrder, int Soon, int Stale, decimal StaleValue, int BelowMin, int Ok = 0, int None = 0);
 
-/// <summary>Страница товаров; BalancesMonth — месяц остатков 1С, от которого посчитано; HasData — есть ли номенклатура 1С вообще.</summary>
+/// <summary>
+/// Страница товаров; BalancesMonth — месяц остатков 1С, от которого посчитано; HasData — есть ли номенклатура 1С вообще; SyncedAt — когда
+/// закончилась последняя успешная загрузка из 1С (свежесть данных).
+/// </summary>
 public sealed record GoodsPage(
     IReadOnlyList<GoodsRow> Items,
     int Total,
@@ -69,7 +75,8 @@ public sealed record GoodsPage(
     bool HasData,
     int Months,
     int StaleDays,
-    int DefaultLeadDays);
+    int DefaultLeadDays,
+    DateTimeOffset? SyncedAt = null);
 
 public sealed record GoodsRefItem(string Id, string Name);
 
@@ -101,8 +108,11 @@ public sealed record GoodsSettingsInput(
     bool WearPart = false,
     string? Notes = null);
 
-/// <summary>План закупок: Horizon — на сколько месяцев вперёд закупаем (после прихода), Months — за сколько месяцев считать расход.</summary>
-public sealed record GoodsPlanSearch(int Horizon = 3, int Months = 12, Guid? DirectionId = null, string? Search = null, bool WearOnly = false);
+/// <summary>
+/// План закупок: Horizon — на сколько месяцев вперёд закупаем (после прихода), Months — за сколько месяцев считать расход; Supplier — только
+/// этот поставщик (название группы плана, «Поставщик не указан» — товары без поставщика).
+/// </summary>
+public sealed record GoodsPlanSearch(int Horizon = 3, int Months = 12, Guid? DirectionId = null, string? Search = null, bool WearOnly = false, string? Supplier = null);
 
 /// <summary>
 /// Строка плана: сколько заказать = расход в месяц × (горизонт + срок поставки) + минимум − остаток (вверх до целых); цена и сумма — в валюте
@@ -128,8 +138,13 @@ public sealed record GoodsPlanRow(
 
 public sealed record GoodsPlanGroup(string Supplier, IReadOnlyList<GoodsPlanRow> Rows, IReadOnlyList<CrmMoney> Totals);
 
-/// <summary>План закупок по поставщикам: строки, суммы по валютам, сколько позиций без цены.</summary>
-public sealed record GoodsPlan(DateOnly Date, int Horizon, int Months, IReadOnlyList<GoodsPlanGroup> Groups, IReadOnlyList<CrmMoney> Totals, int Rows, int NoPrice);
+/// <summary>
+/// План закупок по поставщикам: строки, суммы по валютам, сколько позиций без цены. Группы — по сумме заказа в сумах (по курсам плана) по
+/// убыванию, «Поставщик не указан» — последней. Suppliers — все поставщики плана без отбора по поставщику (для выбора); HasData — есть ли
+/// номенклатура 1С; SyncedAt — последняя успешная загрузка из 1С.
+/// </summary>
+public sealed record GoodsPlan(DateOnly Date, int Horizon, int Months, IReadOnlyList<GoodsPlanGroup> Groups, IReadOnlyList<CrmMoney> Totals, int Rows, int NoPrice,
+    IReadOnlyList<string>? Suppliers = null, bool HasData = true, DateTimeOffset? SyncedAt = null);
 
 /// <summary>Пересчёт в списке: позиций, посчитано, с расхождением, недостача и излишек по себестоимости.</summary>
 public sealed record GoodsCountRow(

@@ -34,7 +34,8 @@ export type GoodsRow = {
   hasSettings: boolean;
 };
 
-export type GoodsTotals = { items: number; value: number; toOrder: number; soon: number; stale: number; staleValue: number; belowMin: number };
+/** Итоги по отбору без состояния — они же счётчики вкладок: всего, заказать, скоро, залежалось (и на сколько), ниже минимума, в норме, без движения. */
+export type GoodsTotals = { items: number; value: number; toOrder: number; soon: number; stale: number; staleValue: number; belowMin: number; ok: number; none: number };
 
 export type GoodsPage = Page<GoodsRow> & {
   totals: GoodsTotals;
@@ -44,6 +45,8 @@ export type GoodsPage = Page<GoodsRow> & {
   months: number;
   staleDays: number;
   defaultLeadDays: number;
+  /** Последняя успешная загрузка из 1С (момент с поясом); не было — null. */
+  syncedAt: string | null;
 };
 
 export type GoodsOptions = { warehouses: { id: string; name: string }[]; directions: Ref[]; suppliers: Ref[]; currencies: string[] };
@@ -90,7 +93,24 @@ export type GoodsPlanRow = {
   status: GoodsStatus;
 };
 
-export type GoodsPlan = { date: string; horizon: number; months: number; groups: { supplier: string; rows: GoodsPlanRow[]; totals: Money[] }[]; totals: Money[]; rows: number; noPrice: number };
+export type GoodsPlanGroup = { supplier: string; rows: GoodsPlanRow[]; totals: Money[] };
+
+/**
+ * План закупок: группы по поставщикам (по сумме заказа в сумах, по убыванию; «Поставщик не указан» — последней), суммы по валютам, позиций
+ * без цены; suppliers — все поставщики плана без отбора по поставщику; hasData — есть ли данные 1С; syncedAt — последняя загрузка из 1С.
+ */
+export type GoodsPlan = {
+  date: string;
+  horizon: number;
+  months: number;
+  groups: GoodsPlanGroup[];
+  totals: Money[];
+  rows: number;
+  noPrice: number;
+  suppliers: string[] | null;
+  hasData: boolean;
+  syncedAt: string | null;
+};
 
 export type CountStatus = "Draft" | "Done";
 
@@ -142,10 +162,10 @@ export type GoodsImportResult = {
 };
 
 export const goodsStatusLabels: Record<GoodsStatus, string> = {
-  order: "Заказать",
+  order: "Заказать сейчас",
   soon: "Скоро заказать",
   stale: "Залежалось",
-  ok: "Хватает",
+  ok: "В норме",
   none: "Нет движения",
 };
 
@@ -184,3 +204,220 @@ export function diffLabel(diff: number | null, locale = "ru-RU"): string {
   const text = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(Math.abs(diff)).replace(/ /g, " ");
   return diff > 0 ? `+${text}` : diff < 0 ? `−${text}` : "0";
 }
+
+// ---------- Редизайн «Остатков» и «Плана закупок»: подача существующих расчётов ----------
+
+/** Дней в среднем месяце — как у сервера (CrmGoodsMath.DaysPerMonth): из расхода в месяц — расход в день. */
+export const DAYS_PER_MONTH = 30.4;
+/** «Скоро заказать» — заказ понадобится в ближайшие столько дней (CrmGoodsMath.SoonDays). */
+export const SOON_DAYS = 30;
+/** Шкала полосы «Хватит на»: 0–180 дней. */
+export const COVER_SCALE = 180;
+/** «Хватит на» длиннее двух лет — подпись «больше 2 лет». */
+export const COVER_MAX = 730;
+
+/** «Хватит на», дней: остаток ÷ расход в день (расход в месяц / 30,4), вниз до целых; расхода нет — null; минусовой остаток — 0. */
+export function coverDays(qty: number, perMonth: number): number | null {
+  if (!(perMonth > 0)) return null;
+  return Math.floor((Math.max(qty, 0) / perMonth) * DAYS_PER_MONTH + 1e-9);
+}
+
+/** Состояние строки для подписи: «Ниже минимума» — та же «Заказать сейчас», но остаток не выше минимума. */
+export type GoodsState = GoodsStatus | "belowmin";
+
+export const goodsState = (r: { status: GoodsStatus; qty: number; minQty: number | null }): GoodsState =>
+  r.status === "order" && r.minQty !== null && r.minQty > 0 && r.qty <= r.minQty ? "belowmin" : r.status;
+
+/** Подписи плашки состояния: полная (таблица) и короткая (карточка на телефоне). */
+export const goodsStateLabels: Record<GoodsState, { full: string; short: string }> = {
+  belowmin: { full: "Ниже минимума", short: "Ниже мин." },
+  order: { full: "Заказать сейчас", short: "Заказать" },
+  soon: { full: "Скоро заказать", short: "Скоро" },
+  stale: { full: "Залежалось", short: "Залежалось" },
+  ok: { full: "В норме", short: "В норме" },
+  none: { full: "Нет движения", short: "Нет движения" },
+};
+
+export type Tone = "bad" | "warn" | "ok" | "muted";
+
+/** Цвет плашки: красный — нужно действие (ниже минимума, заказать), жёлтый — скоро, зелёный — в норме, серый — остальное. */
+export const goodsStateTone: Record<GoodsState, Tone> = { belowmin: "bad", order: "bad", soon: "warn", stale: "muted", ok: "ok", none: "muted" };
+
+/**
+ * Цвет полосы «Хватит на»: красный — запаса меньше срока поставки (или позиция уже «заказать»), жёлтый — заказать в ближайшие 30 дней,
+ * зелёный — иначе; расхода нет — «none» (пустой трек).
+ */
+export function coverTone(days: number | null, lead: number, status: GoodsStatus): Tone | "none" {
+  if (days === null) return "none";
+  if (days < lead || status === "order") return "bad";
+  if (status === "soon" || days - lead <= SOON_DAYS) return "warn";
+  return "ok";
+}
+
+/** Полоса «Хватит на»: заливка и риска срока поставки — в процентах шкалы 0–180 дней (дальше шкалы — до края). */
+export function coverBar(days: number | null, lead: number, scale = COVER_SCALE) {
+  const pct = (v: number) => Math.round((Math.min(Math.max(v, 0), scale) / scale) * 1000) / 10;
+  return { fill: days === null ? 0 : pct(days), mark: pct(lead) };
+}
+
+/** «Заказать до»: «уже пора» (позиция «заказать сейчас»), дата (soon — в ближайшие 30 дней), прочерк — залежалось, без движения, без даты. */
+export type OrderByView = { kind: "now" } | { kind: "date"; date: string; soon: boolean } | { kind: "none" };
+
+export function orderByView(r: { status: GoodsStatus; orderBy: string | null }): OrderByView {
+  if (r.status === "order") return { kind: "now" };
+  if (r.status === "stale" || r.status === "none" || !r.orderBy) return { kind: "none" };
+  return { kind: "date", date: r.orderBy, soon: r.status === "soon" };
+}
+
+/** Число с пробелом-разделителем тысяч (неразрывным): «1 284», «0,042». */
+export const grouped = (value: number, digits = 0, min = 0) =>
+  new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits, minimumFractionDigits: min }).format(value).replace(/\s/g, " ");
+
+/** Сумма в сумах для показателей и таблицы: от миллиона — «3 845,2» и «млн», меньше — полностью: «450 000». */
+export function millions(amount: number): { value: string; mn: boolean } {
+  return Math.abs(amount) >= 1e6 ? { value: grouped(amount / 1e6, 1, 1), mn: true } : { value: grouped(amount), mn: false };
+}
+
+/** Короткая сумма для телефона: «1,2 млрд», «38,4 млн», меньше миллиона — полностью. */
+export function shortAmount(amount: number, units: { bn: string; mn: string } = { bn: "млрд", mn: "млн" }): string {
+  const abs = Math.abs(amount);
+  if (abs >= 1e9) return `${grouped(amount / 1e9, 1)} ${units.bn}`;
+  if (abs >= 1e6) return `${grouped(amount / 1e6, 1)} ${units.mn}`;
+  return grouped(amount);
+}
+
+/** Валюта для подписи: сум — «сум» (переводится), остальные — кодом. */
+export const currencyWord = (currency: string) => (currency === "UZS" ? "сум" : currency);
+
+/** Цена за единицу в плане: до четырёх знаков — у расходников цена бывает «0,0205». */
+export const unitPrice = (value: number) => grouped(value, 4);
+
+/** Свежесть данных 1С: «20.12.2026, 04:00» по Ташкенту; stale — загрузке больше суток. Загрузок не было — null. */
+export function freshness(syncedAt: string | null, now: Date): { label: string; stale: boolean } | null {
+  if (!syncedAt) return null;
+  const at = new Date(syncedAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tashkent", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(at)
+      .map((p) => [p.type, p.value]),
+  );
+  return { label: `${parts.day}.${parts.month}.${parts.year}, ${parts.hour}:${parts.minute}`, stale: now.getTime() - at.getTime() > 86_400_000 };
+}
+
+/** Вкладки состояний «Остатков»: значение status в адресе (null — «Все»), подпись, счётчик из итогов и цвет бейджа. */
+export const stockTabs: { status: string | null; label: string; tone: Tone; count: (t: GoodsTotals) => number }[] = [
+  { status: null, label: "Все", tone: "muted", count: (t) => t.items },
+  { status: "order", label: "Заказать сейчас", tone: "bad", count: (t) => t.toOrder },
+  { status: "belowmin", label: "Ниже минимума", tone: "bad", count: (t) => t.belowMin },
+  { status: "soon", label: "Скоро заказать", tone: "warn", count: (t) => t.soon },
+  { status: "stale", label: "Залежалось", tone: "muted", count: (t) => t.stale },
+  { status: "ok", label: "В норме", tone: "muted", count: (t) => t.ok },
+];
+
+/** Порядок «Остатков»: по умолчанию — по срочности (в адресе sort нет); desc — для сумм и дат, как раньше. */
+export const STOCK_SORT_DEFAULT = "urgency";
+export const stockSorts: { value: string; label: string }[] = [
+  { value: "urgency", label: "срочность" },
+  { value: "name", label: "по названию" },
+  { value: "orderBy", label: "дата заказа" },
+  { value: "cover", label: "запас в месяцах" },
+  { value: "value", label: "стоимость запаса" },
+  { value: "sold", label: "продажи" },
+  { value: "lastSale", label: "последняя продажа" },
+];
+export const descSorts = ["value", "sold", "lastSale"];
+
+/** Периоды расхода и горизонты плана — как раньше; по умолчанию: расход в «Остатках» — 6 мес, в плане — 12 мес, горизонт — 3 мес. */
+export const stockMonths = [3, 6, 12, 24];
+export const planMonths = [3, 6, 12, 24];
+export const planHorizons = [1, 2, 3, 6, 12];
+
+/** Группа плана без поставщика (название с сервера). */
+export const NO_SUPPLIER = "Поставщик не указан";
+
+/** Ссылка на карточку товара сразу к полю закупочной цены (позиция плана без цены). */
+export const goodsItemPriceHref = (id: string) => `${goodsItemHref(id)}&focus=price`;
+
+/** Поставщик в плане: позиций без цены, валюты сумм, срок поставки — одно число или «от–до». */
+export function planGroupMeta(g: GoodsPlanGroup) {
+  const leads = g.rows.map((r) => r.leadTimeDays);
+  const currencies = [...new Set(g.rows.map((r) => r.currency).filter((c): c is string => !!c))];
+  return { noPrice: g.rows.filter((r) => r.amount === null).length, currencies, leadMin: Math.min(...leads), leadMax: Math.max(...leads) };
+}
+
+/** Сумма заказа плана: основная валюта (первая: EUR, USD, сум) — крупно, остальные — строкой ниже. */
+export const planMain = (totals: Money[]) => ({ main: totals[0] ?? null, rest: totals.slice(1) });
+
+/** Ячейка CSV: в кавычках, если есть разделитель, кавычка или перевод строки. */
+export const csvCell = (value: string | number | null | undefined) => {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+/** Таблица CSV для Excel: BOM, «;» между ячейками. */
+export const csvText = (head: string[], lines: (string | number | null | undefined)[][]) =>
+  `﻿${[head.map(csvCell).join(";"), ...lines.map((l) => l.map(csvCell).join(";"))].join("\n")}`;
+
+/** CSV плана закупок (весь план или один поставщик) — те же столбцы, что и раньше. */
+export function planCsv(groups: GoodsPlanGroup[], t: (s: string) => string = (s) => s) {
+  const head = ["Поставщик", "Товар", "Код", "Артикул", "Ед.", "Остаток", "Минимум", "Расход в мес", "Срок поставки, дней", "Заказать", "Цена", "Валюта", "Сумма", "Заказать до"].map(t);
+  return csvText(head, groups.flatMap((g) =>
+    g.rows.map((r) => [t(g.supplier), r.name, r.code, r.article, r.unit, r.qty, r.minQty, r.perMonth, r.leadTimeDays, r.need, r.price, r.currency, r.amount, r.orderBy])));
+}
+
+/** Имя файла CSV: «plan-zakupok-2026-12-20.csv», для поставщика — с его названием латиницей и цифрами. */
+export function planCsvName(date: string, supplier?: string) {
+  if (!supplier) return `plan-zakupok-${date}.csv`;
+  const slug = supplier.normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 40);
+  return `plan-zakupok-${slug || "postavshchik"}-${date}.csv`;
+}
+
+/** CSV «Остатков» по отбору: товар, остаток, расход, хватит на, срок, заказать до, запас, минимум, поставщик, цена, состояние. */
+export function stockCsv(rows: GoodsRow[], t: (s: string) => string = (s) => s) {
+  const head = ["Товар", "Код", "Артикул", "Группа", "Направление", "Ед.", "Остаток", "Расход в мес", "Хватит на, дней", "Срок поставки, дней", "Заказать до",
+    "Запас, сум", "Минимум", "Поставщик", "Закупочная цена", "Валюта", "Состояние"].map(t);
+  return csvText(head, rows.map((r) => [r.name, r.code, r.article, r.group, r.direction?.name, r.unit, r.qty, r.perMonth, coverDays(r.qty, r.perMonth), r.leadTimeDays,
+    r.orderBy, r.value, r.minQty, r.supplier, r.purchasePrice, r.currency, t(goodsStateLabels[goodsState(r)].full)]));
+}
+
+/** Скачать текст файлом (CSV): ссылка на Blob и щелчок. */
+export function downloadText(text: string, name: string, type = "text/csv;charset=utf-8") {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+}
+
+/** Номера страниц для переключателя: первая, последняя, текущая с соседями; пропуски — null («…»). */
+export function pageList(page: number, pages: number): (number | null)[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const keep = new Set([1, pages, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pages));
+  if (page <= 3) [2, 3, 4].forEach((p) => keep.add(p));
+  if (page >= pages - 2) [pages - 3, pages - 2, pages - 1].forEach((p) => keep.add(p));
+  const sorted = [...keep].sort((a, b) => a - b);
+  return sorted.flatMap((p, i) => (i > 0 && p - sorted[i - 1] > 1 ? [null, p] : [p]));
+}
+
+type Get = (key: string) => string | null | undefined;
+
+/** Строк на странице «Остатков» (на телефоне — порция «Показать ещё»). */
+export const STOCK_PAGE_SIZE = 50;
+
+/** Запрос /api/goods из адреса страницы: отборы, вкладка (status), страница; порядок по умолчанию — по срочности. */
+export function stockQuery(get: Get) {
+  const sort = get("sort") || STOCK_SORT_DEFAULT;
+  const pick = (k: string) => get(k) || undefined;
+  return {
+    q: pick("q"), status: pick("status"), direction: pick("direction"), warehouse: pick("warehouse"), months: pick("months"), wear: pick("wear"),
+    sort, desc: descSorts.includes(sort) ? "true" : undefined, page: pick("page"), pageSize: STOCK_PAGE_SIZE,
+  };
+}
+
+/** Запрос /api/goods/plan из адреса страницы: поиск, горизонт, период расхода, направление, поставщик, износные. */
+export const planQuery = (get: Get) => Object.fromEntries(["q", "horizon", "months", "direction", "supplier", "wear"].map((k) => [k, get(k) || undefined]));
+
+/** Отборы, которые сбрасывает «Сбросить фильтры» (вкладка состояния и порядок — тоже). */
+export const stockFilterKeys = ["q", "status", "direction", "warehouse", "months", "wear", "sort"];
+export const planFilterKeys = ["q", "horizon", "months", "direction", "supplier", "wear"];

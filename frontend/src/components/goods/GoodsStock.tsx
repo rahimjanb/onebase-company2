@@ -1,31 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Info as InfoIcon, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Sheet } from "@/components/Sheet";
 import { FileImport, ImportColumns, ImportErrors } from "@/components/procurement/FileImport";
-import { card, Field, FormFooter, Info, input, json, numOrNull, orNull, td, th, useCrmAction, area } from "@/components/crm/CrmKit";
-import { Kpi } from "@/components/crm/CrmDashboard";
-import { FilterSelect, Pager, SearchBox, Toggle } from "@/components/crm/CrmLists";
+import { Field, FormFooter, Info, input, json, numOrNull, orNull, td, th, useCrmAction, area } from "@/components/crm/CrmKit";
 import { ErrorNote } from "@/components/tasks/TaskBadges";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import { dateLabel, monthLabel, qty, sum } from "@/lib/crm";
-import {
-  coverLabel,
-  daysUntil,
-  goodsPlanHref,
-  goodsStatusLabels,
-  goodsStatusTone,
-  type GoodsImportResult,
-  type GoodsItemCard,
-  type GoodsOptions,
-  type GoodsPage,
-  type GoodsRow,
-  type GoodsStatus,
-} from "@/lib/goods";
+import { coverLabel, goodsStatusLabels, goodsStatusTone, type GoodsImportResult, type GoodsItemCard, type GoodsOptions, type GoodsStatus } from "@/lib/goods";
 
 const num = `${td} whitespace-nowrap text-right tabular-nums`;
 const numTh = `${th} text-right`;
@@ -39,151 +23,18 @@ export function GoodsStatusBadge({ status }: { status: GoodsStatus }) {
 export const price = (value: number | null, currency: string | null) =>
   value === null ? "—" : `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value).replace(/ /g, " ")} ${currency ?? ""}`.trim();
 
-/** «Заказать до»: дата и сколько дней осталось (прошло — красным). */
-function OrderBy({ row, today }: { row: GoodsRow; today: string }) {
-  const t = useT();
-  const days = daysUntil(row.orderBy, today);
-  if (days === null) return <span className="text-ink-3">—</span>;
-  return (
-    <>
-      <div className={days <= 0 ? "font-medium text-bad" : days <= 30 ? "text-warn" : "text-ink-2"}>{dateLabel(row.orderBy)}</div>
-      <div className="text-xs text-ink-3">{days <= 0 ? t("уже пора") : t("через {n} дн.", { n: days })}</div>
-    </>
-  );
-}
-
-/** «Товары → Остатки»: товары по 1С с расходом, сколько хватит, когда заказать, что залежалось; карточка товара — в боковой панели. */
-export function GoodsStockView({ data, options, manages }: { data: GoodsPage; options: GoodsOptions; manages: boolean }) {
-  const t = useT();
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const opened = params.get("item");
-  const open = (id: string | null) => {
-    const next = new URLSearchParams(params.toString());
-    if (id) next.set("item", id);
-    else next.delete("item");
-    router.push(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
-  };
-  const totals = data.totals;
-  return (
-    <div className="space-y-4">
-      {!data.hasData ? (
-        <p className={`${card} flex items-start gap-2 px-4 py-3 text-sm text-ink-2`}>
-          <InfoIcon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-          {t("Данных 1С пока нет: остатки, продажи и закупки товаров берутся из 1С. Подключение — «Настройки → Интеграции → Финансы → 1С».")}
-        </p>
-      ) : data.balancesMonth === null ? (
-        <p className={`${card} px-4 py-3 text-sm text-ink-2`}>{t("Оборотно-сальдовой ведомости 1С нет — остатки посчитаны только по проводкам.")}</p>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchBox placeholder="Товар, код, артикул, группа" />
-        <FilterSelect name="status" label="Состояние" all="Все товары"
-          items={[
-            { value: "order", label: t("Заказать") },
-            { value: "soon", label: t("Скоро заказать") },
-            { value: "belowmin", label: t("Ниже минимума") },
-            { value: "stale", label: t("Залежалось") },
-            { value: "ok", label: t("Хватает") },
-            { value: "none", label: t("Нет движения") },
-          ]} />
-        <FilterSelect name="direction" label="Направление" all="Все направления" items={options.directions.map((d) => ({ value: d.id, label: d.name }))} />
-        {options.warehouses.length > 1 && (
-          <FilterSelect name="warehouse" label="Склад" all="Все склады" items={options.warehouses.map((w) => ({ value: w.id, label: w.name }))} />
-        )}
-        <FilterSelect name="months" label="Расход за" all="Расход за 6 мес"
-          items={[3, 12, 24].map((m) => ({ value: String(m), label: t("Расход за {n} мес", { n: m }) }))} />
-        <FilterSelect name="sort" label="Сортировка" all="По названию"
-          items={[
-            { value: "status", label: t("По срочности") },
-            { value: "orderBy", label: t("По дате заказа") },
-            { value: "value", label: t("По стоимости запаса") },
-            { value: "cover", label: t("По запасу в месяцах") },
-            { value: "sold", label: t("По продажам") },
-            { value: "lastSale", label: t("По последней продаже") },
-          ]} />
-        <Toggle name="wear" label="Износные детали" />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Запас по себестоимости, сум" value={sum(totals.value)} note={t("позиций: {n}", { n: totals.items })} />
-        <Kpi label="Заказать сейчас" value={String(totals.toOrder)} note={totals.belowMin ? t("ниже минимума: {n}", { n: totals.belowMin }) : t("пора заказывать")}
-          tone={totals.toOrder > 0 ? "bad" : undefined} />
-        <Kpi label="Скоро заказать" value={String(totals.soon)} note={t("в ближайшие 30 дней")} />
-        <Kpi label="Залежалось, сум" value={sum(totals.staleValue)} note={t("позиций: {n} · без продаж и закупок {d} дн.", { n: totals.stale, d: data.staleDays })} />
-      </div>
-      {data.items.length === 0 ? (
-        <p className={`${card} px-4 py-10 text-center text-sm text-ink-3`}>{t("Товаров не найдено.")}</p>
-      ) : (
-        <div className={`${card} overflow-x-auto`}>
-          <table className="w-full min-w-[1150px] border-collapse">
-            <thead>
-              <tr>
-                <th className={th}>{t("Товар")}</th>
-                <th className={numTh}>{t("Остаток")}</th>
-                <th className={numTh}>{t("Себестоимость, сум")}</th>
-                <th className={numTh}>{t("Расход в мес")}</th>
-                <th className={numTh}>{t("Хватит, мес")}</th>
-                <th className={numTh}>{t("Минимум")}</th>
-                <th className={th}>{t("Заказать до")}</th>
-                <th className={th}>{t("Последняя продажа")}</th>
-                <th className={numTh}>{t("Закупочная цена")}</th>
-                <th className={th}>{t("Состояние")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((r) => (
-                <tr key={r.itemId} className="cursor-pointer hover:bg-muted/40" onClick={() => open(r.itemId)}>
-                  <td className={td}>
-                    <button type="button" className="text-left font-medium text-ink hover:text-accent">
-                      {r.name}
-                    </button>
-                    <div className="text-xs text-ink-3">
-                      {[r.code, r.article, r.group, r.direction?.name, r.wearPart ? t("износная") : null].filter(Boolean).join(" · ")}
-                    </div>
-                  </td>
-                  <td className={`${num} font-medium ${r.qty < 0 ? "text-bad" : ""}`}>
-                    {qty(r.qty)} <span className="text-xs font-normal text-ink-3">{r.unit ?? ""}</span>
-                  </td>
-                  <td className={num}>{r.value ? sum(r.value) : "—"}</td>
-                  <td className={num}>{r.perMonth ? qty(r.perMonth) : "—"}</td>
-                  <td className={`${num} ${r.coverMonths !== null && r.coverMonths < 1 ? "text-bad" : ""}`}>{coverLabel(r.coverMonths)}</td>
-                  <td className={`${num} ${r.minQty && r.qty <= r.minQty ? "font-medium text-bad" : "text-ink-2"}`}>{r.minQty ? qty(r.minQty) : "—"}</td>
-                  <td className={`${td} whitespace-nowrap`}>
-                    <OrderBy row={r} today={data.date} />
-                  </td>
-                  <td className={`${td} whitespace-nowrap text-ink-2`}>{dateLabel(r.lastSale)}</td>
-                  <td className={num}>
-                    {price(r.purchasePrice, r.currency)}
-                    {r.priceFrom1C && <div className="text-xs text-ink-3">{t("из 1С")}</div>}
-                  </td>
-                  <td className={td}>
-                    <GoodsStatusBadge status={r.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Pager page={data.page} pageSize={data.pageSize} total={data.total} />
-      <p className="text-xs text-ink-3">
-        {t("Остатки — по 1С на {date} (ведомость за {month} и проводки после неё). Расход — продажи 1С за {n} мес. без возвратов. Срок поставки не задан — {lead} дн.", {
-          date: dateLabel(data.date),
-          month: monthLabel(data.balancesMonth),
-          n: data.months,
-          lead: data.defaultLeadDays,
-        })}{" "}
-        <Link href={goodsPlanHref} className="text-accent hover:underline">
-          {t("План закупок")}
-        </Link>
-      </p>
-      <GoodsItemSheet itemId={opened} months={data.months} options={options} onClose={() => open(null)} manages={manages} />
-    </div>
-  );
-}
-
-/** Карточка товара: показатели, продажи и закупки по месяцам, остаток по складам, последние закупки, настройки (goods.manage). */
-function GoodsItemSheet({ itemId, months, options, onClose, manages }: { itemId: string | null; months: number; options: GoodsOptions; onClose: () => void; manages: boolean }) {
+/**
+ * Карточка товара: показатели, продажи и закупки по месяцам, остаток по складам, последние закупки, настройки (goods.manage).
+ * focusPrice — открыта из плана закупок по «Нет цены — задать»: поле закупочной цены сразу в фокусе.
+ */
+export function GoodsItemSheet({ itemId, months, options, onClose, manages, focusPrice = false }: {
+  itemId: string | null;
+  months: number;
+  options: GoodsOptions;
+  onClose: () => void;
+  manages: boolean;
+  focusPrice?: boolean;
+}) {
   const t = useT();
   const [card, setCard] = useState<GoodsItemCard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -288,7 +139,7 @@ function GoodsItemSheet({ itemId, months, options, onClose, manages }: { itemId:
             </section>
           )}
           {shown.canEdit && manages ? (
-            <GoodsSettingsForm card={shown} options={options} onSaved={() => setVersion((v) => v + 1)} />
+            <GoodsSettingsForm card={shown} options={options} onSaved={() => setVersion((v) => v + 1)} focusPrice={focusPrice} />
           ) : (
             shown.settings?.notes && <Info label="Примечание">{shown.settings.notes}</Info>
           )}
@@ -298,9 +149,15 @@ function GoodsItemSheet({ itemId, months, options, onClose, manages }: { itemId:
   );
 }
 
-function GoodsSettingsForm({ card, options, onSaved }: { card: GoodsItemCard; options: GoodsOptions; onSaved: () => void }) {
+function GoodsSettingsForm({ card, options, onSaved, focusPrice }: { card: GoodsItemCard; options: GoodsOptions; onSaved: () => void; focusPrice: boolean }) {
   const t = useT();
   const s = card.settings;
+  const priceRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focusPrice) return;
+    priceRef.current?.scrollIntoView({ block: "center" });
+    priceRef.current?.focus({ preventScroll: true });
+  }, [focusPrice]);
   const [state, setState] = useState({
     directionId: s?.directionId ?? "",
     supplierId: s?.supplierId ?? "",
@@ -346,7 +203,7 @@ function GoodsSettingsForm({ card, options, onSaved }: { card: GoodsItemCard; op
         </Field>
         <Field label="Закупочная цена" hint={t("пусто — цена последней закупки в 1С")}>
           <div className="flex gap-2">
-            <input className={input} inputMode="decimal" value={state.purchasePrice} onChange={(e) => set({ purchasePrice: e.target.value })} />
+            <input ref={priceRef} className={input} inputMode="decimal" value={state.purchasePrice} onChange={(e) => set({ purchasePrice: e.target.value })} />
             <select className={`${input} w-24`} value={state.currency} onChange={(e) => set({ currency: e.target.value })} aria-label={t("Валюта")}>
               {options.currencies.map((c) => (
                 <option key={c} value={c}>

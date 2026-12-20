@@ -54,8 +54,8 @@ public sealed class GoodsController(CrmService crm) : ControllerBase
 
     [HttpGet("plan")]
     public Task<GoodsPlan> Plan([FromQuery] int horizon = 3, [FromQuery] int months = 12, [FromQuery] Guid? direction = null, [FromQuery] string? q = null,
-        [FromQuery] bool wear = false, CancellationToken ct = default) =>
-        crm.PlanAsync(new GoodsPlanSearch(horizon, months, direction, q, wear), ct);
+        [FromQuery] bool wear = false, [FromQuery] string? supplier = null, CancellationToken ct = default) =>
+        crm.PlanAsync(new GoodsPlanSearch(horizon, months, direction, q, wear, supplier), ct);
 
     [HttpPost("import")]
     [RequestSizeLimit(20 * 1024 * 1024)]
