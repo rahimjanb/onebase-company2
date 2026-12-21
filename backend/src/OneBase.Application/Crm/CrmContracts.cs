@@ -401,7 +401,7 @@ public sealed record CrmSalePosted(Guid Id, string Number, Guid FirstLineId);
 public sealed record CrmCancelInput(string? Reason);
 
 public sealed record CrmSaleDocumentLine(Guid Id, CrmRef? Item, string Article, decimal Quantity, string? Unit, decimal? Price, decimal Amount, CrmRef? Direction,
-    DateOnly DueDate, string? Notes);
+    DateOnly DueDate, string? Notes, string? DocumentNumber = null, CrmRef? Manager = null);
 
 /// <summary>Запись журнала исправлений: кто, когда, что, действие, причина, было и стало (JSON).</summary>
 public sealed record CrmChangeRow(Guid Id, DateTimeOffset At, CrmRef? Actor, string Entity, Guid EntityId, string Action, string Reason, string? Before, string? After);
@@ -437,8 +437,18 @@ public sealed record CrmStockItem(Guid Id, string Sku, string Name, string Unit,
 /// <summary>Позиция из прошлых отгрузок для подсказки: последняя цена, единица и направление; сколько раз отгружалась.</summary>
 public sealed record CrmSaleArticle(string Article, string? Unit, decimal? Price, Guid? DirectionId, int Count);
 
-/// <summary>Данные формы отгрузки: позиции (для выбранного клиента — его цены), обычная отсрочка, отсрочка и направления клиента.</summary>
-public sealed record CrmSaleForm(IReadOnlyList<CrmSaleArticle> Articles, int DefaultTermDays, int? ClientTermDays, IReadOnlyList<Guid> ClientDirections);
+/// <summary>
+/// Данные формы отгрузки: позиции (для выбранного клиента — его цены), обычная отсрочка, отсрочка и направления клиента; Client — карточка
+/// выбранного клиента для окна отгрузки.
+/// </summary>
+public sealed record CrmSaleForm(IReadOnlyList<CrmSaleArticle> Articles, int DefaultTermDays, int? ClientTermDays, IReadOnlyList<Guid> ClientDirections,
+    CrmSaleClient? Client = null);
+
+/// <summary>
+/// Клиент в окне отгрузки: долг и просрочка на сегодня — тем же расчётом, что «Долги» (оплаты гасят самые ранние по сроку отгрузки), дней
+/// просрочки самой старой неоплаченной; отсрочка — своя (OwnTerm) или обычная; менеджер — продавец по умолчанию.
+/// </summary>
+public sealed record CrmSaleClient(Guid Id, string Name, decimal Debt, decimal Overdue, int DaysOverdue, int TermDays, bool OwnTerm, CrmRef? Manager);
 
 public sealed record CrmReceiptSearch(
     string? Search = null,

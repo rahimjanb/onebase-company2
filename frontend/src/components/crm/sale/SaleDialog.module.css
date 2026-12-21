@@ -1,0 +1,79 @@
+/*
+ * Окно «Новая отгрузка»: свои токены поверх палитры CRM (.palette из CrmPalette.module.css) — подсвеченное поле, рамка карточки клиента
+ * с просрочкой, тень окна, тёмный шаг и выбранный чип, фон карточки клиента и окна на телефоне. Тёмная тема — так же, как у палитры.
+ */
+.dialog {
+  --sd-field-hi: #c9d2f7;
+  --sd-bad-line: #f3c9c4;
+  --sd-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+  --sd-dark: #17171c;
+  --sd-dark-ink: #ffffff;
+  --sd-flash: #eceffd;
+  --sd-card: #f5f4f1;
+  --sd-page: #f5f4f1;
+  font-feature-settings: "tnum" 1;
+}
+
+:global(:root[data-theme="dark"]) .dialog,
+:global(:root[data-brand="onebase"]:not([data-theme="light"])) .dialog {
+  --sd-field-hi: rgb(125 151 255 / 0.55);
+  --sd-bad-line: rgb(255 107 94 / 0.4);
+  --sd-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+  --sd-dark: #e9edf7;
+  --sd-dark-ink: #0b1220;
+  --sd-flash: rgb(91 124 255 / 0.22);
+  --sd-card: #18233b;
+  --sd-page: #0b1220;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .dialog {
+    --sd-field-hi: rgb(125 151 255 / 0.55);
+    --sd-bad-line: rgb(255 107 94 / 0.4);
+    --sd-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+    --sd-dark: #e9edf7;
+    --sd-dark-ink: #0b1220;
+    --sd-flash: rgb(91 124 255 / 0.22);
+    --sd-card: #18233b;
+    --sd-page: #0b1220;
+  }
+}
+
+/* Чипы отсрочки на телефоне прокручиваются вбок без полосы прокрутки. */
+.chips {
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* Календарь даты: значок свой (справа), выбор даты — по всему значку браузера, сделанному невидимым поверх него. */
+.date::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Строка, которую выбрали повторно: подсветка гаснет сама. */
+.flash {
+  animation: flash 1.6s ease-out;
+}
+@keyframes flash {
+  0%,
+  45% {
+    background-color: var(--sd-flash);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation: none;
+    background-color: var(--sd-flash);
+  }
+}

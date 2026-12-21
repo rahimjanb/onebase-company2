@@ -105,9 +105,23 @@ public sealed partial class CrmService
             })
             .OrderByDescending(x => x.Mine).ThenByDescending(x => x.Item.Count).ThenBy(x => x.Item.Article).Take(300).Select(x => x.Item).ToList();
         var client = clientId is { } id
-            ? await db.CrmClients.AsNoTracking().Where(c => c.Id == id).Select(c => new { c.PaymentTermDays, Directions = c.Directions.Select(d => d.DirectionId).ToList() }).FirstOrDefaultAsync(ct)
+            ? await db.CrmClients.AsNoTracking().Where(c => c.Id == id).Select(c => new
+            {
+                c.Id, c.Name, c.PaymentTermDays, Directions = c.Directions.Select(d => d.DirectionId).ToList(),
+                Manager = c.Manager == null ? null : new CrmRef(c.Manager.Id, c.Manager.FullName),
+            }).FirstOrDefaultAsync(ct)
             : null;
-        return new CrmSaleForm(articles, DefaultTermDays, client?.PaymentTermDays, client?.Directions ?? []);
+        CrmSaleClient? card = null;
+        if (client is not null)
+        {
+            // Долг и просрочка — тем же расчётом, что «Долги» (DebtsAsync): по журналу, оплаты гасят самые ранние по сроку отгрузки.
+            var today = Today;
+            var debt = (await LedgerAsync([client.Id], ct)).Debt(client.Id, today);
+            card = new CrmSaleClient(client.Id, client.Name, debt.Debt, debt.Overdue, debt.OldestDue is { } due && due < today ? today.DayNumber - due.DayNumber : 0,
+                client.PaymentTermDays ?? DefaultTermDays, client.PaymentTermDays is not null, client.Manager);
+        }
+
+        return new CrmSaleForm(articles, DefaultTermDays, client?.PaymentTermDays, client?.Directions ?? [], card);
     }
 
     public async Task<CrmSalePage> SearchSalesAsync(CrmContext ctx, CrmSaleSearch s, CancellationToken ct)

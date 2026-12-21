@@ -65,9 +65,14 @@ public sealed class CrmSalesController(CrmService crm) : ControllerBase
 
     // ---------- Продажи (документы с позициями) ----------
 
-    /// <summary>Товары склада продаж для формы: остаток, резерв, доступно, последняя цена.</summary>
+    /// <summary>
+    /// Товары склада продаж для формы: остаток, резерв, доступно, последняя цена (client — последняя цена этого клиента, если он товар брал);
+    /// id (можно несколько) — свежие остатки этих товаров.
+    /// </summary>
     [HttpGet("stock/items")]
-    public Task<List<CrmStockItem>> StockItems([FromQuery] string? q, [FromQuery] int take = 30, CancellationToken ct = default) => crm.StockItemsAsync(q, take, ct);
+    public Task<List<CrmStockItem>> StockItems([FromQuery] string? q, [FromQuery] Guid? client, [FromQuery(Name = "id")] Guid[]? ids, [FromQuery] int take = 30,
+        CancellationToken ct = default) =>
+        crm.StockItemsAsync(q, take, ct, client, ids);
 
     [HttpPost("sale-documents")]
     public Task<CrmSalePosted> CreateSaleDocument(CrmSaleDocumentInput input, CancellationToken ct) => crm.CreateSaleDocumentAsync(Ctx, input, ct);
@@ -81,6 +86,10 @@ public sealed class CrmSalesController(CrmService crm) : ControllerBase
         await crm.CancelSaleDocumentAsync(Ctx, id, input, ct);
         return NoContent();
     }
+
+    /// <summary>Сохранить отгрузку из окна целиком: правка на месте, если товары и количества те же, иначе — исправление продажи (причина обязательна).</summary>
+    [HttpPut("sale-documents/{id:guid}")]
+    public Task<CrmSalePosted> UpdateSaleDocument(Guid id, CrmSaleDocumentInput input, CancellationToken ct) => crm.UpdateSaleDocumentAsync(Ctx, id, input, ct);
 
     [HttpPost("sale-documents/{id:guid}/correct")]
     public Task<CrmSalePosted> CorrectSaleDocument(Guid id, CrmSaleDocumentInput input, CancellationToken ct) => crm.CorrectSaleDocumentAsync(Ctx, id, input, ct);

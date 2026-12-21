@@ -42,27 +42,33 @@ public sealed partial class CrmService
     }
 
     /// <summary>
-    /// Товары для формы продажи и КП: поиск по артикулу и названию, остаток на складе продаж, резерв, доступно, последняя цена продажи, последняя
-    /// закупочная цена прихода (сум за единицу учёта).
+    /// Товары для формы продажи и КП: поиск по артикулу и названию, остаток на складе продаж, резерв, доступно, последняя цена продажи (с
+    /// клиентом — его последняя цена, если он товар брал, иначе последняя по всем), последняя закупочная цена прихода (сум за единицу учёта).
+    /// Ids — свежие остатки этих товаров (окно отгрузки перед сохранением и после ошибки), и отключённых тоже: они могут быть в исправляемой
+    /// продаже.
     /// </summary>
-    public async Task<List<CrmStockItem>> StockItemsAsync(string? query, int take, CancellationToken ct)
+    public async Task<List<CrmStockItem>> StockItemsAsync(string? query, int take, CancellationToken ct, Guid? clientId = null, IReadOnlyCollection<Guid>? ids = null)
     {
         var warehouse = await stock.DefaultWarehouseIdAsync(ct);
-        var q = db.ProcurementItems.AsNoTracking().Where(i => i.IsActive);
-        if (!string.IsNullOrWhiteSpace(query))
+        var q = ids is { Count: > 0 } ? db.ProcurementItems.AsNoTracking().Where(i => ids.Contains(i.Id)) : db.ProcurementItems.AsNoTracking().Where(i => i.IsActive);
+        if (ids is { Count: > 0 })
+        {
+            take = ids.Count;
+        }
+        else if (!string.IsNullOrWhiteSpace(query))
         {
             var text = query.Trim().ToLower();
             q = q.Where(i => i.Sku.ToLower().Contains(text) || i.Name.ToLower().Contains(text));
         }
 
-        var items = await q.OrderBy(i => i.Name).ThenBy(i => i.Sku).Take(Math.Clamp(take, 1, 100)).Select(i => new { i.Id, i.Sku, i.Name, i.UnitCode }).ToListAsync(ct);
-        var ids = items.Select(i => i.Id).ToList();
-        var balances = await db.ProcurementStockBalances.AsNoTracking().Where(b => b.WarehouseId == warehouse && ids.Contains(b.ItemId))
+        var items = await q.OrderBy(i => i.Name).ThenBy(i => i.Sku).Take(Math.Clamp(take, 1, MaxSaleLines)).Select(i => new { i.Id, i.Sku, i.Name, i.UnitCode }).ToListAsync(ct);
+        var found = items.Select(i => i.Id).ToList();
+        var balances = await db.ProcurementStockBalances.AsNoTracking().Where(b => b.WarehouseId == warehouse && found.Contains(b.ItemId))
             .ToDictionaryAsync(b => b.ItemId, b => (b.OnHand, b.Reserved), ct);
-        var recent = await db.CrmSales.AsNoTracking().Where(s => s.ItemId != null && ids.Contains(s.ItemId.Value) && s.Price != null)
-            .OrderByDescending(s => s.Date).ThenByDescending(s => s.CreatedAt).Take(2000).Select(s => new { ItemId = s.ItemId!.Value, s.Price }).ToListAsync(ct);
-        var prices = recent.GroupBy(s => s.ItemId).ToDictionary(g => g.Key, g => g.First().Price);
-        var incoming = await db.ProcurementStockMovements.AsNoTracking().Where(m => ids.Contains(m.ItemId) && m.UnitCost != null && m.Quantity > 0)
+        var recent = await db.CrmSales.AsNoTracking().Where(s => s.ItemId != null && found.Contains(s.ItemId.Value) && s.Price != null)
+            .OrderByDescending(s => s.Date).ThenByDescending(s => s.CreatedAt).Take(2000).Select(s => new { ItemId = s.ItemId!.Value, s.ClientId, s.Price }).ToListAsync(ct);
+        var prices = recent.GroupBy(s => s.ItemId).ToDictionary(g => g.Key, g => (g.FirstOrDefault(s => s.ClientId == clientId) ?? g.First()).Price);
+        var incoming = await db.ProcurementStockMovements.AsNoTracking().Where(m => found.Contains(m.ItemId) && m.UnitCost != null && m.Quantity > 0)
             .OrderByDescending(m => m.CreatedAt).Take(2000).Select(m => new { m.ItemId, m.UnitCost }).ToListAsync(ct);
         var costs = incoming.GroupBy(m => m.ItemId).ToDictionary(g => g.Key, g => g.First().UnitCost);
         return items.Select(i =>
@@ -129,6 +135,88 @@ public sealed partial class CrmService
         return Posted(doc);
     });
 
+    /// <summary>
+    /// Сохранить продажу из окна отгрузки целиком (причина обязательна). Клиент, дата, товары склада и их количества и число позиций те же —
+    /// правка на месте: цены, суммы, позиции без склада, направление, срок оплаты, накладная, продавец, примечание; склад не трогается, номер
+    /// продажи прежний, в журнале исправлений — было и стало (ничего не изменилось — ничего не пишется). Иначе — исправление продажи: отмена
+    /// со сторно и новая продажа одной записью (CorrectSaleDocumentAsync). Возвращает продажу — прежнюю или новую.
+    /// </summary>
+    public Task<CrmSalePosted> UpdateSaleDocumentAsync(CrmContext ctx, Guid id, CrmSaleDocumentInput input, CancellationToken ct) => stock.RetryAsync(async () =>
+    {
+        if (await PostedByKeyAsync(input.ClientKey, ct) is { } done)
+        {
+            return done;
+        }
+
+        var doc = await SaleDocumentAsync(id, ct);
+        RequireEdit(ctx, doc.Client!.ManagerId, "Клиента");
+        if (doc.Status == CrmSaleDocumentStatus.Cancelled)
+        {
+            throw new FieldConflictException($"Продажа {doc.Number} отменена — исправлять нечего.");
+        }
+
+        await RequireNotServiceSaleAsync(doc.ServiceTicketId, ct);
+        var lines = input.Lines ?? [];
+        var current = doc.Lines.Where(l => l.CancelledAt == null).OrderBy(l => l.LineNo).ToList();
+        var inPlace = input.ClientId == doc.ClientId && input.Date == doc.Date && lines.Count == current.Count
+                      && lines.Zip(current).All(x => x.First.ItemId == x.Second.ItemId
+                                                     && (x.Second.ItemId is null || (x.First.Quantity is { } q && Math.Round(q, 3) == x.Second.Quantity)));
+        if (!inPlace)
+        {
+            var corrected = await CorrectCoreAsync(ctx, id, input, ct);
+            await db.SaveChangesAsync(ct);
+            return Posted(corrected);
+        }
+
+        var reason = Reason(input.Reason, "исправления");
+        var before = Snapshot(doc);
+        var client = await db.CrmClients.Include(c => c.Directions).FirstAsync(c => c.Id == doc.ClientId, ct);
+        var due = DueDate(input.DueDate, doc.Date, client.PaymentTermDays);
+        var (document, notes) = (Text(input.DocumentNumber, 100, "Номер документа"), Text(input.Notes, 2000, "Примечание"));
+        var no = 0;
+        foreach (var (line, sale) in lines.Zip(current))
+        {
+            no++;
+            var what = lines.Count == 1 ? "" : $"Позиция {no}: ";
+            if (sale.ItemId is null)
+            {
+                sale.Article = Required(line.Article, 200, $"{what}Позиция".Trim());
+                sale.Unit = Text(line.Unit, 16, "Единица");
+                sale.Quantity = Positive(line.Quantity, $"{what}укажите количество.", $"{what}количество должно быть больше нуля.", 3);
+            }
+
+            if (line.Price is < 0 or >= MaxValue)
+            {
+                throw new FieldValidationException($"{what}цена указана неверно.");
+            }
+
+            sale.Price = line.Price is { } p ? Math.Round(p, 2) : null;
+            sale.Amount = Positive(line.Amount ?? (sale.Price is { } x ? sale.Quantity * x : null), $"{what}укажите цену или сумму.", $"{what}сумма должна быть больше нуля.", 2);
+            sale.DirectionId = await DictionaryAsync(line.DirectionId ?? input.DirectionId, CrmDictionaryKind.Direction, "Направление", sale.DirectionId, ct);
+            sale.ManagerId = await SaleManagerAsync(ctx, client.ManagerId, input.ManagerId, sale.ManagerId, ct);
+            (sale.DueDate, sale.DocumentNumber, sale.Notes) = (due, document, Text(line.Notes, 2000, "Примечание") ?? notes);
+        }
+
+        var after = Snapshot(doc);
+        if (JsonSerializer.Serialize(before, ChangeJson) == JsonSerializer.Serialize(after, ChangeJson))
+        {
+            return Posted(doc);
+        }
+
+        var now = clock.GetUtcNow();
+        foreach (var sale in current)
+        {
+            sale.UpdatedAt = now;
+        }
+
+        doc.UpdatedAt = now;
+        TouchClient(client, doc.Date, current.Select(l => l.DirectionId));
+        Change(ctx, CrmChanges.Sale, doc.Id, CrmChanges.Update, doc.ClientId, reason, before, after);
+        Audit(ctx, "crm.sale.update", "crm.client", doc.ClientId, new { Sale = doc.Id, doc.Number, Amount = current.Sum(l => l.Amount), reason });
+        await db.SaveChangesAsync(ct);
+        return Posted(doc);
+    });
+
     private async Task<CrmSaleDocument> CorrectCoreAsync(CrmContext ctx, Guid id, CrmSaleDocumentInput input, CancellationToken ct)
     {
         var old = await SaleDocumentAsync(id, ct);
@@ -160,7 +248,8 @@ public sealed partial class CrmService
             CancelledBy = d.CancelledBy == null ? null : new CrmRef(d.CancelledBy.Id, d.CancelledBy.FullName),
             CreatedBy = d.CreatedBy == null ? null : new CrmRef(d.CreatedBy.Id, d.CreatedBy.FullName),
             Lines = d.Lines.OrderBy(l => l.LineNo).Select(l => new CrmSaleDocumentLine(l.Id, l.Item == null ? null : new CrmRef(l.Item.Id, l.Item.Sku + " " + l.Item.Name),
-                l.Article, l.Quantity, l.Unit, l.Price, l.Amount, l.Direction == null ? null : new CrmRef(l.Direction.Id, l.Direction.Name), l.DueDate, l.Notes)).ToList(),
+                l.Article, l.Quantity, l.Unit, l.Price, l.Amount, l.Direction == null ? null : new CrmRef(l.Direction.Id, l.Direction.Name), l.DueDate, l.Notes,
+                l.DocumentNumber, l.Manager == null ? null : new CrmRef(l.Manager.Id, l.Manager.FullName))).ToList(),
         }).FirstOrDefaultAsync(ct) ?? throw new FieldNotFoundException("Продажа не найдена.");
         var stockIds = new[] { doc.StockDocumentId, doc.ReversalDocumentId }.OfType<Guid>().ToList();
         var stockNumbers = await db.ProcurementStockDocuments.AsNoTracking().Where(d => stockIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Number, ct);
@@ -461,7 +550,8 @@ public sealed partial class CrmService
         Client = doc.Client?.Name,
         Amount = Plain(doc.Lines.Sum(l => l.Amount)),
         Lines = doc.Lines.OrderBy(l => l.LineNo)
-            .Select(l => new { l.Article, Quantity = Plain(l.Quantity), l.Unit, Price = Plain(l.Price), Amount = Plain(l.Amount), l.DueDate, l.DocumentNumber, l.Notes }).ToList(),
+            .Select(l => new { l.Article, Quantity = Plain(l.Quantity), l.Unit, Price = Plain(l.Price), Amount = Plain(l.Amount), l.DueDate, l.DocumentNumber, l.Notes, l.DirectionId, l.ManagerId })
+            .ToList(),
     };
 
     /// <summary>Снимок строки журнала для журнала исправлений.</summary>

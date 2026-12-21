@@ -243,7 +243,35 @@ export const formKey = () => crypto.randomUUID();
 export type SalePage = Page<SaleRow> & { quantity: number; amount: number; debt: number; overdue: number };
 
 export type SaleArticle = { article: string; unit: string | null; price: number | null; directionId: string | null; count: number };
-export type SaleForm = { articles: SaleArticle[]; defaultTermDays: number; clientTermDays: number | null; clientDirections: string[] };
+export type SaleForm = { articles: SaleArticle[]; defaultTermDays: number; clientTermDays: number | null; clientDirections: string[]; client?: SaleClient | null };
+
+/**
+ * Клиент в окне отгрузки: долг и просрочка на сегодня — тем же расчётом, что «Долги»; дней просрочки самой старой неоплаченной отгрузки;
+ * отсрочка — своя по договору (ownTerm) или обычная; менеджер — продавец по умолчанию.
+ */
+export type SaleClient = { id: string; name: string; debt: number; overdue: number; daysOverdue: number; termDays: number; ownTerm: boolean; manager: Ref | null };
+
+/** Позиция проведённой продажи: товар склада (item — «артикул название») или позиция без склада. */
+export type SaleDocumentLine = {
+  id: string;
+  item: Ref | null;
+  article: string;
+  quantity: number;
+  unit: string | null;
+  price: number | null;
+  amount: number;
+  direction: Ref | null;
+  dueDate: string;
+  notes: string | null;
+  documentNumber: string | null;
+  manager: Ref | null;
+};
+
+/** Продажа (отгрузка) целиком — для окна отгрузки при исправлении. */
+export type SaleDocumentView = { id: string; number: string; client: Ref; date: string; status: "Posted" | "Cancelled"; amount: number; lines: SaleDocumentLine[]; canEdit: boolean };
+
+/** Проведённая продажа: id, номер, первая строка журнала. */
+export type SalePosted = { id: string; number: string; firstLineId: string };
 
 export type ReceiptRow = {
   id: string;
