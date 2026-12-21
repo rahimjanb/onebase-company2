@@ -34,7 +34,7 @@ public sealed partial class CrmService
         var s = await QuoteSettingsEntityAsync(ct);
         var rates = await db.FinanceRates.AsNoTracking().Where(r => r.Currency == "EUR" || r.Currency == "USD").ToDictionaryAsync(r => r.Currency, r => r.Rate, ct);
         return new CrmQuoteSettingsView(Supplier(s), s.VatPercent, s.MarginPercent, s.DutyPercent, s.RoundTo, s.PaymentTerms, s.DeliveryTime, s.DeliveryTerms,
-            s.ValidDays, rates.TryGetValue("EUR", out var eur) ? eur : null, rates.TryGetValue("USD", out var usd) ? usd : null, ctx.Manages);
+            s.ValidDays, rates.TryGetValue("EUR", out var eur) ? eur : null, rates.TryGetValue("USD", out var usd) ? usd : null, ctx.Manages, s.Warranty);
     }
 
     /// <summary>Реквизиты и значения по умолчанию — руководитель продаж.</summary>
@@ -84,6 +84,7 @@ public sealed partial class CrmService
         s.PaymentTerms = Text(input.PaymentTerms, 500, "Условия оплаты");
         s.DeliveryTime = Text(input.DeliveryTime, 500, "Срок поставки");
         s.DeliveryTerms = Text(input.DeliveryTerms, 500, "Условия поставки");
+        s.Warranty = Text(input.Warranty, 500, "Гарантия");
         s.ValidDays = input.ValidDays is null or 0 ? null
             : input.ValidDays is > 0 and <= 365 ? input.ValidDays : throw new FieldValidationException("Срок действия — от 1 до 365 дней или до конца месяца.");
         s.UpdatedAt = clock.GetUtcNow();
@@ -103,42 +104,74 @@ public sealed partial class CrmService
 
     // ---------- Заготовка ----------
 
-    /// <summary>Новое КП: следующий номер за сегодня, срок действия, покупатель и оборудование клиента, параметры по умолчанию.</summary>
-    public async Task<CrmQuoteDraft> QuoteDraftAsync(CrmContext ctx, Guid? clientId, CancellationToken ct)
+    /// <summary>
+    /// Новое КП: следующий номер за сегодня, срок действия, покупатель (юр. название клиента, иначе название) и город, карточка и оборудование
+    /// клиента, параметры по умолчанию. Тот, кто не видит себестоимость, не получает маржу по умолчанию.
+    /// </summary>
+    public async Task<CrmQuoteDraft> QuoteDraftAsync(CrmContext ctx, Guid? clientId, CancellationToken ct, bool seesCost = true)
     {
         var settings = await QuoteSettingsAsync(ctx, ct);
+        if (!seesCost)
+        {
+            settings = settings with { MarginPercent = 0 };
+        }
+
         var date = Today;
         var number = await NextQuoteNumberAsync(date, ct);
-        CrmRef? client = null;
-        string? buyer = null, city = null;
-        List<CrmQuoteEquipment> equipment = [];
+        CrmQuoteClient? card = null;
         if (clientId is { } id)
         {
-            var c = await db.CrmClients.AsNoTracking().Where(x => x.Id == id).Select(x => new { x.Id, x.Name, Region = x.Region == null ? null : x.Region.Name })
-                .FirstOrDefaultAsync(ct) ?? throw new FieldNotFoundException("Клиент не найден.");
-            client = new CrmRef(c.Id, c.Name);
-            buyer = c.Name;
-            city = c.Region;
-            equipment = await QuoteEquipmentAsync(id, ct);
+            card = await QuoteClientAsync(id, ct);
         }
 
         var days = await db.CrmQuoteSettings.AsNoTracking().Where(s => s.Id == 1).Select(s => s.ValidDays).FirstOrDefaultAsync(ct);
-        return new CrmQuoteDraft(number, date, CrmQuoteMath.ValidUntil(date, days), client, buyer, city, equipment, settings);
+        return new CrmQuoteDraft(number, date, CrmQuoteMath.ValidUntil(date, days), card is null ? null : new CrmRef(card.Id, card.Name),
+            card is null ? null : card.LegalName ?? card.Name, card?.City, card?.Equipment ?? [], settings, card, seesCost);
     }
 
-    /// <summary>Оборудование клиента для шапки КП: «Производитель Модель, S/N серийный».</summary>
+    /// <summary>Карточка клиента в КП: название, юр. название, ИНН, город, статус, оборудование и дата последнего КП (кроме отменённых).</summary>
+    public async Task<CrmQuoteClient> QuoteClientAsync(Guid clientId, CancellationToken ct)
+    {
+        var c = await db.CrmClients.AsNoTracking().Where(x => x.Id == clientId)
+            .Select(x => new { x.Id, x.Name, x.LegalName, x.Inn, City = x.Region == null ? null : x.Region.Name, x.Status })
+            .FirstOrDefaultAsync(ct) ?? throw new FieldNotFoundException("Клиент не найден.");
+        var equipment = await QuoteEquipmentAsync(clientId, ct);
+        var last = await db.CrmQuotes.AsNoTracking().Where(q => q.ClientId == clientId && q.Status != CrmQuoteStatus.Cancelled)
+            .MaxAsync(q => (DateOnly?)q.Date, ct);
+        return new CrmQuoteClient(c.Id, c.Name, string.IsNullOrWhiteSpace(c.LegalName) ? null : c.LegalName.Trim(), c.Inn, c.City, c.Status.ToString(),
+            equipment.Count, last, equipment);
+    }
+
+    /// <summary>
+    /// Оборудование клиента для шапки КП: «Производитель Модель, S/N серийный»; для выбора — «Модель · S/N»; в «Оборудование в КП» — тип из
+    /// каталога моделей (если модель там есть) и модель.
+    /// </summary>
     public async Task<List<CrmQuoteEquipment>> QuoteEquipmentAsync(Guid clientId, CancellationToken ct)
     {
         var rows = await db.CrmEquipment.AsNoTracking().Where(e => e.ClientId == clientId)
             .OrderByDescending(e => e.InUse).ThenBy(e => e.Model)
-            .Select(e => new { e.Id, Manufacturer = e.Manufacturer == null ? null : e.Manufacturer.Name, e.Model, e.SerialNumber, e.WarrantyUntil })
+            .Select(e => new { e.Id, e.ManufacturerId, Manufacturer = e.Manufacturer == null ? null : e.Manufacturer.Name, e.Model, e.SerialNumber, e.WarrantyUntil })
             .ToListAsync(ct);
-        return rows.Select(e => new CrmQuoteEquipment(e.Id, EquipmentLine(e.Manufacturer, e.Model, e.SerialNumber), e.WarrantyUntil)).ToList();
+        var models = rows.Select(r => r.Model.ToLower()).Distinct().ToList();
+        var types = await db.CrmCatalogModels.AsNoTracking().Where(m => m.Type != null && models.Contains(m.Model.ToLower()))
+            .Select(m => new { m.ManufacturerId, Model = m.Model.ToLower(), m.Type }).ToListAsync(ct);
+        return rows.Select(e =>
+        {
+            var name = EquipmentName(e.Manufacturer, e.Model);
+            var type = (types.FirstOrDefault(t => t.Model == e.Model.ToLower() && t.ManufacturerId == e.ManufacturerId)
+                        ?? types.FirstOrDefault(t => t.Model == e.Model.ToLower()))?.Type?.Trim();
+            var label = string.IsNullOrWhiteSpace(e.SerialNumber) ? name : $"{name} · S/N {e.SerialNumber}";
+            var print = string.IsNullOrEmpty(type) || name.StartsWith(type, StringComparison.OrdinalIgnoreCase) ? name : $"{type} {name}";
+            return new CrmQuoteEquipment(e.Id, EquipmentLine(e.Manufacturer, e.Model, e.SerialNumber), e.WarrantyUntil, label, print);
+        }).ToList();
     }
+
+    private static string EquipmentName(string? manufacturer, string model) =>
+        string.IsNullOrWhiteSpace(manufacturer) || model.StartsWith(manufacturer, StringComparison.OrdinalIgnoreCase) ? model : $"{manufacturer} {model}";
 
     private static string EquipmentLine(string? manufacturer, string model, string? serial)
     {
-        var name = string.IsNullOrWhiteSpace(manufacturer) || model.StartsWith(manufacturer, StringComparison.OrdinalIgnoreCase) ? model : $"{manufacturer} {model}";
+        var name = EquipmentName(manufacturer, model);
         return string.IsNullOrWhiteSpace(serial) ? name : $"{name}, S/N {serial}";
     }
 
@@ -204,7 +237,14 @@ public sealed partial class CrmService
         return new CrmQuotePage(items, total, page, size);
     }
 
-    public async Task<CrmQuoteView> GetQuoteAsync(CrmContext ctx, Guid id, CancellationToken ct)
+    /// <summary>
+    /// КП для формы и просмотра. Себестоимость, маржа и прибыль строк считаются заново по сохранённым закупкам и параметрам. Строки без своей
+    /// маржи получают маржу КП; строка, у которой сохранённая цена не совпадает с расчётной (КП до ТЗ «Новое КП» или курс поменялся), приходит
+    /// как «цена вручную» с прежней ценой — цены и итоги КП не меняются. Тому, кто не видит себестоимость (seesCost = false): без закупки,
+    /// маржи, себестоимости, прибыли и суммы сертификата и логистики (и без снимков «было/стало» в журнале), с нижней границей цены строки —
+    /// цена с маржой КП. Пошлина и курсы видны: это не себестоимость.
+    /// </summary>
+    public async Task<CrmQuoteView> GetQuoteAsync(CrmContext ctx, Guid id, CancellationToken ct, bool seesCost = true)
     {
         var quote = await db.CrmQuotes.AsNoTracking().Include(x => x.Client).Include(x => x.Manager).Include(x => x.CreatedBy).Include(x => x.CancelledBy)
             .Include(x => x.Lines).ThenInclude(l => l.Item).FirstOrDefaultAsync(x => x.Id == id, ct)
@@ -213,24 +253,84 @@ public sealed partial class CrmService
         CrmRef? copiedFrom = quote.CopiedFromId is { } from
             ? await db.CrmQuotes.AsNoTracking().Where(x => x.Id == from).Select(x => new CrmRef(x.Id, x.Number)).FirstOrDefaultAsync(ct)
             : null;
-        var lines = quote.Lines.OrderBy(l => l.LineNo).Select(l => new CrmQuoteLineView(l.Id, l.LineNo, l.Source.ToString(), l.ItemId, l.Item?.Sku, l.Article, l.Name,
-            Plain(l.Quantity), l.Unit, Plain(l.UnitCost), l.CostCurrency, Plain(l.MarginPercent), Plain(l.PriceOverride), Plain(l.LandedCost), Plain(l.Price), Plain(l.Amount),
-            l.LandedCost is { } c && l.Price > 0 ? Math.Round((l.Price - c) / l.Price * 100m, 1) : null)).ToList();
+        CrmRef? ticket = quote.ServiceTicketId is { } ticketId
+            ? await db.CrmServiceTickets.AsNoTracking().Where(x => x.Id == ticketId).Select(x => new { x.Id, x.Number }).FirstOrDefaultAsync(ct) is { } t ? new CrmRef(t.Id, $"№{t.Number}") : null
+            : null;
+        var ordered = quote.Lines.OrderBy(l => l.LineNo).ToList();
+        var (calc, overrides) = Recalculate(quote, ordered);
+        var lines = ordered.Select((l, i) =>
+        {
+            var r = calc?.Lines[i];
+            var landed = r is null ? l.LandedCost : r.LandedCost;
+            decimal? margin = r is null ? (l.LandedCost is { } c && l.Price > 0 ? Math.Round((l.Price - c) / l.Price * 100m, 1) : null) : r.Margin;
+            var view = new CrmQuoteLineView(l.Id, l.LineNo, l.Source.ToString(), l.ItemId, l.Item?.Sku, l.Article, l.Name, Plain(l.Quantity), l.Unit, Plain(l.UnitCost),
+                l.CostCurrency, Plain(l.MarginPercent ?? quote.MarginPercent), Plain(overrides[i]), Plain(landed), Plain(l.Price), Plain(l.Amount), margin,
+                r?.Profit is { } profit ? Plain(profit) : null);
+            return seesCost ? view : view with
+            {
+                UnitCost = null, MarginPercent = null, LandedCost = null, Margin = null, Profit = null,
+                PriceFloor = landed is { } floor ? CrmQuoteMath.PriceAt(floor, quote.MarginPercent, quote.RoundTo) : null,
+            };
+        }).ToList();
         var costed = quote.Lines.Where(l => l.LandedCost != null).Sum(l => l.Amount);
-        decimal? margin = costed > 0 ? Math.Round((costed - quote.CostTotal) / costed * 100m, 1) : null;
+        decimal? quoteMargin = calc is not null ? calc.Margin : costed > 0 ? Math.Round((costed - quote.CostTotal) / costed * 100m, 1) : null;
         var changes = await ChangesAsync(CrmChanges.Quote, [id], ct);
+        if (!seesCost)
+        {
+            changes = changes.Select(c => c with { Before = null, After = null }).ToList();
+        }
+
         return new CrmQuoteView(quote.Id, quote.Number, quote.Date, quote.ValidUntil, quote.Status.ToString(), new CrmRef(quote.ClientId, quote.Client!.Name),
-            quote.EquipmentId, quote.BuyerName, quote.BuyerCity, quote.EquipmentText, Plain(quote.VatPercent), Plain(quote.MarginPercent), Plain(quote.DutyPercent),
-            Plain(quote.RoundTo), Plain(quote.EurRate), Plain(quote.UsdRate), Plain(quote.OrderOverhead), quote.OverheadCurrency, quote.PaymentTerms,
-            quote.DeliveryTime, quote.DeliveryTerms, quote.Notes, Plain(quote.Subtotal), Plain(quote.VatAmount), Plain(quote.Total), Plain(quote.CostTotal), margin,
-            supplier, quote.Manager is { } m ? new CrmRef(m.Id, m.FullName) : null, quote.CreatedBy is { } cb ? new CrmRef(cb.Id, cb.FullName) : null,
+            quote.EquipmentId, quote.BuyerName, quote.BuyerCity, quote.EquipmentText, Plain(quote.VatPercent), seesCost ? Plain(quote.MarginPercent) : 0,
+            Plain(quote.DutyPercent), Plain(quote.RoundTo), Plain(quote.EurRate), Plain(quote.UsdRate), seesCost ? Plain(quote.OrderOverhead) : 0, quote.OverheadCurrency,
+            quote.PaymentTerms, quote.DeliveryTime, quote.DeliveryTerms, quote.Notes, Plain(quote.Subtotal), Plain(quote.VatAmount), Plain(quote.Total),
+            seesCost ? Plain(calc?.CostTotal ?? quote.CostTotal) : 0, seesCost ? quoteMargin : null, supplier,
+            quote.Manager is { } m ? new CrmRef(m.Id, m.FullName) : null, quote.CreatedBy is { } cb ? new CrmRef(cb.Id, cb.FullName) : null,
             quote.CreatedAt, quote.SentAt, quote.CancelledAt, quote.CancelledBy is { } x ? new CrmRef(x.Id, x.FullName) : null, quote.CancelReason, copiedFrom,
-            CanEdit(ctx, quote.Client.ManagerId) && quote.Status != CrmQuoteStatus.Cancelled, lines, changes);
+            CanEdit(ctx, quote.Client.ManagerId) && quote.Status != CrmQuoteStatus.Cancelled, lines, changes, quote.Warranty, quote.Remark, ticket, seesCost,
+            seesCost && calc?.Profit is { } p ? Plain(p) : null, seesCost ? calc?.Markup : null);
+    }
+
+    /// <summary>
+    /// Пересчёт сохранённого КП для формы: маржа строки — своя или маржа КП; строка без цены вручную, у которой сохранённая цена не равна
+    /// расчётной, становится «ценой вручную» с сохранённой ценой. Расчёт не сходится (нет курса и т. п.) — null и цены вручную как есть.
+    /// </summary>
+    private static (QuoteCalcResult? Calc, decimal?[] Overrides) Recalculate(CrmQuote quote, IReadOnlyList<CrmQuoteLine> lines)
+    {
+        var overrides = lines.Select(l => l.PriceOverride).ToArray();
+        if (lines.Count == 0)
+        {
+            return (null, overrides);
+        }
+
+        var p = new QuoteCalcParams(quote.MarginPercent, quote.DutyPercent, quote.RoundTo, quote.VatPercent, quote.EurRate, quote.UsdRate, quote.OrderOverhead,
+            quote.OverheadCurrency);
+        QuoteCalcResult Run() => CrmQuoteMath.Calculate(p, lines.Select((l, i) => new QuoteCalcLine(l.Source, l.Quantity, l.UnitCost, l.CostCurrency,
+            l.MarginPercent ?? quote.MarginPercent, overrides[i])).ToList());
+        try
+        {
+            var calc = Run();
+            var changed = false;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                if (overrides[i] is null && calc.Lines[i].Price != lines[i].Price)
+                {
+                    overrides[i] = lines[i].Price;
+                    changed = true;
+                }
+            }
+
+            return (changed ? Run() : calc, overrides);
+        }
+        catch (FieldValidationException)
+        {
+            return (null, lines.Select(l => l.PriceOverride).ToArray());
+        }
     }
 
     // ---------- Создание и правка ----------
 
-    public Task<Guid> CreateQuoteAsync(CrmContext ctx, CrmQuoteInput input, CancellationToken ct) => stock.RetryAsync(async () =>
+    public Task<Guid> CreateQuoteAsync(CrmContext ctx, CrmQuoteInput input, CancellationToken ct, bool seesCost = true) => stock.RetryAsync(async () =>
     {
         var client = await db.CrmClients.FirstOrDefaultAsync(c => c.Id == (input.ClientId ?? Guid.Empty), ct)
             ?? throw new FieldValidationException("Выберите клиента.");
@@ -239,7 +339,7 @@ public sealed partial class CrmService
         {
             Number = "", BuyerName = client.Name, ClientId = client.Id, ManagerId = client.ManagerId ?? ctx.UserId, CreatedById = ctx.UserId,
         };
-        await ApplyQuoteAsync(quote, input, client.Name, ct);
+        await ApplyQuoteAsync(quote, input, client.Name, ct, seesCost);
         db.CrmQuotes.Add(quote);
         Audit(ctx, "crm.quote.create", "crm.quote", quote.Id, new { quote.Number, quote.Total });
         await db.SaveChangesAsync(ct);
@@ -250,7 +350,7 @@ public sealed partial class CrmService
     /// Черновик правится свободно; выставленное, принятое и отказное КП — с причиной (было/стало — в журнале). Отменённое не правится. КП по
     /// сервисной заявке — только цены, маржа и условия (позиции — из заявки); правка попадает в историю заявки.
     /// </summary>
-    public Task UpdateQuoteAsync(CrmContext ctx, Guid id, CrmQuoteInput input, CancellationToken ct) => stock.RetryAsync(async () =>
+    public Task UpdateQuoteAsync(CrmContext ctx, Guid id, CrmQuoteInput input, CancellationToken ct, bool seesCost = true) => stock.RetryAsync(async () =>
     {
         var quote = await QuoteForEditAsync(ctx, id, ct);
         if (quote.Status == CrmQuoteStatus.Cancelled)
@@ -268,7 +368,7 @@ public sealed partial class CrmService
         var reason = issued ? Reason(input.Reason, "исправления выставленного КП") : null;
         var before = issued ? QuoteSnapshot(quote) : null;
         var costs = quote.ServiceTicketId is null ? null : quote.Lines.ToDictionary(l => l.Id, l => (l.UnitCost, l.CostCurrency));
-        await ApplyQuoteAsync(quote, input, quote.Client!.Name, ct);
+        await ApplyQuoteAsync(quote, input, quote.Client!.Name, ct, seesCost);
         quote.UpdatedAt = clock.GetUtcNow();
         if (issued)
         {
@@ -423,7 +523,7 @@ public sealed partial class CrmService
             source.EquipmentText, source.VatPercent, source.MarginPercent, source.DutyPercent, source.RoundTo, settings.EurRate ?? source.EurRate,
             settings.UsdRate ?? source.UsdRate, source.OrderOverhead, source.OverheadCurrency, source.PaymentTerms, source.DeliveryTime, source.DeliveryTerms,
             source.Notes, source.Lines.OrderBy(l => l.LineNo).Select(l => new CrmQuoteLineInput(l.ItemId, l.Source.ToString(), l.Article, l.Name, l.Quantity, l.Unit,
-                l.UnitCost, l.CostCurrency, l.MarginPercent, l.PriceOverride)).ToList());
+                l.UnitCost, l.CostCurrency, l.MarginPercent, l.PriceOverride)).ToList(), null, source.Warranty, source.Remark);
         var quote = new CrmQuote
         {
             Number = "", BuyerName = source.BuyerName, ClientId = source.ClientId, ManagerId = source.Client.ManagerId ?? ctx.UserId, CreatedById = ctx.UserId,
@@ -444,9 +544,14 @@ public sealed partial class CrmService
         return quote;
     }
 
-    /// <summary>Поля и строки из формы, расчёт цен и итогов. Номер — новый (пусто) или свой, уникальный в пределах даты.</summary>
-    private async Task ApplyQuoteAsync(CrmQuote quote, CrmQuoteInput input, string clientName, CancellationToken ct)
+    /// <summary>
+    /// Поля и строки из формы, расчёт цен и итогов. Номер — новый (пусто) или свой, уникальный в пределах даты. Тот, кто не видит
+    /// себестоимость (seesCost = false), не меняет маржу, пошлину, округление и логистику КП, закупку и маржу сохранённых строк (берутся из
+    /// строки по Id); позиции склада без закупки получают последнюю цену прихода; цена вручную — не ниже цены с маржой КП.
+    /// </summary>
+    private async Task ApplyQuoteAsync(CrmQuote quote, CrmQuoteInput input, string clientName, CancellationToken ct, bool seesCost = true)
     {
+        var isNew = quote.Number == "";
         var date = input.Date ?? Today;
         if (date < new DateOnly(2000, 1, 1) || date > Today.AddDays(366))
         {
@@ -491,17 +596,32 @@ public sealed partial class CrmService
         quote.BuyerCity = Text(input.BuyerCity, 300, "Город");
         quote.EquipmentText = Text(input.EquipmentText, 500, "Оборудование");
         quote.VatPercent = Percent(input.VatPercent, CrmQuoteSettings.DefaultVat, 0, 50, "НДС");
-        quote.MarginPercent = Percent(input.MarginPercent, CrmQuoteSettings.DefaultMargin, 0, CrmQuoteMath.MaxMargin, "Маржа");
-        quote.DutyPercent = Percent(input.DutyPercent, CrmQuoteSettings.DefaultDuty, 0, 100, "Пошлина");
-        quote.RoundTo = RoundStep(input.RoundTo ?? CrmQuoteSettings.DefaultRoundTo);
+        if (seesCost)
+        {
+            quote.MarginPercent = Percent(input.MarginPercent, CrmQuoteSettings.DefaultMargin, 0, CrmQuoteMath.MaxMargin, "Маржа");
+            quote.DutyPercent = Percent(input.DutyPercent, CrmQuoteSettings.DefaultDuty, 0, 100, "Пошлина");
+            quote.RoundTo = RoundStep(input.RoundTo ?? CrmQuoteSettings.DefaultRoundTo);
+            quote.OrderOverhead = input.OrderOverhead is null or 0 ? 0
+                : input.OrderOverhead > 0 ? Math.Round(input.OrderOverhead.Value, 2) : throw new FieldValidationException("Сертификат и логистика — не меньше нуля.");
+            quote.OverheadCurrency = Currency(input.OverheadCurrency, "EUR", "Сертификат и логистика");
+        }
+        else if (isNew)
+        {
+            var defaults = await QuoteSettingsEntityAsync(ct);
+            quote.MarginPercent = defaults.MarginPercent;
+            quote.DutyPercent = defaults.DutyPercent;
+            quote.RoundTo = defaults.RoundTo;
+            quote.OrderOverhead = 0;
+            quote.OverheadCurrency = "EUR";
+        }
+
         quote.EurRate = Rate(input.EurRate, "Курс EUR");
         quote.UsdRate = Rate(input.UsdRate, "Курс USD");
-        quote.OrderOverhead = input.OrderOverhead is null or 0 ? 0
-            : input.OrderOverhead > 0 ? Math.Round(input.OrderOverhead.Value, 2) : throw new FieldValidationException("Сертификат и логистика — не меньше нуля.");
-        quote.OverheadCurrency = Currency(input.OverheadCurrency, "EUR", "Сертификат и логистика");
         quote.PaymentTerms = Text(input.PaymentTerms, 500, "Условия оплаты");
         quote.DeliveryTime = Text(input.DeliveryTime, 500, "Срок поставки");
         quote.DeliveryTerms = Text(input.DeliveryTerms, 500, "Условия поставки");
+        quote.Warranty = Text(input.Warranty, 500, "Гарантия");
+        quote.Remark = Text(input.Remark, 2000, "Примечание");
         quote.Notes = Text(input.Notes, 2000, "Заметка");
 
         var lines = input.Lines ?? [];
@@ -517,17 +637,38 @@ public sealed partial class CrmService
 
         var itemIds = lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
         var items = await db.ProcurementItems.AsNoTracking().Where(i => itemIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
+        var saved = quote.Lines.ToDictionary(l => l.Id);
+        var stockCosts = seesCost ? new Dictionary<Guid, decimal?>() : await LastIncomingCostsAsync(itemIds, ct);
+        var previous = new CrmQuoteLine?[lines.Count];
         var parsed = new List<CrmQuoteLine>(lines.Count);
         for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
             var what = $"Строка {i + 1}";
+            var before = previous[i] = line.Id is { } lineId ? saved.GetValueOrDefault(lineId) : null;
             var item = line.ItemId is { } itemId ? items.GetValueOrDefault(itemId) ?? throw new FieldValidationException($"{what}: позиция склада не найдена.") : null;
             var source = Parse<CrmQuoteLineSource>(line.Source, $"{what}: откуда") ?? (item is null ? CrmQuoteLineSource.Order : CrmQuoteLineSource.Stock);
             var quantity = line.Quantity is > 0 ? Math.Round(line.Quantity.Value, 3) : throw new FieldValidationException($"{what}: количество должно быть больше нуля.");
             if (line.UnitCost is < 0)
             {
                 throw new FieldValidationException($"{what}: закупка — не меньше нуля.");
+            }
+
+            // Не видит себестоимость: закупка и маржа сохранённой строки — прежние; новая позиция склада — последняя цена прихода, маржа — КП.
+            var unitCost = line.UnitCost;
+            var costCurrency = line.CostCurrency;
+            var margin = line.MarginPercent;
+            if (!seesCost)
+            {
+                margin = before?.MarginPercent;
+                if (unitCost is null && before is not null && before.ItemId == item?.Id)
+                {
+                    (unitCost, costCurrency) = (before.UnitCost, before.CostCurrency);
+                }
+                else if (unitCost is null && source == CrmQuoteLineSource.Stock && item is not null)
+                {
+                    (unitCost, costCurrency) = (stockCosts.GetValueOrDefault(item.Id), "UZS");
+                }
             }
 
             parsed.Add(new CrmQuoteLine
@@ -539,9 +680,9 @@ public sealed partial class CrmService
                 Name = Text(line.Name, 500, $"{what}: наименование") ?? item?.Name ?? throw new FieldValidationException($"{what}: укажите наименование."),
                 Quantity = quantity,
                 Unit = Text(line.Unit, 16, $"{what}: единица") ?? "шт.",
-                UnitCost = line.UnitCost is { } cost && cost > 0 ? Math.Round(cost, 4) : null,
-                CostCurrency = Currency(line.CostCurrency, source == CrmQuoteLineSource.Order ? "EUR" : "UZS", what),
-                MarginPercent = line.MarginPercent is { } m ? Percent(m, m, 0, CrmQuoteMath.MaxMargin, $"{what}: маржа") : null,
+                UnitCost = unitCost is { } cost && cost > 0 ? Math.Round(cost, 4) : null,
+                CostCurrency = Currency(costCurrency, source == CrmQuoteLineSource.Order ? "EUR" : "UZS", what),
+                MarginPercent = margin is { } m ? Percent(m, m, CrmQuoteMath.MinLineMargin, CrmQuoteMath.MaxMargin, $"{what}: маржа") : null,
                 PriceOverride = line.PriceOverride,
             });
         }
@@ -556,6 +697,18 @@ public sealed partial class CrmService
             parsed[i].Price = calc.Lines[i].Price;
             parsed[i].Amount = calc.Lines[i].Amount;
             parsed[i].PriceOverride = parsed[i].PriceOverride is null ? null : calc.Lines[i].Price;
+            // Нижняя граница цены для того, кто не видит себестоимость: не ниже цены с маржой КП (проверяется новая или изменённая цена;
+            // прежняя цена строки — в том числе старого КП, пришедшая «ценой вручную», — проходит как есть).
+            if (!seesCost && parsed[i].PriceOverride is { } price && calc.Lines[i].LandedCost is { } landed
+                && !(previous[i] is { } prev && (price == prev.PriceOverride || price == prev.Price)))
+            {
+                var floor = CrmQuoteMath.PriceAt(landed, quote.MarginPercent, quote.RoundTo);
+                if (price < floor)
+                {
+                    throw new FieldValidationException(
+                        $"Строка {i + 1}: цена — не ниже {OneBase.Application.Procurement.ProcurementRules.Money(floor)} сум (цена с маржой КП {Plain(quote.MarginPercent)} %).");
+                }
+            }
         }
 
         // Строки правятся на месте по номеру: без удаления и вставки той же строки в одной записи (уникальный номер строки в КП).
@@ -597,6 +750,19 @@ public sealed partial class CrmService
         quote.CostTotal = calc.CostTotal;
     }
 
+    /// <summary>Последняя цена прихода товаров склада, сум за единицу учёта (как в окне продажи).</summary>
+    private async Task<Dictionary<Guid, decimal?>> LastIncomingCostsAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken ct)
+    {
+        if (itemIds.Count == 0)
+        {
+            return [];
+        }
+
+        var incoming = await db.ProcurementStockMovements.AsNoTracking().Where(m => itemIds.Contains(m.ItemId) && m.UnitCost != null && m.Quantity > 0)
+            .OrderByDescending(m => m.CreatedAt).Take(2000).Select(m => new { m.ItemId, m.UnitCost }).ToListAsync(ct);
+        return incoming.GroupBy(m => m.ItemId).ToDictionary(g => g.Key, g => g.First().UnitCost);
+    }
+
     private static decimal? Rate(decimal? value, string what) =>
         value is null or 0 ? null : value > 0 && value < 10_000_000 ? Math.Round(value.Value, 4) : throw new FieldValidationException($"{what} — больше нуля.");
 
@@ -617,12 +783,15 @@ public sealed partial class CrmService
         Equipment = q.EquipmentText,
         Margin = Plain(q.MarginPercent),
         Vat = Plain(q.VatPercent),
+        Duty = Plain(q.DutyPercent),
         Eur = Plain(q.EurRate),
         Usd = Plain(q.UsdRate),
         Overhead = Plain(q.OrderOverhead),
         q.PaymentTerms,
         q.DeliveryTime,
         q.DeliveryTerms,
+        q.Warranty,
+        q.Remark,
         Total = Plain(q.Total),
         Lines = q.Lines.OrderBy(l => l.LineNo).Select(l => new
         {

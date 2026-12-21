@@ -242,6 +242,8 @@ internal static class CrmModel
             e.Property(x => x.PaymentTerms).HasMaxLength(500);
             e.Property(x => x.DeliveryTime).HasMaxLength(500);
             e.Property(x => x.DeliveryTerms).HasMaxLength(500);
+            e.Property(x => x.Warranty).HasMaxLength(500);
+            e.Property(x => x.Remark).HasMaxLength(2000);
             e.Property(x => x.Notes).HasMaxLength(2000);
             e.Property(x => x.Subtotal).HasPrecision(18, 2);
             e.Property(x => x.VatAmount).HasPrecision(18, 2);
@@ -319,6 +321,7 @@ internal static class CrmModel
             e.Property(x => x.PaymentTerms).HasMaxLength(500);
             e.Property(x => x.DeliveryTime).HasMaxLength(500);
             e.Property(x => x.DeliveryTerms).HasMaxLength(500);
+            e.Property(x => x.Warranty).HasMaxLength(500);
             e.HasOne<OneBase.Domain.Identity.User>().WithMany().HasForeignKey(x => x.UpdatedById).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuoteSettings_Users_UpdatedById");
         });
 

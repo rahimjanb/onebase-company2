@@ -169,8 +169,8 @@ public class UserRightsTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         var row = list.GetProperty("users").EnumerateArray().Single(u => u.GetProperty("id").GetGuid() == keeper);
         Assert.Equal((true, 2), (row.GetProperty("rightsCustom").GetBoolean(), row.GetProperty("rights").GetArrayLength()));
         Assert.Equal(UserRights.All.Count, list.GetProperty("rights").GetArrayLength());
-        // Группы: снабжение и склад, продажи (выгрузки Excel), настройки.
-        Assert.Equal([UserRights.Supply, UserRights.Sales, UserRights.Settings],
+        // Группы: снабжение и склад, продажи (выгрузки Excel), CRM (себестоимость и маржа в КП), настройки.
+        Assert.Equal([UserRights.Supply, UserRights.Sales, UserRights.Crm, UserRights.Settings],
             list.GetProperty("rightGroups").EnumerateArray().Select(g => g.GetProperty("key").GetString()).ToArray());
         Assert.Contains("Свои права изменить нельзя",
             Error(await Users(sp, keeper, [Permissions.UsersManage, .. KeeperRole, Permissions.QualityCheck]).Update(keeper,

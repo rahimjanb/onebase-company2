@@ -96,6 +96,12 @@ public static class Permissions
     public const string CrmManage = "crm.manage";
 
     /// <summary>
+    /// CRM: себестоимость, маржа, наценка и прибыль в КП (колонки спецификации, «Маржа по КП», закупочные цены в подсказках). Без него —
+    /// только цены клиенту; цена вручную — не ниже цены с маржой КП. Действует только вместе с crm.use.
+    /// </summary>
+    public const string CrmCost = "crm.cost";
+
+    /// <summary>
     /// «Товары»: остатки товаров по 1С, сколько месяцев хватит, когда заказать, залежавшиеся позиции, план закупок, пересчёты склада — смотреть.
     /// </summary>
     public const string GoodsRead = "goods.read";
@@ -149,6 +155,7 @@ public static class Permissions
         SalesExport,
         CrmUse,
         CrmManage,
+        CrmCost,
         GoodsRead,
         GoodsManage,
         GoodsCount,

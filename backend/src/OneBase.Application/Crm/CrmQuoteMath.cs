@@ -16,20 +16,36 @@ public sealed record QuoteCalcParams(
 
 public sealed record QuoteCalcLine(CrmQuoteLineSource Source, decimal Quantity, decimal? UnitCost, string CostCurrency, decimal? MarginPercent, decimal? PriceOverride);
 
-/// <summary>Строка после расчёта: себестоимость единицы (сум), цена и сумма (сум), фактическая маржа, %.</summary>
-public sealed record QuoteCalcLineResult(decimal? LandedCost, decimal Price, decimal Amount, decimal? Margin);
-
-/// <summary>Итоги КП: без НДС, НДС, с НДС, себестоимость позиций с закупкой, фактическая маржа по ним, %.</summary>
-public sealed record QuoteCalcResult(IReadOnlyList<QuoteCalcLineResult> Lines, decimal Subtotal, decimal VatAmount, decimal Total, decimal CostTotal, decimal? Margin);
+/// <summary>
+/// Строка после расчёта: себестоимость единицы (сум), цена и сумма (сум), фактическая маржа, % (после округления цены вверх — чуть выше
+/// заданной; у цены вручную — от цены), прибыль строки (сумма − себестоимость × количество), сум.
+/// </summary>
+public sealed record QuoteCalcLineResult(decimal? LandedCost, decimal Price, decimal Amount, decimal? Margin, decimal? Profit = null);
 
 /// <summary>
-/// Цена КП (со слов владельца, 17.12.2026). Все суммы — в сумах, целые.
+/// Итоги КП: без НДС, НДС, с НДС, себестоимость позиций с закупкой, фактическая маржа по ним, %; прибыль (выручка − себестоимость по
+/// позициям с закупкой) и наценка (прибыль ÷ себестоимость), %.
+/// </summary>
+public sealed record QuoteCalcResult(
+    IReadOnlyList<QuoteCalcLineResult> Lines,
+    decimal Subtotal,
+    decimal VatAmount,
+    decimal Total,
+    decimal CostTotal,
+    decimal? Margin,
+    decimal? Profit = null,
+    decimal? Markup = null);
+
+/// <summary>
+/// Цена КП (ТЗ «Новое КП», 21.12.2026; до него — со слов владельца, 17.12.2026). Промежуточные значения — без округления, в сумах.
 /// <list type="bullet">
 /// <item>Себестоимость единицы: закупка × курс валюты на дату КП.</item>
-/// <item>Под заказ: сертификат и логистика делятся между позициями под заказ пропорционально их закупочной стоимости (закупка × количество);
-/// пошлина — % от (закупка + доля).</item>
-/// <item>Цена = себестоимость ÷ (1 − маржа): 40 % — это маржа в цене, не наценка. Маржа — КП целиком или своя у строки.</item>
-/// <item>Цена округляется вверх до шага (1 000 сум), чтобы маржа не стала меньше заданной. Цена вручную — как есть (до сума).</item>
+/// <item>Под заказ: + пошлина — % от закупки; + доля сертификата и логистики: общая сумма делится между позициями под заказ
+/// пропорционально их закупке (закупка × количество), на единицу — доля ÷ количество.</item>
+/// <item>Цена = себестоимость ÷ (1 − маржа): маржа — в цене, не наценка. Маржа своя у каждой строки (null — маржа КП), может быть
+/// меньше нуля — строка в убыток.</item>
+/// <item>Цена округляется вверх до шага (1 000 сум), чтобы маржа не стала меньше заданной. Цена вручную — как есть (до сума): маржа строки
+/// считается от неё и не меняется с курсом, пошлиной и логистикой.</item>
 /// <item>Сумма строки = цена × количество; НДС — % от итога без НДС, сверху.</item>
 /// </list>
 /// </summary>
@@ -37,7 +53,11 @@ public static class CrmQuoteMath
 {
     public static readonly string[] Currencies = ["UZS", "EUR", "USD"];
 
+    /// <summary>Маржа КП (по умолчанию для новых строк и план) — от 0 до 95 %.</summary>
     public const decimal MaxMargin = 95m;
+
+    /// <summary>Маржа строки — от −100 до 95 %: ниже нуля — продажа в убыток (цена ниже себестоимости).</summary>
+    public const decimal MinLineMargin = -100m;
 
     public static QuoteCalcResult Calculate(QuoteCalcParams p, IReadOnlyList<QuoteCalcLine> lines)
     {
@@ -70,23 +90,16 @@ public static class CrmQuoteMath
             throw new FieldValidationException("Сертификат и логистика делятся на позиции под заказ — добавьте позицию «под заказ» с закупкой или уберите сумму.");
         }
 
-        var step = p.RoundTo > 0 ? p.RoundTo : 1m;
         var results = new QuoteCalcLineResult[lines.Count];
         decimal subtotal = 0, costTotal = 0, costedAmount = 0;
         for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
-            decimal? landed = unit[i];
-            if (line.Source == CrmQuoteLineSource.Order && unit[i] is { } u)
-            {
-                var share = overhead > 0 ? u * overhead / orderBase : 0m;
-                landed = (u + share) * (1 + p.DutyPercent / 100m);
-            }
-
+            var landed = Landed(line.Source, unit[i], p.DutyPercent, overhead, orderBase);
             var margin = line.MarginPercent ?? p.MarginPercent;
-            if (margin is < 0 or > MaxMargin)
+            if (margin is < MinLineMargin or > MaxMargin)
             {
-                throw new FieldValidationException($"Строка {i + 1}: маржа — от 0 до {MaxMargin} %.");
+                throw new FieldValidationException($"Строка {i + 1}: маржа — от {MinLineMargin} до {MaxMargin} %.");
             }
 
             decimal price;
@@ -100,7 +113,7 @@ public static class CrmQuoteMath
             }
             else if (landed is { } l)
             {
-                price = Math.Ceiling(l / (1 - margin / 100m) / step) * step;
+                price = PriceAt(l, margin, p.RoundTo);
                 if (price <= 0)
                 {
                     throw new FieldValidationException($"Строка {i + 1}: закупка должна быть больше нуля.");
@@ -113,20 +126,47 @@ public static class CrmQuoteMath
 
             var amount = Math.Round(price * line.Quantity, 0, MidpointRounding.AwayFromZero);
             subtotal += amount;
-            decimal? actual = null;
+            decimal? actual = null, profit = null;
             if (landed is { } lc)
             {
                 costTotal += lc * line.Quantity;
                 costedAmount += amount;
                 actual = Math.Round((price - lc) / price * 100m, 1);
+                profit = Math.Round(amount - lc * line.Quantity, 2);
             }
 
-            results[i] = new QuoteCalcLineResult(landed is { } r ? Math.Round(r, 2) : null, price, amount, actual);
+            results[i] = new QuoteCalcLineResult(landed is { } r ? Math.Round(r, 2) : null, price, amount, actual, profit);
         }
 
         var vat = Math.Round(subtotal * p.VatPercent / 100m, 0, MidpointRounding.AwayFromZero);
-        decimal? total = costedAmount > 0 ? Math.Round((costedAmount - costTotal) / costedAmount * 100m, 1) : null;
-        return new QuoteCalcResult(results, subtotal, vat, subtotal + vat, Math.Round(costTotal, 2), total);
+        decimal? total = null, totalProfit = null, markup = null;
+        if (costedAmount > 0)
+        {
+            total = Math.Round((costedAmount - costTotal) / costedAmount * 100m, 1);
+            totalProfit = Math.Round(costedAmount - costTotal, 2);
+            markup = costTotal > 0 ? Math.Round((costedAmount - costTotal) / costTotal * 100m, 1) : null;
+        }
+
+        return new QuoteCalcResult(results, subtotal, vat, subtotal + vat, Math.Round(costTotal, 2), total, totalProfit, markup);
+    }
+
+    /// <summary>Себестоимость единицы в сумах: под заказ — закупка + пошлина от закупки + доля сертификата и логистики на единицу.</summary>
+    private static decimal? Landed(CrmQuoteLineSource source, decimal? unit, decimal dutyPercent, decimal overhead, decimal orderBase)
+    {
+        if (unit is not { } u || source != CrmQuoteLineSource.Order)
+        {
+            return unit;
+        }
+
+        var share = overhead > 0 ? u * overhead / orderBase : 0m;
+        return u + u * dutyPercent / 100m + share;
+    }
+
+    /// <summary>Цена от маржи: себестоимость ÷ (1 − маржа), вверх до шага округления (0 — до сума).</summary>
+    public static decimal PriceAt(decimal landed, decimal margin, decimal roundTo)
+    {
+        var step = roundTo > 0 ? roundTo : 1m;
+        return Math.Ceiling(landed / (1 - margin / 100m) / step) * step;
     }
 
     private static decimal RateOf(string currency, QuoteCalcParams p, string what)

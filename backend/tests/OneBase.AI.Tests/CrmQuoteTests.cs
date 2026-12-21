@@ -9,8 +9,9 @@ using OneBase.Infrastructure.Persistence;
 namespace OneBase.AI.Tests;
 
 /// <summary>
-/// Цена КП (CrmQuoteMath): маржа в цене (÷ (1 − маржа)), доля сертификата и логистики пропорционально закупке, пошлина от закупки с долей,
-/// округление вверх до шага, цена вручную, НДС сверху, курсы; номер «ДД/ММ-N» и срок действия.
+/// Цена КП (CrmQuoteMath, ТЗ «Новое КП»): маржа в цене (÷ (1 − маржа)), своя у строки и может быть меньше нуля; пошлина — от закупки; доля
+/// сертификата и логистики пропорционально закупке; округление вверх до шага; цена вручную и маржа от неё; прибыль и наценка; НДС сверху;
+/// курсы; контрольный пример ТЗ; номер «ДД/ММ-N» и срок действия; курс ЦБ из ответа cbu.uz.
 /// </summary>
 public class CrmQuoteMathTests
 {
@@ -18,31 +19,88 @@ public class CrmQuoteMathTests
         new(margin, 10, roundTo, 12, eur, 12_800, overhead, "EUR");
 
     [Fact]
-    public void Order_parts_share_certificate_and_logistics_by_cost_then_duty_then_margin_in_price()
+    public void Order_parts_get_duty_on_purchase_and_share_of_certificate_and_logistics_then_margin_in_price()
     {
-        // Пример владельца: A 100 €, B 300 €, сертификат и логистика 80 € → доли 20 и 60; пошлина 10 % от (закупка + доля); маржа 40 % в цене.
+        // A 100 €, B 300 €, сертификат и логистика 80 € → доли 20 и 60; пошлина 10 % от закупки; маржа 40 % в цене.
         var r = CrmQuoteMath.Calculate(Params(overhead: 80), [
             new(CrmQuoteLineSource.Order, 1, 100, "EUR", null, null),
             new(CrmQuoteLineSource.Order, 1, 300, "EUR", null, null),
         ]);
-        Assert.Equal(1_848_000m, r.Lines[0].LandedCost);  // (100 + 20) × 1,1 = 132 € × 14 000
-        Assert.Equal(5_544_000m, r.Lines[1].LandedCost);  // (300 + 60) × 1,1 = 396 €
-        Assert.Equal(3_080_000m, r.Lines[0].Price);       // 132 € ÷ 0,6 = 220 €
-        Assert.Equal(9_240_000m, r.Lines[1].Price);       // 396 € ÷ 0,6 = 660 €
-        Assert.Equal((12_320_000m, 1_478_400m, 13_798_400m), (r.Subtotal, r.VatAmount, r.Total));
+        Assert.Equal(1_820_000m, r.Lines[0].LandedCost);  // 100 + 10 + 20 = 130 € × 14 000
+        Assert.Equal(5_460_000m, r.Lines[1].LandedCost);  // 300 + 30 + 60 = 390 €
+        Assert.Equal(3_034_000m, r.Lines[0].Price);       // 130 € ÷ 0,6 = 3 033 333,33 → вверх до тысячи
+        Assert.Equal(9_100_000m, r.Lines[1].Price);       // 390 € ÷ 0,6 = 650 €
+        Assert.Equal((12_134_000m, 1_456_080m, 13_590_080m), (r.Subtotal, r.VatAmount, r.Total));
         Assert.Equal(40m, r.Margin);
+    }
+
+    [Fact]
+    public void Control_example_of_the_spec_gives_exact_numbers()
+    {
+        // ТЗ «Новое КП», «Контрольный пример»: EUR 13 900, пошлина 10 %, логистика 3 900 000 сум, округление 1 000, НДС 12 %, маржа КП 40 %.
+        var p = new QuoteCalcParams(40, 10, 1000, 12, 13_900, null, 3_900_000, "UZS");
+        var r = CrmQuoteMath.Calculate(p, [
+            new(CrmQuoteLineSource.Order, 2, 1_850, "EUR", 35, null),        // A — нож куттера, под заказ, маржа 35 %
+            new(CrmQuoteLineSource.Stock, 4, 1_700_000, "UZS", 50, null),    // B — решётка, со склада, маржа 50 %
+            new(CrmQuoteLineSource.Order, 1, 1_150, "EUR", null, 30_000_000), // C — ремкомплект, под заказ, цена вручную
+        ]);
+        var (a, b, c) = (r.Lines[0], r.Lines[1], r.Lines[2]);
+        // Доли логистики точно: A 3 900 000 × 51 430 000 ÷ 67 415 000 = 2 975 257,73, C 924 742,27 (в ТЗ округлены до 2 975 259 и 924 741 —
+        // себестоимость и прибыль строк расходятся с ТЗ на 1–2 сум; цены, итоги, маржа, наценка и НДС совпадают точно).
+        Assert.Equal(29_774_128.87m, a.LandedCost);                     // 25 715 000 + 2 571 500 + 1 487 628,87
+        Assert.Equal((45_807_000m, 91_614_000m), (a.Price, a.Amount));  // 45 806 352 → вверх до 1 000
+        Assert.Equal(32_065_742m, Math.Round(a.Profit!.Value));
+        Assert.Equal((1_700_000m, 3_400_000m, 13_600_000m, 6_800_000m), (b.LandedCost!.Value, b.Price, b.Amount, b.Profit!.Value));
+        Assert.Equal(18_508_242.27m, c.LandedCost);                     // 15 985 000 + 1 598 500 + 924 742,27
+        Assert.Equal((30_000_000m, 38.3m), (c.Price, c.Margin!.Value)); // маржа от цены вручную
+        Assert.Equal(11_491_758m, Math.Round(c.Profit!.Value));
+        Assert.Equal((135_214_000m, 84_856_500m, 50_357_500m), (r.Subtotal, r.CostTotal, r.Profit!.Value));
+        Assert.Equal((37.2m, 59.3m), (r.Margin!.Value, r.Markup!.Value));
+        Assert.Equal((16_225_680m, 151_439_680m), (r.VatAmount, r.Total));
+        // До плана 40 %: −2,8 п. п., не хватает 3 728 100 сум прибыли.
+        Assert.Equal(-2.8m, Math.Round(r.Margin.Value - p.MarginPercent, 1));
+        Assert.Equal(3_728_100m, r.Subtotal * p.MarginPercent / 100 - r.Profit.Value);
+    }
+
+    [Fact]
+    public void Line_margin_below_zero_sells_at_a_loss_and_manual_price_below_cost_is_a_negative_margin()
+    {
+        var r = CrmQuoteMath.Calculate(Params(roundTo: 0), [
+            new(CrmQuoteLineSource.Stock, 1, 100_000, "UZS", -25, null),
+            new(CrmQuoteLineSource.Stock, 2, 100_000, "UZS", null, 80_000),
+        ]);
+        Assert.Equal((80_000m, -25m, -20_000m), (r.Lines[0].Price, r.Lines[0].Margin!.Value, r.Lines[0].Profit!.Value)); // 100 000 ÷ 1,25
+        Assert.Equal((-25m, -40_000m), (r.Lines[1].Margin!.Value, r.Lines[1].Profit!.Value));
+        Assert.Equal((-60_000m, -25m, -20m), (r.Profit!.Value, r.Margin!.Value, r.Markup!.Value));
+        var tooLow = Assert.Throws<FieldValidationException>(() => CrmQuoteMath.Calculate(Params(), [new(CrmQuoteLineSource.Stock, 1, 10, "UZS", -101, null)]));
+        Assert.Contains("от -100 до 95", tooLow.Message);
+        Assert.Equal(100_000m, CrmQuoteMath.PriceAt(70_000, 30, 1000));
+        Assert.Equal(166_667m, CrmQuoteMath.PriceAt(100_000, 40, 0));
+    }
+
+    [Fact]
+    public void Central_bank_rate_is_read_per_unit_with_its_own_date()
+    {
+        const string eur = """[{"id":1,"Code":"978","Ccy":"EUR","Nominal":"1","Rate":"13022.56","Diff":"-49.43","Date":"18.12.2026"}]""";
+        Assert.Equal(new CrmQuoteRate(13_022.56m, new DateOnly(2026, 12, 18)), CbuRates.Parse(eur, "EUR"));
+        Assert.Equal(new CrmQuoteRate(1_234.5m, new DateOnly(2026, 12, 19)),
+            CbuRates.Parse("""[{"Ccy":"RUB","Nominal":"10","Rate":"12345","Date":"19.12.2026"}]""", "RUB"));
+        Assert.Null(CbuRates.Parse(eur, "USD"));
+        Assert.Null(CbuRates.Parse("<html>", "EUR"));
+        Assert.Null(CbuRates.Parse("""{"error":"x"}""", "EUR"));
+        Assert.Equal("https://cbu.uz/ru/arkhiv-kursov-valyut/json/EUR/2026-12-21/", CbuRates.Url("EUR", new DateOnly(2026, 12, 21)));
     }
 
     [Fact]
     public void Overhead_follows_line_cost_times_quantity()
     {
-        // 2 × 100 € и 1 × 200 €: закупка 200 и 200 → по 40 € из 80; на единицу первой — 20 €.
+        // 2 × 100 € и 1 × 200 €: закупка 200 и 200 → по 40 € из 80; на единицу первой — 20 €; пошлина 10 % — от закупки.
         var r = CrmQuoteMath.Calculate(Params(overhead: 80, margin: 0, roundTo: 0), [
             new(CrmQuoteLineSource.Order, 2, 100, "EUR", null, null),
             new(CrmQuoteLineSource.Order, 1, 200, "EUR", null, null),
         ]);
-        Assert.Equal(120m * 1.1m * 14_000, r.Lines[0].LandedCost);
-        Assert.Equal(240m * 1.1m * 14_000, r.Lines[1].LandedCost);
+        Assert.Equal((100m + 10 + 20) * 14_000, r.Lines[0].LandedCost);
+        Assert.Equal((200m + 20 + 40) * 14_000, r.Lines[1].LandedCost);
     }
 
     [Fact]
@@ -192,8 +250,9 @@ public class CrmQuoteDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         var q2 = await Crm(c => c.GetQuoteAsync(Anna(p), second, default));
         Assert.Matches(@"^15/12-\d+$", q1.Number);
         Assert.Equal(int.Parse(q1.Number.Split('-')[1]) + 1, int.Parse(q2.Number.Split('-')[1]));
-        Assert.Equal(("Draft", 12_320_000m, 1_478_400m, 13_798_400m, 40m), (q1.Status, q1.Subtotal, q1.VatAmount, q1.Total, q1.Margin));
-        Assert.Equal((3_080_000m, 9_240_000m), (q1.Lines[0].Price, q1.Lines[1].Price));
+        Assert.Equal(("Draft", 12_134_000m, 1_456_080m, 13_590_080m, 40m), (q1.Status, q1.Subtotal, q1.VatAmount, q1.Total, q1.Margin));
+        Assert.Equal((3_034_000m, 9_100_000m), (q1.Lines[0].Price, q1.Lines[1].Price));
+        Assert.Equal((40m, (decimal?)null), (q1.Lines[0].MarginPercent!.Value, q1.Lines[0].PriceOverride)); // своя маржа не задана — маржа КП
         Assert.True(q1.CanEdit);
         await Assert.ThrowsAsync<FieldConflictException>(() => Crm(c => c.CreateQuoteAsync(Anna(p), Quote(client, draft, Parts, number: q1.Number), default)));
 
@@ -207,7 +266,7 @@ public class CrmQuoteDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
 
         // Черновик правится без причины; выставить можно только с реквизитами.
         await Crm(c => c.UpdateQuoteAsync(Anna(p), first, Quote(client, draft, Parts, number: q1.Number, margin: 30), default));
-        Assert.Equal(2_640_000m, (await Crm(c => c.GetQuoteAsync(Anna(p), first, default))).Lines[0].Price); // 1 848 000 ÷ 0,7
+        Assert.Equal(2_600_000m, (await Crm(c => c.GetQuoteAsync(Anna(p), first, default))).Lines[0].Price); // 1 820 000 ÷ 0,7
         using (var scope = fixture.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
@@ -261,5 +320,71 @@ public class CrmQuoteDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         Assert.Equal(25m, copied.Lines[1].MarginPercent);
         var list = await Crm(c => c.SearchQuotesAsync(Anna(p), new CrmQuoteSearch(null, client, null, null, false, null, null, 1, 50), default));
         Assert.Equal(3, list.Total);
+    }
+
+    [PostgresFact]
+    public async Task Old_prices_open_as_manual_and_cost_margin_profit_stay_internal_without_the_right()
+    {
+        var p = await SeedAsync();
+        var client = await Crm(c => c.CreateClientAsync(Anna(p), new CrmClientInput($"Комбинат {p.Tag}", $"ООО «Комбинат {p.Tag}»", null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null), default));
+        await Crm(c => c.AddEquipmentAsync(Anna(p), new CrmEquipmentInput(client, null, "TT 1512 Compact", $"SN-{p.Tag}", null, null, null, null, null), default));
+
+        // Заготовка: покупатель — юр. название; карточка клиента с оборудованием; без права — без маржи по умолчанию.
+        var draft = await Crm(c => c.QuoteDraftAsync(Anna(p), client, default));
+        Assert.Equal(($"ООО «Комбинат {p.Tag}»", true), (draft.BuyerName, draft.SeesCost));
+        Assert.Equal((1, (DateOnly?)null), (draft.ClientCard!.EquipmentCount, draft.ClientCard.LastQuote));
+        Assert.Equal($"TT 1512 Compact · S/N SN-{p.Tag}", Assert.Single(draft.ClientCard.Equipment).Label);
+        var blind = await Crm(c => c.QuoteDraftAsync(Anna(p), client, default, seesCost: false));
+        Assert.Equal((0m, false), (blind.Settings.MarginPercent, blind.SeesCost));
+
+        var input = Quote(client, draft, Parts) with { Warranty = "12 месяцев", Remark = "Цены с доставкой" };
+        var id = await Crm(c => c.CreateQuoteAsync(Anna(p), input, default));
+        Assert.Equal(new DateOnly(2026, 12, 15), (await Crm(c => c.QuoteClientAsync(client, default))).LastQuote);
+
+        // КП до ТЗ: цены по старой формуле пошлины (3 080 000 и 9 240 000) — открываются «ценой вручную» без потери цен и итогов.
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            var lines = await db.CrmQuoteLines.Where(l => l.QuoteId == id).OrderBy(l => l.LineNo).ToListAsync();
+            (lines[0].Price, lines[0].Amount, lines[1].Price, lines[1].Amount) = (3_080_000, 3_080_000, 9_240_000, 9_240_000);
+            var q = await db.CrmQuotes.FirstAsync(x => x.Id == id);
+            (q.Subtotal, q.VatAmount, q.Total) = (12_320_000, 1_478_400, 13_798_400);
+            await db.SaveChangesAsync();
+        }
+
+        var old = await Crm(c => c.GetQuoteAsync(Anna(p), id, default));
+        Assert.Equal((3_080_000m, 3_080_000m, 40m), (old.Lines[0].Price, old.Lines[0].PriceOverride!.Value, old.Lines[0].MarginPercent!.Value));
+        Assert.Equal((40.9m, 1_260_000m), (old.Lines[0].Margin!.Value, old.Lines[0].Profit!.Value)); // (3 080 000 − 1 820 000) ÷ 3 080 000
+        Assert.Equal((12_320_000m, 13_798_400m, 5_040_000m), (old.Subtotal, old.Total, old.Profit!.Value));
+        Assert.Equal(("12 месяцев", "Цены с доставкой"), (old.Warranty, old.Remark));
+
+        // Без права «себестоимость»: ни закупки, ни маржи, ни прибыли, ни снимков в журнале; нижняя граница цены — цена с маржой КП.
+        var hidden = await Crm(c => c.GetQuoteAsync(Anna(p), id, default, seesCost: false));
+        Assert.All(hidden.Lines, l => Assert.Equal((null, null, null, null, null), (l.UnitCost, l.MarginPercent, l.LandedCost, l.Margin, l.Profit)));
+        Assert.Equal((3_034_000m, 9_100_000m), (hidden.Lines[0].PriceFloor!.Value, hidden.Lines[1].PriceFloor!.Value));
+        Assert.Equal((0m, 0m, (decimal?)null, (decimal?)null, (decimal?)null, false), (hidden.MarginPercent, hidden.CostTotal, hidden.Margin, hidden.Profit, hidden.Markup, hidden.SeesCost));
+        Assert.Equal((12_320_000m, 13_798_400m), (hidden.Subtotal, hidden.Total));
+        Assert.Equal(0m, hidden.OrderOverhead); // сумма сертификата и логистики — тоже себестоимость
+        Assert.All(hidden.Changes, ch => Assert.Equal((null, null), (ch.Before, ch.After)));
+
+        // Правка без права: прежние цены проходят; закупка, маржа и логистика из формы не меняются; цена ниже границы — нельзя.
+        CrmQuoteLineInput Line(CrmQuoteLineView l, decimal? price) =>
+            new(l.ItemId, l.Source, l.Article, l.Name, l.Quantity, l.Unit, null, l.CostCurrency, null, price, l.Id);
+        var blindInput = input with { MarginPercent = 0, DutyPercent = 0, OrderOverhead = 0, Number = hidden.Number };
+        await Crm(c => c.UpdateQuoteAsync(Anna(p), id, blindInput with { Lines = hidden.Lines.Select(l => Line(l, l.PriceOverride)).ToList() }, default, seesCost: false));
+        var low = await Assert.ThrowsAsync<FieldValidationException>(() => Crm(c => c.UpdateQuoteAsync(Anna(p), id,
+            blindInput with { Lines = [Line(hidden.Lines[0], hidden.Lines[0].PriceOverride), Line(hidden.Lines[1], 9_000_000)] }, default, seesCost: false)));
+        Assert.Contains("Строка 2: цена — не ниже 9 100 000 сум", low.Message.Replace('\u00A0', ' ').Replace('\u202F', ' '));
+        await Crm(c => c.UpdateQuoteAsync(Anna(p), id,
+            blindInput with { Lines = [Line(hidden.Lines[0], hidden.Lines[0].PriceOverride), Line(hidden.Lines[1], 9_500_000)] }, default, seesCost: false));
+        var after = await Crm(c => c.GetQuoteAsync(Anna(p), id, default));
+        Assert.Equal((40m, 10m, 80m), (after.MarginPercent, after.DutyPercent, after.OrderOverhead));
+        Assert.Equal((100m, 300m), (after.Lines[0].UnitCost!.Value, after.Lines[1].UnitCost!.Value));
+        Assert.Equal((3_080_000m, 9_500_000m, 12_580_000m), (after.Lines[0].Price, after.Lines[1].Price, after.Subtotal));
+
+        // Копия переносит гарантию и примечание.
+        var copied = await Crm(async c => await c.GetQuoteAsync(Anna(p), await c.CopyQuoteAsync(Anna(p), id, default), default));
+        Assert.Equal(("12 месяцев", "Цены с доставкой"), (copied.Warranty, copied.Remark));
     }
 }

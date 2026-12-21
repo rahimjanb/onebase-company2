@@ -1,6 +1,6 @@
 // КП в PDF в браузере: pdfmake и шрифт Roboto грузятся только по нажатию кнопки (около 2,7 МБ), документ — quoteDocDefinition.
 
-import { quoteDocDefinition, quoteFileName, type QuotePdfInput } from "./quotePdf.ts";
+import { quoteDocDefinition, quoteFileName, quotePdfInput, type QuotePdfInput } from "./quotePdf.ts";
 
 let loaded: Promise<typeof import("pdfmake/build/pdfmake").default> | null = null;
 
@@ -21,7 +21,7 @@ function pdfMake() {
 }
 
 async function build(q: QuotePdfInput) {
-  return (await pdfMake()).createPdf(quoteDocDefinition(q));
+  return (await pdfMake()).createPdf(quoteDocDefinition(quotePdfInput(q)));
 }
 
 /** Скачать файл «КП_15-12-2_Покупатель.pdf». */

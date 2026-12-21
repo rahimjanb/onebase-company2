@@ -1,0 +1,436 @@
+/*
+ * «Новое КП» (ТЗ 21.12.2026) — стили только этой страницы: верхняя строка приложения, навигация CRM, общие компоненты и глобальные стили
+ * не меняются. Корень содержимого — .palette (CrmPalette) и .kp; свои токены — --kp-*. Тёмная тема — те же три селектора, что у палитры CRM.
+ * Ширина: колонка параметров справа — по ширине содержимого (container query «kp»), а не окна: на компьютере слева всегда боковое меню
+ * приложения (248px). Таблица спецификации — по своей ширине (container «spec»): уже 860px — без колонки «Источник» (чип под названием).
+ */
+.kp {
+  container: kp / inline-size;
+
+  --kp-card: #ffffff;
+  --kp-border: #e6e4df;
+  --kp-divider: #efede9;
+  --kp-head: #fafaf8;
+  --kp-plate: #eeece8;
+  --kp-ink: #17171c;
+  --kp-ink2: #5f5f69;
+  /* #9A99A1 из ТЗ — 2,6:1 на белом: для текста темнее (не ниже 4,6:1), #9A99A1 — для значков и делений. */
+  --kp-ink3: #6e6d75;
+  --kp-ink4: #9a99a1;
+  --kp-accent: #2f4bdb;
+  --kp-accent-ink: #2f4bdb;
+  --kp-accent-hover: #2540c4;
+  --kp-accent-soft: #eceffd;
+  --kp-ok: #119c5b;
+  --kp-ok-ink: #0b7a45;
+  --kp-ok-soft: #e7f6ee;
+  --kp-ok-field: #f5fbf8;
+  --kp-ok-border: #bfe5d0;
+  --kp-warn: #f79009;
+  --kp-warn-ink: #b54708;
+  --kp-warn-soft: #fef3e2;
+  --kp-warn-field: #fffbf5;
+  --kp-warn-border: #f5ddb8;
+  --kp-bad: #d92d20;
+  --kp-bad-ink: #b42318;
+  --kp-bad-soft: #fdeeec;
+  --kp-bad-field: #fff7f6;
+  --kp-bad-border: #f3c9c4;
+  --kp-manual: #f7f8fe;
+  --kp-row-error: #fff7f6;
+  --kp-row-flash: #eceffd;
+  --kp-total: #17171c;
+  --kp-total-border: #17171c;
+  --kp-total-ink: #ffffff;
+  --kp-total-ink2: rgb(255 255 255 / 0.66);
+  --kp-total-line: rgb(255 255 255 / 0.12);
+  --kp-total-button: #ffffff;
+  --kp-total-button-ink: #17171c;
+  --kp-profit: #7ee0a8;
+  --kp-chip-order: #fef3e2;
+  --kp-chip-order-ink: #b54708;
+  --kp-chip-stock: #e7f6ee;
+  --kp-chip-stock-ink: #0b7a45;
+  --kp-chip-service: #eceffd;
+  --kp-chip-service-ink: #2f4bdb;
+  --kp-shadow-pop: 0 12px 32px rgb(23 23 28 / 0.14), 0 0 0 1px rgb(23 23 28 / 0.06);
+
+  color: var(--kp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+:global(:root[data-theme="dark"]) .kp,
+:global(:root[data-brand="onebase"]:not([data-theme="light"])) .kp {
+  --kp-card: #111a2e;
+  --kp-border: #26324c;
+  --kp-divider: #1c2740;
+  --kp-head: #142039;
+  --kp-plate: #22304d;
+  --kp-ink: #f2f5fb;
+  --kp-ink2: #c3cce0;
+  --kp-ink3: #9aa6c0;
+  --kp-ink4: #75819c;
+  --kp-accent: #3d5ce6;
+  --kp-accent-ink: #a9bcff;
+  --kp-accent-hover: #4a68f0;
+  --kp-accent-soft: rgb(91 124 255 / 0.18);
+  --kp-ok: #4fd88f;
+  --kp-ok-ink: #6ee7a8;
+  --kp-ok-soft: rgb(79 216 143 / 0.14);
+  --kp-ok-field: rgb(79 216 143 / 0.08);
+  --kp-ok-border: rgb(79 216 143 / 0.38);
+  --kp-warn: #f6bd6a;
+  --kp-warn-ink: #f6bd6a;
+  --kp-warn-soft: rgb(246 189 106 / 0.14);
+  --kp-warn-field: rgb(246 189 106 / 0.08);
+  --kp-warn-border: rgb(246 189 106 / 0.4);
+  --kp-bad: #ff6b5e;
+  --kp-bad-ink: #ff8a80;
+  --kp-bad-soft: rgb(255 107 94 / 0.14);
+  --kp-bad-field: rgb(255 107 94 / 0.08);
+  --kp-bad-border: rgb(255 107 94 / 0.45);
+  --kp-manual: rgb(91 124 255 / 0.1);
+  --kp-row-error: rgb(255 107 94 / 0.07);
+  --kp-row-flash: rgb(91 124 255 / 0.16);
+  --kp-total: #0a1224;
+  --kp-total-border: #26324c;
+  --kp-total-ink: #f2f5fb;
+  --kp-total-ink2: rgb(242 245 251 / 0.66);
+  --kp-total-line: rgb(242 245 251 / 0.12);
+  --kp-total-button: #f2f5fb;
+  --kp-total-button-ink: #0a1224;
+  --kp-profit: #7ee0a8;
+  --kp-chip-order: rgb(246 189 106 / 0.14);
+  --kp-chip-order-ink: #f6bd6a;
+  --kp-chip-stock: rgb(79 216 143 / 0.14);
+  --kp-chip-stock-ink: #6ee7a8;
+  --kp-chip-service: rgb(91 124 255 / 0.18);
+  --kp-chip-service-ink: #a9bcff;
+  --kp-shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .kp {
+    --kp-card: #111a2e;
+    --kp-border: #26324c;
+    --kp-divider: #1c2740;
+    --kp-head: #142039;
+    --kp-plate: #22304d;
+    --kp-ink: #f2f5fb;
+    --kp-ink2: #c3cce0;
+    --kp-ink3: #9aa6c0;
+    --kp-ink4: #75819c;
+    --kp-accent: #3d5ce6;
+    --kp-accent-ink: #a9bcff;
+    --kp-accent-hover: #4a68f0;
+    --kp-accent-soft: rgb(91 124 255 / 0.18);
+    --kp-ok: #4fd88f;
+    --kp-ok-ink: #6ee7a8;
+    --kp-ok-soft: rgb(79 216 143 / 0.14);
+    --kp-ok-field: rgb(79 216 143 / 0.08);
+    --kp-ok-border: rgb(79 216 143 / 0.38);
+    --kp-warn: #f6bd6a;
+    --kp-warn-ink: #f6bd6a;
+    --kp-warn-soft: rgb(246 189 106 / 0.14);
+    --kp-warn-field: rgb(246 189 106 / 0.08);
+    --kp-warn-border: rgb(246 189 106 / 0.4);
+    --kp-bad: #ff6b5e;
+    --kp-bad-ink: #ff8a80;
+    --kp-bad-soft: rgb(255 107 94 / 0.14);
+    --kp-bad-field: rgb(255 107 94 / 0.08);
+    --kp-bad-border: rgb(255 107 94 / 0.45);
+    --kp-manual: rgb(91 124 255 / 0.1);
+    --kp-row-error: rgb(255 107 94 / 0.07);
+    --kp-row-flash: rgb(91 124 255 / 0.16);
+    --kp-total: #0a1224;
+    --kp-total-border: #26324c;
+    --kp-total-ink: #f2f5fb;
+    --kp-total-ink2: rgb(242 245 251 / 0.66);
+    --kp-total-line: rgb(242 245 251 / 0.12);
+    --kp-total-button: #f2f5fb;
+    --kp-total-button-ink: #0a1224;
+    --kp-profit: #7ee0a8;
+    --kp-chip-order: rgb(246 189 106 / 0.14);
+    --kp-chip-order-ink: #f6bd6a;
+    --kp-chip-stock: rgb(79 216 143 / 0.14);
+    --kp-chip-stock-ink: #6ee7a8;
+    --kp-chip-service: rgb(91 124 255 / 0.18);
+    --kp-chip-service-ink: #a9bcff;
+    --kp-shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+}
+
+/* ---------- Раскладка: колонка параметров справа — от 1000px содержимого (400px — от 1240px) ---------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.aside {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+/* Итог: справа — карточка; уже — нижняя панель (.bar). */
+.asideTotal {
+  display: none;
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+}
+
+@container kp (min-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .aside {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 16px;
+  }
+
+  .asideTotal {
+    display: block;
+  }
+
+  .bar {
+    display: none;
+  }
+}
+
+@container kp (min-width: 1240px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
+}
+
+/* ---------- Спецификация ---------- */
+
+.spec {
+  container: spec / inline-size;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 56px 100px 74px 116px 104px 18px;
+  column-gap: 8px;
+  align-items: start;
+}
+
+/* Без права видеть себестоимость: без колонок «Себест. за ед.» и «Маржа». */
+.rowBlind {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 64px 132px 120px 18px;
+  column-gap: 8px;
+  align-items: start;
+}
+
+.colSource {
+  display: none;
+}
+
+.nameSource {
+  display: inline-flex;
+}
+
+@container spec (min-width: 860px) {
+  .row {
+    grid-template-columns: 18px minmax(0, 1fr) 86px 66px 116px 80px 124px 112px 18px;
+    column-gap: 10px;
+  }
+
+  .rowBlind {
+    grid-template-columns: 18px minmax(0, 1fr) 86px 72px 132px 124px 18px;
+    column-gap: 10px;
+  }
+
+  .colSource {
+    display: block;
+  }
+
+  .nameSource {
+    display: none;
+  }
+}
+
+.rowError {
+  background: var(--kp-row-error);
+}
+
+.rowFlash {
+  animation: kp-flash 1.6s ease-out;
+}
+
+@keyframes kp-flash {
+  0%,
+  35% {
+    background: var(--kp-row-flash);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.dragging {
+  opacity: 0.45;
+}
+
+.dropBefore {
+  box-shadow: inset 0 2px 0 var(--kp-accent);
+}
+
+.dropAfter {
+  box-shadow: inset 0 -2px 0 var(--kp-accent);
+}
+
+/* ---------- Поля ---------- */
+
+/* Слой components: утилиты Tailwind (pl-9, pr-7, w-24, h-auto…) у отдельных полей перекрывают базу поля. Без слоя правило
+   модуля сильнее любой утилиты — значок поиска и «%» наезжали на текст. */
+@layer components {
+  .field {
+    height: 40px;
+    width: 100%;
+    min-width: 0;
+    border-radius: 8px;
+    border: 1px solid var(--kp-border);
+    background: var(--kp-card);
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--kp-ink);
+    outline: none;
+    transition: border-color 0.12s, box-shadow 0.12s;
+  }
+
+  .field::placeholder {
+    color: var(--kp-ink4);
+  }
+
+  .field:focus-visible,
+  .field:focus {
+    border-color: var(--kp-accent);
+    box-shadow: 0 0 0 3px var(--kp-accent-soft);
+  }
+
+  .field:disabled {
+    background: var(--kp-head);
+    color: var(--kp-ink2);
+    cursor: default;
+  }
+
+  .fieldSm {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+}
+
+.fieldInvalid {
+  border-color: var(--kp-bad) !important;
+}
+
+.fieldInvalid:focus {
+  box-shadow: 0 0 0 3px var(--kp-bad-soft);
+}
+
+.marginOk {
+  background: var(--kp-ok-field);
+  border-color: var(--kp-ok-border);
+  color: var(--kp-ok-ink);
+}
+
+.marginWarn {
+  background: var(--kp-warn-field);
+  border-color: var(--kp-warn-border);
+  color: var(--kp-warn-ink);
+}
+
+.marginBad {
+  background: var(--kp-bad-field);
+  border-color: var(--kp-bad-border);
+  color: var(--kp-bad-ink);
+}
+
+.priceManual {
+  border: 1.5px solid var(--kp-accent);
+  background: var(--kp-manual);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Итог ---------- */
+
+.total {
+  background: var(--kp-total);
+  border: 1px solid var(--kp-total-border);
+  color: var(--kp-total-ink);
+}
+
+.totalMuted {
+  color: var(--kp-total-ink2);
+}
+
+.totalLine {
+  border-color: var(--kp-total-line);
+}
+
+.totalProfit {
+  color: var(--kp-profit);
+}
+
+.totalButton {
+  background: var(--kp-total-button);
+  color: var(--kp-total-button-ink);
+}
+
+.totalButton:hover {
+  opacity: 0.92;
+}
+
+.totalGhost {
+  border: 1px solid var(--kp-total-line);
+  color: var(--kp-total-ink);
+}
+
+.totalGhost:hover {
+  background: var(--kp-total-line);
+}
+
+/* Шкала маржи 0–60 %. */
+.scale {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--kp-plate);
+}
+
+.pop {
+  box-shadow: var(--kp-shadow-pop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowFlash {
+    animation: none;
+    background: var(--kp-row-flash);
+  }
+}

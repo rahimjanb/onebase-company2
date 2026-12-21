@@ -35,10 +35,14 @@ public class CrmRulesTests
     public void Crm_section_gives_use_but_not_manage_and_every_permission_has_a_label()
     {
         var section = UserSections.Find(UserSections.Crm)!;
-        Assert.Equal([Permissions.CrmUse], section.Grant);
+        // Себестоимость и маржа в КП (crm.cost) — вместе с CRM, как было до права; убирается галочкой в правах пользователя.
+        Assert.Equal([Permissions.CrmUse, Permissions.CrmCost], section.Grant);
         var effective = UserSections.Effective([Permissions.FilesRead], [UserSections.Crm]);
         Assert.Contains(Permissions.CrmUse, effective);
+        Assert.Contains(Permissions.CrmCost, effective);
         Assert.DoesNotContain(Permissions.CrmManage, effective);
+        Assert.DoesNotContain(Permissions.CrmCost, UserSections.Effective([Permissions.FilesRead], [UserSections.Crm], []));
+        Assert.DoesNotContain(Permissions.CrmCost, UserSections.Effective([Permissions.CrmUse, Permissions.CrmCost], []));
         Assert.True(SystemRoles.PermissionLabels.ContainsKey(Permissions.CrmUse));
         Assert.True(SystemRoles.PermissionLabels.ContainsKey(Permissions.CrmManage));
         Assert.Contains(SystemRoles.All, r => r.Name == SystemRoles.SalesHead && r.Permissions.Contains(Permissions.CrmManage));

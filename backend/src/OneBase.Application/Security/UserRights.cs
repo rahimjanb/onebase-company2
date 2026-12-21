@@ -21,12 +21,14 @@ public static class UserRights
 {
     public const string Supply = "supply";
     public const string Sales = "sales";
+    public const string Crm = "crm";
     public const string Settings = "settings";
 
     public static readonly IReadOnlyList<UserRightGroup> Groups =
     [
         new(Supply, "Снабжение и склад", "Заявки, закупки, склад и контроль качества сырья: что сотрудник видит и что может делать."),
         new(Sales, "Продажи", "Что сотрудник может делать в разделе «Продажи» сверх просмотра. Что он видит — охват продаж ниже."),
+        new(Crm, "CRM", "Что сотрудник видит в коммерческих предложениях сверх цен клиенту."),
         new(Settings, "Настройки", "Какие страницы «Настроек» откроются сотруднику."),
     ];
 
@@ -42,6 +44,9 @@ public static class UserRights
         new(Permissions.QualityCheck, Supply, "Качество сырья", "Лаборатория: проверка документов и показателей партий, пробы, спецификации.", []),
         new(Permissions.SalesExport, Sales, "Выгрузки Excel",
             "Скачивать остатки, акт автозаказа и обзор первички в Excel — только в пределах своего охвата продаж.", [], Permissions.SalesRead, UserSections.Sales),
+        new(Permissions.CrmCost, Crm, "Себестоимость и маржа в КП",
+            "Себестоимость, маржа, наценка и прибыль в КП, закупочные цены в подсказках. Без галочки — только цены клиенту, цена не ниже цены с маржой КП.",
+            [], Permissions.CrmUse, UserSections.Crm),
         new(Permissions.UsersManage, Settings, "Пользователи и роли", "Сотрудники, роли и доступ; отделы и их руководители.", []),
         new(Permissions.ProcurementSettings, Settings, "Настройки снабжения", "Категории закупок, маршрут согласования, склады, контроль качества.", []),
         new(Permissions.IntegrationsManage, Settings, "Интеграции и источники данных", "Linko и Google Sheets: подключения и обновление данных.", []),

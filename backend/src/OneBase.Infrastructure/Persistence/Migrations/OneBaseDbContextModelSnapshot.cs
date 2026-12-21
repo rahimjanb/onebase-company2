@@ -4611,6 +4611,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
+                    b.Property<string>("Remark")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<decimal>("RoundTo")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -4654,6 +4658,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("VatPercent")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Warranty")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.HasKey("Id")
                         .HasName("PK_CrmQuotes");
@@ -4892,6 +4900,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("VatPercent")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Warranty")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Website")
                         .HasMaxLength(200)

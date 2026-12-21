@@ -34,8 +34,10 @@ public static class UserSections
     [
         // Настройки продаж (sales.manage) — право в «Настройках» (UserRights): действует только вместе с этим разделом.
         // Права руководителя CRM (все клиенты, менеджеры, справочники) — только у роли с ними: галочка раздела их не выдаёт, снятая — убирает.
+        // Себестоимость и маржа в КП (crm.cost) — право раздела и галочка в правах пользователя (UserRights): галочка раздела выдаёт её вместе
+        // с CRM, как было до неё; снятая галочка права — скрывает.
         new(Crm, "CRM", "Клиенты, контакты, оборудование у клиентов, сделки, история и следующие шаги.",
-            [Permissions.CrmUse, Permissions.CrmManage], [Permissions.CrmUse]),
+            [Permissions.CrmUse, Permissions.CrmManage, Permissions.CrmCost], [Permissions.CrmUse, Permissions.CrmCost]),
         // Вести товары (цены, минимумы, пересчёт) и пересчёт склада (кладовщик) — только у роли с этими правами: галочка раздела даёт просмотр.
         new(Goods, "Товары", "Остатки товаров по 1С, когда заказать, залежавшиеся позиции, план закупок, пересчёт склада.",
             [Permissions.GoodsRead, Permissions.GoodsManage, Permissions.GoodsCount], [Permissions.GoodsRead]),

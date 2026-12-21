@@ -63,6 +63,10 @@ const dict: Dict = {
   "Выгрузки Excel": "Excel yuklamalari",
   "Скачивать остатки, акт автозаказа и обзор первички в Excel — только в пределах своего охвата продаж.": "Qoldiqlar, avtobuyurtma dalolatnomasi va birlamchi savdo sharhini Excel'da yuklab olish — faqat o'z savdo qamrovi doirasida.",
   "Продажи: выгрузки Excel": "Savdo: Excel yuklamalari",
+  "Себестоимость и маржа в КП": "TTda tannarx va marja",
+  "Себестоимость, маржа, наценка и прибыль в КП, закупочные цены в подсказках. Без галочки — только цены клиенту, цена не ниже цены с маржой КП.": "TTda tannarx, marja, ustama va foyda, maslahatlarda xarid narxlari. Belgisiz — faqat mijoz uchun narxlar, narx TT marjasi bilan narxdan past emas.",
+  "Что сотрудник видит в коммерческих предложениях сверх цен клиенту.": "Xodim tijorat takliflarida mijoz narxlaridan tashqari nimani ko'radi.",
+  "CRM: себестоимость и маржа в КП": "CRM: TTda tannarx va marja",
 };
 
 export default dict;

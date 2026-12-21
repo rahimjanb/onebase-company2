@@ -37,6 +37,7 @@ export type QuoteSettings = {
   eurRate: number | null;
   usdRate: number | null;
   canEdit: boolean;
+  warranty?: string | null;
 };
 
 export type QuoteLine = {
@@ -57,6 +58,10 @@ export type QuoteLine = {
   price: number;
   amount: number;
   margin: number | null;
+  /** Прибыль строки (сумма − себестоимость × кол-во); null — без себестоимости или без права её видеть. */
+  profit?: number | null;
+  /** Без права видеть себестоимость: нижняя граница цены — цена с маржой КП. */
+  priceFloor?: number | null;
 };
 
 export type ChangeRow = { id: string; at: string; actor: Ref | null; entity: string; entityId: string; action: string; reason: string; before: string | null; after: string | null };
@@ -101,6 +106,15 @@ export type Quote = {
   canEdit: boolean;
   lines: QuoteLine[];
   changes: ChangeRow[];
+  /** Гарантия и примечание для клиента — печатаются в «Условиях». */
+  warranty?: string | null;
+  remark?: string | null;
+  /** КП из заявки сервиса: состав строк меняется только там. */
+  serviceTicket?: Ref | null;
+  /** Видит ли пользователь себестоимость, маржу и прибыль (право «Себестоимость и маржа в КП»). */
+  seesCost?: boolean;
+  profit?: number | null;
+  markup?: number | null;
 };
 
 export type QuoteRow = {
@@ -117,7 +131,36 @@ export type QuoteRow = {
   expired: boolean;
 };
 
-export type QuoteEquipment = { id: string; text: string; warrantyUntil: string | null };
+/** Оборудование клиента: text — «Производитель Модель, S/N …»; label — «Модель · S/N …» для выбора; print — «тип модель» в «Оборудование в КП». */
+export type QuoteEquipment = { id: string; text: string; warrantyUntil: string | null; label?: string | null; print?: string | null };
+
+/** Карточка клиента в КП. */
+export type QuoteClientCard = {
+  id: string;
+  name: string;
+  legalName: string | null;
+  inn: string | null;
+  city: string | null;
+  status: string;
+  equipmentCount: number;
+  lastQuote: string | null;
+  equipment: QuoteEquipment[];
+};
+
+export type QuoteRate = { rate: number; date: string };
+export type QuoteRates = { date: string; eur: QuoteRate | null; usd: QuoteRate | null };
+export type QuoteTerms = { payment: string[]; delivery: string[]; deliveryTerms: string[]; warranty: string[] };
+/** Подсказка «под заказ»: модель из каталога оборудования, запчасть каталога, позиция справочника закупок. */
+export type QuoteCatalogItem = {
+  kind: "model" | "part" | "item";
+  itemId: string | null;
+  article: string | null;
+  name: string;
+  unit: string | null;
+  purchasePrice: number | null;
+  currency: string | null;
+  note: string | null;
+};
 
 export type QuoteDraft = {
   number: string;
@@ -128,6 +171,8 @@ export type QuoteDraft = {
   buyerCity: string | null;
   equipment: QuoteEquipment[];
   settings: QuoteSettings;
+  clientCard?: QuoteClientCard | null;
+  seesCost?: boolean;
 };
 
 export const quoteStatuses: QuoteStatus[] = ["Draft", "Sent", "Accepted", "Rejected", "Cancelled"];
@@ -156,6 +201,13 @@ export const lineSourceLabels: Record<LineSource, string> = {
   Manual: "Работа, услуга",
 };
 
+/** Источник строки в «Новом КП»: чипы таблицы и кнопки добавления. */
+export const quoteSourceLabels: Record<LineSource, string> = {
+  Stock: "Со склада",
+  Order: "Под заказ",
+  Manual: "Услуга",
+};
+
 export const currencies: Currency[] = ["UZS", "EUR", "USD"];
 
 // ---------- Расчёт цены ----------
@@ -173,9 +225,26 @@ export type CalcParams = {
 
 export type CalcLine = { source: LineSource; quantity: number; unitCost: number | null; costCurrency: Currency; marginPercent: number | null; priceOverride: number | null };
 
-export type CalcLineResult = { landedCost: number | null; price: number; amount: number; margin: number | null };
+export type CalcLineResult = { landedCost: number | null; price: number; amount: number; margin: number | null; profit: number | null };
 
-export type CalcResult = { lines: (CalcLineResult | null)[]; errors: (string | null)[]; subtotal: number; vatAmount: number; total: number; costTotal: number; margin: number | null; error: string | null };
+export type CalcResult = {
+  lines: (CalcLineResult | null)[];
+  errors: (string | null)[];
+  subtotal: number;
+  vatAmount: number;
+  total: number;
+  costTotal: number;
+  /** Маржа КП по строкам с себестоимостью: (выручка − себестоимость) ÷ выручка. */
+  margin: number | null;
+  profit: number | null;
+  /** Наценка: (выручка − себестоимость) ÷ себестоимость. */
+  markup: number | null;
+  error: string | null;
+};
+
+/** Маржа строки: от −100 (в убыток) до 95 %; маржа КП — от 0 до 95 %. */
+export const MIN_LINE_MARGIN = -100;
+export const MAX_MARGIN = 95;
 
 const round = (value: number, digits = 0) => {
   const f = 10 ** digits;
@@ -184,10 +253,17 @@ const round = (value: number, digits = 0) => {
 
 const rateOf = (currency: Currency, p: CalcParams): number | null => (currency === "UZS" ? 1 : currency === "EUR" ? p.eurRate : p.usdRate);
 
+/** Цена от маржи: себестоимость ÷ (1 − маржа), вверх до шага округления (0 — до сума). */
+export function priceAt(landed: number, margin: number, roundTo: number): number {
+  const step = roundTo > 0 ? roundTo : 1;
+  return Math.ceil(landed / (1 - margin / 100) / step - 1e-9) * step;
+}
+
 /**
- * Цена КП — как на сервере (CrmQuoteMath): себестоимость = закупка × курс; под заказ — + доля сертификата и логистики (пропорционально
- * закупке × количество) и пошлина от (закупка + доля); цена = себестоимость ÷ (1 − маржа), вверх до шага; цена вручную — как есть; сумма =
- * цена × количество; НДС сверху. Ошибка строки — в errors (строка не считается), ошибка КП — в error.
+ * Цена КП — как на сервере (CrmQuoteMath, ТЗ «Новое КП»): себестоимость = закупка × курс; под заказ — + пошлина от закупки и доля
+ * сертификата и логистики (пропорционально закупке × количество) на единицу; цена = себестоимость ÷ (1 − маржа строки), вверх до шага;
+ * цена вручную — как есть, маржа считается от неё; сумма = цена × количество; НДС сверху. Ошибка строки — в errors (строка не считается),
+ * ошибка КП — в error.
  */
 export function calcQuote(p: CalcParams, lines: CalcLine[]): CalcResult {
   const errors: (string | null)[] = lines.map(() => null);
@@ -209,7 +285,6 @@ export function calcQuote(p: CalcParams, lines: CalcLine[]): CalcResult {
     else if (orderBase === 0) error = "Сертификат и логистика делятся на позиции под заказ — добавьте позицию «под заказ» с закупкой.";
     else overhead = p.orderOverhead * rate;
   }
-  const step = p.roundTo > 0 ? p.roundTo : 1;
   let subtotal = 0;
   let costTotal = 0;
   let costed = 0;
@@ -218,33 +293,35 @@ export function calcQuote(p: CalcParams, lines: CalcLine[]): CalcResult {
     let landed = unit[i];
     if (l.source === "Order" && landed !== null) {
       const share = overhead > 0 ? (landed * overhead) / orderBase : 0;
-      landed = (landed + share) * (1 + p.dutyPercent / 100);
+      landed = landed + (landed * p.dutyPercent) / 100 + share;
     }
     const margin = l.marginPercent ?? p.marginPercent;
-    if (margin < 0 || margin > 95) {
-      errors[i] = "Маржа — от 0 до 95 %.";
+    if (!(margin >= MIN_LINE_MARGIN && margin <= MAX_MARGIN)) {
+      errors[i] = `Маржа — от ${MIN_LINE_MARGIN} до ${MAX_MARGIN} %.`;
       return null;
     }
     let price: number;
     if (l.priceOverride !== null) price = round(l.priceOverride);
-    else if (landed !== null) price = Math.ceil(landed / (1 - margin / 100) / step - 1e-9) * step;
+    else if (landed !== null) price = priceAt(landed, margin, p.roundTo);
     else {
-      errors[i] = "Укажите закупку или цену.";
+      errors[i] = "Укажите себестоимость или цену.";
       return null;
     }
     if (!(price > 0) || !(l.quantity > 0)) {
-      errors[i] = "Цена и количество — больше нуля.";
+      errors[i] = !(l.quantity > 0) ? "Количество — больше нуля." : "Цена — больше нуля.";
       return null;
     }
     const amount = round(price * l.quantity);
     subtotal += amount;
     let actual: number | null = null;
+    let profit: number | null = null;
     if (landed !== null) {
       costTotal += landed * l.quantity;
       costed += amount;
       actual = round(((price - landed) / price) * 100, 1);
+      profit = round(amount - landed * l.quantity, 2);
     }
-    return { landedCost: landed === null ? null : round(landed, 2), price, amount, margin: actual };
+    return { landedCost: landed === null ? null : round(landed, 2), price, amount, margin: actual, profit };
   });
   const vatAmount = round((subtotal * p.vatPercent) / 100);
   return {
@@ -255,8 +332,38 @@ export function calcQuote(p: CalcParams, lines: CalcLine[]): CalcResult {
     total: subtotal + vatAmount,
     costTotal: round(costTotal, 2),
     margin: costed > 0 ? round(((costed - costTotal) / costed) * 100, 1) : null,
+    profit: costed > 0 ? round(costed - costTotal, 2) : null,
+    markup: costed > 0 && costTotal > 0 ? round(((costed - costTotal) / costTotal) * 100, 1) : null,
     error,
   };
+}
+
+/** Отклонение от плановой маржи: в п. п. и сколько прибыли не хватает (+) или сверх плана (−) при той же выручке. */
+export function planGap(r: Pick<CalcResult, "margin" | "profit" | "subtotal">, plan: number): { pp: number; sum: number } | null {
+  if (r.margin === null || r.profit === null) return null;
+  return { pp: round(r.margin - plan, 1), sum: round((r.subtotal * plan) / 100 - r.profit) };
+}
+
+/** Тон маржи: не ниже плана — ok, ниже плана — warn, ниже нуля — bad. */
+export function marginTone(margin: number | null, plan: number): "ok" | "warn" | "bad" | null {
+  if (margin === null) return null;
+  return margin < 0 ? "bad" : margin + 1e-9 < plan ? "warn" : "ok";
+}
+
+/** «45 807 000» → «45,8 млн»; до миллиона — «850 тыс.»; меньше — как есть. */
+export function shortMoney(value: number): string {
+  const a = Math.abs(value);
+  const sign = value < 0 ? "−" : "";
+  if (a >= 1e9) return `${sign}${String(round(a / 1e9, 1)).replace(".", ",")} млрд`;
+  if (a >= 1e6) return `${sign}${String(round(a / 1e6, 1)).replace(".", ",")} млн`;
+  if (a >= 1e3) return `${sign}${String(round(a / 1e3, 0))} тыс.`;
+  return `${sign}${round(a)}`;
+}
+
+/** Процент: «37,2 %», «−2,8». */
+export function pctText(value: number, digits = 1): string {
+  const r = round(value, digits);
+  return `${r < 0 ? "−" : ""}${String(Math.abs(r)).replace(".", ",")}`;
 }
 
 // ---------- Форматы ----------

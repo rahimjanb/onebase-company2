@@ -90,6 +90,12 @@ public class CrmQuote : Entity
     public string? DeliveryTime { get; set; }
     public string? DeliveryTerms { get; set; }
 
+    /// <summary>Гарантия: «12 месяцев» — печатается в «Условиях».</summary>
+    public string? Warranty { get; set; }
+
+    /// <summary>Примечание к КП для клиента — печатается в конце «Условий».</summary>
+    public string? Remark { get; set; }
+
     /// <summary>Заметка для своих — в КП не печатается.</summary>
     public string? Notes { get; set; }
 
@@ -133,8 +139,9 @@ public class CrmQuote : Entity
 }
 
 /// <summary>
-/// Строка КП: позиция склада (если выбрана) или артикул и название; количество, единица; закупка за единицу и её валюта; своя маржа и
-/// цена вручную (если заданы); рассчитанные себестоимость единицы (с долей логистики и пошлиной), цена и сумма в сумах.
+/// Строка КП: позиция склада (если выбрана) или артикул и название; количество, единица; закупка за единицу и её валюта; своя маржа
+/// (null — маржа КП) и цена вручную (если задана — режим «цена вручную», маржа считается от цены); рассчитанные себестоимость единицы
+/// (закупка по курсу, под заказ — с пошлиной и долей логистики), цена и сумма в сумах.
 /// </summary>
 public class CrmQuoteLine : Entity
 {
@@ -225,6 +232,8 @@ public class CrmQuoteSettings
     public string? PaymentTerms { get; set; } = "100% предоплата";
     public string? DeliveryTime { get; set; } = "В течение 3 недель с момента оплаты";
     public string? DeliveryTerms { get; set; } = "Доставка до склада покупателя";
+    /// <summary>Гарантия для нового КП (пусто — не подставляется).</summary>
+    public string? Warranty { get; set; }
 
     /// <summary>Срок действия нового КП: до конца месяца даты КП (null) или столько дней.</summary>
     public int? ValidDays { get; set; }

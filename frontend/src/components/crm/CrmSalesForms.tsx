@@ -20,7 +20,6 @@ import {
   type RequestRow,
   type RequestStatus,
   type SaleRow,
-  type StockItem,
   formKey,
 } from "@/lib/crm";
 import { area, ClientPicker, danger, DictSelect, Field, FormFooter, input, json, ManagerSelect, notNumber, numOrNull, orNull, useCrmAction } from "./CrmKit";
@@ -30,44 +29,6 @@ const grid = "grid gap-3 sm:grid-cols-2";
 const notNumberText = "«{field}» — не число. Пишите цифрами: 1 200 000 или 1200000,50.";
 
 // ---------- Отгрузка ----------
-
-/** Поиск товара склада продаж: артикул или название, остаток и доступно к продаже. */
-export function StockItemPicker({ onPick }: { onPick: (item: StockItem) => void }) {
-  const t = useT();
-  const [query, setQuery] = useState("");
-  const [items, setItems] = useState<StockItem[]>([]);
-  useEffect(() => {
-    let stale = false;
-    const timer = setTimeout(() => {
-      bff<StockItem[]>(`crm/stock/items?take=20${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}`)
-        .then((list) => !stale && setItems(list))
-        .catch(() => !stale && setItems([]));
-    }, 250);
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
-  }, [query]);
-  return (
-    <div className="space-y-1">
-      <input value={query} onChange={(e) => setQuery(e.target.value)} className={input} placeholder={t("Артикул или название товара")} autoComplete="off" />
-      {items.length > 0 && (
-        <ul className="max-h-48 overflow-auto rounded border border-line text-sm">
-          {items.map((i) => (
-            <li key={i.id}>
-              <button type="button" onClick={() => onPick(i)} className="flex w-full justify-between gap-2 px-2 py-1 text-left hover:bg-muted">
-                <span>
-                  {i.sku} {i.name}
-                </span>
-                <span className={i.available > 0 ? "text-ink-3" : "text-bad"}>{t("доступно {n} {unit}", { n: qty(i.available), unit: i.unit })}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 /**
  * Отгрузка клиенту — окно «Новая отгрузка» (несколько позиций одной продажей, остатки, срок оплаты по отсрочке клиента; см. sale/SaleDialog).

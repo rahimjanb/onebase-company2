@@ -84,7 +84,7 @@ public static class SystemRoles
     ];
 
     /// <summary>Продавцы: свои клиенты и сделки, вопросы руководства, консультант, файлы, задачи, свои заявки.</summary>
-    private static readonly string[] Seller = [Permissions.CrmUse, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee];
+    private static readonly string[] Seller = [Permissions.CrmUse, Permissions.CrmCost, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee];
 
     public static readonly IReadOnlyList<Definition> All =
     [
@@ -95,7 +95,8 @@ public static class SystemRoles
             Permissions.UsersManage, Permissions.FinanceRead, Permissions.FinancePlan, Permissions.FilesRead, Permissions.FilesWrite, Permissions.FilesReadAll,
             Permissions.AgentsRun, Permissions.ApprovalsDecide, Permissions.AuditRead, Permissions.WorkTasks,
             Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings,
-            Permissions.CrmUse, Permissions.CrmManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse, Permissions.ServiceManage,
+            Permissions.CrmUse, Permissions.CrmManage, Permissions.CrmCost, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse,
+            Permissions.ServiceManage,
             Permissions.ServiceCash, Permissions.IssuesUse, Permissions.IssuesManage, Permissions.AnalytikUse, Permissions.AnalytikManage,
         ]),
         new(SalesHead, "Коммерческий директор: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники, KPI и планы менеджеров; "
@@ -114,7 +115,8 @@ public static class SystemRoles
             Seller),
         new(ServiceHeadRole, "Руководитель сервиса: все сервисные заявки, назначение инженеров, выезды и запчасти, плановое ТО оборудования; "
                              + "клиенты и оборудование в CRM, остатки товаров, вопросы руководства; консультант, файлы.", "service",
-            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage, Permissions.CrmUse, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
+            [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.ServiceManage, Permissions.CrmUse, Permissions.CrmCost, Permissions.GoodsRead,
+                Permissions.IssuesUse, .. Employee]),
         new(ServiceEngineerRole, "Сервисный инженер: свои заявки, выезды и запчасти, заявки без инженера; план ТО, остатки товаров, вопросы руководства; "
                                  + "консультант, файлы.", "service",
             [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
@@ -132,7 +134,7 @@ public static class SystemRoles
             "finance",
             [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.ServiceUse, Permissions.ServiceCash, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
         new(MarketingRole, "Маркетинг и сайт: клиенты и лиды в CRM, вопросы руководства; консультант, файлы.", "marketing",
-            [Permissions.CrmUse, Permissions.IssuesUse, .. Employee]),
+            [Permissions.CrmUse, Permissions.CrmCost, Permissions.IssuesUse, .. Employee]),
         new(EmployeeRole, "Рядовой сотрудник: «Мой день», свои задачи, календарь, файлы своего отдела, консультант. Отдел — в карточке пользователя.", null,
             Employee),
     ];
@@ -216,6 +218,7 @@ public static class SystemRoles
         [Permissions.SalesExport] = "Продажи: выгрузки Excel",
         [Permissions.CrmUse] = "CRM",
         [Permissions.CrmManage] = "CRM: все клиенты, менеджеры и справочники",
+        [Permissions.CrmCost] = "CRM: себестоимость и маржа в КП",
         [Permissions.GoodsRead] = "Товары: остатки и план закупок",
         [Permissions.GoodsManage] = "Товары: цены, минимумы, пересчёт склада",
         [Permissions.GoodsCount] = "Товары: пересчёт склада",

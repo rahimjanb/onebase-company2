@@ -25,7 +25,35 @@ export type QuotePdfInput = Pick<
   | "paymentTerms"
   | "deliveryTime"
   | "deliveryTerms"
+  | "warranty"
+  | "remark"
 > & { supplier: QuoteSupplier; lines: Pick<Quote["lines"][number], "article" | "name" | "quantity" | "unit" | "price" | "amount">[] };
+
+/**
+ * Только то, что видит клиент: себестоимость, маржа, наценка, прибыль, «цена вручную» и заметка для своих в PDF не попадают — даже если
+ * вызывающий передал КП целиком.
+ */
+export function quotePdfInput(q: QuotePdfInput): QuotePdfInput {
+  return {
+    number: q.number,
+    date: q.date,
+    validUntil: q.validUntil,
+    buyerName: q.buyerName,
+    buyerCity: q.buyerCity,
+    equipmentText: q.equipmentText,
+    vatPercent: q.vatPercent,
+    subtotal: q.subtotal,
+    vatAmount: q.vatAmount,
+    total: q.total,
+    paymentTerms: q.paymentTerms,
+    deliveryTime: q.deliveryTime,
+    deliveryTerms: q.deliveryTerms,
+    warranty: q.warranty ?? null,
+    remark: q.remark ?? null,
+    supplier: q.supplier,
+    lines: q.lines.map((l) => ({ article: l.article, name: l.name, quantity: l.quantity, unit: l.unit, price: l.price, amount: l.amount })),
+  };
+}
 
 type Node = Record<string, unknown> | string;
 
@@ -101,7 +129,9 @@ export function quoteDocDefinition(q: QuotePdfInput): Record<string, unknown> {
     ["Условия оплаты", q.paymentTerms],
     ["Срок поставки", q.deliveryTime],
     ["Условия поставки", q.deliveryTerms],
+    ["Гарантия", q.warranty],
     ["Цены действительны до", shortDate(q.validUntil)],
+    ["Примечание", q.remark],
   ].filter(([, value]) => value && value.trim()) as [string, string][];
 
   const contacts = join([s.phone, s.email, s.website], "   ·   ");
