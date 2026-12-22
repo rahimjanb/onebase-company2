@@ -62,7 +62,8 @@ public sealed record GoodsTotals(int Items, decimal Value, int ToOrder, int Soon
 
 /// <summary>
 /// Страница товаров; BalancesMonth — месяц остатков 1С, от которого посчитано; HasData — есть ли номенклатура 1С вообще; SyncedAt — когда
-/// закончилась последняя успешная загрузка из 1С (свежесть данных).
+/// закончилась последняя успешная загрузка из 1С (свежесть данных); FileStock — остатки взяты из файла (1С не подключена); MovementKnown —
+/// есть ли в 1С продажи и закупки (нет — «залежалось» и расход не определить); StockFrom1C — остатки приходят из 1С (файл остатков не нужен).
 /// </summary>
 public sealed record GoodsPage(
     IReadOnlyList<GoodsRow> Items,
@@ -76,7 +77,10 @@ public sealed record GoodsPage(
     int Months,
     int StaleDays,
     int DefaultLeadDays,
-    DateTimeOffset? SyncedAt = null);
+    DateTimeOffset? SyncedAt = null,
+    GoodsFileStock? FileStock = null,
+    bool MovementKnown = true,
+    bool StockFrom1C = false);
 
 public sealed record GoodsRefItem(string Id, string Name);
 
@@ -144,7 +148,7 @@ public sealed record GoodsPlanGroup(string Supplier, IReadOnlyList<GoodsPlanRow>
 /// номенклатура 1С; SyncedAt — последняя успешная загрузка из 1С.
 /// </summary>
 public sealed record GoodsPlan(DateOnly Date, int Horizon, int Months, IReadOnlyList<GoodsPlanGroup> Groups, IReadOnlyList<CrmMoney> Totals, int Rows, int NoPrice,
-    IReadOnlyList<string>? Suppliers = null, bool HasData = true, DateTimeOffset? SyncedAt = null);
+    IReadOnlyList<string>? Suppliers = null, bool HasData = true, DateTimeOffset? SyncedAt = null, GoodsFileStock? FileStock = null, bool MovementKnown = true);
 
 /// <summary>Пересчёт в списке: позиций, посчитано, с расхождением, недостача и излишек по себестоимости.</summary>
 public sealed record GoodsCountRow(
@@ -192,3 +196,14 @@ public sealed record GoodsCountLinesInput(IReadOnlyList<GoodsCountLineInput>? Li
 /// <summary>Загрузка настроек товаров из таблицы: строк, найдено в 1С, изменено, без изменений; не найденные и ошибки.</summary>
 public sealed record GoodsImportResult(bool DryRun, string Sheet, IReadOnlyList<string> Columns, int Rows, int Matched, int Updated, int Unchanged,
     IReadOnlyList<string> NotFound, IReadOnlyList<string> Errors);
+
+/// <summary>
+/// Загрузка остатков из файла: дата остатков (из заголовка файла), строк, позиций с остатком (повторы сложены — Merged), строк с нулём,
+/// итого количество и сумма; новых товаров, остатков создано, изменено, без изменений, убрано (нет в новом файле того же месяца); Replaces —
+/// дата прежних остатков этого месяца, которые заменятся; ошибки (есть — файл не загружается).
+/// </summary>
+public sealed record GoodsStockImportResult(bool DryRun, string Sheet, IReadOnlyList<string> Columns, DateOnly Date, int Rows, int Positions, int Zero, int Merged,
+    decimal Quantity, decimal Amount, int NewItems, int Created, int Updated, int Unchanged, int Removed, DateOnly? Replaces, IReadOnlyList<string> Errors);
+
+/// <summary>Остатки «Товаров» взяты из файла (1С не подключена): на какую дату и когда файл загружен; позиций с остатком.</summary>
+public sealed record GoodsFileStock(DateOnly Date, DateTimeOffset LoadedAt, int Positions);

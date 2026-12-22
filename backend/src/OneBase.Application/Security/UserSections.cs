@@ -29,6 +29,7 @@ public static class UserSections
     public const string Goods = "goods";
     public const string Service = "service";
     public const string Manage = "manage";
+    public const string FinanceAgent = "finagent";
 
     public static readonly IReadOnlyList<UserSection> All =
     [
@@ -51,6 +52,9 @@ public static class UserSections
             [Permissions.SalesRead], [Permissions.SalesRead]),
         new(Finance, "Финансы", "Оплаты, P&L дилеров и по направлениям, акт сверки, DSO, платёжный календарь, кредиты, бюджет, наличные; AI-сотрудник финансов.",
             [Permissions.FinanceRead, Permissions.FinancePlan], [Permissions.FinanceRead]),
+        // Подтверждать операции и управлять ботом, группами и юрлицами — только у роли с этими правами: галочка раздела даёт присылать документы.
+        new(FinanceAgent, "AI-финансист", "Финансовые документы через бота Telegram: счета, акты, платёжки, чеки — в личке и в группах юрлиц.",
+            [Permissions.FinAgentUse, Permissions.FinAgentApprove, Permissions.FinAgentManage], [Permissions.FinAgentUse]),
         new(Tasks, "Задачи", "Задачи своего отдела и проектов; AI отвечает по задачам и просрочкам.",
             [Permissions.WorkTasks], [Permissions.WorkTasks]),
         new(Files, "Файлы", "Файлы своего отдела — просмотр и загрузка; документы базы знаний в ответах AI.",

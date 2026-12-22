@@ -54,9 +54,11 @@ public static class CrmGoodsMath
 
     /// <summary>
     /// Состояние: order — ниже минимума или пора заказывать; soon — заказать в ближайшие 30 дней; stale — остаток есть, а продаж и закупок не было
-    /// 180 дней; none — нет ни остатка, ни расхода; иначе ok.
+    /// 180 дней; none — нет ни остатка, ни расхода; иначе ok. movementKnown = false — продаж и закупок в 1С нет совсем (остатки из файла): тогда
+    /// «залежалось» не определить, такой товар — ok.
     /// </summary>
-    public static string Status(DateOnly today, decimal qty, decimal? min, decimal perMonth, DateOnly? orderBy, DateOnly? lastSale, DateOnly? lastPurchase)
+    public static string Status(DateOnly today, decimal qty, decimal? min, decimal perMonth, DateOnly? orderBy, DateOnly? lastSale, DateOnly? lastPurchase,
+        bool movementKnown = true)
     {
         if ((min is > 0 && qty <= min) || (orderBy is { } due && due <= today))
         {
@@ -69,7 +71,7 @@ public static class CrmGoodsMath
         }
 
         var since = today.AddDays(-StaleDays);
-        if (qty > 0 && (lastSale is null || lastSale < since) && (lastPurchase is null || lastPurchase < since))
+        if (movementKnown && qty > 0 && (lastSale is null || lastSale < since) && (lastPurchase is null || lastPurchase < since))
         {
             return Stale;
         }

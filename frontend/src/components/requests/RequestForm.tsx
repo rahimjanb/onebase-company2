@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, FileText, Loader2, Paperclip, Plus, Save, Send, Trash2, Warehouse, Wheat, X } from "lucide-react";
+import { AlertTriangle, FileText, Loader2, Paperclip, Plus, Save, Send, Trash2, Warehouse, X } from "lucide-react";
 import { ErrorNote } from "@/components/tasks/TaskBadges";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
@@ -19,6 +19,7 @@ import {
   split,
   stockCover,
   rawStepLabel,
+  requestKindChoices,
   requestKindLabel,
   requestPriorities,
   requestPriorityLabel,
@@ -30,6 +31,9 @@ import {
 } from "@/lib/procurement";
 import { todayInTashkent } from "@/lib/tasks";
 import { CatalogPicker } from "./CatalogPicker";
+import { missingRequired, requiredFieldLabel, type Lookup, type ProcurementTypeOption } from "@/lib/procurement-process";
+import { LookupPicker } from "./process/LookupPicker";
+import { requestKindIcon } from "./RequestKit";
 
 const field =
   "h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60";
@@ -87,16 +91,28 @@ export type RequestPrefill = {
   item: { itemId: string | null; sku: string | null; name: string; categoryId: string; unitCode: string; available: number | null; quantity: number; price: number | null };
 };
 
+/** Пример названия заявки — по типу. */
+const titlePlaceholder: Partial<Record<RequestKind, string>> = {
+  Regular: "Например: канцелярия на ноябрь",
+  Equipment: "Например: куттер для нового цеха",
+  Components: "Например: комплектующие для линии упаковки",
+  Parts: "Например: ножи и уплотнители для куттера",
+  Raw: "Например: мука и какао на ноябрь",
+};
+
 export function RequestForm({
   form,
   initial,
   defaultKind = "Regular",
   prefill,
+  types = [],
 }: {
   form: RequestFormData;
   initial?: RequestDetail;
   defaultKind?: RequestKind;
   prefill?: RequestPrefill | null;
+  /** Действующие типы закупки: заявка по типу идёт по процессу типа (обязательные поля — из настроек типа). */
+  types?: ProcurementTypeOption[];
 }) {
   const t = useT();
   const router = useRouter();
@@ -104,7 +120,10 @@ export function RequestForm({
   const clientKey = useRef<string>(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const [kind, setKind] = useState<RequestKind>(initial?.kind ?? (form.canCreateRaw ? defaultKind : "Regular"));
+  // «Закупка сырья» среди типов — только у заявки на сырьё или открытой ссылкой на сырьё (из «Аналитика») тем, кому она разрешена,
+  // и если категории сырья есть: без них в такой заявке не выбрать ни одной категории.
+  const rawOffered = initial?.kind === "Raw" || (!initial && defaultKind === "Raw" && !!form.canCreateRaw && form.categories.some((c) => c.isProduction));
+  const [kind, setKind] = useState<RequestKind>(initial?.kind ?? (defaultKind !== "Raw" || rawOffered ? defaultKind : "Regular"));
   const [title, setTitle] = useState(initial?.title ?? prefill?.title ?? "");
   const [departmentId, setDepartmentId] = useState(initial?.departmentId ?? form.defaultDepartmentId ?? "");
   const [priority, setPriority] = useState<RequestPriority>(initial?.priority ?? prefill?.priority ?? "Normal");
@@ -174,8 +193,22 @@ export function RequestForm({
   // изменение отправит заявку директору повторно.
   const approvedEdit = initial?.can.approvedEdit ?? false;
   const stockLocked = (item: ItemDraft) => (item.issued ?? 0) > 0 || (approvedEdit && !!item.id && (parseNumber(item.fromStock ?? "") ?? 0) > 0);
-  // Тип выбирают те, кому разрешена закупка сырья (и автор черновика на сырьё — чтобы вернуть его в обычную); у утверждённой — не меняется.
-  const choosesKind = !approvedEdit && (form.canCreateRaw || initial?.kind === "Raw");
+  // Тип выбирает автор (обычная закупка, оборудование, комплектующие, запчасти); у утверждённой и у запчастей для сервиса — не меняется.
+  // Тип закупки (процесс): выбирается у новой заявки и у черновика; без типа — прежний маршрут согласования.
+  const typedInitial = initial?.typed ?? null;
+  const [typeId, setTypeId] = useState(typedInitial?.typeId ?? "");
+  const [client, setClient] = useState<Lookup | null>(typedInitial?.clientId ? { id: typedInitial.clientId, name: typedInitial.clientName ?? "—", hint: null } : null);
+  const [equipment, setEquipment] = useState<Lookup | null>(
+    typedInitial?.equipmentId ? { id: typedInitial.equipmentId, name: typedInitial.equipmentName ?? "—", hint: null } : null,
+  );
+  const [supplier, setSupplier] = useState<Lookup | null>(typedInitial?.supplierId ? { id: typedInitial.supplierId, name: typedInitial.supplierName ?? "—", hint: null } : null);
+  const [warranty, setWarranty] = useState(typedInitial?.warranty ?? false);
+  const type = types.find((x) => x.id === typeId) ?? null;
+  const typed = typeId !== "";
+  const choosesType = types.length > 0 && !approvedEdit && (!initial || (initial.status === "Draft" && initial.kind !== "Service" && initial.kind !== "Raw"));
+  const needs = (code: string) => type?.requiredFields.includes(code) ?? false;
+  const choosesKind = !approvedEdit && initial?.kind !== "Service" && !typed;
+  const kindChoices = requestKindChoices(rawOffered);
   const categoryOf = (id: string) => categories.find((c) => c.id === id);
   // Сменили тип: позиции чужих категорий — без категории (и без товара каталога), чтобы выбрать подходящие.
   const changeKind = (next: RequestKind) => {
@@ -212,12 +245,35 @@ export function RequestForm({
     setFiles((current) => [...current, ...next].slice(0, 20));
   };
 
+  const chooseType = (id: string) => {
+    setTypeId(id);
+    const next = types.find((x) => x.id === id);
+    if (next && next.baseKind !== kind) changeKind(next.baseKind);
+    if (!next?.warrantyAllowed) setWarranty(false);
+  };
+
   const save = async (submit: boolean) => {
     setError(null);
     const problem = checkDraft({ title, reason, items }, submit);
     if (problem) {
       setError(t(problem));
       return;
+    }
+    if (typed && submit && type) {
+      const filled = items.filter((i) => i.name.trim() || i.quantity.trim() || i.price.trim());
+      const missing = missingRequired(type, {
+        clientId: client?.id ?? null,
+        equipmentId: equipment?.id ?? null,
+        supplierId: supplier?.id ?? null,
+        desiredDate,
+        reason,
+        prices: filled.map((i) => parseNumber(i.price)),
+        files: files.length + (initial?.documents.length ?? 0),
+      });
+      if (missing.length > 0) {
+        setError(`${t("Заполните обязательные поля типа:")} ${missing.map((m) => t(m)).join(", ")}`);
+        return;
+      }
     }
     if (form.departments.length > 1 && !departmentId) {
       setError(t("Выберите отдел заявки."));
@@ -245,17 +301,24 @@ export function RequestForm({
           fromStock: i.itemId ? split(i).fromStock : 0,
           purchaseReason: (i.purchaseReason ?? "").trim() || null,
         })),
-      submit,
+      // Заявка по типу отправляется запуском процесса — после сохранения и загрузки файлов (вложение может быть обязательным).
+      submit: typed ? false : submit,
       clientKey: initial ? null : clientKey.current,
       version: initial?.version ?? null,
       kind,
+      typeId: typed ? typeId : null,
+      clientId: typed ? (client?.id ?? null) : null,
+      equipmentId: typed ? (equipment?.id ?? null) : null,
+      supplierId: typed ? (supplier?.id ?? null) : null,
+      warranty: typed && type?.warrantyAllowed ? warranty : null,
     };
     try {
       let id = initial?.id;
       if (initial) {
         await bff(`procurement/requests/${initial.id}`, { method: "PUT", body: JSON.stringify(body) });
       } else {
-        id = (await bff<{ id: string }>("procurement/requests", { method: "POST", body: JSON.stringify(body) })).id;
+        const path = typed ? "procurement/process/requests" : "procurement/requests";
+        id = (await bff<{ id: string }>(path, { method: "POST", body: JSON.stringify(body) })).id;
       }
       let failed = 0;
       for (const file of files) {
@@ -265,7 +328,16 @@ export function RequestForm({
           failed++;
         }
       }
-      router.push(`/requests/${id}${failed > 0 ? "?files=failed" : ""}`);
+      let started = true;
+      if (typed && submit && (!initial || initial.status === "Draft")) {
+        try {
+          await bff(`procurement/process/requests/${id}/start`, { method: "POST" });
+        } catch {
+          started = false;
+        }
+      }
+      const marks = [failed > 0 ? "files=failed" : null, started ? null : "start=failed"].filter(Boolean).join("&");
+      router.push(`/requests/${id}${marks ? `?${marks}` : ""}`);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -294,6 +366,7 @@ export function RequestForm({
         {busy === "draft" && <Loader2 className="size-4 animate-spin" aria-hidden />}
         {initial && initial.status !== "Draft" ? t("Сохранить") : t("Сохранить черновик")}
       </button>
+      {!(typed && revision) && (
       <button
         type="button"
         onClick={() => void save(true)}
@@ -303,6 +376,7 @@ export function RequestForm({
         {busy === "submit" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
         {revision ? t("Отправить повторно") : t("Отправить")}
       </button>
+      )}
     </>
   );
 
@@ -328,33 +402,108 @@ export function RequestForm({
 
         <section className={card}>
           <div className="grid gap-4 sm:grid-cols-2">
+            {(choosesType || typedInitial) && (
+              <div className="sm:col-span-2">
+                <label htmlFor="rq-type" className={label}>
+                  {t("Тип закупки")}
+                </label>
+                {choosesType ? (
+                  <select id="rq-type" value={typeId} onChange={(e) => chooseType(e.target.value)} className={field}>
+                    <option value="">{t("Без типа — прежний маршрут согласования")}</option>
+                    {types.map((x) => (
+                      <option key={x.id} value={x.id} disabled={!x.ready}>
+                        {x.name}
+                        {!x.ready ? ` — ${t("процесс не опубликован")}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="flex h-10 items-center rounded-lg bg-muted px-3 text-sm text-ink-2">{typedInitial?.typeName}</p>
+                )}
+                {type?.description && <p className="mt-1.5 text-xs text-ink-3">{type.description}</p>}
+                {type && type.requiredFields.length > 0 && (
+                  <p className="mt-1 text-xs text-ink-3">
+                    {t("Обязательно для этого типа:")} {type.requiredFields.map((f) => t(requiredFieldLabel[f] ?? f)).join(", ")}
+                  </p>
+                )}
+                {typed && revision && <p className="mt-1.5 text-xs text-ink-3">{t("После правки выполните этап доработки в карточке заявки — заявка пойдёт дальше по процессу.")}</p>}
+              </div>
+            )}
+            {typed && (
+              <>
+                <LookupPicker
+                  path="procurement/process/lookup/clients"
+                  value={client}
+                  onChange={(v) => {
+                    setClient(v);
+                    setEquipment(null);
+                    if (!v) setWarranty(false);
+                  }}
+                  label={t("Клиент")}
+                  placeholder={t("Название, ИНН или телефон")}
+                  required={needs("client") || needs("equipment")}
+                />
+                <LookupPicker
+                  key={client?.id ?? "none"}
+                  path={client ? `procurement/process/lookup/clients/${client.id}/equipment` : "procurement/process/lookup/clients"}
+                  value={equipment}
+                  onChange={setEquipment}
+                  label={t("Оборудование клиента")}
+                  placeholder={client ? t("Выберите оборудование") : t("Сначала выберите клиента")}
+                  required={needs("equipment")}
+                  searchable={false}
+                  disabled={!client}
+                />
+                <LookupPicker
+                  path="procurement/process/lookup/suppliers"
+                  value={supplier}
+                  onChange={setSupplier}
+                  label={t("Поставщик")}
+                  placeholder={t("Название или ИНН")}
+                  required={needs("supplier")}
+                />
+                {type?.warrantyAllowed && (
+                  <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
+                    <input type="checkbox" checked={warranty} disabled={!client} onChange={(e) => setWarranty(e.target.checked)} />
+                    {t("Гарантийный случай — без предоплаты клиента")}
+                  </label>
+                )}
+              </>
+            )}
             {choosesKind && (
               <div className="sm:col-span-2">
                 <span className={label}>{t("Тип заявки")}</span>
-                <div role="radiogroup" aria-label={t("Тип заявки")} className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-                  {(["Regular", "Raw"] as const).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      role="radio"
-                      aria-checked={kind === k}
-                      disabled={k === "Raw" && !form.canCreateRaw}
-                      onClick={() => kind !== k && changeKind(k)}
-                      className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${
-                        kind === k ? "bg-surface text-ink shadow-sm" : "text-ink-2 hover:text-ink"
-                      }`}
-                    >
-                      {k === "Raw" && <Wheat className="size-4" aria-hidden />}
-                      {t(requestKindLabel[k])}
-                    </button>
-                  ))}
+                <div
+                  role="radiogroup"
+                  aria-label={t("Тип заявки")}
+                  className={`grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 ${kindChoices.length > 4 ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}
+                >
+                  {kindChoices.map((k) => {
+                    const Icon = requestKindIcon[k];
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        role="radio"
+                        aria-checked={kind === k}
+                        disabled={k === "Raw" && !form.canCreateRaw}
+                        onClick={() => kind !== k && changeKind(k)}
+                        className={`inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors disabled:opacity-50 ${
+                          kind === k ? "bg-surface text-ink shadow-sm" : "text-ink-2 hover:text-ink"
+                        }`}
+                      >
+                        {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
+                        <span className="truncate">{t(requestKindLabel[k])}</span>
+                      </button>
+                    );
+                  })}
                 </div>
                 <p className="mt-1.5 text-xs text-ink-3">
                   {kind === "Raw"
                     ? form.rawSteps?.length
                       ? t("Только позиции категорий сырья. Согласуют: {steps} → снабжение.", { steps: form.rawSteps.map((s) => t(rawStepLabel[s]).toLowerCase()).join(" → ") })
                       : t("Только позиции категорий сырья.")
-                    : t("Сырьё — отдельной заявкой «Закупка сырья».")}
+                    : t("Маршрут согласования у всех типов один; тип — для учёта и поиска заявок.")}
                 </p>
               </div>
             )}
@@ -367,7 +516,7 @@ export function RequestForm({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={200}
-                placeholder={kind === "Raw" ? t("Например: мука и какао на ноябрь") : t("Например: канцелярия на ноябрь")}
+                placeholder={t(titlePlaceholder[kind] ?? titlePlaceholder.Regular!)}
                 className={field}
                 autoFocus={!initial}
                 disabled={approvedEdit}
@@ -427,6 +576,14 @@ export function RequestForm({
               {kind === "Raw" ? t("Цена за единицу обязательна для закупки") : t("Цена за единицу обязательна для закупки — по сумме решается, нужен ли директор")}
             </span>
           </div>
+          {!categories.some((c) => c.isActive && kindAccepts(kind, c)) && (
+            <p className="mb-3 flex items-start gap-2 rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-ink">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
+              {kind === "Raw"
+                ? t("Категорий сырья нет — выберите другой тип заявки.")
+                : t("Нет ни одной категории закупок — добавьте их в «Заявки → Настройки».")}
+            </p>
+          )}
 
           <div className="hidden grid-cols-[24px_minmax(0,2fr)_minmax(0,1.6fr)_84px_92px_116px_104px_32px] gap-2 border-b border-line pb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-3 @3xl:grid">
             <span>№</span>
@@ -633,7 +790,11 @@ export function RequestForm({
           <div className="flex gap-2 lg:flex-col">{actions}</div>
           {!approvedEdit && (
             <p className="text-xs leading-relaxed text-ink-3">
-              {t("После отправки часть «со склада» резервируется, остальное уйдёт на согласование по маршруту. Изменить заявку можно будет, только если её вернут на доработку.")}
+              {t(
+                typed
+                  ? "После отправки заявка пойдёт по этапам процесса этого типа закупки: исполнители и согласующие увидят её в «Моих этапах». Изменить заявку можно будет, только если её вернут на доработку."
+                  : "После отправки часть «со склада» резервируется, остальное уйдёт на согласование по маршруту. Изменить заявку можно будет, только если её вернут на доработку.",
+              )}
             </p>
           )}
         </div>

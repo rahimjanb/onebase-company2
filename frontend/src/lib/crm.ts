@@ -168,6 +168,8 @@ export type EquipmentRow = {
   warranty: WarrantyState;
   deal: Ref | null;
   notes: string | null;
+  /** Сколько КП для этой единицы (кроме отменённых). */
+  quotes?: number;
 };
 
 export type StageSum = { stage: DealStage; deals: number; amount: Money[]; weighted: Money[] };

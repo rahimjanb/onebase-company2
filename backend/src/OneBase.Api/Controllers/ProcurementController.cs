@@ -54,8 +54,17 @@ public sealed class ProcurementController(ProcurementRequestService requests, Pr
         [FromQuery] bool desc = false,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 25,
+        [FromQuery] Guid? type = null,
+        [FromQuery] Guid? client = null,
+        [FromQuery] Guid? supplier = null,
+        [FromQuery] Guid? responsible = null,
+        [FromQuery] string? step = null,
+        [FromQuery] bool overdue = false,
+        [FromQuery] decimal? min = null,
+        [FromQuery] decimal? max = null,
         CancellationToken ct = default) =>
-        await requests.SearchAsync(await ContextAsync(ct), new ProcurementRequestSearch(scope, status, priority, category, department, from, to, q, sort, desc, page, pageSize), ct);
+        await requests.SearchAsync(await ContextAsync(ct), new ProcurementRequestSearch(scope, status, priority, category, department, from, to, q, sort, desc, page, pageSize,
+            new ProcurementProcessFilter(type, client, supplier, responsible, step, overdue, min, max)), ct);
 
     [HttpGet("requests/{id:guid}")]
     public async Task<ProcurementRequestDetail> Get(Guid id, CancellationToken ct) => await requests.GetAsync(await ContextAsync(ct), id, ct);

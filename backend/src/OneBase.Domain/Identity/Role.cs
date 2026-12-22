@@ -24,6 +24,20 @@ public class UserRole
     public Role Role { get; set; } = null!;
 }
 
+/// <summary>
+/// Добавление права системной роли из SystemRoles.Upgrades, уже применённое к этой роли: при следующих запусках оно не повторяется, поэтому
+/// право, снятое в редакторе ролей, не возвращается.
+/// </summary>
+public class RoleUpgrade
+{
+    public Guid RoleId { get; set; }
+    public Role Role { get; set; } = null!;
+
+    public required string Permission { get; set; }
+
+    public DateTimeOffset AppliedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
 /// <summary>Код разрешения, выданный роли (например, "files.write"). Список кодов — в Application.Security.Permissions.</summary>
 public class RolePermission
 {

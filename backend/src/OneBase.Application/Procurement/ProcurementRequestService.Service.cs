@@ -15,7 +15,18 @@ public sealed record ServiceSupplyLine(Guid ItemId, decimal Quantity, decimal? E
 /// позиции; QuoteFirst — платная заявка до согласования КП: снабжению нужна цена поставщика для КП, заказ — после согласования и оплаты.
 /// </summary>
 public sealed record ServiceSupplyRequest(Guid ActorId, Guid TicketId, int TicketNumber, string ClientName, ProcurementPriority Priority, DateOnly? DesiredDate,
-    Guid? ClientKey, IReadOnlyList<ServiceSupplyLine> Lines, bool QuoteFirst = false);
+    Guid? ClientKey, IReadOnlyList<ServiceSupplyLine> Lines, bool QuoteFirst = false, Guid? ClientId = null, Guid? EquipmentId = null, bool Warranty = false);
+
+/// <summary>
+/// Процесс для заявки снабжения из сервиса (тип из «Настройки → Закупки → Типы»): запустить процесс типа по новой заявке (ещё не
+/// сохранённой — в той же записи) и закрыть процесс, когда сервис снял все позиции.
+/// </summary>
+public interface IServiceSupplyProcess
+{
+    Task StartAsync(ProcurementRequest request, Guid actorId, CancellationToken ct);
+
+    Task CloseAsync(IReadOnlyCollection<Guid> requestIds, Guid actorId, string reason, CancellationToken ct);
+}
 
 /// <summary>Строка выдачи по сервисной заявке: позиция заявки снабжения, сколько, себестоимость единицы, как назвать в журнале.</summary>
 public sealed record ServiceIssueLine(Guid RequestItemId, decimal Quantity, decimal? UnitCost, string Label);
@@ -54,6 +65,7 @@ public sealed partial class ProcurementRequestService
         var balances = await ledger.BalancesAsync(warehouse, itemIds, ct);
         var unusable = await ledger.UnusableAsync(warehouse, itemIds, ct);
         var now = Now;
+        var type = await ServiceTypeAsync(ct);
         var request = new ProcurementRequest
         {
             Number = await numbers.NextAsync(ProcurementRules.RequestPrefix, ct),
@@ -71,6 +83,18 @@ public sealed partial class ProcurementRequestService
             ApprovedAt = now,
             ApprovalRound = 1,
         };
+        if (type is not null)
+        {
+            // Процесс типа: склад (проверка и резерв), предоплата клиента по КП сервиса, согласование, заказ — решает процесс.
+            request.TypeId = type.Id;
+            request.ClientId = input.ClientId;
+            request.EquipmentId = input.EquipmentId;
+            request.Warranty = input.Warranty;
+            request.Status = ProcurementRequestStatus.Submitted;
+            request.ApprovedAt = null;
+            request.ApprovalRound = 1;
+        }
+
         db.ProcurementRequests.Add(request);
         var reserved = new List<string>();
         var purchase = new List<string>();
@@ -79,7 +103,7 @@ public sealed partial class ProcurementRequestService
         {
             var card = cards.GetValueOrDefault(line.ItemId) ?? throw new FieldValidationException("Запчасть не найдена на складе.");
             var balance = balances[card.Id];
-            var available = Math.Max(0, balance.OnHand - balance.Reserved - unusable.GetValueOrDefault(card.Id));
+            var available = type is not null ? 0 : Math.Max(0, balance.OnHand - balance.Reserved - unusable.GetValueOrDefault(card.Id));
             var fromStock = Math.Min(available, line.Quantity);
             var item = new ProcurementRequestItem
             {
@@ -93,7 +117,8 @@ public sealed partial class ProcurementRequestService
                 FromStock = fromStock,
                 EstimatedPrice = line.EstimatedPrice is > 0 ? line.EstimatedPrice : null,
                 Comment = line.Comment is null ? null : Cut(line.Comment, 500),
-                PurchaseReason = fromStock >= line.Quantity ? null
+                PurchaseReason = type is not null ? "Для ремонта по сервисной заявке — склад, предоплату и заказ ведёт процесс"
+                    : fromStock >= line.Quantity ? null
                     : input.QuoteFirst ? "Нет на складе — нужна цена поставщика для КП клиенту; заказ — после согласования КП и предоплаты"
                     : "Нет на складе — для ремонта по сервисной заявке",
             };
@@ -116,6 +141,13 @@ public sealed partial class ProcurementRequestService
         }
 
         Refresh(request);
+        if (type is not null)
+        {
+            Log(request, input.ActorId, "created", null, ProcurementRequestStatus.Draft,
+                $"Создана из сервисной заявки №{input.TicketNumber}: {Positions(request.Items.Count)}; идёт процессом типа «{type.Name}»", null, null);
+            return (request, request.Items.OrderBy(i => i.LineNo).ToList());
+        }
+
         request.ApprovedSnapshot = JsonSerializer.Serialize(Lines(request), Json);
         Log(request, input.ActorId, "created", null, ProcurementRequestStatus.Draft,
             $"Создана из сервисной заявки №{input.TicketNumber}: {Positions(request.Items.Count)}", null, null);
@@ -137,6 +169,24 @@ public sealed partial class ProcurementRequestService
         }
 
         return (request, request.Items.OrderBy(i => i.LineNo).ToList());
+    }
+
+    /// <summary>
+    /// Тип закупки для запчастей сервиса из настроек снабжения — только действующий, не в архиве и с опубликованным процессом; иначе null
+    /// (прежний путь: сразу в снабжение без согласования).
+    /// </summary>
+    internal async Task<ProcurementType?> ServiceTypeAsync(CancellationToken ct)
+    {
+        var id = await db.ProcurementSettings.AsNoTracking().Select(x => x.ServiceTypeId).FirstOrDefaultAsync(ct);
+        if (id is null)
+        {
+            return null;
+        }
+
+        var type = await db.ProcurementTypes.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id && t.IsActive && t.ArchivedAt == null, ct);
+        return type is not null && await db.WorkflowDefinitions.AnyAsync(d => d.Id == type.DefinitionId && d.PublishedVersionId != null && d.IsActive, ct)
+            ? type
+            : null;
     }
 
     /// <summary>

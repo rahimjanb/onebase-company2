@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { Building2, Loader2, Search } from "lucide-react";
+import { Building2, Check, Loader2, Plus, Search } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import { clientStatusLabels, dateLabel, type ClientRow, type ClientStatus, type Page } from "@/lib/crm";
-import { equipmentPrint } from "@/lib/quote-form";
+import { toggleUnit, unitLabel } from "@/lib/quote-form";
 import type { QuoteClientCard } from "@/lib/quotes";
 import { Card, field, Field, focusRing, ghostButton, useProblem, useQuote } from "./ui";
 
@@ -21,8 +21,8 @@ const initials = (name: string) =>
 
 /**
  * Шаг 1 «Покупатель»: клиент поиском по названию или ИНН → карточка клиента (инициалы, название, «город · статус · N единиц оборудования ·
- * последнее КП», «Сменить» — пока КП не сохранено); «Покупатель в КП» и «Город»; оборудование «модель · S/N» заполняет «Оборудование в КП»
- * (тип и модель), если поле пустое.
+ * последнее КП», «Сменить» — пока КП не сохранено); «Покупатель в КП» и «Город»; оборудование клиента — одна или несколько единиц
+ * («модель · S/N»), к ним привязываются позиции; «Оборудование в КП» собирается из выбранных (тип и модель), пока его не правили вручную.
  */
 export function QuoteBuyer({
   card,
@@ -38,10 +38,20 @@ export function QuoteBuyer({
   onClear: () => void;
 }) {
   const t = useT();
-  const { form, set, editable } = useQuote();
+  const { form, set, editable, locked, equipment: known } = useQuote();
   const clientError = useProblem("client");
   const ids = { buyer: useId(), city: useId(), equipment: useId(), print: useId() };
-  const equipment = card?.equipment ?? [];
+  // Оборудование клиента и единицы КП, которых у клиента уже нет (перенесли к другому).
+  const equipment = form.client ? known : [];
+  const toggle = (id: string) => {
+    const linked = form.lines.filter((l) => l.equipmentId === id).length;
+    const name = equipment.find((e) => e.id === id);
+    if (form.equipmentIds.includes(id) && linked > 0 && !window.confirm(t("Снять «{u}»? У позиций ({n}) пропадёт привязка к этому оборудованию.", {
+      u: name ? unitLabel(name) : "", n: linked,
+    })))
+      return;
+    set(toggleUnit(form, id, equipment));
+  };
 
   return (
     <Card icon={<Building2 className="size-4" />} title={t("Покупатель")} step={1}>
@@ -63,35 +73,53 @@ export function QuoteBuyer({
           </Field>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <Field label={t("Оборудование клиента")} htmlFor={ids.equipment}
-            hint={form.client && !cardLoading && equipment.length === 0 ? t("У клиента нет оборудования в CRM") : undefined}>
-            <select
-              id={ids.equipment}
-              value={form.equipmentId ?? ""}
-              disabled={!editable || equipment.length === 0}
-              onChange={(e) => {
-                const found = equipment.find((x) => x.id === e.target.value) ?? null;
-                set({
-                  equipmentId: found?.id ?? null,
-                  // «Оборудование в КП» заполняется, только если оно пустое: введённое вручную не теряется.
-                  ...(found && !form.equipmentText.trim() ? { equipmentText: equipmentPrint(found) } : {}),
-                });
-              }}
-              className={`${field} pr-8`}>
-              <option value="">{t("Не выбрано")}</option>
-              {equipment.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.label ?? x.text}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t("Оборудование в КП")} htmlFor={ids.print} hint={t("Печатается после «Оборудование:»")}>
-            <input id={ids.print} value={form.equipmentText} onChange={(e) => set({ equipmentText: e.target.value })} className={field} maxLength={500}
-              disabled={!editable} placeholder={t("Куттер K 204")} />
-          </Field>
-        </div>
+        <Field label={t("Оборудование клиента")}
+          hint={
+            !form.client
+              ? undefined
+              : cardLoading && equipment.length === 0
+                ? t("Загрузка…")
+                : equipment.length === 0
+                  ? t("У клиента нет оборудования в CRM")
+                  : locked
+                    ? t("КП по сервисной заявке — для оборудования заявки")
+                    : t("Можно выбрать несколько единиц — позиции привязываются к каждой и попадают в историю оборудования")
+          }>
+          {equipment.length > 0 && (
+            <div role="group" aria-label={t("Оборудование клиента")} id={ids.equipment} className="flex flex-wrap gap-1.5">
+              {equipment.map((x) => {
+                const on = form.equipmentIds.includes(x.id);
+                const count = form.lines.filter((l) => l.equipmentId === x.id).length;
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={!editable || locked}
+                    onClick={() => toggle(x.id)}
+                    className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-[13px] font-medium transition-colors disabled:cursor-default ${focusRing} ${
+                      on
+                        ? "border-[var(--kp-accent)] bg-[var(--kp-accent-soft)] text-[var(--kp-accent-ink)]"
+                        : "border-[var(--kp-border)] bg-[var(--kp-card)] text-[var(--kp-ink2)] enabled:hover:bg-[var(--kp-head)] disabled:opacity-60"
+                    }`}>
+                    {on ? <Check className="size-3.5 shrink-0" aria-hidden /> : <Plus className="size-3.5 shrink-0 opacity-70" aria-hidden />}
+                    <span className="min-w-0 truncate">{unitLabel(x)}</span>
+                    {x.inUse === false && <span className="shrink-0 text-[11.5px] font-normal opacity-75">{t("не в работе")}</span>}
+                    {on && count > 0 && (
+                      <span className="shrink-0 rounded bg-[var(--kp-card)] px-1 text-[11px] tabular-nums" title={t("Позиций для этой единицы: {n}", { n: count })}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Field>
+        <Field label={t("Оборудование в КП")} htmlFor={ids.print} hint={t("Печатается после «Оборудование:»")}>
+          <input id={ids.print} value={form.equipmentText} onChange={(e) => set({ equipmentText: e.target.value })} className={field} maxLength={500}
+            disabled={!editable} placeholder={t("Куттер K 204")} />
+        </Field>
       </div>
     </Card>
   );

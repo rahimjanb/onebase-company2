@@ -9,7 +9,10 @@ using OneBase.AI.Tools;
 using OneBase.AI.Tools.Data;
 using OneBase.Application.Field;
 using OneBase.Application.Procurement;
+using OneBase.Application.Procurement.Process;
+using OneBase.Application.Procurement.Setup;
 using OneBase.Application.Security;
+using OneBase.Domain.Crm;
 using OneBase.Domain.Identity;
 using OneBase.Domain.Procurement;
 using OneBase.Infrastructure.Persistence;
@@ -18,7 +21,7 @@ using Xunit.Abstractions;
 namespace OneBase.AI.Tests;
 
 /// <summary>
-/// AI снабжения на настоящем PostgreSQL (ONEBASE_TEST_POSTGRES, иначе пропускается) и сценарной модели — без платных вызовов: 12 инструментов
+/// AI снабжения на настоящем PostgreSQL (ONEBASE_TEST_POSTGRES, иначе пропускается) и сценарной модели — без платных вызовов: 14 инструментов
 /// только читают, описаны и выданы Supply AI; на закупках сахара считаются рост цены к базе, сумма сверх базы, переплата против лучшей цены и
 /// возможные причины; расходы к прошлому периоду, просрочка поставки, слабый поставщик, потребности для одного заказа, ниже минимума «в закупке»,
 /// сравнение предложений, KPI снабженца; права — как на страницах (сотрудник — свои заявки, кладовщик — без цен, без прав — ничего); Supply AI
@@ -30,6 +33,7 @@ public class ProcurementAiDbTests(ConsultantDb fixture, ITestOutputHelper output
     [
         "get_procurement_overview", "get_purchase_requests", "get_pending_approvals", "get_purchase_orders", "get_overdue_deliveries", "get_warehouse_stock",
         "get_supplier_history", "compare_supplier_offers", "get_procurement_expenses", "get_procurement_employee_kpi", "get_low_stock_items", "get_purchase_price_history",
+        "get_procurement_process", "get_procurement_payments",
     ];
 
     private sealed record Org(User Employee, User Other, User Supply, User Director, User Keeper, Guid Parts, Guid SupplierA, Guid SupplierB, string Tag)
@@ -185,7 +189,8 @@ public class ProcurementAiDbTests(ConsultantDb fixture, ITestOutputHelper output
             Assert.False(schema.TryGetProperty("required", out _), $"{name}: аргументы необязательны");
             foreach (var p in schema.GetProperty("properties").EnumerateObject())
             {
-                Assert.True(p.Value.GetProperty("type").GetString() is "string" or "integer", $"{name}.{p.Name}");
+                // Флаги (только просроченные) — boolean, как у инструментов CRM; прочее — строка или число.
+                Assert.True(p.Value.GetProperty("type").GetString() is "string" or "integer" or "boolean", $"{name}.{p.Name}");
                 Assert.False(string.IsNullOrWhiteSpace(p.Value.GetProperty("description").GetString()), $"{name}.{p.Name}: нет описания");
                 if (p.Value.TryGetProperty("enum", out var values))
                 {
@@ -326,9 +331,92 @@ public class ProcurementAiDbTests(ConsultantDb fixture, ITestOutputHelper output
             var none = await Get<ToolExecutor>(scope.ServiceProvider).ExecuteAsync(new ToolContext("supply", fixture.NoAccessId, 0), "get_procurement_overview", Args());
             Assert.Equal(ToolFailures.Forbidden, none.ErrorKind);
             var allowed = await Get<ToolExecutor>(scope.ServiceProvider).GetAllowedToolsAsync("supply", org.Employee.Id);
-            Assert.Equal(["get_pending_approvals", "get_procurement_overview", "get_purchase_requests"],
+            Assert.Equal(["get_pending_approvals", "get_procurement_overview", "get_procurement_process", "get_purchase_requests"],
                 allowed.Where(t => t.Source == KnowledgeSources.Procurement).Select(t => t.Name).Order());
         }
+    }
+
+    /// <summary>
+    /// Процессы и платежи (этап 9 ТЗ): get_procurement_process и get_procurement_payments отдают то же, что карточка заявки, по тем же правам —
+    /// автор и снабжение видят процесс, чужой сотрудник — «не найдена»; платежи заявки — снабжение, сводку за период — только финансы закупок;
+    /// вызовы ничего не меняют (журнал, этапы, версия процесса, платёжный календарь).
+    /// </summary>
+    [PostgresFact]
+    public async Task Process_and_payment_tools_read_like_the_card_and_change_nothing()
+    {
+        var org = await SeedAsync();
+        Guid partsType, client;
+        User finance;
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = Get<OneBaseDbContext>(scope.ServiceProvider);
+            partsType = await db.ProcurementTypes.Where(t => t.Code == ProcurementSetupDefaults.Parts).Select(t => t.Id).SingleAsync();
+            var c = new CrmClient { Name = $"Клиент {org.Tag}" };
+            var role = new Role { Name = $"Финансы закупок {org.Tag}" };
+            role.Permissions.Add(new RolePermission { Code = Permissions.ProcurementFinance });
+            finance = new User { Login = $"ai-fin-{org.Tag}", FullName = $"Финансист {org.Tag}" };
+            finance.Roles.Add(new UserRole { Role = role });
+            db.CrmClients.Add(c);
+            db.Users.Add(finance);
+            await db.SaveChangesAsync();
+            client = c.Id;
+        }
+
+        var id = await As(org.Employee, (sp, c) => Get<ProcurementProcessService>(sp).CreateAsync(c, new ProcurementRequestInput($"Нож {org.Tag}", null,
+            ProcurementPriority.High, null, "Нужно клиенту", null, [new(null, $"Нож отрезной {org.Tag}", org.Parts, "шт", 2, 150_000)], Submit: true,
+            TypeId: partsType, ClientId: client, Warranty: false), default));
+        string number;
+        Guid instance;
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = Get<OneBaseDbContext>(scope.ServiceProvider);
+            number = await db.ProcurementRequests.Where(r => r.Id == id).Select(r => r.Number).SingleAsync();
+            instance = await db.WorkflowInstances.Where(i => i.SubjectId == id).Select(i => i.Id).SingleAsync();
+        }
+
+        async Task<(int Events, int Steps, uint Version, int Payments)> StateAsync()
+        {
+            using var scope = fixture.Services.CreateScope();
+            var db = Get<OneBaseDbContext>(scope.ServiceProvider);
+            return (await db.WorkflowEvents.CountAsync(e => e.InstanceId == instance), await db.WorkflowSteps.CountAsync(s => s.InstanceId == instance),
+                await db.WorkflowInstances.Where(i => i.Id == instance).Select(i => i.Version).SingleAsync(),
+                await db.FinancePlannedPayments.CountAsync(p => p.ProcurementRequestId == id));
+        }
+
+        var before = await StateAsync();
+
+        // Процесс одной заявки: тип, текущий этап (КП у снабжения), чего не хватает — как в карточке; автору — тоже.
+        var one = await Data(org.Supply, "get_procurement_process", new { request = number.ToLowerInvariant() });
+        Assert.Equal(number, one.GetProperty("number").GetString());
+        Assert.Equal("Запчасти", one.GetProperty("type").GetString());
+        var current = one.GetProperty("process").GetProperty("current");
+        Assert.Equal(JsonValueKind.Object, current.ValueKind);
+        Assert.False(string.IsNullOrEmpty(current.GetProperty("name").GetString()));
+        Assert.Equal(JsonValueKind.Array, current.GetProperty("missingDocuments").ValueKind);
+        Assert.True((await Run(org.Employee, "get_procurement_process", new { request = number })).Success);
+        var hidden = await Run(org.Other, "get_procurement_process", new { request = number });
+        Assert.Equal(ToolFailures.NotFound, hidden.ErrorKind);
+
+        // Список идущих заявок по типу — заявка в нём с текущим этапом.
+        var list = await Data(org.Supply, "get_procurement_process", new { type = "Запчасти", limit = 50 });
+        var row = Assert.Single(list.GetProperty("requests").EnumerateArray(), r => r.GetProperty("number").GetString() == number);
+        Assert.False(string.IsNullOrEmpty(row.GetProperty("step").GetString()));
+        Assert.False(row.GetProperty("stepOverdue").GetBoolean());
+
+        // Платежи заявки: снабжение видит; предоплата клиента для платных запчастей; строк без суммы продажи нет.
+        var pay = await Data(org.Supply, "get_procurement_payments", new { request = number });
+        Assert.StartsWith("нужна", pay.GetProperty("clientPrepayment").GetString());
+        Assert.Empty(pay.GetProperty("rows").EnumerateArray());
+
+        // Сводка за период — только финансы закупок (или «Финансы: план»); сотруднику — ни заявки, ни сводки.
+        Assert.Equal(ToolFailures.Forbidden, (await Run(org.Supply, "get_procurement_payments")).ErrorKind);
+        Assert.Equal(ToolFailures.Forbidden, (await Run(org.Employee, "get_procurement_payments", new { request = number })).ErrorKind);
+        var summary = await Data(finance, "get_procurement_payments", new { from = FieldClock.Today.AddDays(-1).ToString("yyyy-MM-dd") });
+        Assert.True(summary.GetProperty("totals").GetProperty("requests").GetInt32() >= 1);
+        Assert.True((await Run(finance, "get_procurement_process", new { request = number })).Success); // финансы видят заявки по типам
+
+        // Только чтение: ни события, ни этапа, ни версии процесса, ни строки календаря.
+        Assert.Equal(before, await StateAsync());
     }
 
     [PostgresFact]
@@ -361,7 +449,7 @@ public class ProcurementAiDbTests(ConsultantDb fixture, ITestOutputHelper output
         var definitions = tools.Where(t => t.Source == KnowledgeSources.Procurement).Sum(t => t.Name.Length + t.Description.Length + t.InputSchema.GetRawText().Length);
         var registry = Get<IToolRegistry>(scope.ServiceProvider).All.Where(t => t is DataTool).ToList();
         var others = registry.Where(t => t.Source != KnowledgeSources.Procurement).ToList();
-        output.WriteLine($"Промпт Supply AI: {system.Length} символов; описания 12 инструментов снабжения: {definitions} символов; результат инструмента: {result.Length} символов.");
+        output.WriteLine($"Промпт Supply AI: {system.Length} символов; описания {tools.Count(t => t.Source == KnowledgeSources.Procurement)} инструментов снабжения: {definitions} символов; результат инструмента: {result.Length} символов.");
         output.WriteLine($"Для сравнения: остальные {others.Count} инструментов данных — {others.Sum(t => t.Name.Length + t.Description.Length + t.InputSchema.GetRawText().Length)} символов.");
         Assert.True(result.Length < 6_000, $"результат инструмента — {result.Length} символов");
         Assert.True(definitions < 24_000, $"описания инструментов — {definitions} символов");

@@ -1,9 +1,9 @@
 "use client";
 
 import { Fragment, useId, useRef, useState } from "react";
-import { GripVertical, ListOrdered, PackageSearch, Plus, RotateCcw, Trash2, Truck, Wrench } from "lucide-react";
+import { Cog, GripVertical, ListOrdered, PackageSearch, Plus, RotateCcw, Trash2, Truck, Wrench } from "lucide-react";
 import { useT } from "@/i18n/client";
-import { costParts, groupedText, parseNum, type LineForm } from "@/lib/quote-form";
+import { costParts, groupedText, parseNum, unitHeads, unitLabel, type LineForm } from "@/lib/quote-form";
 import { marginTone, priceAt, qtyText, shortMoney, type LineSource } from "@/lib/quotes";
 import s from "./quote.module.css";
 import { Card, fieldSm, focusRing, money, pct, secondaryButton, SourceChip, useQuote } from "./ui";
@@ -24,6 +24,7 @@ export function QuoteSpec(actions: SpecActions) {
   const t = useT();
   const { form, calc, editable, locked, seesCost } = useQuote();
   const count = form.lines.length;
+  const heads = unitHeads(form.lines);
   return (
     <Card
       icon={<ListOrdered className="size-4" />}
@@ -50,13 +51,19 @@ export function QuoteSpec(actions: SpecActions) {
             </div>
             <ol aria-label={t("Позиции КП")}>
               {form.lines.map((line, i) => (
-                <SpecRow key={line.key} line={line} index={i} last={i === count - 1} {...actions} />
+                <Fragment key={line.key}>
+                  {heads[i] && <UnitHead index={i} />}
+                  <SpecRow line={line} index={i} last={i === count - 1} {...actions} />
+                </Fragment>
               ))}
             </ol>
           </div>
           <ol className="space-y-3 p-4 md:hidden" aria-label={t("Позиции КП")}>
             {form.lines.map((line, i) => (
-              <SpecCard key={line.key} line={line} index={i} {...actions} />
+              <Fragment key={line.key}>
+                {heads[i] && <UnitHead index={i} mobile />}
+                <SpecCard line={line} index={i} {...actions} />
+              </Fragment>
             ))}
           </ol>
           <div className="flex flex-wrap items-start justify-between gap-4 border-t border-[var(--kp-divider)] px-4 py-4 md:px-5">
@@ -79,6 +86,29 @@ export function QuoteSpec(actions: SpecActions) {
         </>
       )}
     </Card>
+  );
+}
+
+/** Заголовок группы позиций одной единицы оборудования: «Для: модель · S/N», сколько позиций и на какую сумму. */
+function UnitHead({ index, mobile = false }: { index: number; mobile?: boolean }) {
+  const t = useT();
+  const { form, calc, equipment } = useQuote();
+  const id = form.lines[index].equipmentId;
+  let end = index;
+  while (end + 1 < form.lines.length && form.lines[end + 1].equipmentId === id) end++;
+  const sum = calc.lines.slice(index, end + 1).reduce((acc, r) => acc + (r?.amount ?? 0), 0);
+  const unit = id ? equipment.find((e) => e.id === id) : null;
+  const name = id ? t("Для: {u}", { u: unit ? unitLabel(unit) : t("оборудование") }) : t("Без привязки к оборудованию");
+  const facts = `${t("{n} поз.", { n: end - index + 1 })}${sum > 0 ? ` · ${money(sum)}` : ""}`;
+  return (
+    <li role="presentation"
+      className={mobile
+        ? "flex items-baseline gap-2 pt-1 text-[12.5px]"
+        : "flex items-center gap-2 border-b border-[var(--kp-divider)] bg-[var(--kp-head)] px-5 py-2 text-[12.5px]"}>
+      {id ? <Cog className="size-3.5 shrink-0 self-center text-[var(--kp-accent-ink)]" aria-hidden /> : null}
+      <span className={`min-w-0 flex-1 truncate font-semibold ${id ? "text-[var(--kp-ink)]" : "text-[var(--kp-ink3)]"}`}>{name}</span>
+      <span className="shrink-0 tabular-nums text-[var(--kp-ink3)]">{facts}</span>
+    </li>
   );
 }
 

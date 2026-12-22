@@ -260,7 +260,8 @@ public sealed record CrmEquipmentRow(
     bool InUse,
     string Warranty,
     CrmRef? Deal,
-    string? Notes);
+    string? Notes,
+    int Quotes = 0);
 
 public sealed record CrmEquipmentInput(
     Guid? ClientId,

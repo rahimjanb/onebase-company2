@@ -9,7 +9,18 @@ import { ErrorNote } from "@/components/tasks/TaskBadges";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import { dateLabel, monthLabel, qty, sum } from "@/lib/crm";
-import { coverLabel, goodsStatusLabels, goodsStatusTone, type GoodsImportResult, type GoodsItemCard, type GoodsOptions, type GoodsStatus } from "@/lib/goods";
+import {
+  coverLabel,
+  exactSum,
+  goodsStatusLabels,
+  goodsStatusTone,
+  stockImportReady,
+  type GoodsImportResult,
+  type GoodsItemCard,
+  type GoodsOptions,
+  type GoodsStatus,
+  type GoodsStockImportResult,
+} from "@/lib/goods";
 
 const num = `${td} whitespace-nowrap text-right tabular-nums`;
 const numTh = `${th} text-right`;
@@ -284,6 +295,72 @@ function GoodsImportReport({ result }: { result: GoodsImportResult }) {
         </section>
       )}
       <ImportErrors errors={result.errors} />
+    </div>
+  );
+}
+
+const stockImportHint =
+  "Остатки склада на дату, пока 1С не подключена. Над таблицей — строка «Остатки на ДД.ММ.ГГГГ» (или заголовок ведомости 1С «… за 01.01.2025 - 22.12.2026»); столбцы «Номенклатура», «Количество», «Сумма» и при желании «Артикул», «Группа», «Счёт» (по умолчанию 2910), «Единица». Файл заменяет остатки своего месяца; повторная загрузка ничего не задваивает. Когда остатки начнут приходить из 1С, файл учитываться перестанет.";
+
+/** «Загрузить остатки» — остатки склада из файла ведомости 1С, пока 1С не подключена (goods.manage). Ошибка в файле — загрузка закрыта. */
+export function GoodsStockImportButton() {
+  return (
+    <FileImport<GoodsStockImportResult>
+      endpoint="/bff/api/goods/stock-import"
+      label="Загрузить остатки"
+      checkTitle="Проверка файла остатков"
+      doneTitle="Загрузка остатков"
+      hint={stockImportHint}
+      ready={stockImportReady}
+      report={(r) => <GoodsStockImportReport result={r} />}
+    />
+  );
+}
+
+function GoodsStockImportReport({ result: r }: { result: GoodsStockImportResult }) {
+  const t = useT();
+  const changes = r.created + r.updated + r.removed;
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="text-ink-2">
+        {t("Лист «{name}»", { name: r.sheet })} · <b className="text-ink">{t("Остатки на {date}", { date: dateLabel(r.date) })}</b>
+      </p>
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {[
+          { label: "Позиций с остатком", value: qty(r.positions) },
+          { label: "Количество, всего", value: qty(r.quantity) },
+          { label: "Сумма, сум", value: exactSum(r.amount) },
+        ].map((x) => (
+          <div key={x.label} className="min-w-0 rounded-xl bg-muted px-3 py-2">
+            <dt className="truncate text-xs text-ink-3">{t(x.label)}</dt>
+            <dd className="truncate font-semibold tabular-nums text-ink">{x.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-ink-2">
+        {t("Строк: {n}", { n: r.rows })} · {t("нулевых пропущено: {n}", { n: r.zero })}
+        {r.merged > 0 && <> · {t("повторы сложены: {n}", { n: r.merged })}</>}
+      </p>
+      {r.errors.length === 0 && (
+        <p className="text-ink-2">
+          {r.dryRun ? t("будет добавлено") : t("добавлено")}: <b className="text-ink">{r.created}</b> · {r.dryRun ? t("будет изменено") : t("изменено")}:{" "}
+          <b className="text-ink">{r.updated}</b> · {r.dryRun ? t("будет убрано") : t("убрано")}: <b className="text-ink">{r.removed}</b> ·{" "}
+          {t("без изменений: {n}", { n: r.unchanged })} · {t("новых товаров: {n}", { n: r.newItems })}
+        </p>
+      )}
+      {r.replaces && (
+        <p className="rounded-xl bg-[var(--gd-warn-soft)] px-3 py-2 text-[var(--gd-warn-ink)]">
+          {r.dryRun
+            ? t("Остатки на {date} этого месяца заменятся: позиций, которых нет в файле, на складе не останется.", { date: dateLabel(r.replaces) })
+            : t("Остатки на {date} заменены.", { date: dateLabel(r.replaces) })}
+        </p>
+      )}
+      {r.errors.length === 0 && r.dryRun && changes === 0 && r.positions > 0 && <p className="text-ink-2">{t("Эти остатки уже загружены — менять нечего.")}</p>}
+      <ImportColumns columns={r.columns} />
+      {r.errors.length > 0 && (
+        <p className="font-medium text-[var(--gd-bad-ink)]">{t("В файле ошибки — пока их не исправить, остатки не загрузятся: неполные остатки хуже никаких.")}</p>
+      )}
+      <ImportErrors errors={r.errors} />
     </div>
   );
 }

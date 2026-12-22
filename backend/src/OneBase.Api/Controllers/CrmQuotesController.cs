@@ -36,8 +36,9 @@ public sealed class CrmQuotesController(CrmService crm, IHttpClientFactory http)
         [FromQuery] DateOnly? to = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
+        [FromQuery] Guid? equipment = null,
         CancellationToken ct = default) =>
-        crm.SearchQuotesAsync(Ctx, new CrmQuoteSearch(q, client, status, manager, mine, from, to, page, pageSize), ct);
+        crm.SearchQuotesAsync(Ctx, new CrmQuoteSearch(q, client, status, manager, mine, from, to, page, pageSize, equipment), ct);
 
     /// <summary>Заготовка нового КП (client — для покупателя и его оборудования).</summary>
     [HttpGet("quotes/draft")]
@@ -45,6 +46,10 @@ public sealed class CrmQuotesController(CrmService crm, IHttpClientFactory http)
 
     [HttpGet("quotes/equipment")]
     public Task<List<CrmQuoteEquipment>> Equipment([FromQuery] Guid client, CancellationToken ct) => crm.QuoteEquipmentAsync(client, ct);
+
+    /// <summary>История КП по единице оборудования: КП для неё (кроме отменённых) и привязанные к ней позиции.</summary>
+    [HttpGet("quotes/equipment/{id:guid}")]
+    public Task<CrmEquipmentQuotes> EquipmentQuotes(Guid id, CancellationToken ct) => crm.EquipmentQuotesAsync(id, ct);
 
     /// <summary>Карточка клиента для КП: юр. название, ИНН, город, статус, оборудование, последнее КП.</summary>
     [HttpGet("quotes/client/{id:guid}")]

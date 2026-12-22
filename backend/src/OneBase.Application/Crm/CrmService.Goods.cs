@@ -43,13 +43,20 @@ public sealed partial class CrmService
     /// <summary>
     /// Остатки товаров по 1С на дату — по товару и складу. По каждой организации берётся её ведомость за последний месяц не позже даты: дата
     /// позже месяца — к его концу прибавляются проводки до даты; дата внутри месяца — из конца месяца вычитаются проводки после даты.
-    /// У организации нет ведомости — сумма её проводок. only — один товар. Month — самый поздний месяц ведомости.
+    /// У организации нет ведомости — сумма её проводок. only — один товар. Month — самый поздний месяц ведомости. Остатков из 1С нет совсем —
+    /// остатки из файла (последний файл на дату не позже даты, GoodsStockFile).
     /// </summary>
     private async Task<(Dictionary<(string Item, string? Warehouse), StockQty> Stock, DateOnly? Month)> StockAtAsync(DateOnly date, string? warehouse, string? only,
         CancellationToken ct)
     {
+        if (!await GoodsStockFile.From1CAsync(db, ct))
+        {
+            return await FileStockAtAsync(date, warehouse, only, ct);
+        }
+
         var limit = new DateOnly(date.Year, date.Month, 1);
-        var months = await db.OneCBalances.AsNoTracking().Where(b => !b.IsDeleted && b.Period <= limit).GroupBy(b => b.SourceOrganizationId)
+        var months = await db.OneCBalances.AsNoTracking().Where(b => b.SourceSystem == OneCEntityTypes.SourceSystem && !b.IsDeleted && b.Period <= limit)
+            .GroupBy(b => b.SourceOrganizationId)
             .Select(g => new { Organization = g.Key, Month = g.Max(b => b.Period) }).ToListAsync(ct);
         var stock = new Dictionary<(string, string?), StockQty>();
 
@@ -62,7 +69,7 @@ public sealed partial class CrmService
         foreach (var (organization, month) in months.Select(x => (x.Organization, x.Month)))
         {
             var rows = await db.OneCBalances.AsNoTracking()
-                .Where(b => !b.IsDeleted && b.SourceOrganizationId == organization && b.Period == month && b.ItemId != null
+                .Where(b => b.SourceSystem == OneCEntityTypes.SourceSystem && !b.IsDeleted && b.SourceOrganizationId == organization && b.Period == month && b.ItemId != null
                             && (b.Account.StartsWith("29") || b.Account.StartsWith("10")) && (warehouse == null || b.WarehouseId == warehouse) && (only == null || b.ItemId == only))
                 .GroupBy(b => new { b.ItemId, b.WarehouseId })
                 .Select(g => new
@@ -120,6 +127,73 @@ public sealed partial class CrmService
         }
     }
 
+    /// <summary>
+    /// Остатки из файла на дату: последний загруженный файл с датой остатков не позже даты (один на месяц) — как есть, движений после него нет.
+    /// Month — месяц этого файла.
+    /// </summary>
+    private async Task<(Dictionary<(string Item, string? Warehouse), StockQty> Stock, DateOnly? Month)> FileStockAtAsync(DateOnly date, string? warehouse, string? only,
+        CancellationToken ct)
+    {
+        var end = OneCFormat.DayStart(date.AddDays(1));
+        var file = db.OneCBalances.AsNoTracking().Where(b => b.SourceSystem == GoodsStockFile.Source && !b.IsDeleted && b.SourceUpdatedAt < end);
+        var at = await file.MaxAsync(b => b.SourceUpdatedAt, ct);
+        if (at is null)
+        {
+            return ([], null);
+        }
+
+        var rows = await file.Where(b => b.SourceUpdatedAt == at && b.ItemId != null && (warehouse == null || b.WarehouseId == warehouse) && (only == null || b.ItemId == only))
+            .GroupBy(b => new { b.ItemId, b.WarehouseId, b.Period })
+            .Select(g => new
+            {
+                g.Key.ItemId, g.Key.WarehouseId, g.Key.Period,
+                Qty = g.Sum(x => (x.ClosingQuantityDebit ?? 0) - (x.ClosingQuantityCredit ?? 0)),
+                Value = g.Sum(x => x.ClosingDebit - x.ClosingCredit),
+            })
+            .ToListAsync(ct);
+        var stock = new Dictionary<(string, string?), StockQty>();
+        foreach (var r in rows)
+        {
+            var was = stock.GetValueOrDefault((r.ItemId!, r.WarehouseId)) ?? new StockQty(0, 0);
+            stock[(r.ItemId!, r.WarehouseId)] = new StockQty(was.Qty + r.Qty, was.Value + r.Value);
+        }
+
+        return (stock, OneCFormat.MonthStart(OneCFormat.LocalDate(at.Value)));
+    }
+
+    /// <summary>Остатки «Товаров» сейчас из файла: дата последнего файла, когда загружен, позиций с остатком; остатки из 1С — null.</summary>
+    private async Task<GoodsFileStock?> FileStockAsync(CancellationToken ct)
+    {
+        if (await GoodsStockFile.From1CAsync(db, ct))
+        {
+            return null;
+        }
+
+        var file = db.OneCBalances.AsNoTracking().Where(b => b.SourceSystem == GoodsStockFile.Source && !b.IsDeleted);
+        var at = await file.MaxAsync(b => b.SourceUpdatedAt, ct);
+        if (at is null)
+        {
+            return null;
+        }
+
+        var snapshot = file.Where(b => b.SourceUpdatedAt == at);
+        var loaded = await snapshot.MaxAsync(b => b.UpdatedAt, ct);
+        var positions = await snapshot.Select(b => b.ItemId).Distinct().CountAsync(ct);
+        return new GoodsFileStock(OneCFormat.LocalDate(at.Value), loaded, positions);
+    }
+
+    /// <summary>Есть ли в 1С проведённые продажи или закупки: нет — расход и «залежалось» не определить (остатки только из файла).</summary>
+    private Task<bool> MovementKnownAsync(CancellationToken ct) =>
+        db.OneCDocuments.AnyAsync(d => !d.IsDeleted && d.Posted && (d.Type == OneCDocumentTypes.Sale || d.Type == OneCDocumentTypes.SaleReturn
+                                                                    || d.Type == OneCDocumentTypes.Purchase || d.Type == OneCDocumentTypes.PurchaseReturn), ct);
+
+    /// <summary>Номенклатура «Товаров»: остатки из 1С — только товары 1С (товары из прежних файлов не показываются), иначе ещё и из файла.</summary>
+    private async Task<IQueryable<OneBase.Domain.OneC.OneCItem>> CatalogAsync(CancellationToken ct)
+    {
+        var items = db.OneCItems.AsNoTracking();
+        return await GoodsStockFile.From1CAsync(db, ct) ? items.Where(i => i.SourceSystem == OneCEntityTypes.SourceSystem) : items;
+    }
+
     private static Dictionary<string, StockQty> ByItem(Dictionary<(string Item, string? Warehouse), StockQty> stock) =>
         stock.GroupBy(x => x.Key.Item).ToDictionary(g => g.Key, g => new StockQty(g.Sum(x => x.Value.Qty), g.Sum(x => x.Value.Value)));
 
@@ -170,7 +244,7 @@ public sealed partial class CrmService
                 Price = x.l.Price, Currency = x.d.Currency, Return = x.d.Type == OneCDocumentTypes.PurchaseReturn,
             });
 
-    private sealed record GoodsData(List<GoodsRow> Rows, DateOnly? Month, bool HasData);
+    private sealed record GoodsData(List<GoodsRow> Rows, DateOnly? Month, bool HasData, bool MovementKnown);
 
     /// <summary>Все товары с остатком, продажами за период или настройками — строки списка; only — один товар (даже без движения).</summary>
     private async Task<GoodsData> GoodsRowsAsync(int months, string? warehouse, string? only, CancellationToken ct)
@@ -201,7 +275,8 @@ public sealed partial class CrmService
         }
 
         var idList = ids.ToList();
-        var items = await db.OneCItems.AsNoTracking().Where(i => idList.Contains(i.SourceEntityId) && !i.IsGroup)
+        var movementKnown = await MovementKnownAsync(ct);
+        var items = await (await CatalogAsync(ct)).Where(i => idList.Contains(i.SourceEntityId) && !i.IsGroup)
             .Select(i => new { i.SourceEntityId, i.Name, i.Code, i.Article, i.Unit, i.ParentSourceId, i.IsDeleted }).ToListAsync(ct);
         var parents = items.Select(i => i.ParentSourceId).Where(p => p != null).Distinct().ToList();
         var groups = await db.OneCItems.AsNoTracking().Where(i => parents.Contains(i.SourceEntityId)).Select(i => new { i.SourceEntityId, i.Name })
@@ -228,11 +303,11 @@ public sealed partial class CrmService
                 have.Qty, Math.Round(have.Value, 2), have.Qty > 0 ? Math.Round(have.Value / have.Qty, 2) : null,
                 sold.GetValueOrDefault(id), perMonth, CrmGoodsMath.Cover(have.Qty, perMonth), set?.MinQty, lead, set?.LeadTimeDays is not null, runOut, orderBy,
                 last, buy?.Date, set?.PurchasePrice ?? buy?.Price, set?.PurchasePrice is not null ? set.Currency : buy?.Currency, priceFrom1C, set?.WearPart ?? false,
-                CrmGoodsMath.Status(today, have.Qty, set?.MinQty, perMonth, orderBy, last, buy?.Date), set is not null));
+                CrmGoodsMath.Status(today, have.Qty, set?.MinQty, perMonth, orderBy, last, buy?.Date, movementKnown), set is not null));
         }
 
         var hasData = month is not null || await db.OneCItems.AnyAsync(ct);
-        return new GoodsData(rows, month, hasData);
+        return new GoodsData(rows, month, hasData, movementKnown);
     }
 
     private static int Months(int months) => months is >= 1 and <= 24 ? months : throw new FieldValidationException("Период расхода — от 1 до 24 месяцев.");
@@ -294,7 +369,7 @@ public sealed partial class CrmService
         var page = Math.Max(s.Page, 1);
         var items = sorted.ThenBy(r => r.Name).ThenBy(r => r.ItemId).Skip((page - 1) * pageSize).Take(pageSize).ToList();
         return new GoodsPage(items, rows.Count, page, pageSize, totals, Today, data.Month, data.HasData, months, CrmGoodsMath.StaleDays, CrmGoodsMath.DefaultLeadDays,
-            await OneCSyncedAtAsync(ct));
+            await OneCSyncedAtAsync(ct), await FileStockAsync(ct), data.MovementKnown, await GoodsStockFile.From1CAsync(db, ct));
     }
 
     /// <summary>
@@ -330,7 +405,7 @@ public sealed partial class CrmService
     public async Task<List<GoodsItemOption>> GoodsItemOptionsAsync(string? query, int take, CancellationToken ct)
     {
         var text = (query ?? "").Trim().ToLower();
-        return await db.OneCItems.AsNoTracking()
+        return await (await CatalogAsync(ct))
             .Where(i => !i.IsDeleted && !i.IsGroup && (text == "" || i.Name.ToLower().Contains(text) || (i.Code != null && i.Code.ToLower() == text)
                                                        || (i.Article != null && i.Article.ToLower().Contains(text))))
             .OrderBy(i => i.Name).Take(Math.Clamp(take, 1, 50))
@@ -488,7 +563,7 @@ public sealed partial class CrmService
             .OrderBy(g => g.Supplier == NoSupplier).ThenByDescending(g => g.Totals.Sum(m => Uzs(m.Amount, m.Currency, rates) ?? 0)).ThenBy(g => g.Supplier)
             .ToList();
         return new GoodsPlan(Today, s.Horizon, s.Months, groups, Money(rows.Select(x => x.Plan)), rows.Count, rows.Count(x => x.Plan.Amount is null), suppliers,
-            data.HasData, await OneCSyncedAtAsync(ct));
+            data.HasData, await OneCSyncedAtAsync(ct), await FileStockAsync(ct), data.MovementKnown);
     }
 
     private static List<CrmMoney> Money(IEnumerable<GoodsPlanRow> rows) =>

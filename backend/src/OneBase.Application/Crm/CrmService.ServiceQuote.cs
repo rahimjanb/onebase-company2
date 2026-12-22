@@ -75,7 +75,7 @@ public sealed partial class CrmService
             input.VatPercent ?? previous?.VatPercent ?? settings.VatPercent, input.MarginPercent ?? previous?.MarginPercent ?? settings.MarginPercent,
             input.DutyPercent ?? previous?.DutyPercent ?? settings.DutyPercent, previous?.RoundTo ?? settings.RoundTo,
             rates.TryGetValue("EUR", out var eur) ? eur : previous?.EurRate, rates.TryGetValue("USD", out var usd) ? usd : previous?.UsdRate, 0, "EUR", payment,
-            delivery, settings.DeliveryTerms, $"Сервисная заявка №{t.Number}", lines.Select(l => l.Line).ToList());
+            delivery, settings.DeliveryTerms, $"Сервисная заявка №{t.Number}", lines.Select(l => l.Line with { EquipmentId = t.EquipmentId }).ToList());
 
         var crm = QuoteContext(ctx);
         CrmQuote quote;

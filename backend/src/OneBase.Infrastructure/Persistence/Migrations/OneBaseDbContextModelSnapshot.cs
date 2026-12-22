@@ -23,6 +23,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("DocumentNumbers", "finagent");
+
             modelBuilder.HasSequence<int>("IssueNumbers", "manage");
 
             modelBuilder.HasSequence<int>("LotNumbers", "crm");
@@ -4725,6 +4727,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EquipmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid");
 
@@ -4788,6 +4793,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_CrmQuoteLines");
+
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("IX_CrmQuoteLines_EquipmentId");
 
                     b.HasIndex("ItemId")
                         .HasDatabaseName("IX_CrmQuoteLines_ItemId");
@@ -4915,6 +4923,26 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.HasIndex("UpdatedById");
 
                     b.ToTable("QuoteSettings", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmQuoteUnit", b =>
+                {
+                    b.Property<Guid>("QuoteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("QuoteId", "EquipmentId")
+                        .HasName("PK_CrmQuoteEquipment");
+
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("IX_CrmQuoteEquipment_EquipmentId");
+
+                    b.ToTable("QuoteEquipment", "crm");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Crm.CrmReceipt", b =>
@@ -6409,6 +6437,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("CashFlowItemId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -6424,6 +6455,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<string>("Counterparty")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("CounterpartyInn")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -6451,6 +6486,13 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<bool>("InCost")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("MatchedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -6458,12 +6500,19 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("PaidOn")
                         .HasColumnType("date");
 
+                    b.Property<Guid?>("ProcurementRequestId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("PurchaseOrderId")
                         .HasColumnType("uuid");
 
                     b.Property<decimal?>("Rate")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("ScheduleKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<Guid?>("SeriesId")
                         .HasColumnType("uuid");
@@ -6474,12 +6523,27 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("PK_FinancePlannedPayments");
 
+                    b.HasIndex("CashFlowItemId")
+                        .HasDatabaseName("IX_FinancePlannedPayments_CashFlowItemId");
+
                     b.HasIndex("CreatedById")
                         .HasDatabaseName("IX_PlannedPayments_CreatedById");
+
+                    b.HasIndex("LegalEntityId")
+                        .HasDatabaseName("IX_FinancePlannedPayments_LegalEntityId");
+
+                    b.HasIndex("ProcurementRequestId")
+                        .HasDatabaseName("IX_FinancePlannedPayments_ProcurementRequestId")
+                        .HasFilter("\"ProcurementRequestId\" IS NOT NULL");
 
                     b.HasIndex("PurchaseOrderId")
                         .HasDatabaseName("IX_FinancePlannedPayments_PurchaseOrderId")
                         .HasFilter("\"PurchaseOrderId\" IS NOT NULL");
+
+                    b.HasIndex("ScheduleKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinancePlannedPayments_ScheduleKey")
+                        .HasFilter("\"ScheduleKey\" IS NOT NULL");
 
                     b.HasIndex("SeriesId")
                         .HasDatabaseName("IX_FinancePlannedPayments_SeriesId");
@@ -6495,6 +6559,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.ToTable("PlannedPayments", "finance", t =>
                         {
                             t.HasCheckConstraint("CK_FinancePlannedPayments_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_FinancePlannedPayments_Matched", "\"MatchedAmount\" >= 0 AND \"MatchedAmount\" <= \"Amount\"");
                         });
                 });
 
@@ -7050,6 +7116,1135 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("RowsCreated")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RowsFailed")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RowsSkipped")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RowsTotal")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("StorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceCashFlowImports");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_FinanceCashFlowImports_CreatedById");
+
+                    b.HasIndex("Sha256")
+                        .HasDatabaseName("IX_FinanceCashFlowImports_Sha256");
+
+                    b.HasIndex("LegalEntityId", "CreatedAt")
+                        .HasDatabaseName("IX_FinanceCashFlowImports_LegalEntityId_CreatedAt");
+
+                    b.ToTable("CashFlowImports", "finance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Hint")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("OneCItemId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceCashFlowItems");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("IX_FinanceCashFlowItems_UpdatedById");
+
+                    b.HasIndex("LegalEntityId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceCashFlowItems_LegalEntityId_Name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("LegalEntityId", "Name"), false);
+
+                    b.ToTable("CashFlowItems", "finance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("AmountUzs")
+                        .HasPrecision(20, 2)
+                        .HasColumnType("numeric(20,2)");
+
+                    b.Property<string>("BankReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ClassificationNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ClassifiedBy")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int?>("Confidence")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ConfirmedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Counterparty")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("CounterpartyInn")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("DocumentNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("ImportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("MatchedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Purpose")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("RateSource")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("SuggestedItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceCashFlowOperations");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_AccountId");
+
+                    b.HasIndex("ConfirmedById")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_ConfirmedById");
+
+                    b.HasIndex("CounterpartyInn")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_CounterpartyInn");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_CreatedById");
+
+                    b.HasIndex("ImportId")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_ImportId");
+
+                    b.HasIndex("ItemId")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_ItemId");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_ProjectId");
+
+                    b.HasIndex("RuleId")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_RuleId");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_Status");
+
+                    b.HasIndex("SuggestedItemId")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_SuggestedItemId");
+
+                    b.HasIndex("LegalEntityId", "BankReference")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_LegalEntityId_BankReference")
+                        .HasFilter("\"BankReference\" IS NOT NULL");
+
+                    b.HasIndex("LegalEntityId", "Date")
+                        .HasDatabaseName("IX_FinanceCashFlowOperations_LegalEntityId_Date");
+
+                    b.HasIndex("LegalEntityId", "SourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceCashFlowOperations_LegalEntityId_SourceKey")
+                        .HasFilter("\"SourceKey\" IS NOT NULL");
+
+                    b.ToTable("CashFlowOperations", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceCashFlowOperations_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_FinanceCashFlowOperations_AmountUzs", "\"AmountUzs\" IS NULL OR \"AmountUzs\" >= 0");
+
+                            t.HasCheckConstraint("CK_FinanceCashFlowOperations_Confidence", "\"Confidence\" IS NULL OR \"Confidence\" BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_FinanceCashFlowOperations_Matched", "\"MatchedAmount\" >= 0 AND \"MatchedAmount\" <= \"Amount\"");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowOperationChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("After")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Before")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Field")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceCashFlowOperationChanges");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_FinanceCashFlowOperationChanges_UserId");
+
+                    b.HasIndex("OperationId", "CreatedAt")
+                        .HasDatabaseName("IX_FinanceCashFlowOperationChanges_OperationId_CreatedAt");
+
+                    b.ToTable("CashFlowOperationChanges", "finance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AutoThreshold")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ReviewThreshold")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceCashFlowSettings");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("IX_FinanceCashFlowSettings_UpdatedById");
+
+                    b.ToTable("CashFlowSettings", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceCashFlowSettings_Thresholds", "\"ReviewThreshold\" BETWEEN 0 AND 100 AND \"AutoThreshold\" BETWEEN 0 AND 100 AND \"ReviewThreshold\" <= \"AutoThreshold\"");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.ClassificationRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Counterparty")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("CounterpartyInn")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Direction")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PurposeWords")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceClassificationRules");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("IX_FinanceClassificationRules_AccountId");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_FinanceClassificationRules_CreatedById");
+
+                    b.HasIndex("ItemId")
+                        .HasDatabaseName("IX_FinanceClassificationRules_ItemId");
+
+                    b.HasIndex("LegalEntityId")
+                        .HasDatabaseName("IX_FinanceClassificationRules_LegalEntityId");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("IX_FinanceClassificationRules_ProjectId");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("IX_FinanceClassificationRules_UpdatedById");
+
+                    b.HasIndex("Enabled", "LegalEntityId")
+                        .HasDatabaseName("IX_FinanceClassificationRules_Enabled_LegalEntityId");
+
+                    b.ToTable("ClassificationRules", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceClassificationRules_Condition", "\"CounterpartyInn\" IS NOT NULL OR \"Counterparty\" IS NOT NULL OR \"PurposeWords\" IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.ClassificationRuleChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceClassificationRuleChanges");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_FinanceClassificationRuleChanges_UserId");
+
+                    b.HasIndex("RuleId", "CreatedAt")
+                        .HasDatabaseName("IX_FinanceClassificationRuleChanges_RuleId_CreatedAt");
+
+                    b.ToTable("ClassificationRuleChanges", "finance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentBot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AllowedKinds")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long?>("BotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("CanReadAllGroupMessages")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("LastErrorAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LastUpdateAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MaxFileMb")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long?>("PollingOffset")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TokenHint")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("TokenProtected")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("WebhookSecretHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("WebhookUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinAgentBots");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("Bots", "finagent", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinAgentBots_MaxFileMb", "\"MaxFileMb\" BETWEEN 1 AND 20");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DuplicateOfId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("FileUniqueId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValueSql("nextval('finagent.\"DocumentNumbers\"')");
+
+                    b.Property<long?>("ReplyMessageId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("SenderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("StatusText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("StorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<long>("TelegramUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinAgentDocuments");
+
+                    b.HasIndex("DuplicateOfId");
+
+                    b.HasIndex("FileUniqueId")
+                        .HasDatabaseName("IX_FinAgentDocuments_FileUniqueId");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinAgentDocuments_Number");
+
+                    b.HasIndex("Sha256")
+                        .HasDatabaseName("IX_FinAgentDocuments_Sha256");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_FinAgentDocuments_Status");
+
+                    b.HasIndex("ChatId", "MessageId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinAgentDocuments_ChatId_MessageId");
+
+                    b.HasIndex("LegalEntityId", "CreatedAt")
+                        .HasDatabaseName("IX_FinAgentDocuments_LegalEntityId_CreatedAt");
+
+                    b.HasIndex("SenderId", "CreatedAt")
+                        .HasDatabaseName("IX_FinAgentDocuments_SenderId_CreatedAt");
+
+                    b.ToTable("Documents", "finagent", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinAgentDocuments_SizeBytes", "\"SizeBytes\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("AddedByTelegramUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("AllowedKinds")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("AutoAnalyze")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("BotIsAdmin")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ChatType")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("OnlyListedUsers")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("RequireApproval")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinAgentGroups");
+
+                    b.HasIndex("ChatId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinAgentGroups_ChatId");
+
+                    b.HasIndex("LegalEntityId")
+                        .HasDatabaseName("IX_FinAgentGroups_LegalEntityId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("Groups", "finagent");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentGroupUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("CanApprove")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CanSubmit")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinAgentGroupUsers");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_FinAgentGroupUsers_UserId");
+
+                    b.HasIndex("GroupId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinAgentGroupUsers_GroupId_UserId");
+
+                    b.ToTable("GroupUsers", "finagent");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentUpdate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long?>("FromId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("UpdateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinAgentUpdates");
+
+                    b.HasIndex("UpdateId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinAgentUpdates_UpdateId");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("IX_FinAgentUpdates_Status_CreatedAt");
+
+                    b.ToTable("Updates", "finagent");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("LinkedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long?>("PrivateChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TelegramUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinAgentUsers");
+
+                    b.HasIndex("TelegramUserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinAgentUsers_TelegramUserId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_FinAgentUsers_UserId");
+
+                    b.ToTable("Users", "finagent");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceBankAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Bank")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<decimal?>("OpeningBalance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly?>("OpeningDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceBankAccounts");
+
+                    b.HasIndex("LegalEntityId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceBankAccounts_LegalEntityId_Name");
+
+                    b.ToTable("BankAccounts", "finance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceLegalEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Inn")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("OneCOrganizationId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceLegalEntities");
+
+                    b.HasIndex("Inn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceLegalEntities_Inn")
+                        .HasFilter("\"Inn\" IS NOT NULL");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceLegalEntities_Name");
+
+                    b.ToTable("LegalEntities", "finance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceLegalEntityAccess", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinanceLegalEntityAccess");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_FinanceLegalEntityAccess_UserId");
+
+                    b.HasIndex("LegalEntityId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinanceLegalEntityAccess_LegalEntityId_UserId");
+
+                    b.ToTable("LegalEntityAccess", "finance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.PaymentMatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("OperationAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlannedPaymentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FinancePaymentMatches");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_FinancePaymentMatches_CreatedById");
+
+                    b.HasIndex("OperationId")
+                        .HasDatabaseName("IX_FinancePaymentMatches_OperationId");
+
+                    b.HasIndex("PlannedPaymentId", "OperationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinancePaymentMatches_PlannedPaymentId_OperationId");
+
+                    b.ToTable("PaymentMatches", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinancePaymentMatches_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_FinancePaymentMatches_OperationAmount", "\"OperationAmount\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("OneBase.Domain.Identity.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7125,6 +8320,23 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.HasKey("RoleId", "Code");
 
                     b.ToTable("RolePermission");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Identity.RoleUpgrade", b =>
+                {
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Permission")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("RoleId", "Permission");
+
+                    b.ToTable("RoleUpgrades", (string)null);
                 });
 
             modelBuilder.Entity("OneBase.Domain.Identity.User", b =>
@@ -9987,6 +11199,83 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.ToTable("Approvals", "procurement");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementApprovalRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Levels")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<decimal?>("MaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("MinAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SupplierId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ProcurementApprovalRules");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("IX_ProcurementApprovalRules_DepartmentId");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("IX_ProcurementApprovalRules_SupplierId");
+
+                    b.HasIndex("TypeId")
+                        .HasDatabaseName("IX_ProcurementApprovalRules_TypeId");
+
+                    b.HasIndex("IsActive", "Priority")
+                        .HasDatabaseName("IX_ProcurementApprovalRules_IsActive_Priority");
+
+                    b.ToTable("ApprovalRules", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProcurementApprovalRules_Amounts", "(\"MinAmount\" IS NULL OR \"MinAmount\" >= 0) AND (\"MaxAmount\" IS NULL OR \"MaxAmount\" >= 0) AND (\"MinAmount\" IS NULL OR \"MaxAmount\" IS NULL OR \"MinAmount\" <= \"MaxAmount\")");
+                        });
+                });
+
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementArrival", b =>
                 {
                     b.Property<Guid>("Id")
@@ -10476,6 +11765,68 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.ToTable("Categories", "procurement");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementClientTerms", b =>
+                {
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowWithoutPrepayment")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("DebtLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("MinOrderAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("Overrides")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("PrepaymentPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<bool?>("RequirePrepayment")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<bool>("WarrantyWithoutPrepayment")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ClientId")
+                        .HasName("PK_ProcurementClientTerms");
+
+                    b.HasIndex("PaymentTermId")
+                        .HasDatabaseName("IX_ProcurementClientTerms_PaymentTermId");
+
+                    b.ToTable("ClientTerms", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProcurementClientTerms_Amounts", "(\"MinOrderAmount\" IS NULL OR \"MinOrderAmount\" >= 0) AND (\"DebtLimit\" IS NULL OR \"DebtLimit\" >= 0)");
+
+                            t.HasCheckConstraint("CK_ProcurementClientTerms_PrepaymentPercent", "\"PrepaymentPercent\" IS NULL OR (\"PrepaymentPercent\" > 0 AND \"PrepaymentPercent\" <= 100)");
+                        });
+                });
+
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementCounter", b =>
                 {
                     b.Property<string>("Prefix")
@@ -10591,6 +11942,56 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_ProcurementDocuments_OwnerType_OwnerId");
 
                     b.ToTable("Documents", "procurement");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementDocumentType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Formats")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("System")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ProcurementDocumentTypes");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ProcurementDocumentTypes_Code");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ProcurementDocumentTypes_Name");
+
+                    b.ToTable("DocumentTypes", "procurement");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementEscalation", b =>
@@ -10911,6 +12312,115 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_ProcurementOrderApprovals_OrderId_Round");
 
                     b.ToTable("OrderApprovals", "procurement");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementPaymentTerm", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("DayKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<bool>("Individual")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Party")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ProcurementPaymentTerms");
+
+                    b.HasIndex("Party", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ProcurementPaymentTerms_Party_Name");
+
+                    b.ToTable("PaymentTerms", "procurement");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementPaymentTermPart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Base")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("OffsetDays")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Percent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TermId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ProcurementPaymentTermParts");
+
+                    b.HasIndex("TermId", "SortOrder")
+                        .HasDatabaseName("IX_ProcurementPaymentTermParts_TermId_SortOrder");
+
+                    b.ToTable("PaymentTermParts", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProcurementPaymentTermParts_OffsetDays", "\"OffsetDays\" BETWEEN -365 AND 365");
+
+                            t.HasCheckConstraint("CK_ProcurementPaymentTermParts_Value", "(\"Percent\" IS NULL) <> (\"Amount\" IS NULL) AND (\"Percent\" IS NULL OR (\"Percent\" > 0 AND \"Percent\" <= 100)) AND (\"Amount\" IS NULL OR \"Amount\" > 0)");
+                        });
                 });
 
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementPurchaseOrder", b =>
@@ -11516,6 +13026,17 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("CancelledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal?>("ClientAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ClientCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ClientKey")
                         .HasColumnType("uuid");
 
@@ -11531,6 +13052,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly?>("DesiredDate")
                         .HasColumnType("date");
+
+                    b.Property<Guid?>("EquipmentId")
+                        .HasColumnType("uuid");
 
                     b.Property<decimal>("EstimatedTotal")
                         .HasPrecision(18, 2)
@@ -11574,6 +13098,13 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("ScheduleParties")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<bool>("SchedulePending")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("ServiceTicketId")
                         .HasColumnType("uuid");
 
@@ -11585,10 +13116,19 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("SupplierId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TermsSnapshot")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("TypeId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -11602,15 +13142,34 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<bool>("Warranty")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id")
                         .HasName("PK_ProcurementRequests");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_ProcurementRequests_ClientId");
+
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("IX_ProcurementRequests_EquipmentId");
 
                     b.HasIndex("Number")
                         .IsUnique()
                         .HasDatabaseName("IX_ProcurementRequests_Number");
 
+                    b.HasIndex("SchedulePending")
+                        .HasDatabaseName("IX_ProcurementRequests_SchedulePending")
+                        .HasFilter("\"SchedulePending\"");
+
                     b.HasIndex("ServiceTicketId")
                         .HasDatabaseName("IX_ProcurementRequests_ServiceTicketId");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("IX_ProcurementRequests_SupplierId");
+
+                    b.HasIndex("TypeId")
+                        .HasDatabaseName("IX_ProcurementRequests_TypeId");
 
                     b.HasIndex("DepartmentId", "CreatedAt")
                         .HasDatabaseName("IX_ProcurementRequests_DepartmentId_CreatedAt");
@@ -11749,6 +13308,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
+                    b.Property<Guid?>("ServiceTypeId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("SupplyApproverId")
                         .HasColumnType("uuid");
 
@@ -11764,6 +13326,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.HasIndex("DirectorApproverId");
 
                     b.HasIndex("FinanceApproverId");
+
+                    b.HasIndex("ServiceTypeId");
 
                     b.HasIndex("SupplyApproverId");
 
@@ -12258,6 +13822,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Agreements")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<string>("BankAccount")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
@@ -12280,6 +13848,14 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("DeliveryTerms")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -12298,6 +13874,13 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<Guid?>("ManagerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("MinOrderAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -12306,6 +13889,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("PaymentTerms")
                         .HasMaxLength(500)
@@ -12330,8 +13916,14 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_ProcurementSuppliers_Inn")
                         .HasFilter("\"Inn\" IS NOT NULL");
 
+                    b.HasIndex("ManagerId")
+                        .HasDatabaseName("IX_ProcurementSuppliers_ManagerId");
+
                     b.HasIndex("Name")
                         .HasDatabaseName("IX_ProcurementSuppliers_Name");
+
+                    b.HasIndex("PaymentTermId")
+                        .HasDatabaseName("IX_ProcurementSuppliers_PaymentTermId");
 
                     b.ToTable("Suppliers", "procurement");
                 });
@@ -12517,6 +14109,108 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_ProcurementTenderItems_TenderId");
 
                     b.ToTable("TenderItems", "procurement");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("BaseKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("ClientTermId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("RequiredFields")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StockRules")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid?>("SupplierTermId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<bool>("WarrantyAllowed")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("WarrantyClientTermId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ProcurementTypes");
+
+                    b.HasIndex("ClientTermId")
+                        .HasDatabaseName("IX_ProcurementTypes_ClientTermId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ProcurementTypes_Code");
+
+                    b.HasIndex("DefinitionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ProcurementTypes_DefinitionId");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ProcurementTypes_Name");
+
+                    b.HasIndex("SupplierTermId")
+                        .HasDatabaseName("IX_ProcurementTypes_SupplierTermId");
+
+                    b.HasIndex("WarrantyClientTermId")
+                        .HasDatabaseName("IX_ProcurementTypes_WarrantyClientTermId");
+
+                    b.ToTable("Types", "procurement");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementUnit", b =>
@@ -16472,6 +18166,774 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.ToTable("TaskSuggestions", "work");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("AssignedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ReassignedFromId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("StepId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowAssignments");
+
+                    b.HasIndex("AssignedById");
+
+                    b.HasIndex("InstanceId")
+                        .HasDatabaseName("IX_WorkflowAssignments_InstanceId");
+
+                    b.HasIndex("ReassignedFromId");
+
+                    b.HasIndex("StepId")
+                        .HasDatabaseName("IX_WorkflowAssignments_StepId");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("UserId", "Status")
+                        .HasDatabaseName("IX_WorkflowAssignments_UserId_Status");
+
+                    b.ToTable("Assignments", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowAutomationLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RuleKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowAutomationLog");
+
+                    b.HasIndex("InstanceId")
+                        .HasDatabaseName("IX_WorkflowAutomationLog_InstanceId");
+
+                    b.HasIndex("RuleId", "InstanceId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowAutomationLog_Rule_Instance_Key");
+
+                    b.ToTable("AutomationLog", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("StepId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowDecisions");
+
+                    b.HasIndex("InstanceId")
+                        .HasDatabaseName("IX_WorkflowDecisions_InstanceId");
+
+                    b.HasIndex("StepId")
+                        .HasDatabaseName("IX_WorkflowDecisions_StepId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Decisions", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("PublishedVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowDefinitions");
+
+                    b.HasIndex("Module", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowDefinitions_Module_Code");
+
+                    b.ToTable("Definitions", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Data")
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("NodeKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowEvents");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("InstanceId", "Id")
+                        .HasDatabaseName("IX_WorkflowEvents_InstanceId_Id");
+
+                    b.ToTable("Events", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowHoliday", b =>
+                {
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Date")
+                        .HasName("PK_WorkflowHolidays");
+
+                    b.ToTable("Holidays", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowInstance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("DefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("StartedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowInstances");
+
+                    b.HasIndex("DefinitionId");
+
+                    b.HasIndex("StartedById");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_WorkflowInstances_Status");
+
+                    b.HasIndex("VersionId")
+                        .HasDatabaseName("IX_WorkflowInstances_VersionId");
+
+                    b.HasIndex("Subject", "SubjectId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowInstances_Subject_SubjectId");
+
+                    b.ToTable("Instances", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowNotificationRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Event")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("OffsetDays")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Recipients")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowNotificationRules");
+
+                    b.HasIndex("DefinitionId")
+                        .HasDatabaseName("IX_WorkflowNotificationRules_DefinitionId");
+
+                    b.HasIndex("Module", "Event", "IsActive")
+                        .HasDatabaseName("IX_WorkflowNotificationRules_Module_Event_IsActive");
+
+                    b.ToTable("NotificationRules", "workflow", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkflowNotificationRules_OffsetDays", "\"OffsetDays\" IS NULL OR \"OffsetDays\" BETWEEN -365 AND 365");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Actions")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Condition")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowRules");
+
+                    b.HasIndex("DefinitionId")
+                        .HasDatabaseName("IX_WorkflowRules_DefinitionId");
+
+                    b.HasIndex("Module", "Trigger", "IsActive")
+                        .HasDatabaseName("IX_WorkflowRules_Module_Trigger_IsActive");
+
+                    b.ToTable("Rules", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowSettingChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("After")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Before")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Entity")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowSettingChanges");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("Entity", "EntityId")
+                        .HasDatabaseName("IX_WorkflowSettingChanges_Entity_EntityId");
+
+                    b.HasIndex("Module", "At")
+                        .HasDatabaseName("IX_WorkflowSettingChanges_Module_At");
+
+                    b.ToTable("SettingChanges", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Data")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("EnteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("FinishedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NodeKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Seq")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateTimeOffset?>("WaitUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowSteps");
+
+                    b.HasIndex("FinishedById");
+
+                    b.HasIndex("InstanceId", "Seq")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowSteps_InstanceId_Seq");
+
+                    b.HasIndex("Status", "Kind")
+                        .HasDatabaseName("IX_WorkflowSteps_Status_Kind");
+
+                    b.ToTable("Steps", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowTimer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("FiredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("StepId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowTimers");
+
+                    b.HasIndex("DueAt")
+                        .HasDatabaseName("IX_WorkflowTimers_DueAt_Pending")
+                        .HasFilter("\"FiredAt\" IS NULL");
+
+                    b.HasIndex("InstanceId");
+
+                    b.HasIndex("StepId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowTimers_StepId_Kind");
+
+                    b.ToTable("Timers", "workflow");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Checksum")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Graph")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PublishedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("PK_WorkflowVersions");
+
+                    b.HasIndex("DefinitionId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowVersions_DefinitionId_Number");
+
+                    b.ToTable("Versions", "workflow", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkflowVersions_DraftNumber", "(\"Status\" = 'Draft') = (\"Number\" = 0)");
+
+                            t.HasCheckConstraint("CK_WorkflowVersions_Number", "\"Number\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("OneBase.Domain.AI.AiKnowledgeChunk", b =>
                 {
                     b.HasOne("OneBase.Domain.AI.AiKnowledgeDocument", null)
@@ -16956,6 +19418,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("OneBase.Domain.Crm.CrmQuoteLine", b =>
                 {
+                    b.HasOne("OneBase.Domain.Crm.CrmEquipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmQuoteLines_Equipment_EquipmentId");
+
                     b.HasOne("OneBase.Domain.Procurement.ProcurementItem", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -16981,6 +19449,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_CrmQuoteLines_ServiceVisits_ServiceVisitId");
 
+                    b.Navigation("Equipment");
+
                     b.Navigation("Item");
 
                     b.Navigation("Quote");
@@ -16993,6 +19463,27 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UpdatedById")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_CrmQuoteSettings_Users_UpdatedById");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmQuoteUnit", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmEquipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmQuoteEquipment_Equipment_EquipmentId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmQuote", "Quote")
+                        .WithMany("Units")
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmQuoteEquipment_Quotes_QuoteId");
+
+                    b.Navigation("Equipment");
+
+                    b.Navigation("Quote");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Crm.CrmReceipt", b =>
@@ -17518,11 +20009,29 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("OneBase.Domain.Crm.FinancePlannedPayment", b =>
                 {
+                    b.HasOne("OneBase.Domain.FinanceAgent.CashFlowItem", "CashFlowItem")
+                        .WithMany()
+                        .HasForeignKey("CashFlowItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinancePlannedPayments_CashFlowItems_CashFlowItemId");
+
                     b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_FinancePlannedPayments_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinancePlannedPayments_LegalEntities_LegalEntityId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementRequest", null)
+                        .WithMany()
+                        .HasForeignKey("ProcurementRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinancePlannedPayments_Requests_ProcurementRequestId");
 
                     b.HasOne("OneBase.Domain.Procurement.ProcurementPurchaseOrder", null)
                         .WithMany()
@@ -17530,7 +20039,11 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_FinancePlannedPayments_PurchaseOrders_PurchaseOrderId");
 
+                    b.Navigation("CashFlowItem");
+
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("LegalEntity");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Crm.FinanceRate", b =>
@@ -17672,6 +20185,382 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("FolderId");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowImport", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowImports_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceCashFlowImports_LegalEntities_LegalEntityId");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("LegalEntity");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowItem", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinanceCashFlowItems_LegalEntities_LegalEntityId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowItems_Users_UpdatedById");
+
+                    b.Navigation("LegalEntity");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowOperation", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceBankAccount", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinanceCashFlowOperations_BankAccounts_AccountId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "ConfirmedBy")
+                        .WithMany()
+                        .HasForeignKey("ConfirmedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowOperations_Users_ConfirmedById");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowOperations_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.CashFlowImport", "Import")
+                        .WithMany()
+                        .HasForeignKey("ImportId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowOperations_CashFlowImports_ImportId");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.CashFlowItem", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinanceCashFlowOperations_CashFlowItems_ItemId");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceCashFlowOperations_LegalEntities_LegalEntityId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowOperations_Dictionary_ProjectId");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.ClassificationRule", "Rule")
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowOperations_ClassificationRules_RuleId");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.CashFlowItem", "SuggestedItem")
+                        .WithMany()
+                        .HasForeignKey("SuggestedItemId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowOperations_CashFlowItems_SuggestedItemId");
+
+                    b.Navigation("Account");
+
+                    b.Navigation("ConfirmedBy");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Import");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("LegalEntity");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Rule");
+
+                    b.Navigation("SuggestedItem");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowOperationChange", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.CashFlowOperation", "Operation")
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceCashFlowOperationChanges_CashFlowOperations_OperationId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowOperationChanges_Users_UserId");
+
+                    b.Navigation("Operation");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.CashFlowSettings", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceCashFlowSettings_Users_UpdatedById");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.ClassificationRule", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceBankAccount", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinanceClassificationRules_BankAccounts_AccountId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceClassificationRules_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.CashFlowItem", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceClassificationRules_CashFlowItems_ItemId");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinanceClassificationRules_LegalEntities_LegalEntityId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceClassificationRules_Dictionary_ProjectId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceClassificationRules_Users_UpdatedById");
+
+                    b.Navigation("Account");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("LegalEntity");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.ClassificationRuleChange", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.ClassificationRule", "Rule")
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceClassificationRuleChanges_ClassificationRules_RuleId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinanceClassificationRuleChanges_Users_UserId");
+
+                    b.Navigation("Rule");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentBot", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinAgentBots_Users_UpdatedById");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentDocument", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceAgentDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DuplicateOfId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinAgentDocuments_Documents_DuplicateOfId");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceAgentGroup", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinAgentDocuments_Groups_GroupId");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinAgentDocuments_LegalEntities_LegalEntityId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinAgentDocuments_Users_SenderId");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("LegalEntity");
+
+                    b.Navigation("Sender");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentGroup", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinAgentGroups_LegalEntities_LegalEntityId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinAgentGroups_Users_UpdatedById");
+
+                    b.Navigation("LegalEntity");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentGroupUser", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceAgentGroup", "Group")
+                        .WithMany("Users")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinAgentGroupUsers_Groups_GroupId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinAgentGroupUsers_Users_UserId");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentUser", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinAgentUsers_Users_UserId");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceBankAccount", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceBankAccounts_LegalEntities_LegalEntityId");
+
+                    b.Navigation("LegalEntity");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceLegalEntityAccess", b =>
+                {
+                    b.HasOne("OneBase.Domain.FinanceAgent.FinanceLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceLegalEntityAccess_LegalEntities_LegalEntityId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinanceLegalEntityAccess_Users_UserId");
+
+                    b.Navigation("LegalEntity");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.PaymentMatch", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinancePaymentMatches_Users_CreatedById");
+
+                    b.HasOne("OneBase.Domain.FinanceAgent.CashFlowOperation", "Operation")
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinancePaymentMatches_CashFlowOperations_OperationId");
+
+                    b.HasOne("OneBase.Domain.Crm.FinancePlannedPayment", "PlannedPayment")
+                        .WithMany()
+                        .HasForeignKey("PlannedPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinancePaymentMatches_PlannedPayments_PlannedPaymentId");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Operation");
+
+                    b.Navigation("PlannedPayment");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Identity.Role", b =>
                 {
                     b.HasOne("OneBase.Domain.Identity.Department", "Department")
@@ -17686,6 +20575,17 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("OneBase.Domain.Identity.Role", "Role")
                         .WithMany("Permissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Identity.RoleUpgrade", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.Role", "Role")
+                        .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -17835,6 +20735,27 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_ProcurementApprovals_Requests_RequestId");
 
                     b.Navigation("Decider");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementApprovalRule", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementApprovalRules_Departments_DepartmentId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementSupplier", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementApprovalRules_Suppliers_SupplierId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementType", null)
+                        .WithMany()
+                        .HasForeignKey("TypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementApprovalRules_Types_TypeId");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementArrival", b =>
@@ -18018,6 +20939,22 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Batch");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementClientTerms", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmClient", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_ProcurementClientTerms_Clients_ClientId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementPaymentTerm", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementClientTerms_PaymentTerms_PaymentTermId");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementDocument", b =>
                 {
                     b.HasOne("OneBase.Domain.Identity.User", "UploadedBy")
@@ -18134,6 +21071,16 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_ProcurementOrderApprovals_PurchaseOrders_OrderId");
 
                     b.Navigation("Decider");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementPaymentTermPart", b =>
+                {
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementPaymentTerm", null)
+                        .WithMany("Parts")
+                        .HasForeignKey("TermId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_ProcurementPaymentTermParts_PaymentTerms_TermId");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementPurchaseOrder", b =>
@@ -18314,12 +21261,24 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementRequest", b =>
                 {
+                    b.HasOne("OneBase.Domain.Crm.CrmClient", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementRequests_Clients_ClientId");
+
                     b.HasOne("OneBase.Domain.Identity.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_ProcurementRequests_Departments_DepartmentId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmEquipment", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_ProcurementRequests_Equipment_EquipmentId");
 
                     b.HasOne("OneBase.Domain.Identity.User", "Initiator")
                         .WithMany()
@@ -18333,6 +21292,18 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ServiceTicketId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_ProcurementRequests_ServiceTickets_ServiceTicketId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementSupplier", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementRequests_Suppliers_SupplierId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementType", null)
+                        .WithMany()
+                        .HasForeignKey("TypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementRequests_Types_TypeId");
 
                     b.Navigation("Department");
 
@@ -18386,6 +21357,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("FinanceApproverId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementType", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementSettings_Types_ServiceTypeId");
 
                     b.HasOne("OneBase.Domain.Identity.User", null)
                         .WithMany()
@@ -18549,6 +21526,21 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Item");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementSupplier", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ManagerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_ProcurementSuppliers_Users_ManagerId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementPaymentTerm", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementSuppliers_PaymentTerms_PaymentTermId");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementSupplierCategory", b =>
                 {
                     b.HasOne("OneBase.Domain.Procurement.ProcurementCategory", "Category")
@@ -18632,6 +21624,34 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Item");
 
                     b.Navigation("Tender");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementType", b =>
+                {
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementPaymentTerm", null)
+                        .WithMany()
+                        .HasForeignKey("ClientTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementTypes_PaymentTerms_ClientTermId");
+
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("DefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ProcurementTypes_Definitions_DefinitionId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementPaymentTerm", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementTypes_PaymentTerms_SupplierTermId");
+
+                    b.HasOne("OneBase.Domain.Procurement.ProcurementPaymentTerm", null)
+                        .WithMany()
+                        .HasForeignKey("WarrantyClientTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ProcurementTypes_PaymentTerms_WarrantyClientTermId");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementWarehouse", b =>
@@ -19136,6 +22156,203 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Department");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowAssignment", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_WorkflowAssignments_Users_AssignedById");
+
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowInstance", null)
+                        .WithMany()
+                        .HasForeignKey("InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowAssignments_Instances_InstanceId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReassignedFromId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_WorkflowAssignments_Users_ReassignedFromId");
+
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowStep", "Step")
+                        .WithMany()
+                        .HasForeignKey("StepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowAssignments_Steps_StepId");
+
+                    b.HasOne("OneBase.Domain.Work.WorkTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_WorkflowAssignments_WorkTasks_TaskId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowAssignments_Users_UserId");
+
+                    b.Navigation("Step");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowAutomationLog", b =>
+                {
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowInstance", null)
+                        .WithMany()
+                        .HasForeignKey("InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowAutomationLog_Instances_InstanceId");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowDecision", b =>
+                {
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowInstance", null)
+                        .WithMany()
+                        .HasForeignKey("InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowDecisions_Instances_InstanceId");
+
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowStep", "Step")
+                        .WithMany()
+                        .HasForeignKey("StepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowDecisions_Steps_StepId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowDecisions_Users_UserId");
+
+                    b.Navigation("Step");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowEvent", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_WorkflowEvents_Users_ActorId");
+
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowInstance", null)
+                        .WithMany()
+                        .HasForeignKey("InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowEvents_Instances_InstanceId");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowInstance", b =>
+                {
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowDefinition", "Definition")
+                        .WithMany()
+                        .HasForeignKey("DefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowInstances_Definitions_DefinitionId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("StartedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_WorkflowInstances_Users_StartedById");
+
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowVersion", "PinnedVersion")
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowInstances_Versions_VersionId");
+
+                    b.Navigation("Definition");
+
+                    b.Navigation("PinnedVersion");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowNotificationRule", b =>
+                {
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("DefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("FK_WorkflowNotificationRules_Definitions_DefinitionId");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowRule", b =>
+                {
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("DefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("FK_WorkflowRules_Definitions_DefinitionId");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowSettingChange", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_WorkflowSettingChanges_Users_ActorId");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowStep", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("FinishedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_WorkflowSteps_Users_FinishedById");
+
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowInstance", "Instance")
+                        .WithMany()
+                        .HasForeignKey("InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowSteps_Instances_InstanceId");
+
+                    b.Navigation("Instance");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowTimer", b =>
+                {
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowInstance", null)
+                        .WithMany()
+                        .HasForeignKey("InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowTimers_Instances_InstanceId");
+
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowStep", null)
+                        .WithMany()
+                        .HasForeignKey("StepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowTimers_Steps_StepId");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowVersion", b =>
+                {
+                    b.HasOne("OneBase.Domain.Workflow.WorkflowDefinition", "Definition")
+                        .WithMany("Versions")
+                        .HasForeignKey("DefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowVersions_Definitions_DefinitionId");
+
+                    b.Navigation("Definition");
+                });
+
             modelBuilder.Entity("OneBase.Domain.AI.AiConversation", b =>
                 {
                     b.Navigation("Messages");
@@ -19176,6 +22393,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("OneBase.Domain.Crm.CrmQuote", b =>
                 {
                     b.Navigation("Lines");
+
+                    b.Navigation("Units");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Crm.CrmSaleDocument", b =>
@@ -19226,6 +22445,11 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Permissions");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.FinanceAgent.FinanceAgentGroup", b =>
+                {
+                    b.Navigation("Users");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Identity.Department", b =>
                 {
                     b.Navigation("Users");
@@ -19266,6 +22490,11 @@ namespace OneBase.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementOffer", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementPaymentTerm", b =>
+                {
+                    b.Navigation("Parts");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Procurement.ProcurementPurchaseOrder", b =>
@@ -19348,6 +22577,11 @@ namespace OneBase.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("OneBase.Domain.Work.WorkTask", b =>
                 {
                     b.Navigation("Checklist");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Workflow.WorkflowDefinition", b =>
+                {
+                    b.Navigation("Versions");
                 });
 #pragma warning restore 612, 618
         }

@@ -238,7 +238,8 @@ public sealed partial class CrmService
     /// <summary>Группы номенклатуры 1С с направлениями: своё и унаследованное от родительской группы; товаров — с подгруппами.</summary>
     public async Task<List<PlanGroupRow>> PlanGroupsAsync(CancellationToken ct)
     {
-        var all = (await db.OneCItems.AsNoTracking().Where(i => !i.IsDeleted).Select(i => new { i.SourceEntityId, i.Name, i.ParentSourceId, i.IsGroup }).ToListAsync(ct))
+        // Только номенклатура 1С: товары и группы из файла остатков («Товары», пока 1С не подключена) в финплан не попадают.
+        var all = (await db.OneCItems.AsNoTracking().Where(i => !i.IsDeleted && i.SourceSystem == OneCEntityTypes.SourceSystem).Select(i => new { i.SourceEntityId, i.Name, i.ParentSourceId, i.IsGroup }).ToListAsync(ct))
             .GroupBy(i => i.SourceEntityId).Select(g => g.First()).ToList();
         var groups = all.Where(i => i.IsGroup).ToDictionary(i => i.SourceEntityId);
         var mapped = await db.FinanceGroupDirections.AsNoTracking().Select(x => new { x.GroupSourceId, x.DirectionId, Name = x.Direction!.Name })
@@ -281,7 +282,7 @@ public sealed partial class CrmService
     {
         RequirePlan(ctx);
         var groupId = Required(input.GroupId, 128, "Группа 1С");
-        if (!await db.OneCItems.AnyAsync(i => i.SourceEntityId == groupId && i.IsGroup, ct))
+        if (!await db.OneCItems.AnyAsync(i => i.SourceEntityId == groupId && i.IsGroup && i.SourceSystem == OneCEntityTypes.SourceSystem, ct))
         {
             throw new FieldNotFoundException("Группа номенклатуры 1С не найдена.");
         }
@@ -319,13 +320,16 @@ public sealed partial class CrmService
     private async Task<decimal?> CashAtAsync(DateOnly date, CancellationToken ct)
     {
         var limit = new DateOnly(date.Year, date.Month, 1);
-        var months = await db.OneCBalances.AsNoTracking().Where(b => !b.IsDeleted && b.Period <= limit).GroupBy(b => b.SourceOrganizationId)
+        // Только ведомость 1С: остатки склада из файла («Товары») — не деньги и не организация 1С.
+        var months = await db.OneCBalances.AsNoTracking().Where(b => b.SourceSystem == OneCEntityTypes.SourceSystem && !b.IsDeleted && b.Period <= limit)
+            .GroupBy(b => b.SourceOrganizationId)
             .Select(g => new { Organization = g.Key, Month = g.Max(b => b.Period) }).ToListAsync(ct);
         decimal? total = null;
         static bool IsCash(string account) => FinanceChart.Is(account, CashAccounts);
         foreach (var m in months)
         {
-            var closing = await db.OneCBalances.AsNoTracking().Where(b => !b.IsDeleted && b.SourceOrganizationId == m.Organization && b.Period == m.Month)
+            var closing = await db.OneCBalances.AsNoTracking()
+                .Where(b => b.SourceSystem == OneCEntityTypes.SourceSystem && !b.IsDeleted && b.SourceOrganizationId == m.Organization && b.Period == m.Month)
                 .GroupBy(b => b.Account).Select(g => new { Account = g.Key, Amount = g.Sum(x => x.ClosingDebit - x.ClosingCredit) }).ToListAsync(ct);
             var after = m.Month.AddMonths(1);
             total = (total ?? 0) + closing.Where(c => IsCash(c.Account)).Sum(c => c.Amount) + await CashMovesAsync(m.Organization, after, date, ct);
@@ -397,11 +401,12 @@ public sealed partial class CrmService
                 clients.GetValueOrDefault(clientId), amount, "UZS");
         }
 
-        var planned = await db.FinancePlannedPayments.AsNoTracking().Where(p => p.PaidOn == null && p.Date <= end).ToListAsync(ct);
+        // Плановый платёж — его остаток: часть, сверенная с оплатами ДДС, уже деньги факта (одна сумма не считается дважды).
+        var planned = await db.FinancePlannedPayments.AsNoTracking().Where(p => p.PaidOn == null && p.MatchedAmount < p.Amount && p.Date <= end).ToListAsync(ct);
         foreach (var p in planned)
         {
             Add("planned", p.Id, p.Id, p.Date, p.Flow, p.Category.ToString().ToLowerInvariant(), string.Join(" · ", new[] { p.DocumentNumber, p.Note }.Where(x => x != null)),
-                p.Counterparty, p.Amount, p.Currency);
+                p.Counterparty, p.Amount - p.MatchedAmount, p.Currency);
         }
 
         var loans = await db.FinanceLoanPayments.AsNoTracking().Where(p => p.PaidOn == null && p.DueDate <= end)
@@ -442,7 +447,7 @@ public sealed partial class CrmService
 
     private PlannedRow PlannedRowOf(FinancePlannedPayment p) =>
         new(p.Id, p.Date, p.Flow.ToString(), p.Category.ToString(), p.Amount, p.Currency, p.Counterparty, p.DocumentNumber, p.Note, p.PaidOn, p.PaidOn is null && p.Date < Today,
-            p.SeriesId, p.PurchaseOrderId, p.CostKind?.ToString(), p.InCost);
+            p.SeriesId, p.PurchaseOrderId, p.CostKind?.ToString(), p.InCost, p.MatchedAmount);
 
     public async Task<PlannedPage> SearchPlannedAsync(PlannedSearch s, CancellationToken ct)
     {
@@ -462,8 +467,8 @@ public sealed partial class CrmService
             q = q.Where(p => p.Flow == flow);
         }
 
-        var open = await q.Where(p => p.PaidOn == null).GroupBy(p => new { p.Flow, p.Currency }).Select(g => new { g.Key.Flow, g.Key.Currency, Amount = g.Sum(p => p.Amount) })
-            .ToListAsync(ct);
+        var open = await q.Where(p => p.PaidOn == null).GroupBy(p => new { p.Flow, p.Currency })
+            .Select(g => new { g.Key.Flow, g.Key.Currency, Amount = g.Sum(p => p.Amount - p.MatchedAmount) }).ToListAsync(ct);
         q = s.Status?.Trim().ToLowerInvariant() switch
         {
             null or "" or "all" => q,
@@ -520,6 +525,12 @@ public sealed partial class CrmService
         var payment = await db.FinancePlannedPayments.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new FieldNotFoundException("Платёж не найден.");
         var before = (payment.Flow, payment.Category, payment.Amount, payment.Currency, payment.PaidOn);
         ApplyPlanned(payment, input, false);
+        if (payment.MatchedAmount > 0 && (payment.Flow != before.Flow || payment.Currency != before.Currency || payment.Amount < payment.MatchedAmount))
+        {
+            throw new FieldConflictException(
+                $"Платёж сверен с оплатами ДДС на {payment.MatchedAmount:N2} {before.Currency}: направление и валюту не меняют, сумма — не меньше сверенной.");
+        }
+
         if (payment.PurchaseOrderId is not null && (payment.Flow, payment.Category, payment.Amount, payment.Currency) != (before.Flow, before.Category, before.Amount, before.Currency))
         {
             throw new FieldConflictException("Платёж по заказу поставщику: сумму, валюту и статью меняют в заказе — удалите ошибочную строку там и внесите заново.");
@@ -557,6 +568,11 @@ public sealed partial class CrmService
     {
         RequirePlan(ctx);
         var payment = await db.FinancePlannedPayments.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new FieldNotFoundException("Платёж не найден.");
+        if (payment.MatchedAmount > 0)
+        {
+            throw new FieldConflictException("Платёж сверен с оплатами ДДС — сначала снимите сверку в «AI-финансисте».");
+        }
+
         if (payment.PurchaseOrderId is { } orderId)
         {
             // Те же правила, что в заказе: оплаченное не удаляют; затрата, учтённая в себестоимости принятого, остаётся.
@@ -576,7 +592,8 @@ public sealed partial class CrmService
         var remove = new List<FinancePlannedPayment> { payment };
         if (series && payment.SeriesId is { } seriesId)
         {
-            remove.AddRange(await db.FinancePlannedPayments.Where(p => p.SeriesId == seriesId && p.Id != id && p.Date > payment.Date && p.PaidOn == null).ToListAsync(ct));
+            remove.AddRange(await db.FinancePlannedPayments
+                .Where(p => p.SeriesId == seriesId && p.Id != id && p.Date > payment.Date && p.PaidOn == null && p.MatchedAmount == 0).ToListAsync(ct));
         }
 
         db.FinancePlannedPayments.RemoveRange(remove);

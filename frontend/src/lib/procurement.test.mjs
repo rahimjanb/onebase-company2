@@ -1,7 +1,7 @@
 // Раздел «Заявки» (lib/procurement.ts): node --test src/lib/procurement.test.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activeWarehouses, batchExpiry, batchOptionLabel, batchesTotal, checkDraft, compactMoney, costToBase, dateRu, draftTotal, kindAccepts, lineSum, money, operationWarehouse, orderTotals, parseNumber, periodOf, purchaseTotal, quantity, ratingText, rawRouteProblem, receiptLine, reversible, reportCell, split, stageIndex, stockCover, unitToBase } from "./procurement.ts";
+import { activeWarehouses, batchExpiry, batchOptionLabel, batchesTotal, checkDraft, compactMoney, costToBase, dateRu, draftTotal, kindAccepts, lineSum, money, operationWarehouse, orderTotals, parseNumber, periodOf, purchaseTotal, quantity, ratingText, rawRouteProblem, receiptLine, requestKindChoices, requestKindLabel, reversible, reportCell, split, stageIndex, stockCover, unitToBase } from "./procurement.ts";
 
 const item = (over = {}) => ({ key: "k", id: null, name: "Бумага А4", categoryId: "c1", unitCode: "пачка", quantity: "20", price: "45000", comment: "", ...over });
 
@@ -183,6 +183,26 @@ test("тип заявки: сырьё — только в заявке на сы
   assert.equal(kindAccepts("Regular", parts), true);
   assert.equal(kindAccepts("Regular", undefined), true); // категория неизвестна (не из списка формы) — как не сырьё
   assert.equal(kindAccepts("Raw", {}), false);
+});
+
+test("типы заявки на выбор: обычная закупка, оборудование, комплектующие, запчасти; сырьё — только когда предложено", async () => {
+  assert.deepEqual(requestKindChoices(false), ["Regular", "Equipment", "Components", "Parts"]);
+  assert.deepEqual(requestKindChoices(true), ["Regular", "Equipment", "Components", "Parts", "Raw"]);
+  assert.deepEqual(
+    requestKindChoices(false).map((k) => requestKindLabel[k]),
+    ["Обычная закупка", "Оборудование", "Комплектующие", "Запчасти"],
+  );
+  // Оборудование, комплектующие и запчасти — как обычная закупка: без позиций сырья.
+  for (const kind of ["Equipment", "Components", "Parts"]) {
+    assert.equal(kindAccepts(kind, { isProduction: false }), true);
+    assert.equal(kindAccepts(kind, { isProduction: true }), false);
+  }
+  // Подписи и история заявки переведены на узбекский (значение подстановки — тоже по словарю).
+  const { translate } = await import("../i18n/core.ts");
+  const { default: uz } = await import("../i18n/uz/requests.ts");
+  assert.equal(translate(uz, "Комплектующие"), "Butlovchi qismlar");
+  assert.equal(translate(uz, "Создана заявка «Комплектующие»: 2 позиции"), "«Butlovchi qismlar» arizasi yaratildi: 2 позиции");
+  assert.equal(translate(uz, "Тип заявки: Обычная закупка → Комплектующие"), "Ariza turi: Oddiy xarid → Butlovchi qismlar");
 });
 
 test("маршрут сырья: у каждого автора шаги, без повторов, директор один раз, свой шаг автору нельзя", () => {

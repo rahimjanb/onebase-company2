@@ -2,12 +2,14 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Building2, CalendarDays, CircleDot, Flag, RotateCcw, Search, SlidersHorizontal, Tags, X } from "lucide-react";
+import { AlarmClock, Building2, CalendarDays, CircleDot, Coins, Factory, Flag, Layers, RotateCcw, Search, SlidersHorizontal, Tags, Truck, UserRound, Workflow, X } from "lucide-react";
 import { Sheet } from "@/components/Sheet";
 import { ChoiceList, FilterPopover, MultiFilter, SheetSection, type Option } from "@/components/tasks/TaskFilterBar";
 import { useT } from "@/i18n/client";
 import { listOf, toggleIn } from "@/lib/task-board";
 import { requestPriorities, requestPriorityLabel, requestStatuses, requestStatusLabel, type RequestCategory, type RequestDepartment, type RequestPriority } from "@/lib/procurement";
+import type { Lookup, ProcessFilters } from "@/lib/procurement-process";
+import { LookupPicker } from "./process/LookupPicker";
 import { RequestPriorityPill } from "./RequestKit";
 
 const input =
@@ -18,7 +20,16 @@ const input =
  * приоритет, категория, отдел (у тех, кто видит заявки нескольких отделов), дата создания. Компьютер — одна строка, телефон — поиск и
  * «Фильтры» в шторке с чипами включённых.
  */
-export function RequestFilters({ categories, departments }: { categories: RequestCategory[]; departments: RequestDepartment[] }) {
+export function RequestFilters({
+  categories,
+  departments,
+  process = null,
+}: {
+  categories: RequestCategory[];
+  departments: RequestDepartment[];
+  /** Фильтры заявок по типам закупки (есть типы): тип, этап, ответственный, клиент, поставщик, сумма, просрочка. */
+  process?: ProcessFilters | null;
+}) {
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -32,6 +43,15 @@ export function RequestFilters({ categories, departments }: { categories: Reques
   const department = listOf(params.get("department"));
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const type = params.get("type") ?? "";
+  const step = params.get("step") ?? "";
+  const responsible = params.get("responsible") ?? "";
+  const overdue = params.get("overdue") === "true";
+  const min = params.get("min") ?? "";
+  const max = params.get("max") ?? "";
+  const client = params.get("client") ? { id: params.get("client")!, name: params.get("cn") ?? "—", hint: null } : null;
+  const supplier = params.get("supplier") ? { id: params.get("supplier")!, name: params.get("sn") ?? "—", hint: null } : null;
+  const byProcess = !!process && process.types.length > 0;
 
   const apply = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());
@@ -64,6 +84,10 @@ export function RequestFilters({ categories, departments }: { categories: Reques
   const priorityOptions: Option[] = [...requestPriorities].reverse().map((p) => ({ value: p, label: t(requestPriorityLabel[p]) }));
   const categoryOptions: Option[] = categories.map((c) => ({ value: c.id, label: c.name }));
   const departmentOptions: Option[] = departments.map((d) => ({ value: d.code, label: d.name }));
+  const typeOptions: Option[] = (process?.types ?? []).map((x) => ({ value: x.id, label: x.hint ? `${x.name} (${t(x.hint)})` : x.name }));
+  const stepOptions: Option[] = (process?.steps ?? []).map((x) => ({ value: x, label: x }));
+  const responsibleOptions: Option[] = (process?.responsible ?? []).map((x) => ({ value: x.id, label: x.name }));
+  const sumValue = min && max ? `${min} – ${max}` : min ? `${t("от")} ${min}` : max ? `${t("до")} ${max}` : null;
   const names = (values: string[], options: Option[]) => {
     const found = values.map((v) => options.find((o) => o.value === v)?.label).filter(Boolean) as string[];
     return found.length === 0 ? String(values.length) : found.length <= 2 ? found.join(", ") : `${found[0]} +${found.length - 1}`;
@@ -76,6 +100,13 @@ export function RequestFilters({ categories, departments }: { categories: Reques
     ...(category ? [{ key: "category", label: `${t("Категория")}: ${names([category], categoryOptions)}`, clear: { category: null } }] : []),
     ...(department.length ? [{ key: "department", label: `${t("Отдел")}: ${names(department, departmentOptions)}`, clear: { department: null } }] : []),
     ...(dateValue ? [{ key: "date", label: `${t("Создана")}: ${dateValue}`, clear: { from: null, to: null } }] : []),
+    ...(type ? [{ key: "type", label: `${t("Тип закупки")}: ${names([type], typeOptions)}`, clear: { type: null } }] : []),
+    ...(step ? [{ key: "step", label: `${t("Этап")}: ${step}`, clear: { step: null } }] : []),
+    ...(responsible ? [{ key: "responsible", label: `${t("Ответственный")}: ${names([responsible], responsibleOptions)}`, clear: { responsible: null } }] : []),
+    ...(client ? [{ key: "client", label: `${t("Клиент")}: ${client.name}`, clear: { client: null, cn: null } }] : []),
+    ...(supplier ? [{ key: "supplier", label: `${t("Поставщик")}: ${supplier.name}`, clear: { supplier: null, sn: null } }] : []),
+    ...(sumValue ? [{ key: "sum", label: `${t("Сумма")}: ${sumValue}`, clear: { min: null, max: null } }] : []),
+    ...(overdue ? [{ key: "overdue", label: t("Этап просрочен"), clear: { overdue: null } }] : []),
   ];
   const hasFilters = chips.length > 0 || !!params.get("q");
 
@@ -90,6 +121,54 @@ export function RequestFilters({ categories, departments }: { categories: Reques
         <input type="date" value={to} min={from || undefined} onChange={(e) => apply({ to: e.target.value || null })} className={input} />
       </label>
     </div>
+  );
+
+  const digits = (v: string) => v.replace(/[^\d]/g, "");
+  const sums = (
+    <div className="grid grid-cols-2 gap-2 p-2">
+      <label className="grid gap-1 text-xs text-ink-3">
+        {t("От, сум")}
+        <input key={`min-${min}`} inputMode="numeric" defaultValue={min} onBlur={(e) => apply({ min: digits(e.target.value) || null })} onKeyDown={(e) => e.key === "Enter" && apply({ min: digits(e.currentTarget.value) || null })} className={input} />
+      </label>
+      <label className="grid gap-1 text-xs text-ink-3">
+        {t("До, сум")}
+        <input key={`max-${max}`} inputMode="numeric" defaultValue={max} onBlur={(e) => apply({ max: digits(e.target.value) || null })} onKeyDown={(e) => e.key === "Enter" && apply({ max: digits(e.currentTarget.value) || null })} className={input} />
+      </label>
+    </div>
+  );
+  const clientPick = (
+    <div className="w-full p-2">
+      <LookupPicker
+        path="procurement/process/lookup/clients"
+        value={client}
+        onChange={(v: Lookup | null) => apply({ client: v?.id ?? null, cn: v?.name ?? null })}
+        label={t("Клиент")}
+        placeholder={t("Название, ИНН или телефон")}
+        hideLabel
+      />
+    </div>
+  );
+  const supplierPick = (
+    <div className="w-full p-2">
+      <LookupPicker
+        path="procurement/process/lookup/suppliers"
+        value={supplier}
+        onChange={(v: Lookup | null) => apply({ supplier: v?.id ?? null, sn: v?.name ?? null })}
+        label={t("Поставщик")}
+        placeholder={t("Название или ИНН")}
+        hideLabel
+      />
+    </div>
+  );
+  const overdueButton = (
+    <button
+      type="button"
+      aria-pressed={overdue}
+      onClick={() => apply({ overdue: overdue ? null : "true" })}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-medium ${overdue ? "border-bad/40 bg-bad-soft text-bad" : "border-line bg-surface text-ink-2 hover:text-ink"}`}
+    >
+      <AlarmClock className="size-4" aria-hidden /> {t("Этап просрочен")}
+    </button>
   );
 
   return (
@@ -162,6 +241,56 @@ export function RequestFilters({ categories, departments }: { categories: Reques
           <FilterPopover icon={CalendarDays} name={t("Создана")} value={dateValue} onClear={() => apply({ from: null, to: null })}>
             {dates}
           </FilterPopover>
+          {byProcess && (
+            <>
+              <MultiFilter
+                icon={Layers}
+                name={t("Тип закупки")}
+                value={type ? names([type], typeOptions) : null}
+                options={typeOptions}
+                selected={type ? [type] : []}
+                single
+                onToggle={(v) => apply({ type: v === type ? null : v })}
+                onClear={() => apply({ type: null })}
+              />
+              {stepOptions.length > 0 && (
+                <MultiFilter
+                  icon={Workflow}
+                  name={t("Этап")}
+                  value={step || null}
+                  options={stepOptions}
+                  selected={step ? [step] : []}
+                  single
+                  searchable={stepOptions.length > 6}
+                  onToggle={(v) => apply({ step: v === step ? null : v })}
+                  onClear={() => apply({ step: null })}
+                />
+              )}
+              {responsibleOptions.length > 0 && (
+                <MultiFilter
+                  icon={UserRound}
+                  name={t("Ответственный")}
+                  value={responsible ? names([responsible], responsibleOptions) : null}
+                  options={responsibleOptions}
+                  selected={responsible ? [responsible] : []}
+                  single
+                  searchable={responsibleOptions.length > 6}
+                  onToggle={(v) => apply({ responsible: v === responsible ? null : v })}
+                  onClear={() => apply({ responsible: null })}
+                />
+              )}
+              <FilterPopover icon={Factory} name={t("Клиент")} value={client?.name ?? null} onClear={() => apply({ client: null, cn: null })} wide>
+                {clientPick}
+              </FilterPopover>
+              <FilterPopover icon={Truck} name={t("Поставщик")} value={supplier?.name ?? null} onClear={() => apply({ supplier: null, sn: null })} wide>
+                {supplierPick}
+              </FilterPopover>
+              <FilterPopover icon={Coins} name={t("Сумма")} value={sumValue} onClear={() => apply({ min: null, max: null })}>
+                {sums}
+              </FilterPopover>
+              {overdueButton}
+            </>
+          )}
         </div>
 
         {hasFilters && (
@@ -221,6 +350,27 @@ export function RequestFilters({ categories, departments }: { categories: Reques
             </SheetSection>
           )}
           <SheetSection title={t("Создана")}>{dates}</SheetSection>
+          {byProcess && (
+            <>
+              <SheetSection title={t("Тип закупки")}>
+                <ChoiceList options={typeOptions} selected={type ? [type] : []} single onToggle={(v) => apply({ type: v === type ? null : v })} />
+              </SheetSection>
+              {stepOptions.length > 0 && (
+                <SheetSection title={t("Этап")}>
+                  <ChoiceList options={stepOptions} selected={step ? [step] : []} single searchable={stepOptions.length > 6} onToggle={(v) => apply({ step: v === step ? null : v })} />
+                </SheetSection>
+              )}
+              {responsibleOptions.length > 0 && (
+                <SheetSection title={t("Ответственный")}>
+                  <ChoiceList options={responsibleOptions} selected={responsible ? [responsible] : []} single searchable={responsibleOptions.length > 6} onToggle={(v) => apply({ responsible: v === responsible ? null : v })} />
+                </SheetSection>
+              )}
+              <SheetSection title={t("Клиент")}>{clientPick}</SheetSection>
+              <SheetSection title={t("Поставщик")}>{supplierPick}</SheetSection>
+              <SheetSection title={t("Сумма")}>{sums}</SheetSection>
+              <SheetSection title={t("Просрочка")}>{overdueButton}</SheetSection>
+            </>
+          )}
         </div>
       </Sheet>
     </div>

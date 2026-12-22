@@ -52,7 +52,7 @@ public class CrmQuote : Entity
     public Guid ClientId { get; set; }
     public CrmClient? Client { get; set; }
 
-    /// <summary>Оборудование клиента, для которого КП (необязательно).</summary>
+    /// <summary>Оборудование клиента, для которого КП (необязательно): первая единица из <see cref="Units"/>.</summary>
     public Guid? EquipmentId { get; set; }
     public CrmEquipment? Equipment { get; set; }
 
@@ -136,6 +136,21 @@ public class CrmQuote : Entity
     public DateOnly? InvoicedOn { get; set; }
 
     public List<CrmQuoteLine> Lines { get; set; } = [];
+
+    /// <summary>Единицы оборудования клиента, для которых КП (по порядку выбора); строку можно привязать к одной из них.</summary>
+    public List<CrmQuoteUnit> Units { get; set; } = [];
+}
+
+/// <summary>Единица оборудования клиента в КП: КП — для неё (запчасти, работы); порядок — как выбрали.</summary>
+public class CrmQuoteUnit
+{
+    public Guid QuoteId { get; set; }
+    public CrmQuote? Quote { get; set; }
+
+    public Guid EquipmentId { get; set; }
+    public CrmEquipment? Equipment { get; set; }
+
+    public int SortOrder { get; set; }
 }
 
 /// <summary>
@@ -186,6 +201,10 @@ public class CrmQuoteLine : Entity
 
     /// <summary>Откуда закупка строки-запчасти КП по сервисной заявке: склад (себестоимость), инвойс поставщика, вручную.</summary>
     public CrmServiceCostSource? CostSource { get; set; }
+
+    /// <summary>Для какой единицы оборудования клиента позиция (одна из единиц КП); null — без привязки.</summary>
+    public Guid? EquipmentId { get; set; }
+    public CrmEquipment? Equipment { get; set; }
 }
 
 /// <summary>

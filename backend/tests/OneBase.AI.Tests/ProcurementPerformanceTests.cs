@@ -145,7 +145,8 @@ public class ProcurementPerformanceTests(DataManagerDb fixture, ITestOutputHelpe
         {
             var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
             var role = new Role { Name = "Нагрузка: снабжение" };
-            foreach (var code in new[] { Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.ProcurementWarehouse, Permissions.ProcurementSettings })
+            foreach (var code in new[] { Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.ProcurementWarehouse, Permissions.ProcurementSettings,
+                         Permissions.ProcurementFinance })
             {
                 role.Permissions.Add(new RolePermission { Code = code });
             }

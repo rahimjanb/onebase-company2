@@ -19,6 +19,9 @@ public static class ProtectionPurposes
     public const string FileConnectionLink = "OneBase.Files.ConnectionLink";
     public const string PushVapid = "OneBase.Push.Vapid";
 
+    /// <summary>Токен бота «AI-финансиста» (Telegram Bot API, @BotFather).</summary>
+    public const string FinanceAgentBotToken = "OneBase.FinanceAgent.BotToken";
+
     /// <summary>Ключ API провайдера моделей (openai, anthropic) — у каждого провайдера своё назначение.</summary>
     public static string AiProviderKey(string providerCode) => $"OneBase.AI.ProviderKey.{providerCode}";
 }

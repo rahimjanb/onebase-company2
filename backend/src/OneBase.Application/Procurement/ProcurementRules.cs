@@ -52,8 +52,11 @@ public sealed record ProcurementContext(Guid UserId, IReadOnlySet<string> Permis
     /// <summary>Создаёт заявки «Закупка сырья»: финансист маршрута, аналитик (роль «Аналитик»), снабжение (право «Снабжение: обработка заявок»).</summary>
     public bool CanCreateRaw => IsFinancier || IsAnalyst || Manages;
 
+    /// <summary>Видит заявки по типам ради платежей: право «Закупки: финансы».</summary>
+    public bool SeesPayments => Permissions.Contains(Security.Permissions.ProcurementFinance);
+
     /// <summary>Раздел «Заявки» открыт.</summary>
-    public bool CanOpen => CanCreate || Manages || Configures || Warehouse || IsDirector || Approves;
+    public bool CanOpen => CanCreate || Manages || Configures || Warehouse || IsDirector || Approves || SeesPayments;
 
     /// <summary>Раздел «Снабжение» (склад) открыт: кладовщик, снабжение, директор; склад и партии смотрят и лаборатория, и назначенные по качеству.</summary>
     public bool SeesStock => Warehouse || ReadsAll || Quality || DecidesQuality;
@@ -117,7 +120,8 @@ public static class ProcurementRules
     public static bool CanView(ProcurementContext ctx, ProcurementRequest r) =>
         r.InitiatorId == ctx.UserId
         || (r.Status != ProcurementRequestStatus.Draft
-            && (ctx.ReadsAll || ctx.Heads(r.DepartmentId) || ctx.IsDirector || ctx.Approves || (ctx.Warehouse && r.UsesStock)));
+            && (ctx.ReadsAll || ctx.Heads(r.DepartmentId) || ctx.IsDirector || ctx.Approves || (ctx.Warehouse && r.UsesStock)
+                || (ctx.SeesPayments && r.TypeId != null)));
 
     /// <summary>
     /// Решает текущий шаг согласования: руководитель отдела заявки, финансист маршрута, аналитик (кроме автора заявки — свою заявку не
@@ -133,7 +137,10 @@ public static class ProcurementRules
         _ => false,
     };
 
-    /// <summary>Ждут решения пользователя: шаг руководителя — его отделов, финансиста — если он финансист, директора — если он директор маршрута.</summary>
+    /// <summary>
+    /// Ждут решения пользователя: шаг руководителя — его отделов, финансиста — если он финансист, директора — если он директор маршрута.
+    /// Только заявки прежнего маршрута: заявку по типу закупки согласуют на этапе её процесса те, кто на него назначен («Мои этапы»).
+    /// </summary>
     public static IQueryable<ProcurementRequest> AwaitingDecision(this IQueryable<ProcurementRequest> q, ProcurementContext ctx)
     {
         var heads = ctx.HeadOf.ToArray();
@@ -142,7 +149,8 @@ public static class ProcurementRules
         var supply = ctx.ApprovesAsSupply;
         var analyst = ctx.IsAnalyst;
         var me = ctx.UserId;
-        return q.Where(r => (r.Status == ProcurementRequestStatus.HeadApproval && heads.Contains(r.DepartmentId))
+        return q.Where(r => r.TypeId == null)
+            .Where(r => (r.Status == ProcurementRequestStatus.HeadApproval && heads.Contains(r.DepartmentId))
                             || (finance && r.Status == ProcurementRequestStatus.FinanceApproval)
                             || (analyst && r.Status == ProcurementRequestStatus.AnalystApproval && r.InitiatorId != me)
                             || (supply && r.Status == ProcurementRequestStatus.SupplyApproval)
@@ -332,7 +340,15 @@ public static class ProcurementRules
         _ => status.ToString(),
     };
 
-    public static string Label(ProcurementRequestKind kind) => kind == ProcurementRequestKind.Raw ? "Закупка сырья" : "Обычная закупка";
+    public static string Label(ProcurementRequestKind kind) => kind switch
+    {
+        ProcurementRequestKind.Raw => "Закупка сырья",
+        ProcurementRequestKind.Service => "Запчасти для сервиса",
+        ProcurementRequestKind.Equipment => "Оборудование",
+        ProcurementRequestKind.Components => "Комплектующие",
+        ProcurementRequestKind.Parts => "Запчасти",
+        _ => "Обычная закупка",
+    };
 
     public static string Label(ProcurementPriority priority) => priority switch
     {

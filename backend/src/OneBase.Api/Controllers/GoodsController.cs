@@ -70,6 +70,20 @@ public sealed class GoodsController(CrmService crm) : ControllerBase
         return await import.ImportAsync(Ctx, stream, file.FileName, ct, dryRun);
     }
 
+    /// <summary>Остатки склада из файла (ведомость 1С на дату), пока остатки не приходят из 1С; dryRun — только проверка. goods.manage.</summary>
+    [HttpPost("stock-import")]
+    [RequestSizeLimit(20 * 1024 * 1024)]
+    public async Task<GoodsStockImportResult> StockImport(IFormFile? file, [FromQuery] bool dryRun, [FromServices] GoodsImportService import, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+        {
+            throw new FieldValidationException("Выберите файл.");
+        }
+
+        await using var stream = file.OpenReadStream();
+        return await import.ImportStockAsync(Ctx, stream, file.FileName, ct, dryRun);
+    }
+
     // ---------- Пересчёт склада ----------
 
     [HttpGet("counts")]

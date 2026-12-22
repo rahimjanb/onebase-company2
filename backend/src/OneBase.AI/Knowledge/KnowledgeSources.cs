@@ -108,8 +108,9 @@ public static class KnowledgeSources
         new(Procurement, "Снабжение: закупки и склад",
             "Заявки на закупку и их согласование, заказы поставщикам, сроки и просрочки поставок, приёмка и претензии, склад снабжения (остатки, " +
             "минимальный остаток), поставщики и их рейтинг, коммерческие предложения, закупочные цены и их история, расходы на закупки, KPI сотрудников " +
-            "снабжения. Оплаты поставщикам появятся с модулем «Финансы».",
-            "procurement.Requests, RequestItems, Approvals, PurchaseOrders, PurchaseOrderItems, Offers, Suppliers, StockBalances, StockDocuments, ReceiptLines",
+            "снабжения, заявки по процессам (этапы, сроки, ответственные) и платежи закупок (график, оплачено, просрочки, финансы закупок).",
+            "procurement.Requests, RequestItems, Approvals, PurchaseOrders, PurchaseOrderItems, Offers, Suppliers, StockBalances, StockDocuments, ReceiptLines, " +
+            "workflow.Instances, Steps, Events, finance.PlannedPayments",
             "Заявки; Снабжение: обзор, заказы, поставщики, приёмка, склад, отчёты", Permissions.ProcurementRequest),
         new(SalesSlices, "Срезы данных (универсальный движок)",
             "Любой срез продаж, плана, оплат, визитов и остатков: показатели (выручка, кг, заказы, АКБ, средний чек, доля, план и выполнение, оплаты, " +

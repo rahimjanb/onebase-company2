@@ -48,6 +48,11 @@ import {
   tenderStatusLabel,
   type RequestDetail,
 } from "@/lib/procurement";
+import type { RequestPayments } from "@/lib/procurement-payments";
+import type { RequestProcess } from "@/lib/procurement-process";
+import { PaymentsPanel } from "./process/PaymentsPanel";
+import { ProcessPanel } from "./process/ProcessPanel";
+import { TypedFacts } from "./process/TypedFacts";
 import { RequestRoute } from "./RequestRoute";
 import { RequestKindPill, RequestPriorityPill, RequestStatusPill, requestStatusLook } from "./RequestKit";
 import { allowedFiles, fileProblem, uploadRequestFile } from "./RequestForm";
@@ -148,7 +153,26 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
  * Кнопки — только те, что разрешены пользователю (их же проверяет сервер): изменить и отправить — инициатор; согласовать, вернуть и
  * отклонить — согласующий текущего шага; «Куплено» — снабжение по утверждённой заявке; выдать — кладовщик; отменить — инициатор до утверждения.
  */
-export function RequestDetailView({ detail, filesFailed, backHref }: { detail: RequestDetail; filesFailed: boolean; backHref: string }) {
+export function RequestDetailView({
+  detail,
+  process = null,
+  payments = null,
+  meId = null,
+  filesFailed,
+  startFailed = false,
+  backHref,
+}: {
+  detail: RequestDetail;
+  /** Ход процесса заявки по типу закупки (у обычной заявки — null). */
+  process?: RequestProcess | null;
+  /** Платежи заявки по типу (снабжению и финансам; остальным — null). */
+  payments?: RequestPayments | null;
+  meId?: string | null;
+  filesFailed: boolean;
+  /** Заявку по типу сохранили, но процесс не запустился (не хватает обязательных полей) — подсказка над карточкой. */
+  startFailed?: boolean;
+  backHref: string;
+}) {
   const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -328,7 +352,7 @@ export function RequestDetailView({ detail, filesFailed, backHref }: { detail: R
             <span className="tabular-nums">{detail.number}</span>
             <RequestStatusPill status={detail.status} />
             <RequestPriorityPill priority={detail.priority} />
-            <RequestKindPill kind={detail.kind} />
+            <RequestKindPill kind={detail.kind} label={detail.typed?.typeName} />
           </span>
         }
         back={backHref}
@@ -346,18 +370,35 @@ export function RequestDetailView({ detail, filesFailed, backHref }: { detail: R
               {t("Заявка сохранена, но не все файлы загрузились — добавьте их ещё раз в блоке «Вложения».")}
             </p>
           )}
+          {startFailed && (
+            <p role="status" className="flex items-start gap-2 rounded-xl bg-warn-soft px-3 py-2 text-sm text-ink">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
+              {t("Заявка сохранена черновиком, но не отправлена — проверьте обязательные поля в блоке «Процесс» и отправьте её оттуда.")}
+            </p>
+          )}
           {detail.revisionComment && (
             <div className="rounded-2xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-ink">
               <div className="font-semibold text-warn">{t("Возвращена на доработку")}</div>
               <p className="mt-1 whitespace-pre-line">{detail.revisionComment}</p>
-              {can.edit && <p className="mt-1.5 text-xs text-ink-2">{t("Исправьте заявку и отправьте её повторно.")}</p>}
+              {can.edit && (
+                <p className="mt-1.5 text-xs text-ink-2">
+                  {t(detail.typed ? "Исправьте заявку и выполните этап доработки в блоке «Процесс»." : "Исправьте заявку и отправьте её повторно.")}
+                </p>
+              )}
             </div>
           )}
 
           <section className={card}>
             <Stages detail={detail} />
           </section>
-          <RequestRoute detail={detail} />
+          {detail.typed ? (
+            <>
+              {process && <ProcessPanel requestId={detail.id} data={process} meId={meId} />}
+              {payments && <PaymentsPanel requestId={detail.id} data={payments} />}
+            </>
+          ) : (
+            <RequestRoute detail={detail} />
+          )}
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-4">
@@ -552,6 +593,7 @@ export function RequestDetailView({ detail, filesFailed, backHref }: { detail: R
               <section className={card}>
                 <h2 className="mb-1 text-base font-semibold text-ink">{t("Сведения")}</h2>
                 <dl className="divide-y divide-line">
+                  {detail.typed && <TypedFacts typed={detail.typed} />}
                   <Fact label="Отдел">{detail.departmentName}</Fact>
                   <Fact label="Инициатор">
                     {detail.initiatorName}

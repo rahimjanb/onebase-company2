@@ -1,4 +1,5 @@
 /** Раздел «Заявки» (снабжение): заявки на закупку с позициями, категориями, приоритетом, вложениями и историей (API /api/procurement/*). */
+import type { RequestTyped, RowProcess } from "./procurement-process.ts";
 
 export type RequestStatus =
   | "Draft"
@@ -18,12 +19,23 @@ export type RequestStatus =
 export type RequestPriority = "Low" | "Normal" | "High" | "Urgent";
 
 /**
- * Тип заявки: обычная закупка, закупка сырья (только позиции категорий сырья; создают финансист, аналитик и снабжение) или запчасти для
- * сервиса (создаёт сервисная заявка при передаче запчастей на склад и в снабжение — без согласования; выдача — в сервисной заявке).
+ * Тип заявки: обычная закупка, оборудование, комплектующие, запчасти (у всех четырёх — один маршрут согласования, тип — для учёта и отбора),
+ * закупка сырья (только позиции категорий сырья; создают финансист, аналитик и снабжение) или запчасти для сервиса (создаёт сервисная
+ * заявка при передаче запчастей на склад и в снабжение — без согласования; выдача — в сервисной заявке).
  */
-export type RequestKind = "Regular" | "Raw" | "Service";
+export type RequestKind = "Regular" | "Equipment" | "Components" | "Parts" | "Raw" | "Service";
 
-export const requestKindLabel: Record<RequestKind, string> = { Regular: "Обычная закупка", Raw: "Закупка сырья", Service: "Запчасти для сервиса" };
+export const requestKindLabel: Record<RequestKind, string> = {
+  Regular: "Обычная закупка",
+  Equipment: "Оборудование",
+  Components: "Комплектующие",
+  Parts: "Запчасти",
+  Raw: "Закупка сырья",
+  Service: "Запчасти для сервиса",
+};
+
+/** Типы на выбор в форме заявки. «Закупка сырья» — только для заявки, которая уже на сырьё или открыта ссылкой на сырьё из «Аналитика». */
+export const requestKindChoices = (raw: boolean): RequestKind[] => ["Regular", "Equipment", "Components", "Parts", ...(raw ? (["Raw"] as const) : [])];
 
 /** Шаг маршрута заявок «Закупка сырья» и автор заявки — как в «Настройки → Отделы → Снабжение». */
 export type RawStep = "analyst" | "finance" | "director" | "director_limit";
@@ -87,6 +99,8 @@ export type RequestRow = {
   forwardedAt: string | null;
   reason: string | null;
   kind?: RequestKind;
+  /** Заявка по типу закупки: тип, клиент, текущий этап процесса, ответственные (у обычных заявок — null). */
+  process?: RowProcess | null;
 };
 
 export type RequestItem = {
@@ -232,6 +246,8 @@ export type RequestDetail = {
   kind?: RequestKind;
   /** Лимит покупки без директора, сум (из «Настройки → Отделы → Снабжение»). */
   directorLimit: number;
+  /** Заявка по типу закупки (идёт по процессу): тип, клиент, оборудование, поставщик, условия оплаты. */
+  typed?: RequestTyped | null;
 };
 
 /** Категория закупок; isProduction — сырьё: такие позиции — только в заявках «Закупка сырья». */
@@ -284,6 +300,12 @@ export type RequestNav = {
   decidesQuality?: boolean;
   /** Может создавать заявки «Закупка сырья»: финансист, аналитик, снабжение. */
   canCreateRaw?: boolean;
+  /** Настроены типы закупки — есть вкладка «Мои этапы». */
+  process?: boolean;
+  /** Мои активные этапы процессов закупки. */
+  processSteps?: number;
+  /** Право «Назначать ответственных»: этапы без исполнителя и работа отключённых сотрудников. */
+  assignsProcess?: boolean;
 };
 
 // ---------- Склад ----------
@@ -789,7 +811,11 @@ export const requestStatusGroups = [
 ] as const;
 
 /** Параметры списка заявок из адреса страницы. */
-export const requestFilterKeys = ["q", "status", "priority", "category", "department", "from", "to", "sort", "desc", "page"] as const;
+export const requestFilterKeys = [
+  "q", "status", "priority", "category", "department", "from", "to", "sort", "desc", "page",
+  // По процессу заявок по типам: тип, клиент, поставщик, ответственный и название текущего этапа, просроченные, сумма от и до.
+  "type", "client", "supplier", "responsible", "step", "overdue", "min", "max",
+] as const;
 
 /** «1 250 000» — число с пробелами по разрядам (до двух знаков после запятой). */
 export function money(value: number | null | undefined): string {

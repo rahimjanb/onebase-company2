@@ -49,6 +49,7 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<Role> Roles => Set<Role>();
+    public DbSet<RoleUpgrade> RoleUpgrades => Set<RoleUpgrade>();
     public DbSet<Department> Departments => Set<Department>();
 
     public DbSet<Folder> Folders => Set<Folder>();
@@ -163,6 +164,7 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.CrmChange> CrmChanges => Set<OneBase.Domain.Crm.CrmChange>();
     public DbSet<OneBase.Domain.Crm.CrmQuote> CrmQuotes => Set<OneBase.Domain.Crm.CrmQuote>();
     public DbSet<OneBase.Domain.Crm.CrmQuoteLine> CrmQuoteLines => Set<OneBase.Domain.Crm.CrmQuoteLine>();
+    public DbSet<OneBase.Domain.Crm.CrmQuoteUnit> CrmQuoteUnits => Set<OneBase.Domain.Crm.CrmQuoteUnit>();
     public DbSet<OneBase.Domain.Crm.CrmQuoteSettings> CrmQuoteSettings => Set<OneBase.Domain.Crm.CrmQuoteSettings>();
     public DbSet<OneBase.Domain.Crm.CrmSheetImportRun> CrmSheetImportRuns => Set<OneBase.Domain.Crm.CrmSheetImportRun>();
     public DbSet<OneBase.Domain.Crm.CrmSheetImportLink> CrmSheetImportLinks => Set<OneBase.Domain.Crm.CrmSheetImportLink>();
@@ -193,6 +195,23 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.FinancePlannedPayment> FinancePlannedPayments => Set<OneBase.Domain.Crm.FinancePlannedPayment>();
     public DbSet<OneBase.Domain.Crm.FinanceBudgetLine> FinanceBudgetLines => Set<OneBase.Domain.Crm.FinanceBudgetLine>();
     public DbSet<OneBase.Domain.Crm.FinanceCashExpense> FinanceCashExpenses => Set<OneBase.Domain.Crm.FinanceCashExpense>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceLegalEntity> FinanceLegalEntities => Set<OneBase.Domain.FinanceAgent.FinanceLegalEntity>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceLegalEntityAccess> FinanceLegalEntityAccess => Set<OneBase.Domain.FinanceAgent.FinanceLegalEntityAccess>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceAgentBot> FinanceAgentBots => Set<OneBase.Domain.FinanceAgent.FinanceAgentBot>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceAgentUser> FinanceAgentUsers => Set<OneBase.Domain.FinanceAgent.FinanceAgentUser>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceAgentGroup> FinanceAgentGroups => Set<OneBase.Domain.FinanceAgent.FinanceAgentGroup>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceAgentGroupUser> FinanceAgentGroupUsers => Set<OneBase.Domain.FinanceAgent.FinanceAgentGroupUser>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceAgentUpdate> FinanceAgentUpdates => Set<OneBase.Domain.FinanceAgent.FinanceAgentUpdate>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceAgentDocument> FinanceAgentDocuments => Set<OneBase.Domain.FinanceAgent.FinanceAgentDocument>();
+    public DbSet<OneBase.Domain.FinanceAgent.CashFlowItem> CashFlowItems => Set<OneBase.Domain.FinanceAgent.CashFlowItem>();
+    public DbSet<OneBase.Domain.FinanceAgent.FinanceBankAccount> FinanceBankAccounts => Set<OneBase.Domain.FinanceAgent.FinanceBankAccount>();
+    public DbSet<OneBase.Domain.FinanceAgent.CashFlowOperation> CashFlowOperations => Set<OneBase.Domain.FinanceAgent.CashFlowOperation>();
+    public DbSet<OneBase.Domain.FinanceAgent.CashFlowOperationChange> CashFlowOperationChanges => Set<OneBase.Domain.FinanceAgent.CashFlowOperationChange>();
+    public DbSet<OneBase.Domain.FinanceAgent.CashFlowImport> CashFlowImports => Set<OneBase.Domain.FinanceAgent.CashFlowImport>();
+    public DbSet<OneBase.Domain.FinanceAgent.ClassificationRule> ClassificationRules => Set<OneBase.Domain.FinanceAgent.ClassificationRule>();
+    public DbSet<OneBase.Domain.FinanceAgent.ClassificationRuleChange> ClassificationRuleChanges => Set<OneBase.Domain.FinanceAgent.ClassificationRuleChange>();
+    public DbSet<OneBase.Domain.FinanceAgent.PaymentMatch> PaymentMatches => Set<OneBase.Domain.FinanceAgent.PaymentMatch>();
+    public DbSet<OneBase.Domain.FinanceAgent.CashFlowSettings> CashFlowSettings => Set<OneBase.Domain.FinanceAgent.CashFlowSettings>();
     public DbSet<WorkProjectMember> WorkProjectMembers => Set<WorkProjectMember>();
     public DbSet<WorkDepartmentHead> WorkDepartmentHeads => Set<WorkDepartmentHead>();
     public DbSet<WorkTaskSuggestion> WorkTaskSuggestions => Set<WorkTaskSuggestion>();
@@ -239,6 +258,25 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Procurement.ProcurementOrderApproval> ProcurementOrderApprovals => Set<OneBase.Domain.Procurement.ProcurementOrderApproval>();
     public DbSet<OneBase.Domain.Procurement.ProcurementArrival> ProcurementArrivals => Set<OneBase.Domain.Procurement.ProcurementArrival>();
     public DbSet<OneBase.Domain.Procurement.ProcurementArrivalLine> ProcurementArrivalLines => Set<OneBase.Domain.Procurement.ProcurementArrivalLine>();
+    public DbSet<OneBase.Domain.Procurement.ProcurementType> ProcurementTypes => Set<OneBase.Domain.Procurement.ProcurementType>();
+    public DbSet<OneBase.Domain.Procurement.ProcurementPaymentTerm> ProcurementPaymentTerms => Set<OneBase.Domain.Procurement.ProcurementPaymentTerm>();
+    public DbSet<OneBase.Domain.Procurement.ProcurementPaymentTermPart> ProcurementPaymentTermParts => Set<OneBase.Domain.Procurement.ProcurementPaymentTermPart>();
+    public DbSet<OneBase.Domain.Procurement.ProcurementApprovalRule> ProcurementApprovalRules => Set<OneBase.Domain.Procurement.ProcurementApprovalRule>();
+    public DbSet<OneBase.Domain.Procurement.ProcurementClientTerms> ProcurementClientTerms => Set<OneBase.Domain.Procurement.ProcurementClientTerms>();
+    public DbSet<OneBase.Domain.Procurement.ProcurementDocumentType> ProcurementDocumentTypes => Set<OneBase.Domain.Procurement.ProcurementDocumentType>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowDefinition> WorkflowDefinitions => Set<OneBase.Domain.Workflow.WorkflowDefinition>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowVersion> WorkflowVersions => Set<OneBase.Domain.Workflow.WorkflowVersion>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowRule> WorkflowRules => Set<OneBase.Domain.Workflow.WorkflowRule>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowNotificationRule> WorkflowNotificationRules => Set<OneBase.Domain.Workflow.WorkflowNotificationRule>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowHoliday> WorkflowHolidays => Set<OneBase.Domain.Workflow.WorkflowHoliday>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowSettingChange> WorkflowSettingChanges => Set<OneBase.Domain.Workflow.WorkflowSettingChange>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowInstance> WorkflowInstances => Set<OneBase.Domain.Workflow.WorkflowInstance>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowStep> WorkflowSteps => Set<OneBase.Domain.Workflow.WorkflowStep>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowAssignment> WorkflowAssignments => Set<OneBase.Domain.Workflow.WorkflowAssignment>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowDecision> WorkflowDecisions => Set<OneBase.Domain.Workflow.WorkflowDecision>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowEvent> WorkflowEvents => Set<OneBase.Domain.Workflow.WorkflowEvent>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowTimer> WorkflowTimers => Set<OneBase.Domain.Workflow.WorkflowTimer>();
+    public DbSet<OneBase.Domain.Workflow.WorkflowAutomationLog> WorkflowAutomationLogs => Set<OneBase.Domain.Workflow.WorkflowAutomationLog>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<PushKeys> PushKeys => Set<PushKeys>();
     public DbSet<OneBase.Domain.Battle.BattleGoal> BattleGoals => Set<OneBase.Domain.Battle.BattleGoal>();
@@ -304,11 +342,15 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
         IncentiveModel.Configure(b);
         TelegramModel.Configure(b);
         ProcurementModel.Configure(b);
+        WorkflowModel.Configure(b);
+        ProcurementSetupModel.Configure(b);
         DialogAgentModel.Configure(b);
         AnalytikModel.Configure(b);
         OneCModel.Configure(b);
         CrmModel.Configure(b);
         FinancePlanModel.Configure(b);
+        FinanceAgentModel.Configure(b);
+        CashFlowModel.Configure(b);
         ManagementModel.Configure(b);
 
         // «Настройки → Источники данных»: таблицы Google, привязки разделов к листам и журнал синхронизаций.
@@ -434,6 +476,14 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
             e.HasKey(x => new { x.RoleId, x.Code });
             e.Property(x => x.Code).HasMaxLength(100);
             e.HasOne(x => x.Role).WithMany(x => x.Permissions).HasForeignKey(x => x.RoleId);
+        });
+
+        b.Entity<RoleUpgrade>(e =>
+        {
+            e.ToTable("RoleUpgrades");
+            e.HasKey(x => new { x.RoleId, x.Permission });
+            e.Property(x => x.Permission).HasMaxLength(100);
+            e.HasOne(x => x.Role).WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Files

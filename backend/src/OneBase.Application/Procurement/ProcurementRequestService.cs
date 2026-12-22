@@ -35,7 +35,28 @@ public sealed record ProcurementRequestRow(
     int ApprovalRound = 0,
     DateTimeOffset? ForwardedAt = null,
     string? Reason = null,
-    ProcurementRequestKind Kind = ProcurementRequestKind.Regular);
+    ProcurementRequestKind Kind = ProcurementRequestKind.Regular,
+    ProcurementRowProcess? Process = null);
+
+/// <summary>
+/// Заявка по типу в списке: тип, клиент, поставщик, количество (без отменённых позиций), текущий этап процесса (срок, просрочен ли),
+/// ответственные этапа, плановая поставка (самая поздняя ожидаемая дата заказов поставщику), состояние процесса (null — не запущен), оплата
+/// по платежам заявки (paid — всё оплачено, overdue — есть просрочка, due — ждёт оплаты, null — платежей нет).
+/// </summary>
+public sealed record ProcurementRowProcess(
+    Guid TypeId,
+    string TypeName,
+    string? ClientName,
+    string? SupplierName,
+    decimal Quantity,
+    string? StepName,
+    string? StepKind,
+    DateTimeOffset? StepDueAt,
+    bool StepOverdue,
+    IReadOnlyList<string> Responsible,
+    DateOnly? PlannedDelivery,
+    string? ProcessStatus,
+    string? Payment = null);
 
 /// <summary>
 /// Поиск заявок. Scope: all — все доступные; my — мои; department — моего отдела и отделов, которыми я руковожу; approvals — ждут решения
@@ -54,7 +75,26 @@ public sealed record ProcurementRequestSearch(
     string? Sort = null,
     bool Desc = false,
     int Page = 1,
-    int PageSize = 25);
+    int PageSize = 25,
+    ProcurementProcessFilter? Process = null);
+
+/// <summary>
+/// Фильтры заявок по типам закупки: тип, клиент, поставщик, ответственный текущего этапа, название текущего этапа, только просроченные
+/// этапы, сумма (предполагаемая) от и до включительно.
+/// </summary>
+public sealed record ProcurementProcessFilter(
+    Guid? TypeId = null,
+    Guid? ClientId = null,
+    Guid? SupplierId = null,
+    Guid? ResponsibleId = null,
+    string? Step = null,
+    bool Overdue = false,
+    decimal? MinTotal = null,
+    decimal? MaxTotal = null)
+{
+    public bool Any => TypeId is not null || ClientId is not null || SupplierId is not null || ResponsibleId is not null || !string.IsNullOrWhiteSpace(Step)
+                       || Overdue || MinTotal is not null || MaxTotal is not null;
+}
 
 /// <summary>
 /// Позиция из формы. ItemId — товар из каталога склада (тогда категория и единица — из каталога, остаток проверяется); FromStock — сколько
@@ -88,7 +128,12 @@ public sealed record ProcurementRequestInput(
     bool Submit = false,
     Guid? ClientKey = null,
     uint? Version = null,
-    ProcurementRequestKind? Kind = null);
+    ProcurementRequestKind? Kind = null,
+    Guid? TypeId = null,
+    Guid? ClientId = null,
+    bool? Warranty = null,
+    Guid? EquipmentId = null,
+    Guid? SupplierId = null);
 
 /// <summary>Позиция в карточке заявки; TracksBatches, ShelfLifeDays — карточка склада ведётся по партиям («Куплено» вносит партии).</summary>
 public sealed record ProcurementItemView(
@@ -207,7 +252,24 @@ public sealed record ProcurementRequestDetail(
     decimal DirectorLimit = ProcurementSettings.DefaultDirectorLimit,
     IReadOnlyList<ProcurementRequestTender>? Tenders = null,
     bool RawRoute = false,
-    ProcurementRequestKind Kind = ProcurementRequestKind.Regular);
+    ProcurementRequestKind Kind = ProcurementRequestKind.Regular,
+    ProcurementRequestTyped? Typed = null);
+
+/// <summary>
+/// Заявка по типу закупки в карточке: тип, клиент, оборудование клиента, поставщик, гарантия и условия оплаты, закреплённые при запуске
+/// процесса (null — процесс ещё не запущен). Ход процесса — api/procurement/process/requests/{id}.
+/// </summary>
+public sealed record ProcurementRequestTyped(
+    Guid TypeId,
+    string TypeName,
+    Guid? ClientId,
+    string? ClientName,
+    Guid? EquipmentId,
+    string? EquipmentName,
+    Guid? SupplierId,
+    string? SupplierName,
+    bool Warranty,
+    Process.ProcurementTermsSnapshot? Terms);
 
 /// <summary>Тендерная закупка, исполняющая заявку (в карточке заявки).</summary>
 public sealed record ProcurementRequestTender(Guid Id, string Number, string Title, ProcurementTenderStatus Status, decimal Total, string SupplierName);
@@ -232,6 +294,8 @@ public sealed record ProcurementOverview(
 /// Кнопки разделов в шапке и счётчики: «ждут действия» (возвраты моих заявок, очередь снабжения, согласования директора), заявки на
 /// согласовании (директору), заявки к выдаче со склада (кладовщику). Quality — лаборатория (проверки, спецификации), DecidesQuality —
 /// назначен решать по качеству партий. CanCreateRaw — может создавать заявки «Закупка сырья» (финансист, аналитик, снабжение).
+/// Process — настроены типы закупки (вкладка «Мои этапы»), ProcessSteps — мои активные этапы процессов, AssignsProcess — может
+/// назначать ответственных (видит этапы без исполнителя и работу отключённых сотрудников).
 /// </summary>
 public sealed record ProcurementNav(
     bool CanCreate,
@@ -249,7 +313,10 @@ public sealed record ProcurementNav(
     bool Decides = false,
     bool Quality = false,
     bool DecidesQuality = false,
-    bool CanCreateRaw = false);
+    bool CanCreateRaw = false,
+    bool Process = false,
+    int ProcessSteps = 0,
+    bool AssignsProcess = false);
 
 /// <summary>
 /// Раздел «Заявки» (снабжение): заявки на закупку с позициями, категориями, приоритетом, вложениями и историей; проверка склада, резерв,
@@ -259,7 +326,7 @@ public sealed record ProcurementNav(
 /// </summary>
 public sealed partial class ProcurementRequestService(IAppDbContext db, IProcurementNumbers numbers, UserNotifier notifier, ProcurementStockLedger ledger, IAuditLogger audit)
 {
-    private const string NotVisible = "Эту заявку видят её инициатор, руководитель отдела и снабжение.";
+    private const string NotVisible = "Эту заявку видят её инициатор, руководитель отдела и снабжение (заявки по типам — и финансы закупок).";
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -337,8 +404,17 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
     private async Task<bool> InitiatorDirectsAsync(ProcurementRequest r, RouteSettings route, CancellationToken ct) =>
         route.Director is { } d ? d == r.InitiatorId : (await DirectorsAsync(ct)).Contains(r.InitiatorId);
 
+    /// <summary>Тип в записи истории о создании: у обычной закупки — ничего.</summary>
+    private static string KindNote(ProcurementRequestKind kind) => kind switch
+    {
+        ProcurementRequestKind.Regular => "",
+        ProcurementRequestKind.Raw => " на закупку сырья",
+        _ => $" «{ProcurementRules.Label(kind)}»",
+    };
+
     /// <summary>
-    /// Состав по типу заявки: в заявке на сырьё — только позиции категорий сырья, в обычной — без них (сырьё закупается отдельной заявкой).
+    /// Состав по типу заявки: в заявке на сырьё — только позиции категорий сырья, в остальных (обычная закупка, оборудование, комплектующие,
+    /// запчасти) — без них (сырьё закупается отдельной заявкой).
     /// Текст ошибки или null.
     /// </summary>
     private static string? KindError(ProcurementRequestKind kind, IEnumerable<(int LineNo, string Name, ProcurementCategory? Category)> items)
@@ -351,7 +427,7 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
                 return $"Позиция {line} «{name}»: категория «{category?.Name}» — не сырьё. В заявке на закупку сырья — только позиции категорий сырья; остальное оформите обычной заявкой.";
             }
 
-            if (kind == ProcurementRequestKind.Regular && raw)
+            if (kind != ProcurementRequestKind.Raw && raw)
             {
                 return $"Позиция {line} «{name}»: категория «{category!.Name}» — сырьё. Сырьё закупается отдельной заявкой «Закупка сырья» — её создают финансист, аналитик или снабжение.";
             }
@@ -388,7 +464,9 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
 
         var heads = ctx.HeadOf.ToArray();
         var warehouse = ctx.Warehouse;
-        return q.Where(r => r.InitiatorId == me || (r.Status != ProcurementRequestStatus.Draft && (heads.Contains(r.DepartmentId) || (warehouse && r.UsesStock))));
+        var payments = ctx.SeesPayments;
+        return q.Where(r => r.InitiatorId == me || (r.Status != ProcurementRequestStatus.Draft
+                                                    && (heads.Contains(r.DepartmentId) || (warehouse && r.UsesStock) || (payments && r.TypeId != null))));
     }
 
     private static DateTimeOffset Now => DateTimeOffset.UtcNow;
@@ -400,7 +478,8 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
         RequireOpen(ctx);
         var me = ctx.UserId;
         var revisions = await db.ProcurementRequests.CountAsync(r => r.InitiatorId == me && r.Status == ProcurementRequestStatus.RevisionRequired, ct);
-        var queue = ctx.Manages ? await Visible(ctx).CountAsync(r => r.Status == ProcurementRequestStatus.Submitted, ct) : 0;
+        // Очередь снабжения — заявки прежнего маршрута; заявки по типу закупки ведёт процесс, их этапы — в ProcessSteps.
+        var queue = ctx.Manages ? await Visible(ctx).CountAsync(r => r.TypeId == null && r.Status == ProcurementRequestStatus.Submitted, ct) : 0;
         var awaiting = await db.ProcurementRequests.AwaitingDecision(ctx).CountAsync(ct)
                        + (ctx.IsDirector ? await db.ProcurementPurchaseOrders.CountAsync(o => o.Status == ProcurementOrderStatus.AwaitingApproval, ct) : 0);
         var toIssue = ctx.Warehouse
@@ -408,8 +487,10 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
             : 0;
         var receivable = ProcurementOrderRules.Receivable;
         var toReceive = ctx.Warehouse ? await db.ProcurementPurchaseOrders.CountAsync(o => receivable.Contains(o.Status), ct) : 0;
-        return new ProcurementNav(ctx.CanCreate, ctx.ReadsAll, ctx.Manages, ctx.Configures, ctx.HeadOf.Count > 0, revisions + queue + awaiting, ctx.IsDirector,
-            ctx.Warehouse, ctx.SeesStock, awaiting, toIssue, toReceive, ProcurementRules.DecidesAny(ctx), ctx.Quality, ctx.DecidesQuality, ctx.CanCreate && ctx.CanCreateRaw);
+        var (process, steps) = await ProcessNavAsync(db, me, ct);
+        return new ProcurementNav(ctx.CanCreate, ctx.ReadsAll, ctx.Manages, ctx.Configures, ctx.HeadOf.Count > 0, revisions + queue + awaiting + steps, ctx.IsDirector,
+            ctx.Warehouse, ctx.SeesStock, awaiting, toIssue, toReceive, ProcurementRules.DecidesAny(ctx), ctx.Quality, ctx.DecidesQuality, ctx.CanCreate && ctx.CanCreateRaw,
+            process, steps, ctx.Permissions.Contains(Permissions.ProcurementAssign));
     }
 
     public async Task<ProcurementOverview> OverviewAsync(ProcurementContext ctx, CancellationToken ct)
@@ -538,6 +619,11 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
                              || r.Items.Any(i => i.Name.ToLower().Contains(text)));
         }
 
+        if (s.Process is { Any: true } f)
+        {
+            q = ProcessFiltered(q, f);
+        }
+
         var total = await q.CountAsync(ct);
         var pageSize = Math.Clamp(s.PageSize, 5, 200);
         var page = Math.Max(s.Page, 1);
@@ -576,12 +662,22 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
                 Initiator = r.Initiator!.FullName, Items = r.Items.Count, First = r.Items.OrderBy(i => i.LineNo).Select(i => i.Name).FirstOrDefault(),
                 Categories = r.Items.Select(i => i.Category!.Name).Distinct().ToList(), r.EstimatedTotal, r.DesiredDate, r.CreatedAt, r.SubmittedAt,
                 Attachments = db.ProcurementDocuments.Count(d => d.OwnerType == ProcurementRules.RequestDoc && d.OwnerId == r.Id),
-                r.PurchaseTotal, r.ApprovalRound, r.ForwardedAt, r.Reason, r.Kind,
+                r.PurchaseTotal, r.ApprovalRound, r.ForwardedAt, r.Reason, r.Kind, r.TypeId,
+                TypeName = db.ProcurementTypes.Where(t => t.Id == r.TypeId).Select(t => t.Name).FirstOrDefault(),
+                ClientName = db.CrmClients.Where(c => c.Id == r.ClientId).Select(c => c.Name).FirstOrDefault(),
+                SupplierName = db.ProcurementSuppliers.Where(x => x.Id == r.SupplierId).Select(x => x.Name).FirstOrDefault(),
+                Quantity = r.Items.Where(i => i.Status != ProcurementItemStatus.Cancelled).Sum(i => (decimal?)i.Quantity) ?? 0,
             })
             .ToListAsync(ct);
+        // Оплата в строке — тем, кто видит платежи заявок (снабжение, финансы закупок, «Финансы: план»).
+        var process = await RowProcessAsync(rows.Where(r => r.TypeId != null).Select(r => r.Id).ToList(),
+            ctx.Manages || ctx.Permissions.Contains(Permissions.ProcurementFinance) || ctx.Permissions.Contains(Permissions.FinancePlan), ct);
         return rows.Select(r => new ProcurementRequestRow(r.Id, r.Number, r.Title, r.Status, r.Priority, r.DepartmentId, r.DepartmentCode, r.DepartmentName,
                 r.InitiatorId, r.Initiator, r.Items, r.First, r.Categories.Order().ToList(), r.EstimatedTotal, r.DesiredDate, r.CreatedAt, r.SubmittedAt,
-                r.Attachments, r.InitiatorId == ctx.UserId, r.PurchaseTotal, r.ApprovalRound, r.ForwardedAt, r.Reason, r.Kind))
+                r.Attachments, r.InitiatorId == ctx.UserId, r.PurchaseTotal, r.ApprovalRound, r.ForwardedAt, r.Reason, r.Kind,
+                r.TypeId is { } typeId
+                    ? RowProcess(typeId, r.TypeName ?? "—", r.ClientName, r.SupplierName, r.Quantity, process.GetValueOrDefault(r.Id))
+                    : null))
             .ToList();
     }
 
@@ -661,6 +757,17 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
             ctx.Manages && toOrder && ProcurementOrderService.Orderable.Contains(r.Status),
             decides && r.Status == ProcurementRequestStatus.FinanceApproval && hasPurchase,
             ctx.Manages && toOrder && ProcurementOrderService.Orderable.Contains(r.Status));
+        if (r.TypeId is not null)
+        {
+            // Заявка по типу идёт по своему процессу: отправка, согласование, возврат и отмена — в этапах процесса; правка — автором черновика
+            // или возвращённой заявки.
+            can = can with
+            {
+                Edit = owner && ProcurementRules.Editable(r.Status), Submit = false, Forward = false, Return = false, Cancel = false, Approve = false,
+                ApprovedEdit = false, Price = false,
+            };
+        }
+
         var revision = r.Status == ProcurementRequestStatus.RevisionRequired
             ? history.LastOrDefault(h => h.Event.ToStatus == nameof(ProcurementRequestStatus.RevisionRequired))?.Event.Comment
             : null;
@@ -678,7 +785,8 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
             history.Select(x => new ProcurementEventView(x.Event.Id, x.Event.Action, x.Event.Text, x.Actor ?? "Система", x.Event.FromStatus, x.Event.ToStatus,
                 x.Event.Comment, x.Event.CreatedAt)).ToList(),
             can, r.PurchaseTotal, r.ApprovalRound, r.ApprovedAt, approvedBy, approvals, offers, orders,
-            await RouteAsync(r, approvals, hasPurchase, route, ct), route.Limit, tenders, r.RawRoute, r.Kind);
+            r.TypeId is null ? await RouteAsync(r, approvals, hasPurchase, route, ct) : [], route.Limit, tenders, r.RawRoute, r.Kind,
+            r.TypeId is { } typeId ? await TypedAsync(r, typeId, ct) : null);
     }
 
     /// <summary>
@@ -804,7 +912,9 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
                 return existing;
             }
 
-            var kind = input.Kind ?? ProcurementRequestKind.Regular;
+            // Заявка по типу закупки (настройки «Закупки»): вид — базовый вид типа; отправляется запуском процесса типа.
+            var type = input.TypeId is { } typeId ? await ActiveTypeAsync(typeId, ct) : null;
+            var kind = type?.BaseKind ?? input.Kind ?? ProcurementRequestKind.Regular;
             if (kind == ProcurementRequestKind.Service)
             {
                 throw new FieldValidationException("Заявку на запчасти для сервиса создают из сервисной заявки («Сервис» → заявка → «Запчасти»).");
@@ -842,10 +952,21 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
                 request.Items.Add(NewItem(request.Id, i + 1, items[i]));
             }
 
+            if (type is not null)
+            {
+                // Склад заявки по типу решает процесс (проверка и резерв), а не ввод автора.
+                request.TypeId = type.Id;
+                await ApplyTypeFieldsAsync(request, type, input, ct);
+                foreach (var item in request.Items)
+                {
+                    item.FromStock = 0;
+                }
+            }
+
             Totals(request);
             db.ProcurementRequests.Add(request);
             Log(request, ctx.UserId, "created", null, ProcurementRequestStatus.Draft,
-                $"Создана заявка{(kind == ProcurementRequestKind.Raw ? " на закупку сырья" : "")}: {Positions(items.Count)}{(request.EstimatedTotal > 0 ? $", ≈ {ProcurementRules.Money(request.EstimatedTotal)} сум" : "")}",
+                $"Создана заявка{KindNote(kind)}: {Positions(items.Count)}{(request.EstimatedTotal > 0 ? $", ≈ {ProcurementRules.Money(request.EstimatedTotal)} сум" : "")}",
                 null, null);
             if (input.Submit)
             {
@@ -904,11 +1025,34 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
             throw new FieldConflictException("Заявку уже изменили в другом окне — обновите страницу.");
         }
 
+        // Тип закупки (настройки «Закупки») меняется только в черновике; вид заявки по типу — базовый вид типа.
+        var type = r.TypeId is { } currentType ? await db.ProcurementTypes.AsNoTracking().FirstOrDefaultAsync(t => t.Id == currentType, ct) : null;
+        if (input.TypeId is { } newType && newType != r.TypeId)
+        {
+            if (r.Status != ProcurementRequestStatus.Draft)
+            {
+                throw new FieldConflictException("Тип закупки меняется только в черновике.");
+            }
+
+            type = await ActiveTypeAsync(newType, ct);
+        }
+
+        if (type is not null && input.Kind is { } askedKind && askedKind != type.BaseKind)
+        {
+            throw new FieldValidationException($"Вид заявки задаёт тип закупки «{type.Name}».");
+        }
+
         // Тип меняется, пока заявка в черновике или на доработке; утверждённая остаётся своего типа.
-        var kind = input.Kind ?? r.Kind;
+        var kind = type?.BaseKind ?? input.Kind ?? r.Kind;
         if (approvedEdit && kind != r.Kind)
         {
             throw new FieldConflictException("Тип утверждённой заявки не меняется.");
+        }
+
+        // Запчасти для сервиса создаёт только сервисная заявка: в этот тип и из него заявку не переводят.
+        if (kind != r.Kind && (kind == ProcurementRequestKind.Service || r.Kind == ProcurementRequestKind.Service))
+        {
+            throw new FieldValidationException("Тип «Запчасти для сервиса» задаёт сервисная заявка — его не выбирают и не меняют вручную.");
         }
 
         if (kind == ProcurementRequestKind.Raw && ownEdit)
@@ -984,6 +1128,22 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
             }
         }
 
+        if (type is not null)
+        {
+            if (r.TypeId != type.Id)
+            {
+                Log(r, ctx.UserId, "type", null, null, $"Тип закупки: «{type.Name}»", null, null);
+                r.TypeId = type.Id;
+            }
+
+            // Склад заявки по типу ведёт процесс: «со склада» — то, что выдано и зарезервировано процессом, а не ввод автора.
+            await KeepProcessStockAsync(r, ct);
+            if (input.TypeId is not null && ownEdit)
+            {
+                await ApplyTypeFieldsAsync(r, type, input, ct);
+            }
+        }
+
         Totals(r);
         Refresh(r);
         var after = Snapshot.Of(r, department.Name, r.Items, refs);
@@ -1005,6 +1165,12 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
                 : r.RouteSteps is { } steps
                     ? ProcurementRawRoute.Next(ProcurementRawRoute.Split(steps), null, r.PurchaseTotal, route.Limit, await InitiatorDirectsAsync(r, route, ct))
                     : ProcurementRules.ReapprovalStep(r.RawRoute);
+            if (again != ProcurementRequestStatus.Approved && r.TypeId is not null)
+            {
+                throw new FieldConflictException(
+                    $"Заявка идёт по процессу своего типа — существенно изменить её после согласования нельзя ({string.Join("; ", reasons)}). Уменьшите или верните изменения.");
+            }
+
             if (again != ProcurementRequestStatus.Approved)
             {
                 var from = r.Status;
@@ -1104,6 +1270,12 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
     private async Task MoveAsync(ProcurementContext ctx, ProcurementRequest r, ProcurementRequestStatus to, string? comment, string departmentName, CancellationToken ct,
         IReadOnlyList<ProcurementPriceInput>? prices = null)
     {
+        if (r.TypeId is not null)
+        {
+            throw new FieldConflictException(
+                "Заявка по типу закупки идёт по своему процессу: отправляйте, согласуйте, возвращайте и отменяйте её в этапах процесса.");
+        }
+
         var from = r.Status;
         var owner = ProcurementRules.IsOwner(ctx, r);
         if (!ProcurementRules.CanTransition(from, to, owner, ctx.Manages, ProcurementRules.Decides(ctx, r)))
@@ -1644,7 +1816,7 @@ public sealed partial class ProcurementRequestService(IAppDbContext db, IProcure
         return r;
     }
 
-    private void Log(ProcurementRequest r, Guid actorId, string action, ProcurementRequestStatus? from, ProcurementRequestStatus? to, string text, string? comment,
+    private void Log(ProcurementRequest r, Guid? actorId, string action, ProcurementRequestStatus? from, ProcurementRequestStatus? to, string text, string? comment,
         string? changes) =>
         db.ProcurementAuditLogs.Add(new ProcurementAuditLog
         {

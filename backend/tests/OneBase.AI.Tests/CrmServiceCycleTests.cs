@@ -62,6 +62,7 @@ public class CrmServiceCycleDbTests(DataManagerDb fixture) : IClassFixture<DataM
         using var scope = fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
         await DbSeeder.SeedProcurementAsync(db, CancellationToken.None);
+        await ServiceSupplyRoute.OldAsync(db); // прежний путь запчастей сервиса (без процесса); путь через процесс — ServicePartsProcessDbTests
         var department = new Department { Code = $"svc9-{s}", Name = $"Сервис {s}" };
         User Person(string login, string name, params string[] permissions)
         {

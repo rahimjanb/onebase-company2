@@ -14,6 +14,7 @@ import {
   Gavel,
   Handshake,
   Package,
+  ReceiptText,
   Wrench,
   LayoutGrid,
   LifeBuoy,
@@ -62,6 +63,7 @@ export const navGroups: NavGroup[] = [
       { href: "/analytik", label: "Аналитик", icon: BrainCircuit, short: "Аналитик", badge: "new", badgeTone: "new" },
       { href: "/consultant", label: "AI-консультант", icon: Sparkles, also: ["/ai"], short: "AI" },
       { href: "/data-manager", label: "AI Data Manager", icon: Database, short: "Данные" },
+      { href: "/finance-agent", label: "AI-финансист", icon: ReceiptText, short: "Финансист" },
     ],
   },
   {

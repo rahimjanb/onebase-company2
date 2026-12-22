@@ -1,4 +1,5 @@
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
+import { UsersTabs } from "@/components/settings/RolesSettings";
 import { UsersSettings } from "@/components/settings/UsersSettings";
 import { getT } from "@/i18n/server";
 import { apiGet } from "@/lib/server-api";
@@ -25,6 +26,7 @@ export default async function UsersSettingsPage() {
         ]}
       />
       <PageBody>
+        <UsersTabs />
         <UsersSettings initial={data} />
       </PageBody>
     </>

@@ -9,6 +9,8 @@ import {
   csvCell,
   daysUntil,
   diffLabel,
+  exactSum,
+  fileStockStale,
   freshness,
   goodsItemHref,
   goodsItemPriceHref,
@@ -21,6 +23,7 @@ import {
   planGroupMeta,
   planMain,
   shortAmount,
+  stockImportReady,
   stockTabs,
   unitPrice,
 } from "./goods.ts";
@@ -139,4 +142,38 @@ test("страницы: первая, последняя, текущая с со
   assert.deepEqual(pageList(1, 129), [1, 2, 3, 4, null, 129]);
   assert.deepEqual(pageList(60, 129), [1, null, 59, 60, 61, null, 129]);
   assert.deepEqual(pageList(129, 129), [1, null, 126, 127, 128, 129]);
+});
+
+test("остатки из файла: точная сумма с копейками, готовность загрузки, файл старше недели", () => {
+  assert.equal(exactSum(5452946705.57), "5 452 946 705,57");
+  assert.equal(exactSum(-1500.25), "-1 500,25");
+  assert.equal(exactSum(0), "0,00");
+
+  const result = { errors: [], positions: 3, created: 3, updated: 0, removed: 0 };
+  assert.equal(stockImportReady(result), true);
+  assert.equal(stockImportReady({ ...result, errors: ["Строка 4: нет названия товара."] }), false, "ошибка в файле — загрузка закрыта");
+  assert.equal(stockImportReady({ ...result, positions: 0 }), false, "нет строк с остатком");
+  assert.equal(stockImportReady({ ...result, created: 0 }), false, "уже загружено — менять нечего");
+  assert.equal(stockImportReady({ ...result, created: 0, removed: 2 }), true, "замена месяца убирает позиции");
+
+  const file = { date: "2026-12-15", loadedAt: "2026-12-15T10:00:00+05:00", positions: 182 };
+  assert.equal(fileStockStale(file, "2026-12-22"), false, "ровно неделя — ещё свежий");
+  assert.equal(fileStockStale(file, "2026-12-23"), true);
+  assert.equal(fileStockStale(file, "2026-12-15"), false);
+});
+
+test("остатки из файла: сообщения сервера и строки файла переводятся на узбекский", async () => {
+  const { translate } = await import("../i18n/core.ts");
+  const { default: uz } = await import("../i18n/uz/goods.ts");
+  const cases = [
+    ["Строка 12: нет названия товара.", "12-qator: tovar nomi yo'q."],
+    ["Строка 9: счёт «4010» — не счёт товаров (29xx) или материалов (10xx).", "9-qator: «4010» schyoti"],
+    ["Строка 7: «2910» — похоже на строку итога по счёту, а не товар: уберите её.", "7-qator: «2910» — tovar emas"],
+    ["Строка 4: Количество: «abc» — не число.", "4-qator:"],
+    ["В файле ошибки (3) — остатки не загружены. Исправьте файл и загрузите снова.", "Faylda xatolar (3)"],
+    ["Дата остатков 10.01.2027 позже сегодняшней.", "Qoldiqlar sanasi 10.01.2027"],
+    ["Остатки склада уже приходят из 1С — загрузка из файла не нужна: её остатки не учитывались бы.", "allaqachon 1C dan"],
+    ["Файл 1С · на 22.12.2026", "1C fayli · 22.12.2026"],
+  ];
+  for (const [ru, part] of cases) assert.ok(translate(uz, ru).includes(part), ru);
 });

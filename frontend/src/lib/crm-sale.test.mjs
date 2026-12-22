@@ -26,6 +26,8 @@ import {
   stockMove,
   termChips,
   tidyNumber,
+  waybillFileName,
+  waybillPath,
   withStock,
 } from "./crm-sale.ts";
 
@@ -239,4 +241,13 @@ test("«изменено ли»: тот же вид чисел и пустая �
   assert.equal(draftSnapshot(same), draftSnapshot(base));
   assert.notEqual(draftSnapshot({ ...base, notes: "x" }), draftSnapshot(base));
   assert.notEqual(draftSnapshot({ ...base, lines: [{ ...base.lines[0], price: "600" }] }), draftSnapshot(base));
+});
+
+test("накладная: имя файла и адрес — номер продажи в имени, недопустимые знаки — пробелами", () => {
+  assert.equal(waybillFileName("SL-2026-00012"), "Накладная SL-2026-00012.xlsx");
+  assert.equal(waybillFileName("SL/2026:7"), "Накладная SL 2026 7.xlsx");
+  assert.equal(
+    waybillPath("3f2a", "SL-2026-00012"),
+    `/bff/api/crm/sale-documents/3f2a/waybill/${encodeURIComponent("Накладная SL-2026-00012.xlsx")}`,
+  );
 });

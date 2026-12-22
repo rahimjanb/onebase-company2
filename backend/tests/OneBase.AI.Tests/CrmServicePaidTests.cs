@@ -76,6 +76,7 @@ public class CrmServicePaidDbTests(DataManagerDb fixture) : IClassFixture<DataMa
         using var scope = fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
         await DbSeeder.SeedProcurementAsync(db, CancellationToken.None);
+        await ServiceSupplyRoute.OldAsync(db); // прежний путь запчастей сервиса (без процесса); путь через процесс — ServicePartsProcessDbTests
         var department = new Department { Code = $"svp-{s}", Name = $"Сервис {s}" };
         User Person(string login, string name, params string[] permissions)
         {
@@ -264,6 +265,9 @@ public class CrmServicePaidDbTests(DataManagerDb fixture) : IClassFixture<DataMa
         await Crm(c => c.SetServiceQuoteStatusAsync(w.Eng, id, new CrmQuoteStatusInput("Sent", null), default));
         var form = Form(quote, quote.Lines.Select(l => l.LineNo == 1 ? Line(l) with { PriceOverride = 140_000 } : Line(l)).ToList());
         await Crm(c => c.UpdateQuoteAsync(w.Sales, quote.Id, form, default));
+        // Строки КП по заявке — для оборудования заявки; форма без привязки строк её не снимает.
+        Assert.NotNull(quote.EquipmentId);
+        Assert.All((await QuoteAsync(w, id)).Lines, l => Assert.Equal(quote.EquipmentId, l.EquipmentId));
         Assert.Contains((await CardAsync(w, id)).Events!, e => e.Kind == "Quote" && e.Text.Contains("исправлено в CRM"));
         var more = Form(quote, quote.Lines.Select(l => l.Source == "Order" && l.Quantity == 2 ? Line(l) with { Quantity = 1 } : Line(l)).ToList());
         await Assert.ThrowsAsync<FieldConflictException>(() => Crm(c => c.UpdateQuoteAsync(w.Sales, quote.Id, more, default)));

@@ -18,8 +18,10 @@ public class SystemRolesTests
     {
         var director = Role(SystemRoles.Director).Permissions;
 
-        // В «Настройках» директору — «Пользователи и роли» и «Отделы» (маршрут заявок снабжения: финансист, директор, лимит).
-        Assert.Equal([Permissions.UsersManage, Permissions.ProcurementSettings], SystemRoles.SettingsPermissions.Where(director.Contains));
+        // В «Настройках» директору — «Пользователи и роли», «Отделы» (маршрут заявок снабжения: финансист, директор, лимит) и настройки
+        // закупок: процессы и условия оплаты.
+        Assert.Equal([Permissions.UsersManage, Permissions.ProcurementSettings, Permissions.ProcurementWorkflow, Permissions.ProcurementTerms],
+            SystemRoles.SettingsPermissions.Where(director.Contains));
         Assert.Contains(Permissions.FinanceRead, director);
         Assert.Contains(Permissions.CrmManage, director);
         Assert.Contains(Permissions.ServiceManage, director);

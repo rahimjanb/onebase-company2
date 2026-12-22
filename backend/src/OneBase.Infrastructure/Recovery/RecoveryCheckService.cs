@@ -145,6 +145,7 @@ public sealed class RecoveryCheckService(
         var connections = await db.FileConnections.AsNoTracking().Select(c => new { c.ProtectedPassword, c.ProtectedLinkToken }).ToListAsync(ct);
         var userLinks = await db.FileUserLinks.AsNoTracking().Select(l => l.ProtectedLinkToken).ToListAsync(ct);
         var vapid = await db.PushKeys.AsNoTracking().Select(k => k.ProtectedPrivateKey).ToListAsync(ct);
+        var financeBots = await db.FinanceAgentBots.AsNoTracking().Select(b => b.TokenProtected).ToListAsync(ct);
 
         IEnumerable<(string, string?)> Integration(string code, string purpose, bool plan = false) =>
             integrations.Where(i => i.Code == code).Select(i => (purpose, plan ? i.ProtectedPlanSecret : i.ProtectedSecret));
@@ -164,6 +165,7 @@ public sealed class RecoveryCheckService(
             Check("file-links", "Папки отделов: ссылки подключения",
                 All(ProtectionPurposes.FileConnectionLink, connections.Select(c => c.ProtectedLinkToken).Concat(userLinks))),
             Check("vapid", "Push: закрытый ключ VAPID", All(ProtectionPurposes.PushVapid, vapid)),
+            Check("finance-agent-bot", "AI-финансист: токен бота", All(ProtectionPurposes.FinanceAgentBotToken, financeBots)),
         ];
     }
 
@@ -211,6 +213,8 @@ public sealed class RecoveryCheckService(
             ("procurement", "Документы снабжения", await db.ProcurementDocuments.AsNoTracking().Select(d => d.ObjectKey).ToListAsync(ct)),
             ("knowledge", "База знаний AI", await db.AiKnowledgeDocuments.AsNoTracking().Select(d => d.ObjectKey).ToListAsync(ct)),
             ("data-manager", "AI Data Manager: загруженные файлы", await db.DataFiles.AsNoTracking().Select(f => f.ObjectKey).ToListAsync(ct)),
+            ("finance-agent", "AI-финансист: документы",
+                await db.FinanceAgentDocuments.AsNoTracking().Where(d => d.StorageKey != null).Select(d => d.StorageKey!).ToListAsync(ct)),
             ("telegram-materials", "Telegram: материалы агента",
                 await db.TelegramMaterials.AsNoTracking().Where(m => m.ObjectKey != null).Select(m => m.ObjectKey!).ToListAsync(ct)),
             ("telegram-campaigns", "Telegram: вложения рассылок", await db.TelegramCampaignAttachments.AsNoTracking().Select(a => a.ObjectKey).ToListAsync(ct)),

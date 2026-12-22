@@ -47,7 +47,20 @@ export type GoodsPage = Page<GoodsRow> & {
   defaultLeadDays: number;
   /** Последняя успешная загрузка из 1С (момент с поясом); не было — null. */
   syncedAt: string | null;
+  /** Остатки взяты из файла ведомости 1С (1С не подключена); остатки из 1С или их нет — null. */
+  fileStock?: GoodsFileStock | null;
+  /** В 1С есть продажи и закупки; нет — расход и «залежалось» не определить. */
+  movementKnown?: boolean;
+  /** Остатки приходят из 1С — загрузка остатков из файла не нужна. */
+  stockFrom1C?: boolean;
 };
+
+/** Остатки из файла ведомости 1С: на какую дату, когда загружен (момент с поясом), позиций с остатком. */
+export type GoodsFileStock = { date: string; loadedAt: string; positions: number };
+
+/** Файл остатков старше недели — пора загрузить свежий (даты ISO, «сегодня» — по Ташкенту). */
+export const fileStockStale = (file: GoodsFileStock, today: string): boolean =>
+  (Date.parse(today.slice(0, 10)) - Date.parse(file.date.slice(0, 10))) / 86_400_000 > 7;
 
 export type GoodsOptions = { warehouses: { id: string; name: string }[]; directions: Ref[]; suppliers: Ref[]; currencies: string[] };
 export type GoodsItemOption = { id: string; name: string; code: string | null; article: string | null; unit: string | null };
@@ -110,6 +123,8 @@ export type GoodsPlan = {
   suppliers: string[] | null;
   hasData: boolean;
   syncedAt: string | null;
+  fileStock?: GoodsFileStock | null;
+  movementKnown?: boolean;
 };
 
 export type CountStatus = "Draft" | "Done";
@@ -160,6 +175,38 @@ export type GoodsImportResult = {
   notFound: string[];
   errors: string[];
 };
+
+/**
+ * Проверка и загрузка остатков из файла: дата остатков, строк, позиций с остатком, нулевых, сложенных повторов, итого количество и сумма;
+ * новых товаров, остатков добавлено, изменено, без изменений, убрано; replaces — дата прежних остатков этого месяца (заменятся); ошибки.
+ */
+export type GoodsStockImportResult = {
+  dryRun: boolean;
+  sheet: string;
+  columns: string[];
+  date: string;
+  rows: number;
+  positions: number;
+  zero: number;
+  merged: number;
+  quantity: number;
+  amount: number;
+  newItems: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  removed: number;
+  replaces: string | null;
+  errors: string[];
+};
+
+/** Сумма до тийина: «5 452 946 705,57» — итог файла сверяют с ведомостью 1С. */
+export const exactSum = (amount: number): string =>
+  new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount).replace(/\u00a0|\u202f/g, " ");
+
+/** Остатки из файла можно загрузить: ошибок нет, позиции есть и что-то изменится. */
+export const stockImportReady = (r: GoodsStockImportResult): boolean =>
+  r.errors.length === 0 && r.positions > 0 && r.created + r.updated + r.removed > 0;
 
 export const goodsStatusLabels: Record<GoodsStatus, string> = {
   order: "Заказать сейчас",

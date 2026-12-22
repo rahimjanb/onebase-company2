@@ -14,7 +14,7 @@ namespace OneBase.Application.Crm;
 /// заполненные ячейки: пустая ячейка настройку не стирает. Поставщик и направление ищутся в справочниках CRM, нового — добавляется.
 /// Загружает сотрудник с правом goods.manage; dryRun — только проверка.
 /// </summary>
-public sealed class GoodsImportService(IAppDbContext db, IReportReader reader, TimeProvider clock)
+public sealed partial class GoodsImportService(IAppDbContext db, IReportReader reader, TimeProvider clock)
 {
     private const int MaxRows = 20_000;
     private const int MaxMessages = 50;
@@ -59,7 +59,10 @@ public sealed class GoodsImportService(IAppDbContext db, IReportReader reader, T
                         "Не найдена строка заголовков: нужен столбец товара («Код», «Артикул» или «Наименование») и хотя бы один из «Минимум», «Срок поставки», " +
                         "«Закупочная цена», «Поставщик», «Направление», «Износная деталь», «Примечание».");
 
-        var items = await db.OneCItems.AsNoTracking().Where(i => !i.IsGroup && !i.IsDeleted).Select(i => new { i.SourceEntityId, i.Code, i.Article, i.Name }).ToListAsync(ct);
+        // Остатки уже из 1С — товары прежних файлов остатков не участвуют (иначе тот же товар нашёлся бы дважды).
+        var from1C = await GoodsStockFile.From1CAsync(db, ct);
+        var items = await db.OneCItems.AsNoTracking().Where(i => !i.IsGroup && !i.IsDeleted && (!from1C || i.SourceSystem == OneBase.Finance.Integration.Contracts.OneCEntityTypes.SourceSystem))
+            .Select(i => new { i.SourceEntityId, i.Code, i.Article, i.Name }).ToListAsync(ct);
         ILookup<string, string> Index(Func<(string? Code, string? Article, string Name), string?> key) =>
             items.Select(i => (Key: TableImport.Norm(key((i.Code, i.Article, i.Name))), i.SourceEntityId)).Where(x => x.Key.Length > 0).Distinct()
                 .ToLookup(x => x.Key, x => x.SourceEntityId);

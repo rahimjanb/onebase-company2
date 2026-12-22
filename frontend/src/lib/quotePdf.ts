@@ -2,7 +2,7 @@
 // с логотипом и контактами, номер и срок действия, «Поставщик» и «Покупатель», «Спецификация цен», итоги с НДС, сумма прописью, «Условия»,
 // подпись, подвал с реквизитами и номером страницы. Размеры и отступы сняты с образца (A4, поля 40 pt). Без импортов, кроме ./quotes.ts.
 
-import { longDate, qtyText, shortDate, sumInWords, sumText, type Quote, type QuoteSupplier } from "./quotes.ts";
+import { longDate, qtyText, shortDate, sumInWords, sumText, type Quote, type QuoteEquipment, type QuoteSupplier } from "./quotes.ts";
 
 const INK = "#1c2622";
 const MUTED = "#66756d";
@@ -27,13 +27,27 @@ export type QuotePdfInput = Pick<
   | "deliveryTerms"
   | "warranty"
   | "remark"
-> & { supplier: QuoteSupplier; lines: Pick<Quote["lines"][number], "article" | "name" | "quantity" | "unit" | "price" | "amount">[] };
+> & {
+  supplier: QuoteSupplier;
+  /** equipment — единица оборудования, для которой позиция («тип модель, S/N …»); null — без привязки. */
+  lines: (Pick<Quote["lines"][number], "article" | "name" | "quantity" | "unit" | "price" | "amount"> & { equipment: string | null })[];
+};
+
+/** КП (или его часть) для PDF: строки — с привязкой к единице, единицы — для их названий. */
+export type QuotePdfSource = Omit<QuotePdfInput, "lines"> & {
+  units?: Pick<QuoteEquipment, "id" | "text" | "print" | "serial">[] | null;
+  lines: (Pick<Quote["lines"][number], "article" | "name" | "quantity" | "unit" | "price" | "amount"> & { equipmentId?: string | null; equipment?: string | null })[];
+};
+
+/** Единица в PDF: «тип модель, S/N …» (как unitTitle в quote-form.ts). */
+const unitName = (e: Pick<QuoteEquipment, "text" | "print" | "serial">) => (e.print ? (e.serial ? `${e.print}, S/N ${e.serial}` : e.print) : e.text);
 
 /**
  * Только то, что видит клиент: себестоимость, маржа, наценка, прибыль, «цена вручную» и заметка для своих в PDF не попадают — даже если
- * вызывающий передал КП целиком.
+ * вызывающий передал КП целиком. Привязка строки к единице оборудования — названием единицы.
  */
-export function quotePdfInput(q: QuotePdfInput): QuotePdfInput {
+export function quotePdfInput(q: QuotePdfSource): QuotePdfInput {
+  const units = new Map((q.units ?? []).map((u) => [u.id, unitName(u)]));
   return {
     number: q.number,
     date: q.date,
@@ -51,8 +65,23 @@ export function quotePdfInput(q: QuotePdfInput): QuotePdfInput {
     warranty: q.warranty ?? null,
     remark: q.remark ?? null,
     supplier: q.supplier,
-    lines: q.lines.map((l) => ({ article: l.article, name: l.name, quantity: l.quantity, unit: l.unit, price: l.price, amount: l.amount })),
+    lines: q.lines.map((l) => ({
+      article: l.article,
+      name: l.name,
+      quantity: l.quantity,
+      unit: l.unit,
+      price: l.price,
+      amount: l.amount,
+      equipment: (l.equipmentId ? units.get(l.equipmentId) : null) ?? l.equipment ?? null,
+    })),
   };
+}
+
+/** Группы позиций по оборудованию в PDF — только если групп больше одной (одна единица уже напечатана у покупателя). */
+export function pdfUnitHeads(lines: Pick<QuotePdfInput["lines"][number], "equipment">[]): (string | null)[] {
+  const groups = new Set(lines.map((l) => l.equipment ?? null));
+  if (groups.size < 2) return lines.map(() => null);
+  return lines.map((l, i) => (i === 0 || (l.equipment ?? null) !== (lines[i - 1].equipment ?? null) ? (l.equipment ? `Для оборудования: ${l.equipment}` : "Прочие позиции") : null));
 }
 
 type Node = Record<string, unknown> | string;
@@ -104,14 +133,20 @@ export function quoteDocDefinition(q: QuotePdfInput): Record<string, unknown> {
     { text: "Цена, сум", alignment: "right" },
     { text: "Сумма, сум", alignment: "right" },
   ].map((cell) => ({ ...cell, fontSize: 7.5, bold: true, color: "#ffffff", fillColor: accent }));
-  const body = q.lines.map((line, i) => [
-    { text: String(i + 1), fontSize: 8, color: MUTED, alignment: "center" },
-    { text: line.article ?? "", fontSize: 8, color: MUTED },
-    { text: line.name, fontSize: 9, color: INK },
-    { text: qtyText(line.quantity), fontSize: 9, color: INK, alignment: "right" },
-    { text: line.unit, fontSize: 9, color: MUTED, alignment: "center" },
-    { text: sumText(line.price), fontSize: 9, color: INK, alignment: "right" },
-    { text: sumText(line.amount), fontSize: 9, bold: true, color: INK, alignment: "right" },
+  const heads = pdfUnitHeads(q.lines);
+  const body = q.lines.flatMap((line, i) => [
+    ...(heads[i]
+      ? [[{ text: heads[i], colSpan: 7, fontSize: 8.5, bold: true, color: accent, fillColor: BOX, margin: [0, 1, 0, 0] }, {}, {}, {}, {}, {}, {}]]
+      : []),
+    [
+      { text: String(i + 1), fontSize: 8, color: MUTED, alignment: "center" },
+      { text: line.article ?? "", fontSize: 8, color: MUTED },
+      { text: line.name, fontSize: 9, color: INK },
+      { text: qtyText(line.quantity), fontSize: 9, color: INK, alignment: "right" },
+      { text: line.unit, fontSize: 9, color: MUTED, alignment: "center" },
+      { text: sumText(line.price), fontSize: 9, color: INK, alignment: "right" },
+      { text: sumText(line.amount), fontSize: 9, bold: true, color: INK, alignment: "right" },
+    ],
   ]);
   const rows = 1 + body.length;
 

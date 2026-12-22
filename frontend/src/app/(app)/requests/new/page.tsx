@@ -3,6 +3,7 @@ import { requireRequests } from "@/components/requests/RequestListPage";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
 import { getT } from "@/i18n/server";
 import type { ItemCard, RequestFormData } from "@/lib/procurement";
+import type { ProcurementTypeOption } from "@/lib/procurement-process";
 import { apiGet, apiGetOrNull } from "@/lib/server-api";
 import { todayInTashkent } from "@/lib/tasks";
 
@@ -27,7 +28,10 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   await requireRequests();
   const t = await getT();
   const sp = await searchParams;
-  const form = await apiGet<RequestFormData>("/api/procurement/form", "/requests/new");
+  const [form, types] = await Promise.all([
+    apiGet<RequestFormData>("/api/procurement/form", "/requests/new"),
+    apiGetOrNull<ProcurementTypeOption[]>("/api/procurement/process/types", "/requests/new"),
+  ]);
   const raw = sp.kind === "raw" && form.canCreateRaw;
   let prefill: RequestPrefill | null = null;
   if (raw && (sp.item || sp.name)) {
@@ -61,7 +65,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         breadcrumbs={[{ label: "OneBase", href: "/" }, { label: t("Заявки"), href: "/requests" }, { label: t("Новая заявка") }]}
       />
       <PageBody>
-        <RequestForm form={form} defaultKind={sp.kind === "raw" ? "Raw" : "Regular"} prefill={prefill} />
+        <RequestForm form={form} defaultKind={sp.kind === "raw" ? "Raw" : "Regular"} prefill={prefill} types={sp.kind === "raw" ? [] : (types ?? [])} />
       </PageBody>
     </>
   );

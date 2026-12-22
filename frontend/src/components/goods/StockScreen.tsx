@@ -33,7 +33,7 @@ import {
   type GoodsTotals,
 } from "@/lib/goods";
 import { qs } from "@/lib/tasks";
-import { GoodsImportButton, GoodsItemSheet } from "./GoodsStock";
+import { GoodsImportButton, GoodsItemSheet, GoodsStockImportButton } from "./GoodsStock";
 import {
   card,
   ChipToggle,
@@ -41,6 +41,7 @@ import {
   CoverBar,
   coverText,
   EmptyCard,
+  FileStockBanner,
   ErrorCard,
   focusRing,
   FreshBadge,
@@ -142,9 +143,10 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
       <ScreenHeader
         title={SCREEN}
         subtitle="Остатки по 1С, сколько хватит и когда заказать"
-        badge={data && <FreshBadge syncedAt={data.syncedAt} hasData={hasData} />}
+        badge={data && <FreshBadge syncedAt={data.syncedAt} hasData={hasData} file={data.fileStock} />}
         actions={
           <>
+            {manages && data && !data.stockFrom1C && <GoodsStockImportButton />}
             {manages && <GoodsImportButton />}
             {exportButton}
           </>
@@ -153,7 +155,7 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
 
       {/* Телефон: свежесть 1С и «Фильтры». */}
       <div className="flex items-center justify-between gap-3 lg:hidden">
-        {data && <FreshBadge syncedAt={data.syncedAt} hasData={hasData} className="min-w-0" />}
+        {data && <FreshBadge syncedAt={data.syncedAt} hasData={hasData} file={data.fileStock} className="min-w-0" />}
         <FiltersButton params={params} onClick={() => setSheet(true)} />
       </div>
 
@@ -166,6 +168,7 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
         </div>
       )}
       {!hasData && <NoDataBanner />}
+      {data?.fileStock && <FileStockBanner file={data.fileStock} />}
       {data && hasData && data.balancesMonth === null && (
         <p className="rounded-xl border border-[var(--gd-warn-line)] bg-[var(--gd-warn-soft)] px-4 py-3 text-sm text-[var(--gd-warn-ink)]">
           {t("Оборотно-сальдовой ведомости 1С нет — остатки посчитаны только по проводкам.")}
@@ -190,7 +193,16 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
         {data === null ? (
           <ErrorCard title={t("Не удалось загрузить остатки")} />
         ) : !hasData ? (
-          <EmptyCard icon={PackageSearch} title={t("Остатков пока нет")} text={t("Остатки, расход и сроки заказа считаются по данным 1С — появятся после подключения.")} />
+          <EmptyCard
+            icon={PackageSearch}
+            title={t("Остатков пока нет")}
+            text={
+              manages && !data.stockFrom1C
+                ? t("Остатки, расход и сроки заказа считаются по данным 1С. До подключения 1С остатки можно загрузить из файла — оборотно-сальдовой ведомости по счёту склада.")
+                : t("Остатки, расход и сроки заказа считаются по данным 1С — появятся после подключения.")
+            }
+            action={manages && !data.stockFrom1C ? <GoodsStockImportButton /> : undefined}
+          />
         ) : data.items.length === 0 ? (
           filtered ? (
             <NothingFound onReset={reset} />
@@ -216,7 +228,15 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
           <span className="max-lg:hidden">{t("Как считается: «Хватит на» = остаток ÷ расход в день.")} </span>
           {t("Чёрная риска — срок поставки: если полоса не дотягивает до риски, товар закончится раньше, чем приедет новый.")}
         </p>
-        {data && hasData && (
+        {data?.fileStock ? (
+          <p className="max-lg:hidden">
+            {t("Остатки — из файла-ведомости 1С на {date}. Расход и «Хватит на» появятся после подключения 1С: продажи 1С за {n} мес. без возвратов. Срок поставки не задан — {lead} дн.", {
+              date: dateLabel(data.fileStock.date),
+              n: data.months,
+              lead: data.defaultLeadDays,
+            })}
+          </p>
+        ) : data && hasData && (
           <p className="max-lg:hidden">
             {t("Остатки — по 1С на {date} (ведомость за {month} и проводки после неё). Расход — продажи 1С за {n} мес. без возвратов. Срок поставки не задан — {lead} дн.", {
               date: dateLabel(data.date),

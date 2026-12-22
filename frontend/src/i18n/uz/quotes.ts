@@ -325,6 +325,29 @@ const dict: Dict = {
   "Клиента в КП не меняют — сделайте новое КП.": "TTda mijoz o'zgartirilmaydi — yangi TT yarating.",
   "Гарантия": "Kafolat",
   "Печатается в «Условиях» КП.": "TTning «Shartlar» bo'limida chop etiladi.",
+  // Несколько единиц оборудования клиента в КП: привязка позиций, история КП по единице.
+  "Снять «{u}»? У позиций ({n}) пропадёт привязка к этому оборудованию.": "«{u}» olib tashlansinmi? Pozitsiyalarning ({n}) bu uskunaga bog'lanishi yo'qoladi.",
+  "КП по сервисной заявке — для оборудования заявки": "Servis arizasi bo'yicha TT — ariza uskunasi uchun",
+  "Можно выбрать несколько единиц — позиции привязываются к каждой и попадают в историю оборудования":
+    "Bir nechta uskunani tanlash mumkin — pozitsiyalar har biriga bog'lanadi va uskuna tarixiga tushadi",
+  "не в работе": "ishlatilmaydi",
+  "Позиций для этой единицы: {n}": "Bu uskuna uchun pozitsiyalar: {n}",
+  "Для: {u}": "Uchun: {u}",
+  "оборудование": "uskuna",
+  "Без привязки к оборудованию": "Uskunaga bog'lanmagan",
+  "Без привязки": "Bog'lanmagan",
+  "Для оборудования": "Uskuna uchun",
+  "КП по оборудованию": "Uskuna bo'yicha TTlar",
+  "Новое КП для этой единицы": "Bu uskuna uchun yangi TT",
+  "Для этой единицы КП ещё не выставляли.": "Bu uskuna uchun hali TT berilmagan.",
+  "{v} сум с НДС": "QQS bilan {v} so'm",
+  "Позиции для этой единицы": "Bu uskuna uchun pozitsiyalar",
+  "КП для этой единицы, позиции к ней не привязаны": "TT bu uskuna uchun, pozitsiyalar unga bog'lanmagan",
+  "для этой единицы {v} сум без НДС": "bu uskuna uchun QQSsiz {v} so'm",
+  "позиций в КП: {n}": "TTdagi pozitsiyalar: {n}",
+  "ещё для: {u}": "yana: {u}",
+  "История КП: {n}": "TT tarixi: {n}",
+  "+ КП для этой единицы": "+ bu uskuna uchun TT",
 };
 
 export default dict;

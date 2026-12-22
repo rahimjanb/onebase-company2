@@ -229,6 +229,58 @@ const dict: Dict = {
   "хватит {days}": "{days}ga yetadi",
   "Заказать = расход в месяц × ({h} мес + срок поставки) + минимум − остаток. Расход — продажи 1С за {m} мес.":
     "Buyurtma = oylik sarf × ({h} oy + yetkazib berish muddati) + minimum − qoldiq. Sarf — 1C dagi {m} oylik sotuvlar.",
+
+  // Остатки из файла-ведомости 1С, пока 1С не подключена
+  "Загрузить остатки": "Qoldiqlarni yuklash",
+  "Проверка файла остатков": "Qoldiqlar faylini tekshirish",
+  "Загрузка остатков": "Qoldiqlarni yuklash",
+  "Остатки склада на дату, пока 1С не подключена. Над таблицей — строка «Остатки на ДД.ММ.ГГГГ» (или заголовок ведомости 1С «… за 01.01.2025 - 22.12.2026»); столбцы «Номенклатура», «Количество», «Сумма» и при желании «Артикул», «Группа», «Счёт» (по умолчанию 2910), «Единица». Файл заменяет остатки своего месяца; повторная загрузка ничего не задваивает. Когда остатки начнут приходить из 1С, файл учитываться перестанет.":
+    "1C ulanmaguncha sanadagi ombor qoldiqlari. Jadval ustida — «Остатки на KK.OO.YYYY» qatori (yoki 1C qaydnomasi sarlavhasi «… за 01.01.2025 - 22.12.2026»); «Номенклатура», «Количество», «Сумма» ustunlari va xohishga ko'ra «Артикул», «Группа», «Счёт» (standart 2910), «Единица». Fayl o'z oyining qoldiqlarini almashtiradi; qayta yuklash hech narsani takrorlamaydi. Qoldiqlar 1C dan kela boshlaganda fayl hisobga olinmaydi.",
+  "Остатки на {date}": "{date} holatiga qoldiqlar",
+  "Позиций с остатком": "Qoldig'i bor pozitsiyalar",
+  "Количество, всего": "Miqdor, jami",
+  "нулевых пропущено: {n}": "nollar o'tkazib yuborildi: {n}",
+  "повторы сложены: {n}": "takrorlar qo'shildi: {n}",
+  "будет убрано": "olib tashlanadi",
+  убрано: "olib tashlandi",
+  "новых товаров: {n}": "yangi tovarlar: {n}",
+  "Остатки на {date} этого месяца заменятся: позиций, которых нет в файле, на складе не останется.":
+    "Shu oyning {date} holatidagi qoldiqlari almashtiriladi: faylda yo'q pozitsiyalar omborda qolmaydi.",
+  "Остатки на {date} заменены.": "{date} holatidagi qoldiqlar almashtirildi.",
+  "Эти остатки уже загружены — менять нечего.": "Bu qoldiqlar allaqachon yuklangan — o'zgartiradigan narsa yo'q.",
+  "В файле ошибки — пока их не исправить, остатки не загрузятся: неполные остатки хуже никаких.":
+    "Faylda xatolar bor — ular tuzatilmaguncha qoldiqlar yuklanmaydi: to'liq bo'lmagan qoldiqlar umuman yo'qligidan yomonroq.",
+  "Файл 1С · на {date}": "1C fayli · {date} holatiga",
+  "Остатки из файла старше недели — загрузите свежую ведомость": "Fayldagi qoldiqlar bir haftadan eski — yangi qaydnomani yuklang",
+  "Остатки загружены из файла-ведомости 1С": "Qoldiqlar 1C qaydnoma faylidan yuklangan",
+  "Остатки — из файла-ведомости 1С на {date}: {n}.": "Qoldiqlar — {date} holatiga 1C qaydnoma faylidan: {n}.",
+  "Расход, продажи и даты заказа появятся после подключения 1С — тогда остатки будут приходить сами, файл станет не нужен.":
+    "Sarf, sotuvlar va buyurtma sanalari 1C ulangandan keyin paydo bo'ladi — shunda qoldiqlar o'zi keladi, fayl kerak bo'lmaydi.",
+  "Остатки, расход и сроки заказа считаются по данным 1С. До подключения 1С остатки можно загрузить из файла — оборотно-сальдовой ведомости по счёту склада.":
+    "Qoldiqlar, sarf va buyurtma muddatlari 1C ma'lumotlari bo'yicha hisoblanadi. 1C ulanguncha qoldiqlarni fayldan — ombor schyoti bo'yicha aylanma-saldo qaydnomasidan yuklash mumkin.",
+  "Остатки — из файла-ведомости 1С на {date}. Расход и «Хватит на» появятся после подключения 1С: продажи 1С за {n} мес. без возвратов. Срок поставки не задан — {lead} дн.":
+    "Qoldiqlar — {date} holatiga 1C qaydnoma faylidan. Sarf va «Yetadi» 1C ulangandan keyin paydo bo'ladi: qaytarishlarsiz {n} oylik 1C sotuvlari. Yetkazib berish muddati berilmagan bo'lsa — {lead} kun.",
+  "Расхода пока нет — план считается только по минимуму": "Hozircha sarf yo'q — reja faqat minimum bo'yicha hisoblanadi",
+  "Продаж из 1С ещё нет, поэтому заказать предлагается лишь то, что ниже минимального остатка. Задайте минимум в карточке товара или дождитесь подключения 1С.":
+    "1C dan sotuvlar hali yo'q, shuning uchun faqat minimal qoldiqdan pastdagilarni buyurtma qilish taklif etiladi. Tovar kartochkasida minimumni belgilang yoki 1C ulanishini kuting.",
+
+  // Остатки из файла: сообщения сервера
+  "Загрузить остатки может сотрудник с правом вести товары.": "Qoldiqlarni tovarlarni yuritish huquqiga ega xodim yuklay oladi.",
+  "Остатки склада уже приходят из 1С — загрузка из файла не нужна: её остатки не учитывались бы.":
+    "Ombor qoldiqlari allaqachon 1C dan kelmoqda — fayldan yuklash kerak emas: uning qoldiqlari hisobga olinmas edi.",
+  "Не найдена строка заголовков: нужны столбцы «Номенклатура», «Количество» и «Сумма» (остаток на конец), можно ещё «Артикул», «Группа», «Счёт», «Единица». Ведомость 1С с вложенными строками (товар → артикул → группа) сначала сведите в такую таблицу.":
+    "Sarlavhalar qatori topilmadi: «Номенклатура», «Количество» va «Сумма» (oxirgi qoldiq) ustunlari kerak, yana «Артикул», «Группа», «Счёт», «Единица» bo'lishi mumkin. Ichma-ich qatorli 1C qaydnomasini (tovar → artikul → guruh) avval shunday jadvalga keltiring.",
+  "На листе больше {n} строк — разделите файл: часть остатков не прочиталась бы.": "Varaqda {n} dan ortiq qator bor — faylni bo'ling: qoldiqlarning bir qismi o'qilmay qolardi.",
+  "Не найдена дата остатков: над таблицей нужна строка «Остатки на ДД.ММ.ГГГГ» (или заголовок ведомости 1С «… за 01.01.2025 - 22.12.2026»).":
+    "Qoldiqlar sanasi topilmadi: jadval ustida «Остатки на KK.OO.YYYY» qatori (yoki 1C qaydnomasi sarlavhasi «… за 01.01.2025 - 22.12.2026») kerak.",
+  "Дата остатков {date} позже сегодняшней.": "Qoldiqlar sanasi {date} bugungidan keyin.",
+  "Дата остатков {date} — проверьте заголовок файла.": "Qoldiqlar sanasi {date} — fayl sarlavhasini tekshiring.",
+  "Строка {n}: нет названия товара.": "{n}-qator: tovar nomi yo'q.",
+  "Строка {n}: «{name}» — похоже на строку итога по счёту, а не товар: уберите её.": "{n}-qator: «{name}» — tovar emas, schyot bo'yicha jami qatoriga o'xshaydi: uni olib tashlang.",
+  "Строка {n}: счёт «{account}» — не счёт товаров (29xx) или материалов (10xx).": "{n}-qator: «{account}» schyoti — tovarlar (29xx) yoki materiallar (10xx) schyoti emas.",
+  "В файле ошибки ({n}) — остатки не загружены. Исправьте файл и загрузите снова.": "Faylda xatolar ({n}) — qoldiqlar yuklanmadi. Faylni tuzating va qayta yuklang.",
+  "В файле нет строк с остатком — загружать нечего.": "Faylda qoldiqli qatorlar yo'q — yuklaydigan narsa yo'q.",
+  "Ошибок больше — показаны первые.": "Xatolar ko'proq — birinchilari ko'rsatildi.",
 };
 
 export default dict;

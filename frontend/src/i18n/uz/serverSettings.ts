@@ -58,6 +58,8 @@ const dict: Dict = {
   "Продажи: настройки и синхронизация": "Savdo: sozlamalar va sinxronlash",
   "Файлы: просмотр": "Fayllar: ko'rish",
   "Файлы: загрузка": "Fayllar: yuklash",
+  "Файлы: просмотр всех отделов": "Fayllar: barcha bo'limlarni ko'rish",
+  "Файлы: все отделы и подключения Windows": "Fayllar: barcha bo'limlar va Windows ulanishlari",
   "AI-консультант": "AI maslahatchi",
   "Подтверждение действий AI": "AI harakatlarini tasdiqlash",
   "Журнал аудита": "Audit jurnali",

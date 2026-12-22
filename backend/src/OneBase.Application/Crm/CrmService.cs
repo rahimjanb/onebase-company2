@@ -48,7 +48,7 @@ public static class CrmStages
 /// </summary>
 public sealed partial class CrmService(IAppDbContext db, TimeProvider clock, OneBase.Application.Procurement.ProcurementStockLedger stock,
     OneBase.Application.Procurement.IProcurementNumbers numbers, ServiceTicketSync serviceSync,
-    OneBase.Application.Procurement.ProcurementRequestService procurementRequests)
+    OneBase.Application.Procurement.ProcurementRequestService procurementRequests, OneBase.Application.Procurement.IServiceSupplyProcess supplyProcess)
 {
     public static readonly string[] Currencies = ["EUR", "USD", "UZS"];
 
@@ -552,6 +552,12 @@ public sealed partial class CrmService(IAppDbContext db, TimeProvider clock, One
             || await db.CrmServicePayments.AnyAsync(p => p.ClientId == id, ct))
         {
             throw new FieldValidationException("У клиента есть продажи или оплаты — переведите его в архив.");
+        }
+
+        // Заявки снабжения для клиента (настраиваемые закупки) — тоже история клиента.
+        if (await db.ProcurementRequests.AnyAsync(r => r.ClientId == id, ct))
+        {
+            throw new FieldValidationException("Для клиента есть заявки на закупку — переведите его в архив.");
         }
 
         db.CrmClients.Remove(client);

@@ -1,0 +1,142 @@
+import type { Dict } from "../core";
+
+/** Узбекский (латиница): «AI-финансист» — бот Telegram для финансовых документов (юрлицо → yuridik shaxs, документ → hujjat). */
+const dict: Dict = {
+  "AI-финансист": "AI-moliyachi",
+  "Финансист": "Moliyachi",
+  "Разделы AI-финансиста": "AI-moliyachi bo'limlari",
+  "AI-финансист · OneBase": "AI-moliyachi · OneBase",
+  "Документы · AI-финансист · OneBase": "Hujjatlar · AI-moliyachi · OneBase",
+  "Группы · AI-финансист · OneBase": "Guruhlar · AI-moliyachi · OneBase",
+  "Юрлица · AI-финансист · OneBase": "Yuridik shaxslar · AI-moliyachi · OneBase",
+  "Бот · AI-финансист · OneBase": "Bot · AI-moliyachi · OneBase",
+  "Финансовые документы через Telegram: счета, акты, платёжки, чеки — в личке бота и в группах юрлиц":
+    "Telegram orqali moliyaviy hujjatlar: hisob-fakturalar, dalolatnomalar, to'lov topshiriqnomalari, cheklar — bot bilan shaxsiy chatda va yuridik shaxslar guruhlarida",
+  "мой Telegram, мои юрлица, последние документы": "mening Telegramim, yuridik shaxslarim, so'nggi hujjatlar",
+  "документы из Telegram: оригиналы, юрлицо, кто прислал": "Telegramdan hujjatlar: asl nusxalar, yuridik shaxs, kim yuborgan",
+  "группы Telegram с ботом и их юрлица": "bot qo'shilgan Telegram guruhlari va ularning yuridik shaxslari",
+  "юрлица компании и доступ сотрудников": "kompaniya yuridik shaxslari va xodimlarning kirishi",
+  "токен, режим приёма, файлы, журнал": "token, qabul qilish rejimi, fayllar, jurnal",
+  "Бот": "Bot",
+  "Юрлица": "Yuridik shaxslar",
+  "Юрлицо": "Yuridik shaxs",
+
+  // Обзор и мой Telegram
+  "Группы: работают / ждут": "Guruhlar: ishlayapti / kutmoqda",
+  "Документов сегодня / всего": "Hujjatlar bugun / jami",
+  "Привязано сотрудников": "Bog'langan xodimlar",
+  "Последние документы": "So'nggi hujjatlar",
+  "Все документы": "Barcha hujjatlar",
+  "Мой Telegram": "Mening Telegramim",
+  "Документы присылайте боту @{bot} в личку или в рабочие группы.": "Hujjatlarni @{bot} botiga shaxsiy chatda yoki ishchi guruhlarda yuboring.",
+  "Бот ещё не подключён — администратор подключает его в настройках раздела.": "Bot hali ulanmagan — administrator uni bo'lim sozlamalarida ulaydi.",
+  "Привязать ещё телефон": "Yana bir telefonni bog'lash",
+  "Отправьте этот код боту в личку (действует 15 минут, только один раз):": "Ushbu kodni botga shaxsiy chatda yuboring (15 daqiqa amal qiladi, faqat bir marta):",
+  "Открыть бота": "Botni ochish",
+  "Я отправил код": "Kodni yubordim",
+  "Не пересылайте код в группы и другим людям: он привязывает Telegram к вашей учётной записи.":
+    "Kodni guruhlarga va boshqa odamlarga yubormang: u Telegramni sizning hisobingizga bog'laydi.",
+  "Привязанные аккаунты": "Bog'langan akkauntlar",
+  "Пока нет — без привязки бот не примет документы.": "Hozircha yo'q — bog'lanmasa bot hujjatlarni qabul qilmaydi.",
+  "Отвязать этот Telegram? Документы из него перестанут приниматься.": "Ushbu Telegram uzilsinmi? Undan hujjatlar endi qabul qilinmaydi.",
+  "Мои юрлица": "Mening yuridik shaxslarim",
+  "Доступа к юрлицам нет — документы не сохраняются. Попросите администратора.":
+    "Yuridik shaxslarga kirish yo'q — hujjatlar saqlanmaydi. Administratordan so'rang.",
+  "Смотреть": "Ko'rish",
+  "Присылать документы": "Hujjat yuborish",
+  "Подтверждать операции": "Operatsiyalarni tasdiqlash",
+
+  // Документы
+  "Всё, что сотрудники прислали боту: оригиналы хранятся без изменений": "Xodimlar botga yuborgan hamma narsa: asl nusxalar o'zgarishsiz saqlanadi",
+  "Номер, имя файла или подпись": "Raqam, fayl nomi yoki izoh",
+  "Все юрлица": "Barcha yuridik shaxslar",
+  "Принят": "Qabul qilindi",
+  "Ждёт выбора юрлица": "Yuridik shaxs tanlanishini kutmoqda",
+  "Разбирается": "Tahlil qilinmoqda",
+  "Разобран": "Tahlil qilindi",
+  "Ошибка разбора": "Tahlil xatosi",
+  "Прислал": "Yuborgan",
+  "Личка": "Shaxsiy chat",
+  "Показать ещё ({n})": "Yana ko'rsatish ({n})",
+  "Фото и скриншоты": "Rasmlar va skrinshotlar",
+  "Голосовые": "Ovozli xabarlar",
+
+  // Группы
+  "Рабочие группы Telegram: каждая пишет документы только в своё юрлицо": "Telegram ishchi guruhlari: har biri hujjatlarni faqat o'z yuridik shaxsiga yozadi",
+  "Добавьте @{bot} в рабочую группу Telegram — она появится здесь. Подключите её к юрлицу: документы из группы записываются только в него.":
+    "@{bot} ni Telegram ishchi guruhiga qo'shing — u shu yerda paydo bo'ladi. Uni yuridik shaxsga ulang: guruhdagi hujjatlar faqat unga yoziladi.",
+  "Сначала подключите бота на вкладке «Бот».": "Avval «Bot» bo'limida botni ulang.",
+  "Бот ещё не добавлен ни в одну группу.": "Bot hali birorta guruhga qo'shilmagan.",
+  "Ждёт подключения": "Ulanishni kutmoqda",
+  "Работает": "Ishlayapti",
+  "Бот удалён из группы": "Bot guruhdan o'chirilgan",
+  "юрлицо не выбрано": "yuridik shaxs tanlanmagan",
+  "Бот не видит файлы в этой группе: сделайте его администратором группы или выключите privacy mode в @BotFather.":
+    "Bot bu guruhdagi fayllarni ko'rmaydi: uni guruh administratori qiling yoki @BotFather da privacy mode ni o'chiring.",
+  "Присылают только сотрудники из списка ({n})": "Faqat ro'yxatdagi xodimlar yuboradi ({n})",
+  "Присылают все с доступом к юрлицу": "Yuridik shaxsga kirishi bor hamma yuboradi",
+  "Последнее сообщение: {date}": "So'nggi xabar: {date}",
+  "Юрлицо группы": "Guruhning yuridik shaxsi",
+  "— не выбрано —": "— tanlanmagan —",
+  "Бота удалили из группы — включить её можно после того, как его вернут.": "Bot guruhdan o'chirildi — uni qaytargandan keyin guruhni yoqish mumkin.",
+  "Разбирать документы сразу": "Hujjatlarni darhol tahlil qilish",
+  "Операции — только после подтверждения": "Operatsiyalar — faqat tasdiqlangandan keyin",
+  "Какие файлы принимать в группе": "Guruhda qaysi fayllar qabul qilinadi",
+  "Присылать могут только сотрудники из списка": "Faqat ro'yxatdagi xodimlar yubora oladi",
+  "Без списка — все сотрудники с привязанным Telegram и доступом к юрлицу группы.":
+    "Ro'yxatsiz — Telegrami bog'langan va guruh yuridik shaxsiga kirishi bor barcha xodimlar.",
+  "присылает": "yuboradi",
+  "подтверждает": "tasdiqlaydi",
+  "Добавить сотрудника…": "Xodim qo'shish…",
+
+  // Юрлица
+  "Юрлица компании и кто по ним присылает, смотрит и подтверждает документы": "Kompaniya yuridik shaxslari va ular bo'yicha hujjatlarni kim yuboradi, ko'radi va tasdiqlaydi",
+  "Юрлица, по которым ведутся документы. Доступ «подтверждать» действует только у сотрудников с правом подтверждения операций.":
+    "Hujjatlar yuritiladigan yuridik shaxslar. «Tasdiqlash» huquqi faqat operatsiyalarni tasdiqlash huquqiga ega xodimlarda amal qiladi.",
+  "Юрлиц пока нет — добавьте первое.": "Hozircha yuridik shaxslar yo'q — birinchisini qo'shing.",
+  "групп: {n}": "guruhlar: {n}",
+  "выключено": "o'chirilgan",
+  "Доступа нет ни у кого.": "Hech kimda kirish yo'q.",
+  "Убрать доступ": "Kirishni olib tashlash",
+  "Открыть доступ сотруднику…": "Xodimga kirish ochish…",
+  "Новое юрлицо": "Yangi yuridik shaxs",
+  "Организация в 1С (id, если база подключена)": "1C dagi tashkilot (baza ulangan bo'lsa, id)",
+  "Порядок в списках": "Ro'yxatdagi tartib",
+
+  // Бот
+  "Подключение бота Telegram, приём файлов и журнал": "Telegram botini ulash, fayllarni qabul qilish va jurnal",
+  "Бот Telegram": "Telegram bot",
+  "Подключён: @{bot} ({hint}).": "Ulangan: @{bot} ({hint}).",
+  "Создайте бота у @BotFather и вставьте его токен. Токен хранится зашифрованным и больше не показывается.":
+    "@BotFather da bot yarating va uning tokenini kiriting. Token shifrlangan holda saqlanadi va boshqa ko'rsatilmaydi.",
+  "Новый токен — чтобы заменить": "Yangi token — almashtirish uchun",
+  "Сохранить токен": "Tokenni saqlash",
+  "Токен сохранён.": "Token saqlandi.",
+  "Отключить бота и стереть токен? Документы и группы останутся.": "Bot uzilib, token o'chirilsinmi? Hujjatlar va guruhlar qoladi.",
+  "Как бот получает сообщения": "Bot xabarlarni qanday oladi",
+  "Telegram сам присылает сообщения на {url} — быстро, нужен https.": "Telegram xabarlarni o'zi {url} ga yuboradi — tez, https kerak.",
+  "Нужен адрес сайта по https, открытый из интернета.": "Internetdan ochiladigan https sayt manzili kerak.",
+  "Webhook подключён.": "Webhook ulandi.",
+  "Опрос": "So'rov",
+  "Сервер сам забирает сообщения у Telegram — работает без внешнего адреса.": "Server xabarlarni Telegramdan o'zi oladi — tashqi manzilsiz ishlaydi.",
+  "Опрос включён.": "So'rov yoqildi.",
+  "Бот не принимает сообщения.": "Bot xabarlarni qabul qilmaydi.",
+  "Последнее сообщение": "So'nggi xabar",
+  "Видит все сообщения групп": "Guruhlarning barcha xabarlarini ko'radi",
+  "нет — сделайте бота администратором групп или выключите privacy mode в @BotFather":
+    "yo'q — botni guruhlar administratori qiling yoki @BotFather da privacy mode ni o'chiring",
+  "Какие файлы принимать": "Qaysi fayllar qabul qilinadi",
+  "Вид файла определяется по содержимому. Файлы с макросами, программы, архивы и PDF с JavaScript не принимаются никогда.":
+    "Fayl turi tarkibiga qarab aniqlanadi. Makrosli fayllar, dasturlar, arxivlar va JavaScriptli PDF hech qachon qabul qilinmaydi.",
+  "Размер файла до": "Fayl hajmi",
+  "МБ (Telegram отдаёт ботам до 20 МБ)": "MB gacha (Telegram botlarga 20 MB gacha beradi)",
+  "Привязанные сотрудники": "Bog'langan xodimlar",
+  "Пока никто не привязал Telegram.": "Hozircha hech kim Telegramni bog'lamagan.",
+  "Отвязать Telegram сотрудника {name}?": "{name} xodimining Telegrami uzilsinmi?",
+  "Журнал сообщений бота": "Bot xabarlari jurnali",
+  "Повторить с ошибкой": "Xatolilarni qayta ishlash",
+  "Повторно в очереди: {n}": "Qayta navbatda: {n}",
+  "Сообщений ещё не было.": "Hali xabarlar bo'lmagan.",
+};
+
+export default dict;

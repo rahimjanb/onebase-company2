@@ -24,6 +24,7 @@ import {
   type Page,
 } from "@/lib/crm";
 import { card, input, json, primary, secondary, StatusBadge, td, th, useCrmAction } from "./CrmKit";
+import { equipmentQuoteHref, EquipmentQuotesSheet } from "./EquipmentQuotes";
 import { ClientFormSheet } from "./CrmForms";
 import { CrmImportButton } from "./CrmImport";
 
@@ -325,8 +326,10 @@ export function ActivitiesView({ data, form, view }: { data: Page<ActivityRow>; 
 
 export function EquipmentTable({ items, showClient = true, onEdit }: { items: EquipmentRow[]; showClient?: boolean; onEdit?: (e: EquipmentRow) => void }) {
   const t = useT();
+  const [history, setHistory] = useState<EquipmentRow | null>(null);
   return (
     <div className="overflow-x-auto">
+      <EquipmentQuotesSheet equipment={history} onClose={() => setHistory(null)} />
       <table className="w-full min-w-[720px] border-collapse">
         <thead>
           <tr>
@@ -354,6 +357,15 @@ export function EquipmentTable({ items, showClient = true, onEdit }: { items: Eq
                 <div className="text-xs text-ink-3">
                   {[e.year, e.deal && t("сделка: {d}", { d: e.deal.name }), !e.inUse && t("не используется")].filter(Boolean).join(" · ")}
                 </div>
+                {e.quotes ? (
+                  <button type="button" onClick={() => setHistory(e)} className="text-xs font-medium text-accent hover:underline">
+                    {t("История КП: {n}", { n: e.quotes })}
+                  </button>
+                ) : (
+                  <Link href={equipmentQuoteHref(e)} className="text-xs text-ink-3 hover:text-accent">
+                    {t("+ КП для этой единицы")}
+                  </Link>
+                )}
               </td>
               <td className={`${td} tabular-nums`}>{e.serialNumber ?? "—"}</td>
               <td className={`${td} whitespace-nowrap`}>{dateLabel(e.installedOn)}</td>

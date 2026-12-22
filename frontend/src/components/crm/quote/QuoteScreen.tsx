@@ -14,8 +14,10 @@ import {
   formFromQuote,
   formSnapshot,
   lossLines,
+  mergeUnits,
   newLine,
   parseNum,
+  placeLine,
   problems as findProblems,
   quoteBody,
   type LineForm,
@@ -61,12 +63,12 @@ const statusTone: Record<QuoteStatus, string> = {
  * «Исправить» — правка с причиной (журнал «было → стало»), как раньше. Себестоимость, маржа и прибыль — только с правом
  * «Себестоимость и маржа в КП»; в PDF их нет никогда.
  */
-export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: QuoteDraft | null }) {
+export function QuoteScreen({ quote, draft, unit = null }: { quote: Quote | null; draft: QuoteDraft | null; unit?: string | null }) {
   const t = useT();
   const router = useRouter();
   const seesCost = quote?.seesCost ?? draft?.seesCost ?? true;
   const [server, setServer] = useState<Quote | null>(quote);
-  const [form, setForm] = useState<QuoteForm>(() => (quote ? formFromQuote(quote) : formFromDraft(draft!)));
+  const [form, setForm] = useState<QuoteForm>(() => (quote ? formFromQuote(quote) : formFromDraft(draft!, unit)));
   const [savedSnap, setSavedSnap] = useState(() => formSnapshot(form));
   const formRef = useRef(form);
   formRef.current = form;
@@ -79,6 +81,8 @@ export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: Quot
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const [adding, setAdding] = useState<LineSource | null>(null);
+  // «Для оборудования» в шторке добавления: последний выбор (undefined — ещё не выбирали: первая единица КП).
+  const [unitChoice, setUnitChoice] = useState<string | null | undefined>(undefined);
   const [editing, setEditing] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -96,6 +100,8 @@ export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: Quot
   const issues = useMemo(() => findProblems(form, calc, seesCost), [form, calc, seesCost]);
   const snap = useMemo(() => formSnapshot(form), [form]);
   const dirty = snap !== savedSnap;
+  const equipment = useMemo(() => mergeUnits(card?.equipment ?? [], server?.units ?? []), [card, server]);
+  const addUnit = unitChoice === undefined || (unitChoice !== null && !form.equipmentIds.includes(unitChoice)) ? (form.equipmentIds[0] ?? null) : unitChoice;
 
   const set = useCallback((patch: Partial<QuoteForm>) => setForm((f) => ({ ...f, ...patch })), []);
   const setLine = useCallback(
@@ -270,7 +276,15 @@ export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: Quot
   }, [quote, loadCard]);
 
   const pickClient = async (c: ClientRow) => {
-    set({ client: { id: c.id, name: c.name }, buyerName: c.legalName?.trim() || c.name, buyerCity: c.region?.name ?? "", equipmentId: null, equipmentText: "" });
+    setForm((f) => ({
+      ...f,
+      client: { id: c.id, name: c.name },
+      buyerName: c.legalName?.trim() || c.name,
+      buyerCity: c.region?.name ?? "",
+      equipmentIds: [],
+      equipmentText: "",
+      lines: f.lines.map((l) => ({ ...l, equipmentId: null })),
+    }));
     setCard(null);
     const loaded = await loadCard(c.id);
     const first = loaded?.equipment[0];
@@ -281,7 +295,7 @@ export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: Quot
           : {
               ...f,
               buyerCity: f.buyerCity || loaded.city || "",
-              ...(first && !f.equipmentId ? { equipmentId: first.id, equipmentText: f.equipmentText.trim() ? f.equipmentText : equipmentPrint(first) } : {}),
+              ...(first && f.equipmentIds.length === 0 ? { equipmentIds: [first.id], equipmentText: f.equipmentText.trim() ? f.equipmentText : equipmentPrint(first) } : {}),
             },
       );
   };
@@ -289,8 +303,9 @@ export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: Quot
   // ---------- Позиции ----------
 
   const addLine = (source: LineSource, patch: Partial<LineForm>) => {
-    const line = newLine(source, seesCost ? form.margin : "", patch);
-    setForm((f) => ({ ...f, lines: [...f.lines, line] }));
+    const line = newLine(source, seesCost ? form.margin : "", { equipmentId: addUnit, ...patch });
+    // Позиция для единицы — в конец её группы; без привязки — в конец.
+    setForm((f) => ({ ...f, lines: placeLine(f.lines, line, f.equipmentIds) }));
     setAdding(null);
     setTimeout(() => {
       const row = [document.getElementById(`kp-line-${line.key}`), document.getElementById(`kp-card-${line.key}`)].find((el) => el && el.offsetParent !== null);
@@ -456,7 +471,7 @@ export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: Quot
 
   // ---------- Разметка ----------
 
-  const ctx: QuoteCtx = { form, calc, plan, seesCost, editable, locked, showErrors, problems: issues, set, setLine, flash };
+  const ctx: QuoteCtx = { form, calc, plan, seesCost, editable, locked, showErrors, problems: issues, set, setLine, flash, equipment };
   const number = server?.number ?? null;
   const autoNumber = number ?? draft?.number ?? null;
   const title = number ? t("КП № {n}", { n: number }) : t("Новое КП");
@@ -556,7 +571,7 @@ export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: Quot
             <div className={s.main}>
               <QuoteBuyer card={card} cardLoading={cardLoading} canChangeClient={!server} onPick={(c) => void pickClient(c)}
                 onClear={() => {
-                  set({ client: null, equipmentId: null });
+                  setForm((f) => ({ ...f, client: null, equipmentIds: [], lines: f.lines.map((l) => ({ ...l, equipmentId: null })) }));
                   setCard(null);
                 }} />
               <QuoteSpec onAdd={setAdding} onRemove={removeLine} onMove={moveLine} onEdit={setEditing} />
@@ -598,7 +613,7 @@ export function QuoteScreen({ quote, draft }: { quote: Quote | null; draft: Quot
           </div>
         )}
 
-        <AddSheet source={adding} onClose={() => setAdding(null)} onAdd={addLine} />
+        <AddSheet source={adding} onClose={() => setAdding(null)} onAdd={addLine} unit={addUnit} onUnit={setUnitChoice} />
         <LineSheet lineKey={editing} onClose={() => setEditing(null)} />
         <AskSheet ask={ask} onClose={() => setAsk(null)} busy={busy || saving} quoteNumber={server?.number ?? ""}
           onLoss={() => {

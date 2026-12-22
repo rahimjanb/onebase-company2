@@ -101,15 +101,26 @@ function AlertItem({ alert, mobile }: { alert: HomeAlert; mobile: boolean }) {
   );
 }
 
-function ApprovalsButton({ count, mobile }: { count: number; mobile?: boolean }) {
+function ApprovalsButton({ count, mobile, href = "/requests/approvals", label = "Ждут вашего согласования" }: { count: number; mobile?: boolean; href?: string; label?: string }) {
   const t = useT();
   if (count <= 0) return null;
   return (
-    <Link href="/requests/approvals"
+    <Link href={href}
       className={`inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-3.5 text-[13px] font-medium text-white hover:bg-[var(--ov-accent-hover)] ${focusRing} ${mobile ? "h-11 w-full" : "h-9"}`}>
-      {t("Ждут вашего согласования")}
+      {t(label)}
       <span className="rounded-md bg-white/20 px-1.5 text-xs font-semibold">{count}</span>
     </Link>
+  );
+}
+
+/** Ждут пользователя: согласования прежнего маршрута и этапы процессов закупки («Мои этапы»). */
+function Waiting({ approvals, steps, mobile }: { approvals: number; steps: number; mobile?: boolean }) {
+  if (approvals <= 0 && steps <= 0) return null;
+  return (
+    <div className={mobile ? "grid gap-2" : "flex flex-wrap items-center gap-2"}>
+      <ApprovalsButton count={approvals} mobile={mobile} />
+      <ApprovalsButton count={steps} mobile={mobile} href="/requests/steps" label="Мои этапы закупок" />
+    </div>
   );
 }
 
@@ -131,7 +142,7 @@ function Meta({ data, now }: { data: HomeAttention; now: Date }) {
 }
 
 /** Всё спокойно: зелёная рамка, щит, «Всё под контролем». */
-function Calm({ data, approvals, mobile }: { data: HomeAttention; approvals: number; mobile: boolean }) {
+function Calm({ data, approvals, steps, mobile }: { data: HomeAttention; approvals: number; steps: number; mobile: boolean }) {
   const t = useT();
   return (
     <section aria-labelledby={mobile ? "home-calm-m" : "home-calm"} className={`${card} border-[var(--home-calm-border)] bg-[var(--home-calm-head)]`}>
@@ -153,11 +164,11 @@ function Calm({ data, approvals, mobile }: { data: HomeAttention; approvals: num
             )}
           </p>
         </div>
-        {!mobile && <ApprovalsButton count={approvals} />}
+        {!mobile && <Waiting approvals={approvals} steps={steps} />}
       </div>
-      {mobile && approvals > 0 && (
+      {mobile && approvals + steps > 0 && (
         <div className="px-4 pb-4">
-          <ApprovalsButton count={approvals} mobile />
+          <Waiting approvals={approvals} steps={steps} mobile />
         </div>
       )}
     </section>
@@ -165,11 +176,11 @@ function Calm({ data, approvals, mobile }: { data: HomeAttention; approvals: num
 }
 
 /** «Требует внимания» — десктоп: пункты в три колонки с разделителями, вся строка пункта — ссылка с отбором. */
-export function AttentionDesktop({ state, approvals, now }: { state: BlockState<HomeAttention>; approvals: number; now: Date }) {
+export function AttentionDesktop({ state, approvals, steps = 0, now }: { state: BlockState<HomeAttention>; approvals: number; steps?: number; now: Date }) {
   const t = useT();
   if (!state.data) return <AttentionSkeleton error={state.error} retry={state.retry} />;
   const data = state.data;
-  if (data.items.length === 0) return <Calm data={data} approvals={approvals} mobile={false} />;
+  if (data.items.length === 0) return <Calm data={data} approvals={approvals} steps={steps} mobile={false} />;
   return (
     <section aria-labelledby="home-attention" className={`${card} overflow-hidden border-[var(--home-attention-border)]`}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--home-attention-border)] bg-[var(--home-attention-head)] px-5 py-4">
@@ -185,7 +196,7 @@ export function AttentionDesktop({ state, approvals, now }: { state: BlockState<
           </div>
           <Meta data={data} now={now} />
         </div>
-        <ApprovalsButton count={approvals} />
+        <Waiting approvals={approvals} steps={steps} />
       </header>
       <div className="overflow-hidden">
         <ul className={`${styles.cells} grid grid-cols-2 min-[1400px]:grid-cols-3`}>
@@ -201,13 +212,13 @@ export function AttentionDesktop({ state, approvals, now }: { state: BlockState<
 }
 
 /** «Требует внимания» — телефон: первые пять пунктов, «Ещё N пунктов», кнопка согласований 44px. */
-export function AttentionMobile({ state, approvals, now }: { state: BlockState<HomeAttention>; approvals: number; now: Date }) {
+export function AttentionMobile({ state, approvals, steps = 0, now }: { state: BlockState<HomeAttention>; approvals: number; steps?: number; now: Date }) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
   if (!state.data) return <AttentionSkeleton error={state.error} retry={state.retry} />;
   const data = state.data;
-  if (data.items.length === 0) return <Calm data={data} approvals={approvals} mobile />;
+  if (data.items.length === 0) return <Calm data={data} approvals={approvals} steps={steps} mobile />;
   const { shown, hidden } = visibleAlerts(data.items, expanded);
   return (
     <section aria-labelledby="home-attention-m" className={`${card} overflow-hidden border-[var(--home-attention-border)]`}>
@@ -239,9 +250,9 @@ export function AttentionMobile({ state, approvals, now }: { state: BlockState<H
           <ChevronDown className={`size-4 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
         </button>
       )}
-      {approvals > 0 && (
+      {approvals + steps > 0 && (
         <div className="border-t border-[var(--ov-divider)] p-4">
-          <ApprovalsButton count={approvals} mobile />
+          <Waiting approvals={approvals} steps={steps} mobile />
         </div>
       )}
     </section>

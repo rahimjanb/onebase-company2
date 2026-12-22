@@ -6,7 +6,7 @@
 import { createContext, useContext, useId, useState } from "react";
 import { Sheet } from "@/components/Sheet";
 import { useT } from "@/i18n/client";
-import { quoteSourceLabels, type CalcResult, type LineSource } from "@/lib/quotes";
+import { quoteSourceLabels, type CalcResult, type LineSource, type QuoteEquipment } from "@/lib/quotes";
 import { groupedText, parseNum, type LineForm, type Problem, type QuoteForm } from "@/lib/quote-form";
 import s from "./quote.module.css";
 
@@ -50,6 +50,8 @@ export type QuoteCtx = {
   set: (patch: Partial<QuoteForm>) => void;
   setLine: (key: string, patch: Partial<LineForm>) => void;
   flash: string | null;
+  /** Оборудование клиента и единицы КП — для выбора и названий единиц. */
+  equipment: QuoteEquipment[];
 };
 
 export const Ctx = createContext<QuoteCtx | null>(null);

@@ -41,6 +41,7 @@ import { card, Empty, input, json, Panel, primary, secondary, td, th, useCrmActi
 import { FilterSelect, Pager, SearchBox, Toggle, useFilters } from "./CrmLists";
 import { Kpi } from "./CrmDashboard";
 import { ReceiptFormSheet, RequestFormSheet, SaleFormSheet } from "./CrmSalesForms";
+import { WaybillButton } from "./sale/Waybill";
 
 const small = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft";
 const num = `${td} whitespace-nowrap text-right tabular-nums`;
@@ -316,12 +317,15 @@ export function SalesTable({ items, form, showClient = true }: { items: SaleRow[
                   {s.overdue && <AlertTriangle className="mr-1 inline size-3.5" aria-label={t("Просрочено")} />}
                   {dateLabel(s.dueDate)}
                 </td>
-                <td className={`${td} text-right`}>
-                  {s.canEdit && (
-                    <button type="button" onClick={() => setEdit(s)} className="text-ink-3 hover:text-accent" aria-label={t("Изменить")}>
-                      <Pencil className="size-4" aria-hidden />
-                    </button>
-                  )}
+                <td className={`${td} whitespace-nowrap text-right`}>
+                  <span className="inline-flex items-center gap-3">
+                    {s.saleDocumentId && s.saleNumber && <WaybillButton saleDocumentId={s.saleDocumentId} number={s.saleNumber} icon />}
+                    {s.canEdit && (
+                      <button type="button" onClick={() => setEdit(s)} className="text-ink-3 hover:text-accent" aria-label={t("Изменить")}>
+                        <Pencil className="size-4" aria-hidden />
+                      </button>
+                    )}
+                  </span>
                 </td>
               </tr>
             ))}

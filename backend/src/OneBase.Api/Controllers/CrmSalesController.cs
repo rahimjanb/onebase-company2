@@ -94,6 +94,18 @@ public sealed class CrmSalesController(CrmService crm) : ControllerBase
     [HttpPost("sale-documents/{id:guid}/correct")]
     public Task<CrmSalePosted> CorrectSaleDocument(Guid id, CrmSaleDocumentInput input, CancellationToken ct) => crm.CorrectSaleDocumentAsync(Ctx, id, input, ct);
 
+    /// <summary>
+    /// «Скачать накладную»: накладная по продаже в Excel (бланк «Накладной лист»). Поставщик — реквизиты из «CRM → Настройки КП», покупатель —
+    /// из карточки клиента и 1С; отменённая продажа — 409. Имя файла — в пути, чтобы его взяли iOS и браузеры.
+    /// </summary>
+    [HttpGet("sale-documents/{id:guid}/waybill/{fileName}")]
+    public async Task<IActionResult> Waybill(Guid id, string fileName, CancellationToken ct)
+    {
+        var waybill = await crm.WaybillAsync(id, ct);
+        var name = OneBase.AI.Reports.ReportService.FileName(Path.GetFileNameWithoutExtension(fileName));
+        return File(OneBase.Infrastructure.Reports.CrmWaybillWorkbook.Write(waybill), OneBase.Infrastructure.Reports.CrmWaybillWorkbook.ContentType, name);
+    }
+
     // ---------- Оплаты ----------
 
     [HttpGet("receipts")]

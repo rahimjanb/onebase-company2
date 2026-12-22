@@ -387,4 +387,106 @@ public class CrmQuoteDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         var copied = await Crm(async c => await c.GetQuoteAsync(Anna(p), await c.CopyQuoteAsync(Anna(p), id, default), default));
         Assert.Equal(("12 месяцев", "Цены с доставкой"), (copied.Warranty, copied.Remark));
     }
+
+    [PostgresFact]
+    public async Task Quote_for_two_units_links_parts_to_each_unit_and_shows_in_the_unit_history()
+    {
+        var p = await SeedAsync();
+        var client = await Crm(c => c.CreateClientAsync(Anna(p), new CrmClientInput($"Колбасный цех {p.Tag}", null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null), default));
+        var other = await Crm(c => c.CreateClientAsync(Anna(p), new CrmClientInput($"Другой цех {p.Tag}", null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null), default));
+        var cutter = await Crm(c => c.AddEquipmentAsync(Anna(p), new CrmEquipmentInput(client, null, "RVF 760", $"RVF-{p.Tag}", null, null, null, null, null), default));
+        var clipper = await Crm(c => c.AddEquipmentAsync(Anna(p), new CrmEquipmentInput(client, null, "TT 1512 Compact", $"TT-{p.Tag}", null, null, null, null, null), default));
+        var foreign = await Crm(c => c.AddEquipmentAsync(Anna(p), new CrmEquipmentInput(other, null, "K 204", null, null, null, null, null, null), default));
+        var draft = await Crm(c => c.QuoteDraftAsync(Anna(p), client, default));
+        CrmQuoteLineInput Part(string article, decimal cost, Guid? unit) => new(null, "Order", article, $"Деталь {article}", 1, "шт.", cost, "EUR", null, null,
+            EquipmentId: unit);
+        var work = new CrmQuoteLineInput(null, "Manual", null, "Монтаж", 1, "усл.", null, "UZS", null, 500_000);
+
+        // Две единицы — по порядку выбора; запчасти — каждой своей, работа — без привязки. Оборудование КП — первая единица.
+        var input = Quote(client, draft, [Part("A-1", 100, cutter), Part("B-2", 300, clipper), work]) with
+        {
+            EquipmentId = null, EquipmentText = "Куттер RVF 760; клипсатор TT 1512", EquipmentIds = [clipper, cutter],
+        };
+        var id = await Crm(c => c.CreateQuoteAsync(Anna(p), input, default));
+        var q = await Crm(c => c.GetQuoteAsync(Anna(p), id, default));
+        Assert.Equal([clipper, cutter], q.Units!.Select(u => u.Id));
+        Assert.Equal(($"RVF-{p.Tag}", $"TT 1512 Compact · S/N TT-{p.Tag}"), (q.Units![1].Serial, q.Units[0].Label));
+        Assert.Equal(clipper, q.EquipmentId);
+        Assert.Equal([cutter, clipper, null], q.Lines.Select(l => l.EquipmentId));
+
+        // Чужое оборудование — ни в КП, ни в строке.
+        var notOwn = await Assert.ThrowsAsync<FieldValidationException>(() => Crm(c => c.UpdateQuoteAsync(Anna(p), id,
+            input with { Number = q.Number, EquipmentIds = [cutter, foreign] }, default)));
+        Assert.Contains("не этого клиента", notOwn.Message);
+        await Assert.ThrowsAsync<FieldValidationException>(() => Crm(c => c.UpdateQuoteAsync(Anna(p), id,
+            input with { Number = q.Number, Lines = [Part("A-1", 100, foreign)] }, default)));
+
+        // Новая позиция в сохранённом КП (автосохранение после добавления строки) сохраняется — и с привязкой к единице.
+        var withIds = q.Lines.Select((l, i) => input.Lines![i] with { Id = l.Id }).ToList();
+        await Crm(c => c.UpdateQuoteAsync(Anna(p), id, input with { Number = q.Number, Lines = [.. withIds, Part("C-3", 50, cutter)] }, default));
+        q = await Crm(c => c.GetQuoteAsync(Anna(p), id, default));
+        Assert.Equal([cutter, clipper, null, cutter], q.Lines.Select(l => l.EquipmentId));
+
+        // Строка для единицы, которой нет в оборудовании КП, — единица добавляется в конец.
+        await Crm(c => c.UpdateQuoteAsync(Anna(p), id, input with { Number = q.Number, EquipmentIds = [cutter] }, default));
+        q = await Crm(c => c.GetQuoteAsync(Anna(p), id, default));
+        Assert.Equal([cutter, clipper], q.Units!.Select(u => u.Id));
+        Assert.Equal(cutter, q.EquipmentId);
+
+        // История единицы: КП, только её позиции и их сумма, для каких ещё единиц КП; поиск КП по единице; число КП — в списке оборудования.
+        var history = await Crm(c => c.EquipmentQuotesAsync(cutter, default));
+        Assert.Equal((cutter, client), (history.Equipment.Id, history.Client.Id));
+        var h = Assert.Single(history.Quotes);
+        Assert.Equal((q.Number, "Draft", 3, q.Lines[0].Amount), (h.Number, h.Status, h.Lines, h.Amount));
+        Assert.Equal(["A-1"], h.Items.Select(l => l.Article));
+        Assert.Equal([$"TT 1512 Compact · S/N TT-{p.Tag}"], h.Others);
+        Assert.Equal(["B-2"], Assert.Single((await Crm(c => c.EquipmentQuotesAsync(clipper, default))).Quotes).Items.Select(l => l.Article));
+        Assert.Empty((await Crm(c => c.EquipmentQuotesAsync(foreign, default))).Quotes);
+        var found = await Crm(c => c.SearchQuotesAsync(Anna(p), new CrmQuoteSearch(null, null, null, null, false, null, null, 1, 50, clipper), default));
+        Assert.Equal(id, Assert.Single(found.Items).Id);
+        var card = await Crm(c => c.GetClientAsync(Anna(p), client, default));
+        Assert.All(card.Equipment, e => Assert.Equal(1, e.Quotes));
+
+        // Копия — те же единицы и привязки строк; отменённое КП в истории не показывается.
+        var copy = await Crm(c => c.CopyQuoteAsync(Anna(p), id, default));
+        var copied = await Crm(c => c.GetQuoteAsync(Anna(p), copy, default));
+        Assert.Equal([cutter, clipper], copied.Units!.Select(u => u.Id));
+        Assert.Equal([cutter, clipper, null], copied.Lines.Select(l => l.EquipmentId));
+        Assert.Equal(2, (await Crm(c => c.EquipmentQuotesAsync(cutter, default))).Quotes.Count);
+        await Crm(c => c.CancelQuoteAsync(Anna(p), copy, new CrmCancelInput("дубль"), default));
+        Assert.Single((await Crm(c => c.EquipmentQuotesAsync(cutter, default))).Quotes);
+
+        // Выставленное КП: смена единицы у строки — в журнале «было → стало» названиями единиц.
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneBaseDbContext>();
+            (await db.CrmQuotes.FirstAsync(x => x.Id == id)).Status = CrmQuoteStatus.Sent;
+            await db.SaveChangesAsync();
+        }
+
+        await Crm(c => c.UpdateQuoteAsync(Anna(p), id, input with
+        {
+            Number = q.Number, EquipmentIds = [cutter, clipper], Lines = [Part("A-1", 100, clipper), Part("B-2", 300, clipper), work], Reason = "деталь — для клипсатора",
+        }, default));
+        var change = Assert.Single((await Crm(c => c.GetQuoteAsync(Anna(p), id, default))).Changes, ch => ch.Action == "update");
+        using var before = System.Text.Json.JsonDocument.Parse(change.Before!);
+        using var after = System.Text.Json.JsonDocument.Parse(change.After!);
+        Assert.Equal("RVF 760 · S/N RVF-" + p.Tag, before.RootElement.GetProperty("lines")[0].GetProperty("for").GetString());
+        Assert.Equal("TT 1512 Compact · S/N TT-" + p.Tag, after.RootElement.GetProperty("lines")[0].GetProperty("for").GetString());
+        Assert.Equal(2, after.RootElement.GetProperty("units").GetArrayLength());
+        Assert.Empty((await Crm(c => c.EquipmentQuotesAsync(cutter, default))).Quotes.Single().Items);
+
+        // Единицу удалили у клиента — она уходит из КП, строки остаются без привязки.
+        await Crm(c => c.DeleteEquipmentAsync(Anna(p), clipper, default));
+        q = await Crm(c => c.GetQuoteAsync(Anna(p), id, default));
+        Assert.Equal([cutter], q.Units!.Select(u => u.Id));
+        Assert.Equal(cutter, q.EquipmentId);
+        Assert.All(q.Lines, l => Assert.Null(l.EquipmentId));
+
+        // Прежняя форма (одна EquipmentId, без списка) — одна единица КП.
+        var legacy = await Crm(c => c.CreateQuoteAsync(Anna(p), Quote(client, draft, Parts) with { EquipmentId = cutter, EquipmentIds = null }, default));
+        Assert.Equal([cutter], (await Crm(c => c.GetQuoteAsync(Anna(p), legacy, default))).Units!.Select(u => u.Id));
+    }
 }

@@ -136,6 +136,40 @@ public class ProcurementRawPurchaseDbTests(DataManagerDb fixture) : IClassFixtur
     }
 
     [PostgresFact]
+    public async Task Equipment_components_and_parts_go_the_regular_route_without_raw_items()
+    {
+        var org = await SeedAsync();
+        Task<Guid> Create(ProcurementRequestKind kind, Guid category, string name, bool submit = true) =>
+            As(org.Employee, Employee, (sp, c) => R(sp).CreateAsync(c, Input(org, category, 5, 2_000, null, name, kind) with { Submit = submit }, default));
+
+        // Любой сотрудник создаёт; маршрут — как у обычной закупки на ту же сумму; тип сохраняется и пишется в историю.
+        var regular = await DetailAsync(org, await Create(ProcurementRequestKind.Regular, org.Stationery, "Бумага"));
+        foreach (var (kind, label) in new[] { (ProcurementRequestKind.Equipment, "Оборудование"), (ProcurementRequestKind.Components, "Комплектующие"),
+                     (ProcurementRequestKind.Parts, "Запчасти") })
+        {
+            var detail = await DetailAsync(org, await Create(kind, org.Stationery, label));
+            Assert.Equal((regular.Status, kind, false), (detail.Status, detail.Kind, detail.RawRoute));
+            Assert.Equal(regular.Route!.Select(x => x.Key), detail.Route!.Select(x => x.Key));
+            Assert.Equal(label, ProcurementRules.Label(kind));
+            Assert.Contains(detail.History, e => e.Text.StartsWith($"Создана заявка «{label}»"));
+
+            // Сырьё — только отдельной заявкой «Закупка сырья».
+            Assert.Contains("отдельной заявкой «Закупка сырья»", (await Assert.ThrowsAsync<FieldValidationException>(() => Create(kind, org.Raw, "Мука"))).Message);
+        }
+
+        // Тип черновика меняется; «Запчасти для сервиса» вручную не выбирают — ни при создании, ни при правке.
+        var draft = await Create(ProcurementRequestKind.Regular, org.Stationery, "Ножи", submit: false);
+        await Do(org.Employee, Employee, (sp, c) =>
+            R(sp).UpdateAsync(c, draft, Input(org, org.Stationery, 5, 2_000, null, "Ножи", ProcurementRequestKind.Parts) with { Submit = false }, default));
+        var parts = await As(org.Employee, Employee, (sp, c) => R(sp).GetAsync(c, draft, default)); // черновик видит только автор
+        Assert.Equal(ProcurementRequestKind.Parts, parts.Kind);
+        Assert.Contains(parts.History, e => e.Text == "Тип заявки: Обычная закупка → Запчасти");
+        await Assert.ThrowsAsync<FieldValidationException>(() => Do(org.Employee, Employee, (sp, c) =>
+            R(sp).UpdateAsync(c, draft, Input(org, org.Stationery, 5, 2_000, null, "Ножи", ProcurementRequestKind.Service) with { Submit = false }, default)));
+        await Assert.ThrowsAsync<FieldValidationException>(() => Create(ProcurementRequestKind.Service, org.Stationery, "Ножи"));
+    }
+
+    [PostgresFact]
     public async Task Raw_requests_are_created_by_supply_analyst_or_financier_and_go_their_authors_route()
     {
         var org = await SeedAsync();

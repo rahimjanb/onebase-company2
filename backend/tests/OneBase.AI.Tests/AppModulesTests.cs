@@ -32,9 +32,9 @@ public sealed class AppModulesTests : IDisposable
     }
 
     [Fact]
-    public void Only_sales_and_quality_can_be_switched_off()
+    public void Only_sales_quality_and_finance_agent_can_be_switched_off()
     {
-        Assert.Equal([AppModules.Sales, AppModules.Quality], AppModules.All.Select(m => m.Key));
+        Assert.Equal([AppModules.Sales, AppModules.Quality, AppModules.FinanceAgent], AppModules.All.Select(m => m.Key));
         // Производства и цифрового двойника в этой версии нет — старый ключ в настройке останавливает запуск, а не выключает пустоту.
         foreach (var removed in new[] { "production", "twin" })
         {

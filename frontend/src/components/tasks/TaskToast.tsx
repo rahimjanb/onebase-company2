@@ -5,7 +5,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { CircleCheckBig, TriangleAlert, X } from "lucide-react";
 import { useT } from "@/i18n/client";
 
-type Toast = { id: number; tone: "ok" | "error"; text: string; href?: string; action?: string };
+/** href — ссылка «Открыть»; onAction — кнопка вместо ссылки (скачать файл); action — подпись ссылки или кнопки. */
+type Toast = { id: number; tone: "ok" | "error"; text: string; href?: string; action?: string; onAction?: () => void };
 
 let current: Toast | null = null;
 let seq = 0;
@@ -60,6 +61,18 @@ export function TaskToastHost() {
           <Link href={toast.href} onClick={() => hide(toast.id)} className="shrink-0 font-semibold text-link hover:underline">
             {toast.action ?? t("Открыть")}
           </Link>
+        )}
+        {!toast.href && toast.onAction && (
+          <button
+            type="button"
+            onClick={() => {
+              hide(toast.id);
+              toast.onAction?.();
+            }}
+            className="shrink-0 font-semibold text-link hover:underline"
+          >
+            {toast.action ?? t("Открыть")}
+          </button>
         )}
         <button type="button" onClick={() => hide(toast.id)} aria-label={t("Закрыть")} className="-mr-1 grid size-6 shrink-0 place-items-center rounded-md text-subtle hover:bg-surface-2 hover:text-ink">
           <X className="size-3.5" />

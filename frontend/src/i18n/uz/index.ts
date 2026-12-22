@@ -18,6 +18,9 @@ import home from "./home";
 import lib from "./lib";
 import myDay from "./myDay";
 import requests from "./requests";
+import procurementPayments from "./procurementPayments";
+import procurementProcess from "./procurementProcess";
+import procurementSetup from "./procurementSetup";
 import crm from "./crm";
 import crmDeals from "./crmDeals";
 import homeOverview from "./homeOverview";
@@ -26,6 +29,8 @@ import sheetsImport from "./sheetsImport";
 import goods from "./goods";
 import service from "./service";
 import financePlan from "./financePlan";
+import financeAgent from "./financeAgent";
+import cashFlow from "./cashFlow";
 import trade from "./trade";
 import manage from "./manage";
 import rights from "./rights";
@@ -62,9 +67,16 @@ export const uz: Dict = {
   ...goods,
   ...service,
   ...financePlan,
+  ...financeAgent,
+  ...cashFlow,
   ...trade,
   ...manage,
   ...requests,
+  // Процессы закупки: типы, этапы, «Мои этапы» — сразу после заявок.
+  ...procurementPayments,
+  ...procurementProcess,
+  // «Настройки → Закупки»: конструктор процесса, согласование, условия оплаты, справочники; редактор ролей.
+  ...procurementSetup,
   // «Аналитик»: свои термины; общие слова (период, факт, план) ниже перекрывают разделы, где они уже переведены.
   ...analytik,
   // «Пульс компании» — сразу после Аналитика: общие слова ниже перекрывают его.

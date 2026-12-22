@@ -558,6 +558,12 @@ public class ProcurementSettings
     public Guid? SupplyApproverId { get; set; }
 
     /// <summary>
+    /// Тип закупки для запчастей сервисных заявок: новая заявка снабжения из сервиса идёт его процессом (склад, предоплата клиента по КП,
+    /// согласование, заказ, оплата поставщику). Пусто — прежним путём (сразу в снабжение без согласования).
+    /// </summary>
+    public Guid? ServiceTypeId { get; set; }
+
+    /// <summary>
     /// Маршрут заявок «Закупка сырья» — шаги по автору заявки (JSON: {"supply":["analyst","finance"],"analyst":["finance"],"finance":["analyst"]}).
     /// null — маршрут по умолчанию (ProcurementRawRoute.Default). Флажок RawRouteEnabled и SupplyApproverId — прежний маршрут, для заявок,
     /// отправленных до типов заявок.

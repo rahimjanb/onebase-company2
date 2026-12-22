@@ -1991,6 +1991,18 @@ const dict: Dict = {
   "Не нужен: заявку создал директор": "Kerak emas: arizani direktor yaratgan",
   "Нужен хотя бы один шаг": "Kamida bitta qadam kerak",
   "Обычная закупка": "Oddiy xarid",
+  // Типы заявки: оборудование, комплектующие, запчасти (маршрут — как у обычной закупки).
+  "Комплектующие": "Butlovchi qismlar",
+  "Например: куттер для нового цеха": "Masalan: yangi sex uchun kutter",
+  "Например: комплектующие для линии упаковки": "Masalan: qadoqlash liniyasi uchun butlovchi qismlar",
+  "Например: ножи и уплотнители для куттера": "Masalan: kutter uchun pichoqlar va zichlagichlar",
+  "Маршрут согласования у всех типов один; тип — для учёта и поиска заявок.": "Barcha turlar uchun kelishuv yo'nalishi bitta; tur — hisob va arizalarni qidirish uchun.",
+  "Тип «Запчасти для сервиса» задаёт сервисная заявка — его не выбирают и не меняют вручную.":
+    "«Servis uchun ehtiyot qismlar» turini servis arizasi belgilaydi — uni qo'lda tanlamaydi va o'zgartirmaydi.",
+  "Создана заявка «{kind}»: {text}": "«{kind}» arizasi yaratildi: {text}",
+  "Тип заявки: {from} → {to}": "Ariza turi: {from} → {to}",
+  "Категорий сырья нет — выберите другой тип заявки.": "Xomashyo toifalari yo'q — boshqa ariza turini tanlang.",
+  "Нет ни одной категории закупок — добавьте их в «Заявки → Настройки».": "Birorta ham xarid toifasi yo'q — ularni «Arizalar → Sozlamalar» bo'limida qo'shing.",
   "Ожидает аналитика": "Tahlilchini kutmoqda",
   "После согласования заявка уйдёт в снабжение.": "Kelishilgandan keyin ariza ta'minotga o'tadi.",
   "Создаёт аналитик": "Tahlilchi yaratadi",

@@ -72,6 +72,21 @@ public static class Permissions
     public const string ProcurementWarehouse = "procurement.warehouse";
 
     /// <summary>
+    /// Процессы закупок: типы закупок, этапы и схемы процессов (конструктор, публикация версий), ответственные, правила согласования,
+    /// уведомления и автоматизация. Выполнять этап или согласовывать — не право, а назначение в процессе.
+    /// </summary>
+    public const string ProcurementWorkflow = "procurement.workflow";
+
+    /// <summary>Условия оплаты закупок: шаблоны условий, правила клиентов и поставщиков (предоплата, отсрочка, график платежей).</summary>
+    public const string ProcurementTerms = "procurement.terms";
+
+    /// <summary>Назначать и менять ответственных по заявкам и этапам процесса, переназначать работу отключённых сотрудников.</summary>
+    public const string ProcurementAssign = "procurement.assign";
+
+    /// <summary>Финансы закупок: суммы, предоплаты клиентов и поставщикам, оплачено и долги, себестоимость и валовая прибыль по закупкам.</summary>
+    public const string ProcurementFinance = "procurement.finance";
+
+    /// <summary>
     /// Контроль качества сырья (лаборатория): очередь проверок, проверка документов, показатели и пробы, спецификации материалов; видит
     /// склад и партии. Решение «допустить / забраковать» — не право, а назначение в настройках качества.
     /// </summary>
@@ -136,6 +151,18 @@ public static class Permissions
     /// <summary>«Управление»: менять, закрывать и удалять любые вопросы, назначать ответственных.</summary>
     public const string IssuesManage = "issues.manage";
 
+    /// <summary>
+    /// «AI-финансист»: присылать боту Telegram финансовые документы (в личку и в группы юрлиц, к которым есть доступ), видеть свои
+    /// документы. Без привязки Telegram и доступа к юрлицу бот документ не примет.
+    /// </summary>
+    public const string FinAgentUse = "finagent.use";
+
+    /// <summary>«AI-финансист»: подтверждать и отклонять операции, предложенные по документам, — в юрлицах с доступом «подтверждать».</summary>
+    public const string FinAgentApprove = "finagent.approve";
+
+    /// <summary>«AI-финансист»: бот (токен, режим), группы Telegram, юрлица и доступ сотрудников к ним; все документы всех юрлиц.</summary>
+    public const string FinAgentManage = "finagent.manage";
+
     public static readonly IReadOnlyList<string> All =
     [
         IntegrationsManage,
@@ -167,6 +194,9 @@ public static class Permissions
         IssuesManage,
         FinanceRead,
         FinancePlan,
+        FinAgentUse,
+        FinAgentApprove,
+        FinAgentManage,
         TelegramManage,
         TelegramCampaigns,
         WorkTasks,
@@ -175,6 +205,10 @@ public static class Permissions
         ProcurementManage,
         ProcurementSettings,
         ProcurementWarehouse,
+        ProcurementWorkflow,
+        ProcurementTerms,
+        ProcurementAssign,
+        ProcurementFinance,
         QualityCheck,
         AnalytikUse,
         AnalytikManage,

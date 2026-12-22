@@ -25,6 +25,9 @@ type WorkNav = {
   awaitingApproval?: number;
   toIssue?: number;
   toReceive?: number;
+  /** «Заявки → Мои этапы»: настроены типы закупки и сколько моих этапов (/api/procurement/nav). */
+  process?: boolean;
+  processSteps?: number;
   /** «Аналитик»: активные критические риски (/api/analytik/nav). */
   critical?: number;
   /** «CRM → Шаги»: мои просроченные шаги (/api/crm/nav). */
@@ -113,6 +116,7 @@ export function ModuleNav({ permissions, userId, salesScope = null }: { permissi
           (!tab.permission || (Array.isArray(tab.permission) ? tab.permission : [tab.permission]).some((p) => permissions?.includes(p))) &&
           (!tab.headsOnly || work?.heads) &&
           (!tab.approverOnly || work?.decides || work?.isDirector) &&
+          (!tab.processOnly || work?.process) &&
           // «Продажи» с охватом РМ / СВР / ТП: только вкладки своей части оргструктуры, «Вторичка» — своя страница.
           (sectionId !== "sales" || salesTabAllowed(tab.key, salesScope)),
       ).map((tab) => (sectionId === "sales" ? { ...tab, href: salesTabHref(tab.key, tab.href, salesScope) } : tab)),
@@ -125,6 +129,8 @@ export function ModuleNav({ permissions, userId, salesScope = null }: { permissi
           ? work?.pendingSuggestions
           : sectionId === "requests" && key === "approvals"
             ? work?.awaitingApproval
+            : sectionId === "requests" && key === "steps"
+            ? work?.processSteps
             : sectionId === "requests" && key === "overview"
               ? work?.needsAction
               : sectionId === "procurement" && key === "issue"

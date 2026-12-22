@@ -201,6 +201,7 @@ export function HomeOverview({ name, access, initialNow }: { name: string; acces
   const calendar = useBlock<CalendarItem[]>(`calendar?from=${today}&to=${tomorrow}`, tick);
 
   const waiting = approvals.data?.requests.awaitingMe ?? 0;
+  const steps = approvals.data?.requests.processSteps ?? 0;
   const ops = { trade: pick(trade, access.crm), goods: pick(goods, access.goods), service: pick(service, access.service) };
   const showMoney = moneyShown(pick(money, access.finance));
   const people = [access.tasks && "departments", access.tasks && "deadlines", access.crm && "managers"].filter(Boolean) as string[];
@@ -209,7 +210,7 @@ export function HomeOverview({ name, access, initialNow }: { name: string; acces
   const desktop = (
     <div className="flex flex-col gap-5">
       <Header name={name} now={now} summary={access.issues} mobile={false} />
-      <AttentionDesktop state={attention} approvals={waiting} now={now} />
+      <AttentionDesktop state={attention} approvals={waiting} steps={steps} now={now} />
       <Kpis crm={pick(crm, access.crm)} money={pick(money, access.finance)} mobile={false} now={now} />
 
       {access.crm && (
@@ -304,7 +305,7 @@ export function HomeOverview({ name, access, initialNow }: { name: string; acces
   const mobile = (
     <div className="flex flex-col gap-4">
       <Header name={name} now={now} summary={access.issues} mobile />
-      <AttentionMobile state={attention} approvals={waiting} now={now} />
+      <AttentionMobile state={attention} approvals={waiting} steps={steps} now={now} />
       <Kpis crm={pick(crm, access.crm)} money={pick(money, access.finance)} mobile now={now} />
       {showMoney && (
         <Block state={money} section="Финансы" skeleton={<MoneySkeleton />}>

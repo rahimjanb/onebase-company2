@@ -23,7 +23,7 @@ export const navPermissions: Record<string, string[]> = {
   // Задачи — раздел пользователя (галочка «Задачи» в «Пользователях»); что из задач видно, решает backend.
   "/tasks": ["work.tasks"],
   // Заявки на закупку: свои — у всех ролей отделов; все — снабжению и директору; что видно, решает backend.
-  "/requests": ["procurement.request", "procurement.read", "procurement.manage", "procurement.settings", "procurement.warehouse"],
+  "/requests": ["procurement.request", "procurement.read", "procurement.manage", "procurement.settings", "procurement.warehouse", "procurement.finance"],
   // Склад снабжения: кладовщик, снабжение, директор; склад и партии смотрит и лаборатория.
   "/procurement": ["procurement.warehouse", "procurement.read", "procurement.manage", "quality.check"],
   "/reports": workspacePermissions,
@@ -34,11 +34,13 @@ export const navPermissions: Record<string, string[]> = {
   // «Аналитик» (OneBase Intelligence): раздел по праву analytik.use; данные внутри — по остальным правам (решает backend).
   "/analytik": ["analytik.use"],
   "/data-manager": ["ai.data.manage"],
+  // «AI-финансист»: документы через бота Telegram — право finagent.use (бот, группы, юрлица — finagent.manage, вместе с ним).
+  "/finance-agent": ["finagent.use"],
   "/campaigns": ["telegram.campaigns"],
 };
 
 /** Порядок разделов в меню — по нему выбирается стартовая страница, если «Обзор» недоступен. */
-const order = ["/", "/manage", "/crm", "/goods", "/service", "/departments", "/tasks", "/base", "/consultant", "/analytik", "/data-manager", "/campaigns", "/requests", "/procurement"];
+const order = ["/", "/manage", "/crm", "/goods", "/service", "/departments", "/tasks", "/base", "/consultant", "/analytik", "/data-manager", "/finance-agent", "/campaigns", "/requests", "/procurement"];
 
 /** Метка страницы выключенного модуля в правах экрана (см. screenPermissions). */
 const offMark = (href: string) => `module.off:${href}`;

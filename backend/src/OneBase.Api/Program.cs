@@ -45,6 +45,11 @@ builder.Services.AddRateLimiter(o =>
         http.User.FindFirst(OneBaseClaims.UserId)?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
 
+    // Webhook бота «AI-финансиста» (без входа, с секретом в заголовке): обновления Telegram — не больше 300 в минуту с одного адреса.
+    o.AddPolicy("telegram-webhook", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+
     // Голос консультанта: распознавание вопроса и озвучка ответа частями (длинный ответ — несколько запросов).
     o.AddPolicy("voice", http => RateLimitPartition.GetFixedWindowLimiter(
         http.User.FindFirst(OneBaseClaims.UserId)?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",

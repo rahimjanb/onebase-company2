@@ -36,6 +36,8 @@ export type LineForm = {
   /** Цена и нижняя граница с сервера (последнее сохранение) — тому, кто не видит себестоимость. */
   savedPrice: number | null;
   priceFloor: number | null;
+  /** Для какой единицы оборудования клиента позиция (одна из equipmentIds КП); null — без привязки. */
+  equipmentId: string | null;
 };
 
 export type QuoteForm = {
@@ -46,7 +48,8 @@ export type QuoteForm = {
   validUntil: string;
   buyerName: string;
   buyerCity: string;
-  equipmentId: string | null;
+  /** Оборудование клиента, для которого КП, — по порядку выбора. */
+  equipmentIds: string[];
   equipmentText: string;
   vat: string;
   margin: string;
@@ -107,6 +110,7 @@ export function newLine(source: LineSource, plan: string, patch: Partial<LineFor
     available: null,
     savedPrice: null,
     priceFloor: null,
+    equipmentId: null,
     ...patch,
   };
 }
@@ -123,7 +127,7 @@ export function formFromQuote(q: Quote): QuoteForm {
     validUntil: q.validUntil,
     buyerName: q.buyerName,
     buyerCity: q.buyerCity ?? "",
-    equipmentId: q.equipmentId,
+    equipmentIds: q.units ? q.units.map((u) => u.id) : q.equipmentId ? [q.equipmentId] : [],
     equipmentText: q.equipmentText ?? "",
     vat: numText(q.vatPercent),
     margin: numText(q.marginPercent),
@@ -156,14 +160,19 @@ export function formFromQuote(q: Quote): QuoteForm {
       available: null,
       savedPrice: l.price,
       priceFloor: l.priceFloor ?? null,
+      equipmentId: l.equipmentId ?? null,
     })),
   };
 }
 
-/** Форма нового КП из заготовки: номер — авто, оборудование — первое у клиента («тип модель» в «Оборудование в КП»). */
-export function formFromDraft(d: QuoteDraft): QuoteForm {
+/**
+ * Форма нового КП из заготовки: номер — авто, оборудование — выбранная единица клиента (unit, из карточки клиента), иначе первая у клиента
+ * («тип модель» в «Оборудование в КП»).
+ */
+export function formFromDraft(d: QuoteDraft, unit: string | null = null): QuoteForm {
   const s = d.settings;
-  const equipment = d.clientCard?.equipment[0] ?? d.equipment[0] ?? null;
+  const all = d.clientCard?.equipment ?? d.equipment;
+  const equipment = all.find((e) => e.id === unit) ?? all[0] ?? null;
   return {
     client: d.client,
     number: "",
@@ -171,7 +180,7 @@ export function formFromDraft(d: QuoteDraft): QuoteForm {
     validUntil: d.validUntil,
     buyerName: d.buyerName ?? "",
     buyerCity: d.buyerCity ?? "",
-    equipmentId: equipment?.id ?? null,
+    equipmentIds: equipment ? [equipment.id] : [],
     equipmentText: equipment ? equipmentPrint(equipment) : "",
     vat: numText(s.vatPercent),
     margin: numText(s.marginPercent),
@@ -193,6 +202,70 @@ export function formFromDraft(d: QuoteDraft): QuoteForm {
 
 /** «Оборудование в КП» из оборудования клиента: тип и модель из каталога, иначе «Производитель Модель, S/N …». */
 export const equipmentPrint = (e: QuoteEquipment) => e.print ?? e.text;
+
+/** Единица на экране: «Модель · S/N …». */
+export const unitLabel = (e: QuoteEquipment) => e.label ?? e.text;
+
+/** Единица в PDF над её позициями: «тип модель, S/N …». */
+export const unitTitle = (e: QuoteEquipment) => (e.print ? (e.serial ? `${e.print}, S/N ${e.serial}` : e.print) : e.text);
+
+/** «Оборудование в КП» по выбранным единицам: «тип модель» через «; ». */
+export const unitsPrint = (ids: string[], all: QuoteEquipment[]) =>
+  ids.flatMap((id) => all.filter((e) => e.id === id).map(equipmentPrint)).join("; ");
+
+/** Оборудование для выбора: клиента (из карточки) и единицы КП, которых в карточке уже нет (перенесли к другому клиенту). */
+export function mergeUnits(card: QuoteEquipment[], quote: QuoteEquipment[]): QuoteEquipment[] {
+  const known = new Set(card.map((e) => e.id));
+  return [...card, ...quote.filter((e) => !known.has(e.id))];
+}
+
+/**
+ * Выбрать или снять единицу оборудования КП. Снятая — снимается и с позиций. «Оборудование в КП» пересобирается, если оно пустое или
+ * собрано из прежнего выбора (введённое вручную не трогается).
+ */
+export function toggleUnit(f: QuoteForm, id: string, all: QuoteEquipment[]): Pick<QuoteForm, "equipmentIds" | "equipmentText" | "lines"> {
+  const on = f.equipmentIds.includes(id);
+  const equipmentIds = on ? f.equipmentIds.filter((x) => x !== id) : [...f.equipmentIds, id];
+  const auto = !f.equipmentText.trim() || f.equipmentText.trim() === unitsPrint(f.equipmentIds, all);
+  return {
+    equipmentIds,
+    equipmentText: auto ? unitsPrint(equipmentIds, all) : f.equipmentText,
+    lines: on ? f.lines.map((l) => (l.equipmentId === id ? { ...l, equipmentId: null } : l)) : f.lines,
+  };
+}
+
+/** Порядок группы позиции: по порядку единиц КП, без привязки — после всех. */
+const unitRank = (ids: string[], id: string | null) => {
+  const i = id === null ? -1 : ids.indexOf(id);
+  return i < 0 ? ids.length : i;
+};
+
+/** Поставить позицию в группу её единицы: после последней позиции той же или более ранней группы (без привязки — в конец). */
+export function placeLine(lines: LineForm[], line: LineForm, ids: string[]): LineForm[] {
+  const rest = lines.filter((l) => l.key !== line.key);
+  const rank = unitRank(ids, line.equipmentId);
+  let at = rest.length;
+  if (line.equipmentId !== null) {
+    at = 0;
+    rest.forEach((l, i) => {
+      if (unitRank(ids, l.equipmentId) <= rank) at = i + 1;
+    });
+  }
+  return [...rest.slice(0, at), line, ...rest.slice(at)];
+}
+
+/** Привязать позицию к единице (null — снять) и переставить её в группу единицы. */
+export function setLineUnit(f: QuoteForm, key: string, equipmentId: string | null): LineForm[] {
+  const line = f.lines.find((l) => l.key === key);
+  if (!line || line.equipmentId === equipmentId) return f.lines;
+  return placeLine(f.lines, { ...line, equipmentId }, f.equipmentIds);
+}
+
+/** Заголовки групп по оборудованию: перед позицией, где меняется единица, — если хоть одна позиция привязана. */
+export function unitHeads(lines: Pick<LineForm, "equipmentId">[]): boolean[] {
+  const any = lines.some((l) => l.equipmentId !== null);
+  return lines.map((l, i) => any && (i === 0 || l.equipmentId !== lines[i - 1].equipmentId));
+}
 
 /** Ставки расчёта из формы. */
 export function calcParams(f: QuoteForm) {
@@ -300,7 +373,8 @@ export function lossLines(calc: CalcResult): number[] {
 export function quoteBody(f: QuoteForm, seesCost: boolean, reason: string | null = null) {
   return {
     clientId: f.client?.id ?? null,
-    equipmentId: f.equipmentId,
+    equipmentId: f.equipmentIds[0] ?? null,
+    equipmentIds: f.equipmentIds,
     number: f.number.trim() || null,
     date: f.date,
     validUntil: f.validUntil,
@@ -334,6 +408,7 @@ export function quoteBody(f: QuoteForm, seesCost: boolean, reason: string | null
       costCurrency: l.costCurrency,
       marginPercent: seesCost ? parseNum(l.margin) : null,
       priceOverride: parseNum(l.price),
+      equipmentId: l.equipmentId,
     })),
   };
 }

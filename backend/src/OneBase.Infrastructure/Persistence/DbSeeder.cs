@@ -100,16 +100,7 @@ public static class DbSeeder
             }
         }
 
-        // Новые права существующих ролей (SystemRoles.Upgrades).
-        foreach (var (roleName, permission) in SystemRoles.Upgrades)
-        {
-            var role = db.Roles.Local.FirstOrDefault(r => r.Name == roleName)
-                       ?? await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.Name == roleName, cancellationToken);
-            if (role is not null && role.Permissions.All(p => p.Code != permission))
-            {
-                role.Permissions.Add(new RolePermission { Code = permission });
-            }
-        }
+        await ApplyRoleUpgradesAsync(db, cancellationToken);
 
         foreach (var agent in AgentCodes)
         {
@@ -186,6 +177,32 @@ public static class DbSeeder
     /// Справочники снабжения: центральный склад, настройки, недостающие категории (по коду; категория с таким же названием, добавленная вручную, не дублируется)
     /// и единицы измерения. Переименованные и отключённые категории не трогаются.
     /// </summary>
+    /// <summary>
+    /// Новые права существующих ролей (SystemRoles.Upgrades) — каждое к роли один раз (RoleUpgrades): право, снятое потом в редакторе ролей,
+    /// при следующем запуске не возвращается. Сохраняет вызывающий.
+    /// </summary>
+    public static async Task ApplyRoleUpgradesAsync(OneBaseDbContext db, CancellationToken cancellationToken)
+    {
+        var applied = (await db.RoleUpgrades.Select(u => new { u.RoleId, u.Permission }).ToListAsync(cancellationToken))
+            .Select(u => (u.RoleId, u.Permission)).ToHashSet();
+        foreach (var (roleName, permission) in SystemRoles.Upgrades)
+        {
+            var role = db.Roles.Local.FirstOrDefault(r => r.Name == roleName)
+                       ?? await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.Name == roleName, cancellationToken);
+            if (role is null || !applied.Add((role.Id, permission)))
+            {
+                continue;
+            }
+
+            if (role.Permissions.All(p => p.Code != permission))
+            {
+                role.Permissions.Add(new RolePermission { Code = permission });
+            }
+
+            db.RoleUpgrades.Add(new RoleUpgrade { RoleId = role.Id, Permission = permission });
+        }
+    }
+
     public static async Task SeedProcurementAsync(OneBaseDbContext db, CancellationToken ct)
     {
         var categories = await db.ProcurementCategories.Select(c => new { c.Code, c.Name }).ToListAsync(ct);
@@ -222,5 +239,10 @@ public static class DbSeeder
         }
 
         await db.SaveChangesAsync(ct);
+
+        // Настраиваемые закупки: виды документов, шаблоны оплаты, правило согласования, типы с процессами, уведомления о сроках — один раз.
+        var directorLimit = await db.ProcurementSettings.Select(s => (decimal?)s.DirectorLimit).FirstOrDefaultAsync(ct)
+            ?? OneBase.Domain.Procurement.ProcurementSettings.DefaultDirectorLimit;
+        await OneBase.Application.Procurement.Setup.ProcurementSetupDefaults.SeedAsync(db, directorLimit, ct);
     }
 }

@@ -307,6 +307,28 @@ public static class DependencyInjection
         services.AddScoped<OneBase.Application.Procurement.ProcurementTenderService>();
         services.AddScoped<OneBase.Application.Procurement.ProcurementArrivalService>();
         services.AddScoped<OneBase.Application.Procurement.ProcurementHomeService>();
+        // Настраиваемые закупки: универсальные процессы (версии, проверка схем) и «Настройки → Закупки».
+        services.AddScoped<OneBase.Application.Workflow.WorkflowDefinitionService>();
+        services.AddScoped<OneBase.Application.Procurement.Setup.ProcurementSetupService>();
+        // Исполнение процессов: движок и предметы (заявка на закупку); заявки по типам закупки и их этапы.
+        services.AddScoped<OneBase.Application.Workflow.WorkflowEngine>();
+        services.AddScoped<OneBase.Application.Procurement.Process.ProcurementPaymentSchedule>();
+        services.AddScoped<OneBase.Application.Workflow.IWorkflowTick>(sp => sp.GetRequiredService<OneBase.Application.Procurement.Process.ProcurementPaymentSchedule>());
+        // Уведомления и правила автоматизации закупок — после графика платежей (новые строки графика сразу видны правилам сроков).
+        services.AddScoped<OneBase.Application.Procurement.Process.ProcurementAutomation>();
+        services.AddScoped<OneBase.Application.Workflow.IWorkflowTick>(sp => sp.GetRequiredService<OneBase.Application.Procurement.Process.ProcurementAutomation>());
+        services.AddScoped<OneBase.Application.Procurement.Process.IProcurementServicePayment, OneBase.Application.Crm.ServiceProcurementPayment>();
+        services.AddScoped<OneBase.Application.Procurement.Process.ProcurementProcessSubject>();
+        services.AddScoped<OneBase.Application.Workflow.IWorkflowSubject>(sp => sp.GetRequiredService<OneBase.Application.Procurement.Process.ProcurementProcessSubject>());
+        services.AddScoped<OneBase.Application.Procurement.Process.ProcurementProcessService>();
+        services.AddScoped<OneBase.Application.Procurement.Process.ProcurementPaymentService>();
+        services.AddScoped<OneBase.Application.Procurement.IServiceSupplyProcess>(sp => sp.GetRequiredService<OneBase.Application.Procurement.Process.ProcurementProcessService>());
+        // Сроки этапов, ожидания и их уведомления — фоновый обработчик; в копии для проверки не запускается (пишет людям).
+        if (isolation.AllowOutbound<Workflow.WorkflowTimerWorker>("Процессы: сроки этапов и ожидания"))
+        {
+            services.AddHostedService<Workflow.WorkflowTimerWorker>();
+        }
+
         services.AddScoped<OneBase.Application.Sales.SalesProductPhotoService>();
         // Первичный набор фото товаров «Продаж» — в хранилище после запуска (раз на код товара); Sales:ProductPhotos:SeedOnStart=false — не ставить.
         // В копии для проверки не запускается: пишет в хранилище файлов.
@@ -346,6 +368,9 @@ public static class DependencyInjection
 
         // «Аналитик» (OneBase Intelligence): каталог базы, аналитический движок только на чтение, аналитика отделов, фоновые задачи.
         Analytik.AnalytikRegistration.AddAnalytik(services, config);
+
+        // «AI-финансист»: бот Telegram (Bot API) принимает финансовые документы сотрудников в личке и в группах юрлиц.
+        FinanceAgent.FinanceAgentRegistration.AddFinanceAgent(services, isolation);
 
         return services;
     }

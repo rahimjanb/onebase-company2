@@ -39,7 +39,8 @@ public sealed record ProcurementHomeRequests(
     int DepartmentToPickUp,
     int MineToPickUp,
     int? ToBuy,
-    decimal? ToBuyAmount);
+    decimal? ToBuyAmount,
+    int ProcessSteps = 0);
 
 /// <summary>
 /// Главная по ролям: ближайшие поставки (сколько всего, сегодня, просрочено), машины на приёмке, принято на склад за неделю (и на сколько),
@@ -170,6 +171,8 @@ public sealed class ProcurementHomeService(
             toBuyAmount = Math.Round(view.Requests.Sum(r => r.Total), 2);
         }
 
-        return new ProcurementHomeRequests(awaiting, approvals, departmentOpen, departmentPickUp, minePickUp, toBuy, toBuyAmount);
+        // Этапы процессов закупки, где сотрудник — исполнитель или согласующий («Мои этапы»).
+        var (_, steps) = await ProcurementRequestService.ProcessNavAsync(db, me, ct);
+        return new ProcurementHomeRequests(awaiting, approvals, departmentOpen, departmentPickUp, minePickUp, toBuy, toBuyAmount, steps);
     }
 }

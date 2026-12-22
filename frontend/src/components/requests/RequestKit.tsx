@@ -6,13 +6,17 @@ import {
   BadgeCheck,
   Ban,
   CircleCheckBig,
+  Cog,
+  Factory,
   FilePen,
   Flame,
   Hourglass,
   Landmark,
+  Layers,
   Minus,
   OctagonX,
   PackageOpen,
+  Puzzle,
   SearchCheck,
   Send,
   Truck,
@@ -60,15 +64,19 @@ export function RequestStatusPill({ status, className = "" }: { status: RequestS
   );
 }
 
-/** Метка «Закупка сырья» или «Запчасти для сервиса» (обычная заявка без метки). */
-export function RequestKindPill({ kind, className = "" }: { kind?: RequestKind; className?: string }) {
+/** Значок типа заявки (у обычной закупки значка нет). */
+export const requestKindIcon: Partial<Record<RequestKind, LucideIcon>> = { Equipment: Factory, Components: Puzzle, Parts: Cog, Raw: Wheat, Service: Wrench };
+
+/** Метка типа заявки: оборудование, комплектующие, запчасти, закупка сырья, запчасти для сервиса (обычная заявка без метки). */
+/** Вид заявки плашкой; label — название типа закупки (заявка по типу): вместо вида, с его значком. */
+export function RequestKindPill({ kind, label, className = "" }: { kind?: RequestKind; label?: string | null; className?: string }) {
   const t = useT();
-  if (kind !== "Raw" && kind !== "Service") return null;
-  const Icon = kind === "Raw" ? Wheat : Wrench;
+  const Icon = (kind ? requestKindIcon[kind] : undefined) ?? (label ? Layers : undefined);
+  if (!Icon || (!kind && !label)) return null;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-muted px-[7px] py-0.5 text-[11px] font-semibold leading-4 text-ink-2 ${className}`}>
-      <Icon className="size-[11px]" strokeWidth={2.25} aria-hidden />
-      {t(requestKindLabel[kind])}
+    <span className={`inline-flex max-w-full shrink-0 items-center gap-1 rounded-md bg-muted px-[7px] py-0.5 text-[11px] font-semibold leading-4 text-ink-2 ${className}`}>
+      <Icon className="size-[11px] shrink-0" strokeWidth={2.25} aria-hidden />
+      <span className="truncate">{label ?? t(requestKindLabel[kind!])}</span>
     </span>
   );
 }

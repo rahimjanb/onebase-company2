@@ -104,11 +104,41 @@ export type UsersView = {
   departments?: { id: string; code: string; name: string }[];
 };
 
+/**
+ * Редактор ролей («Настройки → Пользователи и роли → Роли», api/users/roles): роль — системная или своя; editable — у вас есть все её права
+ * (роль администратора не редактируется); deletable — без сотрудников и не системная; own — ваша роль (её права и отдел не меняются).
+ */
+export type RoleEditorRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  departmentId: string | null;
+  department: string | null;
+  system: boolean;
+  admin: boolean;
+  permissions: string[];
+  users: number;
+  usersInactive: number;
+  own: boolean;
+  editable: boolean;
+  deletable: boolean;
+  updatedAt: string | null;
+};
+
+export type RolesEditorView = {
+  roles: RoleEditorRow[];
+  /** Каталог прав; grantable — право есть у вас (выдать и снять можно только такие). */
+  permissions: { code: string; label: string; group: string; grantable: boolean }[];
+  groups: { key: string; title: string }[];
+  departments: { id: string; code: string; name: string }[];
+};
+
 /** Права разделов — их показываем галочками, а не в списке «роль также даёт» (права отделов и настроек — тоже галочками, из каталога). */
 export const sectionPermissions = new Set([
   "sales.read", "finance.read", "work.tasks", "files.read", "files.write", "files.read.all", "files.manage",
   "ai.agents.run", "ai.data.manage", "telegram.campaigns", "analytik.use", "analytik.manage", "crm.use", "crm.manage", "goods.read", "goods.manage", "goods.count",
   "service.use", "service.engineer", "service.manage", "service.cash", "finance.plan", "issues.use", "issues.manage",
+  "finagent.use", "finagent.approve", "finagent.manage",
 ]);
 
 /**

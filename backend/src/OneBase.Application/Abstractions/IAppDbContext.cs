@@ -120,6 +120,7 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Crm.CrmChange> CrmChanges { get; }
     DbSet<OneBase.Domain.Crm.CrmQuote> CrmQuotes { get; }
     DbSet<OneBase.Domain.Crm.CrmQuoteLine> CrmQuoteLines { get; }
+    DbSet<OneBase.Domain.Crm.CrmQuoteUnit> CrmQuoteUnits { get; }
     DbSet<OneBase.Domain.Crm.CrmQuoteSettings> CrmQuoteSettings { get; }
     DbSet<OneBase.Domain.Crm.CrmSheetImportRun> CrmSheetImportRuns { get; }
     DbSet<OneBase.Domain.Crm.CrmSheetImportLink> CrmSheetImportLinks { get; }
@@ -150,6 +151,23 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Crm.FinancePlannedPayment> FinancePlannedPayments { get; }
     DbSet<OneBase.Domain.Crm.FinanceBudgetLine> FinanceBudgetLines { get; }
     DbSet<OneBase.Domain.Crm.FinanceCashExpense> FinanceCashExpenses { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceLegalEntity> FinanceLegalEntities { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceLegalEntityAccess> FinanceLegalEntityAccess { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceAgentBot> FinanceAgentBots { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceAgentUser> FinanceAgentUsers { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceAgentGroup> FinanceAgentGroups { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceAgentGroupUser> FinanceAgentGroupUsers { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceAgentUpdate> FinanceAgentUpdates { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceAgentDocument> FinanceAgentDocuments { get; }
+    DbSet<OneBase.Domain.FinanceAgent.CashFlowItem> CashFlowItems { get; }
+    DbSet<OneBase.Domain.FinanceAgent.FinanceBankAccount> FinanceBankAccounts { get; }
+    DbSet<OneBase.Domain.FinanceAgent.CashFlowOperation> CashFlowOperations { get; }
+    DbSet<OneBase.Domain.FinanceAgent.CashFlowOperationChange> CashFlowOperationChanges { get; }
+    DbSet<OneBase.Domain.FinanceAgent.CashFlowImport> CashFlowImports { get; }
+    DbSet<OneBase.Domain.FinanceAgent.ClassificationRule> ClassificationRules { get; }
+    DbSet<OneBase.Domain.FinanceAgent.ClassificationRuleChange> ClassificationRuleChanges { get; }
+    DbSet<OneBase.Domain.FinanceAgent.PaymentMatch> PaymentMatches { get; }
+    DbSet<OneBase.Domain.FinanceAgent.CashFlowSettings> CashFlowSettings { get; }
     DbSet<OneBase.Domain.Work.WorkProjectMember> WorkProjectMembers { get; }
     DbSet<OneBase.Domain.Work.WorkDepartmentHead> WorkDepartmentHeads { get; }
     DbSet<OneBase.Domain.Work.WorkTaskSuggestion> WorkTaskSuggestions { get; }
@@ -197,6 +215,25 @@ public interface IAppDbContext
     DbSet<OneBase.Domain.Procurement.ProcurementOrderApproval> ProcurementOrderApprovals { get; }
     DbSet<OneBase.Domain.Procurement.ProcurementArrival> ProcurementArrivals { get; }
     DbSet<OneBase.Domain.Procurement.ProcurementArrivalLine> ProcurementArrivalLines { get; }
+    DbSet<OneBase.Domain.Procurement.ProcurementType> ProcurementTypes { get; }
+    DbSet<OneBase.Domain.Procurement.ProcurementPaymentTerm> ProcurementPaymentTerms { get; }
+    DbSet<OneBase.Domain.Procurement.ProcurementPaymentTermPart> ProcurementPaymentTermParts { get; }
+    DbSet<OneBase.Domain.Procurement.ProcurementApprovalRule> ProcurementApprovalRules { get; }
+    DbSet<OneBase.Domain.Procurement.ProcurementClientTerms> ProcurementClientTerms { get; }
+    DbSet<OneBase.Domain.Procurement.ProcurementDocumentType> ProcurementDocumentTypes { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowDefinition> WorkflowDefinitions { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowVersion> WorkflowVersions { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowRule> WorkflowRules { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowNotificationRule> WorkflowNotificationRules { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowHoliday> WorkflowHolidays { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowSettingChange> WorkflowSettingChanges { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowInstance> WorkflowInstances { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowStep> WorkflowSteps { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowAssignment> WorkflowAssignments { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowDecision> WorkflowDecisions { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowEvent> WorkflowEvents { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowTimer> WorkflowTimers { get; }
+    DbSet<OneBase.Domain.Workflow.WorkflowAutomationLog> WorkflowAutomationLogs { get; }
     DbSet<OneBase.Domain.Work.PushSubscription> PushSubscriptions { get; }
     DbSet<OneBase.Domain.Work.PushKeys> PushKeys { get; }
     DbSet<OneBase.Domain.Battle.BattleGoal> BattleGoals { get; }

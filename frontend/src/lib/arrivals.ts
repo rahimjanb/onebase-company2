@@ -261,6 +261,8 @@ export type HomeView = {
     mineToPickUp: number;
     toBuy: number | null;
     toBuyAmount: number | null;
+    /** Мои этапы процессов закупки (исполнитель или согласующий). */
+    processSteps?: number;
   };
 };
 

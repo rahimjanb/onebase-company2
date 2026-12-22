@@ -399,3 +399,15 @@ export function draftFromRow(sale: SaleRow, key: string): SaleDraft {
     reason: "",
   };
 }
+
+// ---------- Накладная ----------
+
+/** Имя файла накладной: «Накладная SL-2026-00012.xlsx»; знаки, недопустимые в имени файла, — пробелами. */
+export function waybillFileName(number: string): string {
+  const name = `Накладная ${number}`.replace(/[\\/:*?"<>|«»]/g, " ").replace(/\s+/g, " ").trim();
+  return `${name}.xlsx`;
+}
+
+/** Адрес накладной по продаже (Excel, бланк «Накладной лист»): имя файла — в пути, чтобы его взяли iOS и браузеры. */
+export const waybillPath = (saleDocumentId: string, number: string) =>
+  `/bff/api/crm/sale-documents/${encodeURIComponent(saleDocumentId)}/waybill/${encodeURIComponent(waybillFileName(number))}`;

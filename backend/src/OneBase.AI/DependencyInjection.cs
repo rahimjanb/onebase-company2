@@ -158,7 +158,7 @@ public static class DependencyInjection
         services.AddScoped<ITool, GetExportSalesTool>();
         services.AddScoped<ITool, GetDealerPnlTool>();
         services.AddScoped<ITool, GetInventoryTool>();
-        // Снабжение: 12 инструментов только для чтения с правами и областью видимости пользователя.
+        // Снабжение: 14 инструментов только для чтения с правами и областью видимости пользователя.
         services.AddScoped<ITool, GetProcurementOverviewTool>();
         services.AddScoped<ITool, GetPurchaseRequestsTool>();
         services.AddScoped<ITool, GetPendingApprovalsTool>();
@@ -171,6 +171,9 @@ public static class DependencyInjection
         services.AddScoped<ITool, GetProcurementEmployeeKpiTool>();
         services.AddScoped<ITool, GetLowStockItemsTool>();
         services.AddScoped<ITool, GetPurchasePriceHistoryTool>();
+        // Настраиваемые закупки (процессы по типам): ход заявки и платежи — только чтение.
+        services.AddScoped<ITool, GetProcurementProcessTool>();
+        services.AddScoped<ITool, GetProcurementPaymentsTool>();
         services.AddScoped<ITool, GetStockReloadTool>();
         services.AddScoped<ITool, GetOutstockTool>();
         services.AddScoped<ITool, GetDepartmentTasksTool>();

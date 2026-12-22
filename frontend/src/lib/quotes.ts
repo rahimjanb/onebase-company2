@@ -62,6 +62,8 @@ export type QuoteLine = {
   profit?: number | null;
   /** Без права видеть себестоимость: нижняя граница цены — цена с маржой КП. */
   priceFloor?: number | null;
+  /** Для какой единицы оборудования клиента позиция; null — без привязки. */
+  equipmentId?: string | null;
 };
 
 export type ChangeRow = { id: string; at: string; actor: Ref | null; entity: string; entityId: string; action: string; reason: string; before: string | null; after: string | null };
@@ -73,6 +75,7 @@ export type Quote = {
   validUntil: string;
   status: QuoteStatus;
   client: Ref;
+  /** Первая единица оборудования КП (для прежних клиентов API); все единицы — units. */
   equipmentId: string | null;
   buyerName: string;
   buyerCity: string | null;
@@ -115,6 +118,8 @@ export type Quote = {
   seesCost?: boolean;
   profit?: number | null;
   markup?: number | null;
+  /** Оборудование клиента, для которого КП, — по порядку выбора. */
+  units?: QuoteEquipment[] | null;
 };
 
 export type QuoteRow = {
@@ -131,8 +136,38 @@ export type QuoteRow = {
   expired: boolean;
 };
 
-/** Оборудование клиента: text — «Производитель Модель, S/N …»; label — «Модель · S/N …» для выбора; print — «тип модель» в «Оборудование в КП». */
-export type QuoteEquipment = { id: string; text: string; warrantyUntil: string | null; label?: string | null; print?: string | null };
+/**
+ * Оборудование клиента: text — «Производитель Модель, S/N …»; label — «Модель · S/N …» для выбора; print — «тип модель» в «Оборудование в КП»;
+ * serial — серийный номер; inUse — в работе у клиента.
+ */
+export type QuoteEquipment = {
+  id: string;
+  text: string;
+  warrantyUntil: string | null;
+  label?: string | null;
+  print?: string | null;
+  serial?: string | null;
+  inUse?: boolean;
+};
+
+/** История КП по единице оборудования (карточка клиента): КП для неё, кроме отменённых, — её позиции и для каких ещё единиц КП. */
+export type EquipmentQuotes = { equipment: QuoteEquipment; client: Ref; quotes: EquipmentQuote[] };
+
+export type EquipmentQuote = {
+  id: string;
+  number: string;
+  date: string;
+  status: QuoteStatus;
+  expired: boolean;
+  /** Итог КП с НДС. */
+  total: number;
+  /** Позиции для этой единицы: сумма без НДС. */
+  amount: number;
+  /** Позиций в КП всего. */
+  lines: number;
+  items: { article: string | null; name: string; quantity: number; unit: string; price: number; amount: number }[];
+  others: string[];
+};
 
 /** Карточка клиента в КП. */
 export type QuoteClientCard = {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Bot, Building2, DatabaseZap, FileSpreadsheet, Plug, ScrollText, Send, Sparkle, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, Bot, Building2, DatabaseZap, FileSpreadsheet, Plug, ScrollText, Send, ShoppingCart, Sparkle, TrendingUp, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
 import { getT } from "@/i18n/server";
@@ -83,6 +83,13 @@ const sections: { href: string | null; icon: typeof Users; title: string; text: 
     title: "Отделы",
     text: "Шесть отделов компании: руководители и настройки каждого отдела — у снабжения маршрут согласования заявок и лимит без директора.",
     permission: ["users.manage", "procurement.settings"],
+  },
+  {
+    href: "/settings/procurement",
+    icon: ShoppingCart,
+    title: "Закупки",
+    text: "Типы закупок и их процессы в конструкторе, правила согласования, условия оплаты, клиенты и поставщики, документы, календарь и история изменений.",
+    permission: ["procurement.workflow", "procurement.terms", "procurement.settings"],
   },
   { href: null, icon: Bot, title: "Доступ AI-агентов", text: "Какие инструменты разрешены каждому AI-сотруднику.", permission: "ai.settings.manage" },
 ];

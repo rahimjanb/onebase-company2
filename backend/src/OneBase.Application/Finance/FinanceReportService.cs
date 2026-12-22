@@ -78,7 +78,7 @@ public sealed class FinanceReportService(IAppDbContext db, IOneCSettingsStore se
                 .Where(x => !x.IsDeleted && (q == "" || x.Name.ToLower().Contains(lower) || x.Inn == q || x.Code == q))
                 .OrderBy(x => x.Name).Take(limit).Select(x => new FinanceDimension(kind, x.SourceEntityId, x.Name)).ToListAsync(ct),
             "item" => await db.OneCItems.AsNoTracking()
-                .Where(x => !x.IsDeleted && !x.IsGroup && (q == "" || x.Name.ToLower().Contains(lower) || x.Code == q || x.Article == q))
+                .Where(x => x.SourceSystem == OneCEntityTypes.SourceSystem && !x.IsDeleted && !x.IsGroup && (q == "" || x.Name.ToLower().Contains(lower) || x.Code == q || x.Article == q))
                 .OrderBy(x => x.Name).Take(limit).Select(x => new FinanceDimension(kind, x.SourceEntityId, x.Name)).ToListAsync(ct),
             OneCEntityTypes.Warehouse or OneCEntityTypes.Department => await db.OneCReferences.AsNoTracking()
                 .Where(x => !x.IsDeleted && x.SourceEntityType == kind && !x.IsGroup && (q == "" || x.Name.ToLower().Contains(lower)))
@@ -103,9 +103,13 @@ public sealed class FinanceReportService(IAppDbContext db, IOneCSettingsStore se
             && (f.WarehouseId == null || d.WarehouseSourceId == f.WarehouseId || d.Lines.Any(l => l.WarehouseSourceId == f.WarehouseId))
             && (f.ItemId == null || d.Lines.Any(l => l.ItemSourceId == f.ItemId)));
 
-    /// <summary>Строки ведомости с отбором по организации, контрагенту, номенклатуре и складу (подразделения в ведомости нет).</summary>
+    /// <summary>
+    /// Строки ведомости 1С с отбором по организации, контрагенту, номенклатуре и складу (подразделения в ведомости нет). Остатки склада из файла
+    /// («Товары», пока 1С не подключена) — не ведомость 1С: в отчёты не попадают.
+    /// </summary>
     private IQueryable<OneCBalance> Balances(FinanceFilter f) =>
-        db.OneCBalances.AsNoTracking().Where(b => !b.IsDeleted && (f.OrganizationId == null || b.SourceOrganizationId == f.OrganizationId)
+        db.OneCBalances.AsNoTracking().Where(b => b.SourceSystem == OneCEntityTypes.SourceSystem && !b.IsDeleted
+            && (f.OrganizationId == null || b.SourceOrganizationId == f.OrganizationId)
             && (f.CounterpartyId == null || b.CounterpartyId == f.CounterpartyId)
             && (f.ItemId == null || b.ItemId == f.ItemId)
             && (f.WarehouseId == null || b.WarehouseId == f.WarehouseId));

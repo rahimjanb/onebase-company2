@@ -386,6 +386,7 @@ public sealed partial class CrmService
         if (part.RequestItemId is { } requestItem)
         {
             await procurementRequests.ReleaseServiceItemsAsync([requestItem], ctx.UserId, $"Сервисная заявка №{t.Number}: {reason}", ct);
+            await supplyProcess.CloseAsync(await RequestsOfItemsAsync([requestItem], ct), ctx.UserId, $"сервисная заявка №{t.Number}: {reason}", ct);
         }
 
         if (part.IssuedQty > 0)
@@ -432,7 +433,14 @@ public sealed partial class CrmService
         var quoteFirst = t.Warranty == false && !ServiceFlow.Orderable(await serviceSync.FactsAsync(t, ct));
         var (request, items) = await procurementRequests.CreateServiceRequestAsync(new ServiceSupplyRequest(ctx.UserId, t.Id, t.Number, client,
             Enum.Parse<ProcurementPriority>(t.Priority.ToString()), t.DueDate, input.ClientKey,
-            lines.Select(l => new ServiceSupplyLine(l.ItemId!.Value, l.Quantity, l.UnitCost, null)).ToList(), quoteFirst), ct);
+            lines.Select(l => new ServiceSupplyLine(l.ItemId!.Value, l.Quantity, l.UnitCost, null)).ToList(), quoteFirst, t.ClientId, t.EquipmentId,
+            t.Warranty == true), ct);
+        if (request.TypeId is not null)
+        {
+            // Тип для запчастей сервиса выбран в настройках закупок: склад, предоплата по КП, согласование и заказ — процессом типа.
+            await supplyProcess.StartAsync(request, ctx.UserId, ct);
+        }
+
         for (var i = 0; i < lines.Count; i++)
         {
             lines[i].RequestItemId = items[i].Id;
@@ -836,6 +844,7 @@ public sealed partial class CrmService
 
         var sent = parts.Where(p => p.RequestItemId is not null).Select(p => p.RequestItemId!.Value).ToList();
         await procurementRequests.ReleaseServiceItemsAsync(sent, ctx.UserId, $"Сервисная заявка №{t.Number} отменена: {reason}", ct);
+        await supplyProcess.CloseAsync(await RequestsOfItemsAsync(sent, ct), ctx.UserId, $"сервисная заявка №{t.Number} отменена: {reason}", ct);
         foreach (var part in parts)
         {
             part.CancelledAt = ServiceNow;
@@ -893,4 +902,9 @@ public sealed partial class CrmService
         await db.SaveChangesAsync(ct);
         return true;
     });
+
+    /// <summary>Заявки снабжения позиций (с учётом загруженных в операцию).</summary>
+    private async Task<List<Guid>> RequestsOfItemsAsync(IReadOnlyCollection<Guid> requestItemIds, CancellationToken ct) =>
+        (await db.ProcurementRequestItems.AsNoTracking().Where(i => requestItemIds.Contains(i.Id)).Select(i => i.RequestId).ToListAsync(ct))
+        .Concat(db.ProcurementRequestItems.Local.Where(i => requestItemIds.Contains(i.Id)).Select(i => i.RequestId)).Distinct().ToList();
 }

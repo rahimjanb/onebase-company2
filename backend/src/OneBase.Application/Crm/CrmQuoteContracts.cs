@@ -3,7 +3,8 @@ namespace OneBase.Application.Crm;
 /// <summary>
 /// Строка КП из формы. Source: Stock (со склада), Order (под заказ), Manual (услуга, работа). Валюта закупки: UZS, EUR, USD. MarginPercent —
 /// маржа строки (null — маржа КП), PriceOverride — цена вручную (тогда маржа считается от цены). Id — строка сохранённого КП: у того, кто не
-/// видит себестоимость, закупка и маржа строки не приходят с формы и берутся из сохранённой строки.
+/// видит себестоимость, закупка и маржа строки не приходят с формы и берутся из сохранённой строки. EquipmentId — для какой единицы
+/// оборудования клиента позиция (null — без привязки); единица сама добавляется в оборудование КП.
 /// </summary>
 public sealed record CrmQuoteLineInput(
     Guid? ItemId,
@@ -16,11 +17,13 @@ public sealed record CrmQuoteLineInput(
     string? CostCurrency,
     decimal? MarginPercent,
     decimal? PriceOverride,
-    Guid? Id = null);
+    Guid? Id = null,
+    Guid? EquipmentId = null);
 
 /// <summary>
 /// КП из формы. Number пусто — следующий за день («ДД/ММ-N»). Reason — обязательна при правке выставленного КП. Warranty и Remark —
-/// гарантия и примечание для клиента (печатаются в «Условиях»); Notes — заметка для своих (не печатается).
+/// гарантия и примечание для клиента (печатаются в «Условиях»); Notes — заметка для своих (не печатается). EquipmentIds — единицы
+/// оборудования клиента, для которых КП, по порядку (null — прежняя форма: одна единица EquipmentId).
 /// </summary>
 public sealed record CrmQuoteInput(
     Guid? ClientId,
@@ -46,7 +49,8 @@ public sealed record CrmQuoteInput(
     IReadOnlyList<CrmQuoteLineInput>? Lines,
     string? Reason = null,
     string? Warranty = null,
-    string? Remark = null);
+    string? Remark = null,
+    IReadOnlyList<Guid>? EquipmentIds = null);
 
 /// <summary>Смена статуса: Sent (выставлено), Accepted, Rejected, Draft (вернуть в черновик); Reason — для отказа и возврата.</summary>
 public sealed record CrmQuoteStatusInput(string? Status, string? Reason);
@@ -128,7 +132,8 @@ public sealed record CrmQuoteLineView(
     decimal Amount,
     decimal? Margin,
     decimal? Profit = null,
-    decimal? PriceFloor = null);
+    decimal? PriceFloor = null,
+    Guid? EquipmentId = null);
 
 public sealed record CrmQuoteView(
     Guid Id,
@@ -175,7 +180,8 @@ public sealed record CrmQuoteView(
     CrmRef? ServiceTicket = null,
     bool SeesCost = true,
     decimal? Profit = null,
-    decimal? Markup = null);
+    decimal? Markup = null,
+    IReadOnlyList<CrmQuoteEquipment>? Units = null);
 
 public sealed record CrmQuoteRow(
     Guid Id,
@@ -192,13 +198,37 @@ public sealed record CrmQuoteRow(
 
 public sealed record CrmQuotePage(IReadOnlyList<CrmQuoteRow> Items, int Total, int Page, int PageSize);
 
-public sealed record CrmQuoteSearch(string? Query, Guid? ClientId, string? Status, Guid? ManagerId, bool Mine, DateOnly? From, DateOnly? To, int Page, int PageSize);
+/// <summary>Отбор КП; EquipmentId — КП для этой единицы оборудования (в оборудовании КП или в строке).</summary>
+public sealed record CrmQuoteSearch(string? Query, Guid? ClientId, string? Status, Guid? ManagerId, bool Mine, DateOnly? From, DateOnly? To, int Page, int PageSize,
+    Guid? EquipmentId = null);
 
 /// <summary>
 /// Оборудование клиента для КП: id и строка «Производитель Модель, S/N …»; Label — для выбора («Модель · S/N …»), Print — что подставить в
-/// «Оборудование в КП»: тип из каталога моделей и модель («Вакуумный куттер REX RVF 760»).
+/// «Оборудование в КП»: тип из каталога моделей и модель («Вакуумный куттер REX RVF 760»); Serial — серийный номер; InUse — в работе у клиента.
 /// </summary>
-public sealed record CrmQuoteEquipment(Guid Id, string Text, DateOnly? WarrantyUntil, string? Label = null, string? Print = null);
+public sealed record CrmQuoteEquipment(Guid Id, string Text, DateOnly? WarrantyUntil, string? Label = null, string? Print = null, string? Serial = null,
+    bool InUse = true);
+
+/// <summary>История КП по единице оборудования: единица, клиент и КП для неё (кроме отменённых), новые — выше.</summary>
+public sealed record CrmEquipmentQuotes(CrmQuoteEquipment Equipment, CrmRef Client, IReadOnlyList<CrmEquipmentQuote> Quotes);
+
+/// <summary>
+/// КП в истории единицы: номер, дата, статус, итог КП с НДС; позиции, привязанные к единице, и их сумма без НДС; сколько позиций в КП всего
+/// и для каких ещё единиц оно.
+/// </summary>
+public sealed record CrmEquipmentQuote(
+    Guid Id,
+    string Number,
+    DateOnly Date,
+    string Status,
+    bool Expired,
+    decimal Total,
+    decimal Amount,
+    int Lines,
+    IReadOnlyList<CrmEquipmentQuoteLine> Items,
+    IReadOnlyList<string> Others);
+
+public sealed record CrmEquipmentQuoteLine(string? Article, string Name, decimal Quantity, string Unit, decimal Price, decimal Amount);
 
 /// <summary>Заготовка нового КП: следующий номер, срок действия, покупатель, оборудование клиента, параметры по умолчанию и курсы.</summary>
 public sealed record CrmQuoteDraft(

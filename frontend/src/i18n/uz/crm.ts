@@ -717,6 +717,11 @@ const dict: Dict = {
   "Сохранить отгрузку": "Jo'natmani saqlash",
   "Отгрузка сохранена · {n} {positions} на {amount} сум": "Jo'natma saqlandi · {n} {positions}, {amount} so'm",
   "Отгрузка отменена": "Jo'natma bekor qilindi",
+
+  // Накладная по продаже
+  "Скачать накладную": "Yuk xatini yuklab olish",
+  "Скачать накладную {number}": "{number} yuk xatini yuklab olish",
+  "Продажа отменена — накладная по ней не формируется.": "Sotuv bekor qilingan — unga yuk xati tuzilmaydi.",
 };
 
 export default dict;

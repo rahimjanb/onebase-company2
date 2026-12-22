@@ -71,7 +71,12 @@ internal static class FinancePlanModel
 
         b.Entity<FinancePlannedPayment>(e =>
         {
-            e.ToTable("PlannedPayments", Schema, t => t.HasCheckConstraint("CK_FinancePlannedPayments_Amount", "\"Amount\" > 0"));
+            e.ToTable("PlannedPayments", Schema, t =>
+            {
+                t.HasCheckConstraint("CK_FinancePlannedPayments_Amount", "\"Amount\" > 0");
+                // Сверка с оплатами (ДДС): закрыто не больше суммы платежа — даже если сумму поменяют в другом месте.
+                t.HasCheckConstraint("CK_FinancePlannedPayments_Matched", "\"MatchedAmount\" >= 0 AND \"MatchedAmount\" <= \"Amount\"");
+            });
             e.HasKey(x => x.Id).HasName("PK_FinancePlannedPayments");
             e.Property(x => x.Flow).HasConversion<string>().HasMaxLength(8);
             e.Property(x => x.Category).HasConversion<string>().HasMaxLength(16);
@@ -92,6 +97,22 @@ internal static class FinancePlanModel
                 .HasDatabaseName("IX_FinancePlannedPayments_CreatedById_ClientKey");
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_FinancePlannedPayments_Users_CreatedById");
+            // ДДС: юрлицо, статья, ИНН контрагента обязательства и закрытая оплатами сумма.
+            e.Property(x => x.CounterpartyInn).HasMaxLength(20);
+            e.Property(x => x.MatchedAmount).HasPrecision(18, 2);
+            e.HasIndex(x => x.LegalEntityId).HasDatabaseName("IX_FinancePlannedPayments_LegalEntityId");
+            e.HasIndex(x => x.CashFlowItemId).HasDatabaseName("IX_FinancePlannedPayments_CashFlowItemId");
+            e.HasOne(x => x.LegalEntity).WithMany().HasForeignKey(x => x.LegalEntityId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_FinancePlannedPayments_LegalEntities_LegalEntityId");
+            e.HasOne(x => x.CashFlowItem).WithMany().HasForeignKey(x => x.CashFlowItemId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_FinancePlannedPayments_CashFlowItems_CashFlowItemId");
+            // График платежей заявки на закупку: ссылка на заявку и ключ части графика (повтор не дублирует строки).
+            e.Property(x => x.ScheduleKey).HasMaxLength(100);
+            e.HasIndex(x => x.ProcurementRequestId).HasFilter("\"ProcurementRequestId\" IS NOT NULL")
+                .HasDatabaseName("IX_FinancePlannedPayments_ProcurementRequestId");
+            e.HasIndex(x => x.ScheduleKey).IsUnique().HasFilter("\"ScheduleKey\" IS NOT NULL").HasDatabaseName("UX_FinancePlannedPayments_ScheduleKey");
+            e.HasOne<OneBase.Domain.Procurement.ProcurementRequest>().WithMany().HasForeignKey(x => x.ProcurementRequestId).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_FinancePlannedPayments_Requests_ProcurementRequestId");
         });
 
         b.Entity<FinanceBudgetLine>(e =>

@@ -242,7 +242,7 @@ internal sealed class GetProcurementOverviewTool(
             Stock = stockSummary is { } s ? new { s.Items, BelowMinimum = s.Low, Empty = s.Empty, s.WithReserve, RequestsToIssue = s.ToIssueRequests } : null,
             Kpi = kpi,
             Signals = signals,
-            Note = "Суммы — сумы с НДС. Оплаты поставщикам появятся с модулем «Финансы». Разделы, которых нет в результате, пользователю не открыты.",
+            Note = "Суммы — сумы с НДС. Ход заявок по процессам — get_procurement_process, платежи — get_procurement_payments. Разделы, которых нет в результате, пользователю не открыты.",
         }, [.. sources]);
     }
 }

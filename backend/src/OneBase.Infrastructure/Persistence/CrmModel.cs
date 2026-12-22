@@ -266,6 +266,15 @@ internal static class CrmModel
             e.HasOne<CrmServiceTicket>().WithMany().HasForeignKey(x => x.ServiceTicketId).OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_CrmQuotes_ServiceTickets_ServiceTicketId");
             e.HasMany(x => x.Lines).WithOne(x => x.Quote).HasForeignKey(x => x.QuoteId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmQuoteLines_Quotes_QuoteId");
+            e.HasMany(x => x.Units).WithOne(x => x.Quote).HasForeignKey(x => x.QuoteId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmQuoteEquipment_Quotes_QuoteId");
+        });
+
+        b.Entity<CrmQuoteUnit>(e =>
+        {
+            e.ToTable("QuoteEquipment", Schema);
+            e.HasKey(x => new { x.QuoteId, x.EquipmentId }).HasName("PK_CrmQuoteEquipment");
+            e.HasIndex(x => x.EquipmentId).HasDatabaseName("IX_CrmQuoteEquipment_EquipmentId");
+            e.HasOne(x => x.Equipment).WithMany().HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmQuoteEquipment_Equipment_EquipmentId");
         });
 
         b.Entity<CrmQuoteLine>(e =>
@@ -294,6 +303,8 @@ internal static class CrmModel
                 .HasConstraintName("FK_CrmQuoteLines_ServiceParts_ServicePartId");
             e.HasOne<CrmServiceVisit>().WithMany().HasForeignKey(x => x.ServiceVisitId).OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_CrmQuoteLines_ServiceVisits_ServiceVisitId");
+            e.HasIndex(x => x.EquipmentId).HasDatabaseName("IX_CrmQuoteLines_EquipmentId");
+            e.HasOne(x => x.Equipment).WithMany().HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuoteLines_Equipment_EquipmentId");
         });
 
         b.Entity<CrmQuoteSettings>(e =>

@@ -112,12 +112,12 @@ public sealed class OneCAdminService(IAppDbContext db, IOneCSettingsStore settin
         await db.OneCAccounts.CountAsync(x => !x.IsDeleted, ct),
         await db.OneCCounterparties.CountAsync(x => !x.IsDeleted, ct),
         await db.OneCContracts.CountAsync(x => !x.IsDeleted, ct),
-        await db.OneCItems.CountAsync(x => !x.IsDeleted, ct),
+        await db.OneCItems.CountAsync(x => !x.IsDeleted && x.SourceSystem == OneCEntityTypes.SourceSystem, ct),
         await db.OneCReferences.CountAsync(x => !x.IsDeleted, ct),
         await db.OneCExchangeRates.CountAsync(x => !x.IsDeleted, ct),
         await db.OneCDocuments.CountAsync(x => !x.IsDeleted, ct),
         await db.OneCEntries.CountAsync(x => !x.IsDeleted, ct),
-        await db.OneCBalances.CountAsync(x => !x.IsDeleted, ct),
+        await db.OneCBalances.CountAsync(x => !x.IsDeleted && x.SourceSystem == OneCEntityTypes.SourceSystem, ct),
         await db.OneCChanges.CountAsync(ct));
 
     /// <summary>Команда службе. Такая же команда, ещё не забранная службой, не дублируется.</summary>
@@ -343,11 +343,12 @@ public sealed class OneCAdminService(IAppDbContext db, IOneCSettingsStore settin
         removed += await db.OneCDocumentLines.ExecuteDeleteAsync(ct);
         removed += await db.OneCDocuments.ExecuteDeleteAsync(ct);
         removed += await db.OneCEntries.ExecuteDeleteAsync(ct);
-        removed += await db.OneCBalances.ExecuteDeleteAsync(ct);
+        // Остатки и номенклатура из файла («Товары», источник file) — не данные базы 1С: при смене базы остаются.
+        removed += await db.OneCBalances.Where(x => x.SourceSystem == OneCEntityTypes.SourceSystem).ExecuteDeleteAsync(ct);
         removed += await db.OneCExchangeRates.ExecuteDeleteAsync(ct);
         removed += await db.OneCContracts.ExecuteDeleteAsync(ct);
         removed += await db.OneCCounterparties.ExecuteDeleteAsync(ct);
-        removed += await db.OneCItems.ExecuteDeleteAsync(ct);
+        removed += await db.OneCItems.Where(x => x.SourceSystem == OneCEntityTypes.SourceSystem).ExecuteDeleteAsync(ct);
         removed += await db.OneCReferences.ExecuteDeleteAsync(ct);
         removed += await db.OneCAccounts.ExecuteDeleteAsync(ct);
         removed += await db.OneCCurrencies.ExecuteDeleteAsync(ct);

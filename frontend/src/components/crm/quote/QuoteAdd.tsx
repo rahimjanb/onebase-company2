@@ -5,7 +5,7 @@ import { BookOpen, Loader2, Search } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import type { StockItem } from "@/lib/crm";
-import { groupedText, numText, parseNum, type LineForm } from "@/lib/quote-form";
+import { groupedText, numText, parseNum, setLineUnit, unitLabel, type LineForm } from "@/lib/quote-form";
 import { currencies, qtyText, type Currency, type LineSource, type QuoteCatalogItem } from "@/lib/quotes";
 import { Chips, field, Field, focusRing, KpSheet, money, NumInput, primaryButton, secondaryButton, SourceChip, Suffixed, useQuote } from "./ui";
 
@@ -14,16 +14,51 @@ const currencySign: Record<Currency, string> = { UZS: "сум", EUR: "€", USD:
 /**
  * Шторки добавления: «Со склада» — поиск товара с остатком и себестоимостью; «Под заказ» — каталог (оборудование, запчасти, справочник
  * закупок) или своя строка с закупкой и валютой; «Услуга» — себестоимость вручную. Без права «себестоимость» — вместо закупки цена клиенту.
+ * Если в КП выбрано оборудование клиента — сверху «Для оборудования»: к какой единице привязать позицию (выбор запоминается).
  */
-export function AddSheet({ source, onClose, onAdd }: { source: LineSource | null; onClose: () => void; onAdd: (source: LineSource, patch: Partial<LineForm>) => void }) {
+export function AddSheet({
+  source,
+  onClose,
+  onAdd,
+  unit,
+  onUnit,
+}: {
+  source: LineSource | null;
+  onClose: () => void;
+  onAdd: (source: LineSource, patch: Partial<LineForm>) => void;
+  unit: string | null;
+  onUnit: (id: string | null) => void;
+}) {
   const t = useT();
   const title = source === "Stock" ? t("Позиция со склада") : source === "Order" ? t("Позиция под заказ") : t("Работа или услуга");
   return (
     <KpSheet open={source !== null} onClose={onClose} title={title} size="md">
-      {source === "Stock" && <StockSearch onPick={(patch) => onAdd("Stock", patch)} />}
-      {source === "Order" && <OrderForm onAdd={(patch) => onAdd("Order", patch)} />}
-      {source === "Manual" && <ServiceForm onAdd={(patch) => onAdd("Manual", patch)} />}
+      <div className="space-y-4">
+        <UnitPicker value={unit} onChange={onUnit} />
+        {source === "Stock" && <StockSearch onPick={(patch) => onAdd("Stock", patch)} />}
+        {source === "Order" && <OrderForm onAdd={(patch) => onAdd("Order", patch)} />}
+        {source === "Manual" && <ServiceForm onAdd={(patch) => onAdd("Manual", patch)} />}
+      </div>
     </KpSheet>
+  );
+}
+
+/** «Для оборудования»: единицы КП по порядку и «Без привязки»; без выбранного в КП оборудования — не показывается. */
+function UnitPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const t = useT();
+  const { form, equipment, editable, locked } = useQuote();
+  if (form.equipmentIds.length === 0) return null;
+  const items = [
+    ...form.equipmentIds.map((id) => {
+      const unit = equipment.find((e) => e.id === id);
+      return { value: id, label: unit ? unitLabel(unit) : t("Оборудование") };
+    }),
+    { value: "", label: t("Без привязки") },
+  ];
+  return (
+    <Field label={t("Для оборудования")} hint={locked ? t("КП по сервисной заявке — для оборудования заявки") : undefined}>
+      <Chips label={t("Для оборудования")} value={value ?? ""} onChange={(v) => onChange(v || null)} items={items} disabled={!editable || locked} />
+    </Field>
   );
 }
 
@@ -320,7 +355,7 @@ function ServiceForm({ onAdd }: { onAdd: (patch: Partial<LineForm>) => void }) {
 /** Шторка позиции: наименование, артикул, единица, источник, закупка и валюта (видит себестоимость); правки — сразу в форме. */
 export function LineSheet({ lineKey, onClose }: { lineKey: string | null; onClose: () => void }) {
   const t = useT();
-  const { form, setLine, editable, locked, seesCost, calc } = useQuote();
+  const { form, set, setLine, editable, locked, seesCost, calc } = useQuote();
   const index = form.lines.findIndex((l) => l.key === lineKey);
   const line = index >= 0 ? form.lines[index] : null;
   const ids = { name: useId(), article: useId(), unit: useId(), cost: useId() };
@@ -339,6 +374,7 @@ export function LineSheet({ lineKey, onClose }: { lineKey: string | null; onClos
       }>
       {line && (
         <div className="space-y-4">
+          <UnitPicker value={line.equipmentId} onChange={(id) => set({ lines: setLineUnit(form, line.key, id) })} />
           <Field label={t("Наименование")} htmlFor={ids.name}>
             <input id={ids.name} value={line.name} onChange={(e) => setLine(line.key, { name: e.target.value })} className={field} maxLength={500}
               disabled={!editable || locked} />

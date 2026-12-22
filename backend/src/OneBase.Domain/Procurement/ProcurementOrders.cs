@@ -37,6 +37,24 @@ public class ProcurementSupplier : Entity
     /// <summary>Обычный срок поставки, дней.</summary>
     public int? LeadTimeDays { get; set; }
 
+    /// <summary>Условия оплаты поставщику (шаблон) — главнее условий типа закупки; null — по типу закупки. PaymentTerms — примечание текстом.</summary>
+    public Guid? PaymentTermId { get; set; }
+
+    /// <summary>Валюта расчётов с поставщиком (UZS, USD, EUR …); null — не задана.</summary>
+    public string? Currency { get; set; }
+
+    /// <summary>Минимальная сумма заказа у поставщика (в его валюте); null — без ограничения.</summary>
+    public decimal? MinOrderAmount { get; set; }
+
+    /// <summary>Условия доставки (самовывоз, до склада, Incoterms …).</summary>
+    public string? DeliveryTerms { get; set; }
+
+    /// <summary>Ответственный менеджер снабжения по поставщику.</summary>
+    public Guid? ManagerId { get; set; }
+
+    /// <summary>Индивидуальные договорённости.</summary>
+    public string? Agreements { get; set; }
+
     /// <summary>Что поставляет: товары и сырьё, по строке на позицию (ищется в реестре).</summary>
     public string? Products { get; set; }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, CalendarClock, ClipboardCheck, Gavel, PackageCheck, PackageOpen, ShoppingBag, TriangleAlert, Truck } from "lucide-react";
+import { ArrowRight, CalendarClock, ClipboardCheck, Gavel, PackageCheck, PackageOpen, ShoppingBag, TriangleAlert, Truck, Workflow } from "lucide-react";
 import { ArrivalSheet } from "@/components/procurement/ArrivalSheet";
 import { ArrivalItem, ExpectedCard } from "@/components/procurement/ArrivalsView";
 import { useT } from "@/i18n/client";
@@ -61,6 +61,8 @@ function stats(h: HomeView, t: ReturnType<typeof useT>): Stat[] {
   const add = (s: Stat) => !list.some((x) => x.key === s.key) && list.push(s);
   if (h.requests.awaitingMe > 0 || r.analyst || r.head)
     add({ key: "approvals", label: "Ждут вашего согласования", value: String(h.requests.awaitingMe), href: "/requests/approvals", tone: "accent", icon: Gavel });
+  if ((h.requests.processSteps ?? 0) > 0)
+    add({ key: "steps", label: "Мои этапы закупок", value: String(h.requests.processSteps), href: "/requests/steps", tone: "accent", icon: Workflow });
   if (r.warehouse) {
     add({
       key: "trucks",

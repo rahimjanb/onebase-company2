@@ -47,6 +47,9 @@ import {
   Ship,
   Boxes,
   Gauge,
+  ReceiptText,
+  Bot,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { activeSalesTab, salesTabs } from "@/components/sales/tabs";
@@ -66,6 +69,8 @@ export type SectionTab = {
   headsOnly?: boolean;
   /** Только роли «Директор» (Согласования) — признак из /api/procurement/nav, не право. */
   approverOnly?: boolean;
+  /** Только когда настроены типы закупки (Мои этапы) — признак process из /api/procurement/nav. */
+  processOnly?: boolean;
   /** Короткое пояснение — в меню «Ещё» и в поиске разделов. */
   description?: string;
   /** Редкий раздел — всегда в «Ещё», даже если в строке есть место (закреплённый пользователем — в строке). */
@@ -77,7 +82,7 @@ export type SectionTab = {
  * keepPeriod — переносить период и план между кнопками (только «Продажи»).
  */
 export type SectionDef = {
-  id: "sales" | "tasks" | "requests" | "procurement" | "analytik" | "finance" | "crm" | "goods" | "service" | "manage";
+  id: "sales" | "tasks" | "requests" | "procurement" | "analytik" | "finance" | "crm" | "goods" | "service" | "manage" | "financeAgent";
   label: string;
   /** Название модуля в верхней панели: «Продажи», «Задачи»… */
   title: string;
@@ -115,6 +120,17 @@ export const requestTabs: SectionTab[] = [
   { key: "my", label: "Мои заявки", short: "Мои", href: "/requests/my", icon: UserRound, description: "ваши заявки на закупку" },
   { key: "department", label: "Заявки отдела", short: "Отдел", href: "/requests/department", icon: UsersRound, headsOnly: true, description: "заявки сотрудников отдела" },
   { key: "approvals", label: "Согласования", href: "/requests/approvals", icon: Gavel, approverOnly: true, description: "ждут вашего решения" },
+  { key: "steps", label: "Мои этапы", short: "Этапы", href: "/requests/steps", icon: Workflow, processOnly: true, description: "этапы процессов закупки, где вы исполнитель" },
+  {
+    key: "finance",
+    label: "Финансы закупок",
+    short: "Финансы",
+    href: "/requests/finance",
+    icon: Wallet,
+    permission: ["procurement.finance", "finance.plan"],
+    processOnly: true,
+    description: "закупка, продажа, предоплаты и просрочки по заявкам",
+  },
   { key: "categories", label: "Настройки", href: "/requests/categories", icon: Tags, permission: "procurement.settings", description: "категории закупок" },
 ];
 
@@ -227,6 +243,19 @@ export const manageTabs: SectionTab[] = [
   { key: "summary", label: "Сводка", href: "/manage/summary", icon: LayoutDashboard, description: "главное по разделам на сегодня и утренняя сводка в Telegram" },
 ];
 
+/** «AI-финансист»: обзор, ДДС, операции, обязательства, документы и справочники — всем с разделом; группы, юрлица и бот — управляющему (finagent.manage). */
+export const financeAgentTabs: SectionTab[] = [
+  { key: "overview", label: "Обзор", href: "/finance-agent", icon: LayoutGrid, description: "мой Telegram, мои юрлица, последние документы" },
+  { key: "cashFlow", label: "ДДС", href: "/finance-agent/cash-flow", icon: ChartColumn, description: "движение денег по статьям и месяцам: факт, обязательства, прогноз" },
+  { key: "operations", label: "Операции", href: "/finance-agent/operations", icon: ArrowLeftRight, description: "выписки банка и кассы: разнесение по статьям, подтверждение, сверка" },
+  { key: "obligations", label: "Обязательства", href: "/finance-agent/obligations", icon: CalendarClock, description: "что оплатить и получить: остаток после сверки с оплатами" },
+  { key: "documents", label: "Документы", href: "/finance-agent/documents", icon: FileText, description: "документы из Telegram: оригиналы, юрлицо, кто прислал" },
+  { key: "dictionaries", label: "Справочники", href: "/finance-agent/dictionaries", icon: Tags, description: "статьи ДДС, правила разнесения, счета и кассы" },
+  { key: "groups", label: "Группы", href: "/finance-agent/groups", icon: UsersRound, permission: "finagent.manage", description: "группы Telegram с ботом и их юрлица" },
+  { key: "entities", label: "Юрлица", href: "/finance-agent/entities", icon: Landmark, permission: "finagent.manage", description: "юрлица компании и доступ сотрудников" },
+  { key: "settings", label: "Бот", href: "/finance-agent/settings", icon: Bot, permission: "finagent.manage", description: "токен, режим приёма, файлы, журнал" },
+];
+
 export const sections: SectionDef[] = [
   {
     id: "manage",
@@ -311,6 +340,15 @@ export const sections: SectionDef[] = [
       pathname === "/finance" ? "overview" : under(pathname, "/finance/documents") ? "entries" : (financeTabs.find((t) => t.key !== "overview" && under(pathname, t.href))?.key ?? null),
   },
   {
+    id: "financeAgent",
+    label: "Разделы AI-финансиста",
+    title: "AI-финансист",
+    mark: ReceiptText,
+    tabs: financeAgentTabs,
+    active: (pathname) =>
+      pathname === "/finance-agent" ? "overview" : (financeAgentTabs.find((t) => t.key !== "overview" && under(pathname, t.href))?.key ?? null),
+  },
+  {
     id: "analytik",
     label: "Разделы Аналитика",
     title: "Аналитик",
@@ -328,6 +366,7 @@ const sectionBase: Record<SectionDef["id"], string> = {
   service: "/service",
   analytik: "/analytik",
   finance: "/finance",
+  financeAgent: "/finance-agent",
   sales: "/sales",
   tasks: "/tasks",
   requests: "/requests",

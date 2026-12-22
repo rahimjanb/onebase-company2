@@ -146,11 +146,13 @@ public sealed partial class CrmService
     /// Оборудование клиента для шапки КП: «Производитель Модель, S/N серийный»; для выбора — «Модель · S/N»; в «Оборудование в КП» — тип из
     /// каталога моделей (если модель там есть) и модель.
     /// </summary>
-    public async Task<List<CrmQuoteEquipment>> QuoteEquipmentAsync(Guid clientId, CancellationToken ct)
+    public Task<List<CrmQuoteEquipment>> QuoteEquipmentAsync(Guid clientId, CancellationToken ct) =>
+        QuoteEquipmentAsync(db.CrmEquipment.Where(e => e.ClientId == clientId).OrderByDescending(e => e.InUse).ThenBy(e => e.Model), ct);
+
+    private async Task<List<CrmQuoteEquipment>> QuoteEquipmentAsync(IQueryable<CrmEquipment> query, CancellationToken ct)
     {
-        var rows = await db.CrmEquipment.AsNoTracking().Where(e => e.ClientId == clientId)
-            .OrderByDescending(e => e.InUse).ThenBy(e => e.Model)
-            .Select(e => new { e.Id, e.ManufacturerId, Manufacturer = e.Manufacturer == null ? null : e.Manufacturer.Name, e.Model, e.SerialNumber, e.WarrantyUntil })
+        var rows = await query.AsNoTracking()
+            .Select(e => new { e.Id, e.ManufacturerId, Manufacturer = e.Manufacturer == null ? null : e.Manufacturer.Name, e.Model, e.SerialNumber, e.WarrantyUntil, e.InUse })
             .ToListAsync(ct);
         var models = rows.Select(r => r.Model.ToLower()).Distinct().ToList();
         var types = await db.CrmCatalogModels.AsNoTracking().Where(m => m.Type != null && models.Contains(m.Model.ToLower()))
@@ -162,8 +164,52 @@ public sealed partial class CrmService
                         ?? types.FirstOrDefault(t => t.Model == e.Model.ToLower()))?.Type?.Trim();
             var label = string.IsNullOrWhiteSpace(e.SerialNumber) ? name : $"{name} · S/N {e.SerialNumber}";
             var print = string.IsNullOrEmpty(type) || name.StartsWith(type, StringComparison.OrdinalIgnoreCase) ? name : $"{type} {name}";
-            return new CrmQuoteEquipment(e.Id, EquipmentLine(e.Manufacturer, e.Model, e.SerialNumber), e.WarrantyUntil, label, print);
+            return new CrmQuoteEquipment(e.Id, EquipmentLine(e.Manufacturer, e.Model, e.SerialNumber), e.WarrantyUntil, label, print,
+                string.IsNullOrWhiteSpace(e.SerialNumber) ? null : e.SerialNumber, e.InUse);
         }).ToList();
+    }
+
+    /// <summary>Оборудование КП по порядку выбора (единицы, которых уже нет, пропускаются).</summary>
+    private async Task<List<CrmQuoteEquipment>> QuoteUnitsAsync(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var found = (await QuoteEquipmentAsync(db.CrmEquipment.Where(e => ids.Contains(e.Id)), ct)).ToDictionary(e => e.Id);
+        return ids.Where(found.ContainsKey).Select(id => found[id]).ToList();
+    }
+
+    /// <summary>
+    /// История КП по единице оборудования (карточка клиента → «Оборудование у клиента»): КП для неё — в оборудовании КП или в строке, кроме
+    /// отменённых; позиции, привязанные к единице, и для каких ещё единиц КП.
+    /// </summary>
+    public async Task<CrmEquipmentQuotes> EquipmentQuotesAsync(Guid equipmentId, CancellationToken ct)
+    {
+        var unit = (await QuoteEquipmentAsync(db.CrmEquipment.Where(e => e.Id == equipmentId), ct)).FirstOrDefault()
+            ?? throw new FieldNotFoundException("Оборудование не найдено.");
+        var client = await db.CrmEquipment.AsNoTracking().Where(e => e.Id == equipmentId).Select(e => new CrmRef(e.ClientId, e.Client!.Name)).FirstAsync(ct);
+        var today = Today;
+        var rows = await db.CrmQuotes.AsNoTracking()
+            .Where(q => q.Status != CrmQuoteStatus.Cancelled && (q.Units.Any(u => u.EquipmentId == equipmentId) || q.Lines.Any(l => l.EquipmentId == equipmentId)))
+            .OrderByDescending(q => q.Date).ThenByDescending(q => q.CreatedAt).Take(100)
+            .Select(q => new
+            {
+                q.Id, q.Number, q.Date, q.Status, q.ValidUntil, q.Total, Lines = q.Lines.Count,
+                Items = q.Lines.Where(l => l.EquipmentId == equipmentId).OrderBy(l => l.LineNo)
+                    .Select(l => new { l.Article, l.Name, l.Quantity, l.Unit, l.Price, l.Amount }).ToList(),
+                Others = q.Units.Where(u => u.EquipmentId != equipmentId).OrderBy(u => u.SortOrder)
+                    .Select(u => new { Manufacturer = u.Equipment!.Manufacturer == null ? null : u.Equipment.Manufacturer.Name, u.Equipment.Model, u.Equipment.SerialNumber })
+                    .ToList(),
+            })
+            .ToListAsync(ct);
+        var quotes = rows.Select(q => new CrmEquipmentQuote(q.Id, q.Number, q.Date, q.Status.ToString(), q.Status == CrmQuoteStatus.Sent && q.ValidUntil < today,
+            Plain(q.Total), Plain(q.Items.Sum(l => l.Amount)), q.Lines,
+            q.Items.Select(l => new CrmEquipmentQuoteLine(l.Article, l.Name, Plain(l.Quantity), l.Unit, Plain(l.Price), Plain(l.Amount))).ToList(),
+            q.Others.Select(o => string.IsNullOrWhiteSpace(o.SerialNumber) ? EquipmentName(o.Manufacturer, o.Model) : $"{EquipmentName(o.Manufacturer, o.Model)} · S/N {o.SerialNumber}")
+                .ToList())).ToList();
+        return new CrmEquipmentQuotes(unit, client, quotes);
     }
 
     private static string EquipmentName(string? manufacturer, string model) =>
@@ -199,6 +245,11 @@ public sealed partial class CrmService
         if (search.ClientId is { } client)
         {
             q = q.Where(x => x.ClientId == client);
+        }
+
+        if (search.EquipmentId is { } equipment)
+        {
+            q = q.Where(x => x.Units.Any(u => u.EquipmentId == equipment) || x.Lines.Any(l => l.EquipmentId == equipment));
         }
 
         if (Parse<CrmQuoteStatus>(search.Status, "Статус") is { } status)
@@ -247,8 +298,9 @@ public sealed partial class CrmService
     public async Task<CrmQuoteView> GetQuoteAsync(CrmContext ctx, Guid id, CancellationToken ct, bool seesCost = true)
     {
         var quote = await db.CrmQuotes.AsNoTracking().Include(x => x.Client).Include(x => x.Manager).Include(x => x.CreatedBy).Include(x => x.CancelledBy)
-            .Include(x => x.Lines).ThenInclude(l => l.Item).FirstOrDefaultAsync(x => x.Id == id, ct)
+            .Include(x => x.Lines).ThenInclude(l => l.Item).Include(x => x.Units).FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new FieldNotFoundException("КП не найдено.");
+        var units = await QuoteUnitsAsync(quote.Units.OrderBy(u => u.SortOrder).Select(u => u.EquipmentId).ToList(), ct);
         var supplier = quote.Supplier is { } json ? JsonSerializer.Deserialize<CrmQuoteSupplier>(json, ChangeJson)! : Supplier(await QuoteSettingsEntityAsync(ct));
         CrmRef? copiedFrom = quote.CopiedFromId is { } from
             ? await db.CrmQuotes.AsNoTracking().Where(x => x.Id == from).Select(x => new CrmRef(x.Id, x.Number)).FirstOrDefaultAsync(ct)
@@ -265,7 +317,7 @@ public sealed partial class CrmService
             decimal? margin = r is null ? (l.LandedCost is { } c && l.Price > 0 ? Math.Round((l.Price - c) / l.Price * 100m, 1) : null) : r.Margin;
             var view = new CrmQuoteLineView(l.Id, l.LineNo, l.Source.ToString(), l.ItemId, l.Item?.Sku, l.Article, l.Name, Plain(l.Quantity), l.Unit, Plain(l.UnitCost),
                 l.CostCurrency, Plain(l.MarginPercent ?? quote.MarginPercent), Plain(overrides[i]), Plain(landed), Plain(l.Price), Plain(l.Amount), margin,
-                r?.Profit is { } profit ? Plain(profit) : null);
+                r?.Profit is { } profit ? Plain(profit) : null, null, l.EquipmentId);
             return seesCost ? view : view with
             {
                 UnitCost = null, MarginPercent = null, LandedCost = null, Margin = null, Profit = null,
@@ -288,7 +340,7 @@ public sealed partial class CrmService
             quote.Manager is { } m ? new CrmRef(m.Id, m.FullName) : null, quote.CreatedBy is { } cb ? new CrmRef(cb.Id, cb.FullName) : null,
             quote.CreatedAt, quote.SentAt, quote.CancelledAt, quote.CancelledBy is { } x ? new CrmRef(x.Id, x.FullName) : null, quote.CancelReason, copiedFrom,
             CanEdit(ctx, quote.Client.ManagerId) && quote.Status != CrmQuoteStatus.Cancelled, lines, changes, quote.Warranty, quote.Remark, ticket, seesCost,
-            seesCost && calc?.Profit is { } p ? Plain(p) : null, seesCost ? calc?.Markup : null);
+            seesCost && calc?.Profit is { } p ? Plain(p) : null, seesCost ? calc?.Markup : null, units);
     }
 
     /// <summary>
@@ -364,15 +416,28 @@ public sealed partial class CrmService
         }
 
         await RequireServiceQuoteStructureAsync(quote, input, ct);
+        var form = input;
+        if (quote.ServiceTicketId is not null)
+        {
+            // КП по сервисной заявке: оборудование и привязка строк — из заявки (строки те же, по порядку), форма их не меняет.
+            var existing = quote.Lines.OrderBy(l => l.LineNo).ToList();
+            form = input with
+            {
+                EquipmentIds = quote.Units.OrderBy(u => u.SortOrder).Select(u => u.EquipmentId).ToList(),
+                Lines = (input.Lines ?? []).Select((l, i) => l with { EquipmentId = i < existing.Count ? existing[i].EquipmentId : null }).ToList(),
+            };
+        }
+
         var issued = quote.Status != CrmQuoteStatus.Draft;
-        var reason = issued ? Reason(input.Reason, "исправления выставленного КП") : null;
-        var before = issued ? QuoteSnapshot(quote) : null;
+        var reason = issued ? Reason(form.Reason, "исправления выставленного КП") : null;
+        var names = issued ? await EquipmentNamesAsync(quote, form, ct) : null;
+        var before = issued ? QuoteSnapshot(quote, names) : null;
         var costs = quote.ServiceTicketId is null ? null : quote.Lines.ToDictionary(l => l.Id, l => (l.UnitCost, l.CostCurrency));
-        await ApplyQuoteAsync(quote, input, quote.Client!.Name, ct, seesCost);
+        await ApplyQuoteAsync(quote, form, quote.Client!.Name, ct, seesCost);
         quote.UpdatedAt = clock.GetUtcNow();
         if (issued)
         {
-            var after = QuoteSnapshot(quote);
+            var after = QuoteSnapshot(quote, names);
             if (JsonSerializer.Serialize(before, ChangeJson) == JsonSerializer.Serialize(after, ChangeJson))
             {
                 return true;
@@ -513,17 +578,22 @@ public sealed partial class CrmService
     /// <summary>Копия КП — новый черновик на сегодня (следующий номер, курсы — текущие ручные, если заданы), строки те же.</summary>
     public Task<Guid> CopyQuoteAsync(CrmContext ctx, Guid id, CancellationToken ct) => stock.RetryAsync(async () =>
     {
-        var source = await db.CrmQuotes.AsNoTracking().Include(x => x.Client).Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct)
+        var source = await db.CrmQuotes.AsNoTracking().Include(x => x.Client).Include(x => x.Lines).Include(x => x.Units).FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new FieldNotFoundException("КП не найдено.");
         RequireEdit(ctx, source.Client!.ManagerId, "Клиента");
+        // Оборудование и привязки строк — те же, кроме единиц, которых у клиента больше нет.
+        var linked = source.Units.Select(u => u.EquipmentId).Concat(source.Lines.Where(l => l.EquipmentId != null).Select(l => l.EquipmentId!.Value)).Distinct().ToList();
+        var own = (await db.CrmEquipment.AsNoTracking().Where(e => linked.Contains(e.Id) && e.ClientId == source.ClientId).Select(e => e.Id).ToListAsync(ct)).ToHashSet();
+        Guid? Own(Guid? equipment) => equipment is { } e && own.Contains(e) ? e : null;
         var settings = await QuoteSettingsAsync(ctx, ct);
         var days = await db.CrmQuoteSettings.AsNoTracking().Where(s => s.Id == 1).Select(s => s.ValidDays).FirstOrDefaultAsync(ct);
         var date = Today;
-        var input = new CrmQuoteInput(source.ClientId, source.EquipmentId, null, date, CrmQuoteMath.ValidUntil(date, days), source.BuyerName, source.BuyerCity,
+        var input = new CrmQuoteInput(source.ClientId, Own(source.EquipmentId), null, date, CrmQuoteMath.ValidUntil(date, days), source.BuyerName, source.BuyerCity,
             source.EquipmentText, source.VatPercent, source.MarginPercent, source.DutyPercent, source.RoundTo, settings.EurRate ?? source.EurRate,
             settings.UsdRate ?? source.UsdRate, source.OrderOverhead, source.OverheadCurrency, source.PaymentTerms, source.DeliveryTime, source.DeliveryTerms,
             source.Notes, source.Lines.OrderBy(l => l.LineNo).Select(l => new CrmQuoteLineInput(l.ItemId, l.Source.ToString(), l.Article, l.Name, l.Quantity, l.Unit,
-                l.UnitCost, l.CostCurrency, l.MarginPercent, l.PriceOverride)).ToList(), null, source.Warranty, source.Remark);
+                l.UnitCost, l.CostCurrency, l.MarginPercent, l.PriceOverride, EquipmentId: Own(l.EquipmentId))).ToList(), null, source.Warranty, source.Remark,
+            source.Units.OrderBy(u => u.SortOrder).Select(u => u.EquipmentId).Where(own.Contains).ToList());
         var quote = new CrmQuote
         {
             Number = "", BuyerName = source.BuyerName, ClientId = source.ClientId, ManagerId = source.Client.ManagerId ?? ctx.UserId, CreatedById = ctx.UserId,
@@ -538,7 +608,7 @@ public sealed partial class CrmService
 
     private async Task<CrmQuote> QuoteForEditAsync(CrmContext ctx, Guid id, CancellationToken ct)
     {
-        var quote = await db.CrmQuotes.Include(x => x.Client).Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct)
+        var quote = await db.CrmQuotes.Include(x => x.Client).Include(x => x.Lines).Include(x => x.Units).FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new FieldNotFoundException("КП не найдено.");
         RequireEdit(ctx, quote.Client!.ManagerId, "Клиента");
         return quote;
@@ -583,15 +653,7 @@ public sealed partial class CrmService
             throw new FieldValidationException("«Действительно до» — не раньше даты КП.");
         }
 
-        if (input.EquipmentId is { } equipmentId)
-        {
-            if (!await db.CrmEquipment.AnyAsync(e => e.Id == equipmentId && e.ClientId == quote.ClientId, ct))
-            {
-                throw new FieldValidationException("Оборудование — не этого клиента.");
-            }
-        }
-
-        quote.EquipmentId = input.EquipmentId;
+        await ApplyQuoteUnitsAsync(quote, input, isNew, ct);
         quote.BuyerName = Text(input.BuyerName, 300, "Покупатель") ?? clientName;
         quote.BuyerCity = Text(input.BuyerCity, 300, "Город");
         quote.EquipmentText = Text(input.EquipmentText, 500, "Оборудование");
@@ -684,6 +746,7 @@ public sealed partial class CrmService
                 CostCurrency = Currency(costCurrency, source == CrmQuoteLineSource.Order ? "EUR" : "UZS", what),
                 MarginPercent = margin is { } m ? Percent(m, m, CrmQuoteMath.MinLineMargin, CrmQuoteMath.MaxMargin, $"{what}: маржа") : null,
                 PriceOverride = line.PriceOverride,
+                EquipmentId = line.EquipmentId,
             });
         }
 
@@ -719,6 +782,13 @@ public sealed partial class CrmService
             if (target is null)
             {
                 quote.Lines.Add(parsed[i]);
+                if (!isNew)
+                {
+                    // Новая строка сохранённого КП — явно «добавлена»: найденную по навигации строку с уже заданным Id EF считал бы
+                    // существующей (UPDATE мимо — 409 «изменили одновременно»).
+                    db.CrmQuoteLines.Add(parsed[i]);
+                }
+
                 continue;
             }
 
@@ -736,6 +806,7 @@ public sealed partial class CrmService
             target.LandedCost = p.LandedCost;
             target.Price = p.Price;
             target.Amount = p.Amount;
+            target.EquipmentId = p.EquipmentId;
         }
 
         foreach (var extra in existing.Skip(parsed.Count))
@@ -748,6 +819,66 @@ public sealed partial class CrmService
         quote.VatAmount = calc.VatAmount;
         quote.Total = calc.Total;
         quote.CostTotal = calc.CostTotal;
+    }
+
+    private const int MaxQuoteUnits = 20;
+
+    /// <summary>
+    /// Оборудование КП: единицы из формы по порядку (прежняя форма — одна EquipmentId) и единицы, к которым привязаны строки. Новая единица —
+    /// только этого клиента; уже привязанная к КП остаётся, даже если её потом перенесли к другому клиенту. EquipmentId КП — первая единица.
+    /// </summary>
+    private async Task ApplyQuoteUnitsAsync(CrmQuote quote, CrmQuoteInput input, bool isNew, CancellationToken ct)
+    {
+        var wanted = new List<Guid>();
+        var asked = input.EquipmentIds ?? (input.EquipmentId is { } one ? [one] : []);
+        foreach (var id in asked.Concat((input.Lines ?? []).Where(l => l.EquipmentId != null).Select(l => l.EquipmentId!.Value)))
+        {
+            if (!wanted.Contains(id))
+            {
+                wanted.Add(id);
+            }
+        }
+
+        if (wanted.Count > MaxQuoteUnits)
+        {
+            throw new FieldValidationException($"В КП — не больше {MaxQuoteUnits} единиц оборудования.");
+        }
+
+        var current = isNew ? [] : await db.CrmQuoteUnits.Where(u => u.QuoteId == quote.Id).ToListAsync(ct);
+        var fresh = wanted.Where(id => current.All(u => u.EquipmentId != id)).ToList();
+        if (fresh.Count > 0 && await db.CrmEquipment.CountAsync(e => fresh.Contains(e.Id) && e.ClientId == quote.ClientId, ct) != fresh.Count)
+        {
+            throw new FieldValidationException("Оборудование — не этого клиента.");
+        }
+
+        foreach (var gone in current.Where(u => !wanted.Contains(u.EquipmentId)))
+        {
+            quote.Units.Remove(gone);
+            db.CrmQuoteUnits.Remove(gone);
+        }
+
+        for (var i = 0; i < wanted.Count; i++)
+        {
+            if (current.FirstOrDefault(u => u.EquipmentId == wanted[i]) is { } unit)
+            {
+                unit.SortOrder = i;
+            }
+            else
+            {
+                quote.Units.Add(new CrmQuoteUnit { QuoteId = quote.Id, EquipmentId = wanted[i], SortOrder = i });
+            }
+        }
+
+        quote.EquipmentId = wanted.Count > 0 ? wanted[0] : null;
+    }
+
+    /// <summary>Названия единиц оборудования КП и формы — для журнала «было/стало».</summary>
+    private async Task<Dictionary<Guid, string>> EquipmentNamesAsync(CrmQuote quote, CrmQuoteInput input, CancellationToken ct)
+    {
+        var ids = quote.Units.Select(u => u.EquipmentId).Concat(quote.Lines.Where(l => l.EquipmentId != null).Select(l => l.EquipmentId!.Value))
+            .Concat(input.EquipmentIds ?? []).Concat((input.Lines ?? []).Where(l => l.EquipmentId != null).Select(l => l.EquipmentId!.Value))
+            .Append(input.EquipmentId ?? Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
+        return (await QuoteEquipmentAsync(db.CrmEquipment.Where(e => ids.Contains(e.Id)), ct)).ToDictionary(e => e.Id, e => e.Label ?? e.Text);
     }
 
     /// <summary>Последняя цена прихода товаров склада, сум за единицу учёта (как в окне продажи).</summary>
@@ -772,8 +903,8 @@ public sealed partial class CrmService
         return CrmQuoteMath.Currencies.Contains(currency) ? currency : throw new FieldValidationException($"{what}: валюта — одна из: {string.Join(", ", CrmQuoteMath.Currencies)}.");
     }
 
-    /// <summary>Снимок КП для журнала исправлений.</summary>
-    private static object QuoteSnapshot(CrmQuote q) => new
+    /// <summary>Снимок КП для журнала исправлений: оборудование КП и привязка строк — названиями единиц.</summary>
+    private static object QuoteSnapshot(CrmQuote q, IReadOnlyDictionary<Guid, string>? names = null) => new
     {
         q.Number,
         q.Date,
@@ -781,6 +912,7 @@ public sealed partial class CrmService
         Buyer = q.BuyerName,
         q.BuyerCity,
         Equipment = q.EquipmentText,
+        Units = q.Units.OrderBy(u => u.SortOrder).Select(u => names?.GetValueOrDefault(u.EquipmentId) ?? u.EquipmentId.ToString()).ToList(),
         Margin = Plain(q.MarginPercent),
         Vat = Plain(q.VatPercent),
         Duty = Plain(q.DutyPercent),
@@ -796,7 +928,7 @@ public sealed partial class CrmService
         Lines = q.Lines.OrderBy(l => l.LineNo).Select(l => new
         {
             l.Article, l.Name, Quantity = Plain(l.Quantity), l.Unit, Cost = Plain(l.UnitCost), l.CostCurrency, Margin = Plain(l.MarginPercent), Price = Plain(l.Price),
-            Amount = Plain(l.Amount),
+            Amount = Plain(l.Amount), For = l.EquipmentId is { } e ? names?.GetValueOrDefault(e) ?? e.ToString() : null,
         }).ToList(),
     };
 }

@@ -24,12 +24,15 @@ public static class AppModules
 
     public const string Sales = "sales";
     public const string Quality = "quality";
+    public const string FinanceAgent = "finagent";
 
     public static readonly IReadOnlyList<AppModule> All =
     [
         new(Sales, "Продажи Linko: вторичка, планы, АКБ, KPI, акции и батлы, P&L продаж, фото товаров",
             [Permissions.SalesRead, Permissions.SalesManage, Permissions.SalesExport], ["/api/sales", "/api/integrations/linko"], ["/sales"]),
         new(Quality, "Лаборатория качества сырья", [Permissions.QualityCheck], ["/api/quality"], []),
+        new(FinanceAgent, "AI-финансист: бот Telegram для финансовых документов",
+            [Permissions.FinAgentUse, Permissions.FinAgentApprove, Permissions.FinAgentManage], ["/api/finance-agent"], ["/finance-agent"]),
     ];
 
     private sealed record State(IReadOnlyList<AppModule> Off, FrozenSet<string> Permissions);

@@ -95,9 +95,11 @@ public static class SystemRoles
             Permissions.UsersManage, Permissions.FinanceRead, Permissions.FinancePlan, Permissions.FilesRead, Permissions.FilesWrite, Permissions.FilesReadAll,
             Permissions.AgentsRun, Permissions.ApprovalsDecide, Permissions.AuditRead, Permissions.WorkTasks,
             Permissions.ProcurementRequest, Permissions.ProcurementRead, Permissions.ProcurementSettings,
+            Permissions.ProcurementWorkflow, Permissions.ProcurementTerms, Permissions.ProcurementAssign, Permissions.ProcurementFinance,
             Permissions.CrmUse, Permissions.CrmManage, Permissions.CrmCost, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.ServiceUse,
             Permissions.ServiceManage,
             Permissions.ServiceCash, Permissions.IssuesUse, Permissions.IssuesManage, Permissions.AnalytikUse, Permissions.AnalytikManage,
+            Permissions.FinAgentUse, Permissions.FinAgentApprove, Permissions.FinAgentManage,
         ]),
         new(SalesHead, "Коммерческий директор: CRM целиком — все клиенты и сделки, назначение менеджеров, справочники, KPI и планы менеджеров; "
                        + "товары и план закупок; сервисные заявки клиентов; вопросы руководства; консультант, файлы.", "sales",
@@ -120,19 +122,23 @@ public static class SystemRoles
         new(ServiceEngineerRole, "Сервисный инженер: свои заявки, выезды и запчасти, заявки без инженера; план ТО, остатки товаров, вопросы руководства; "
                                  + "консультант, файлы.", "service",
             [Permissions.ServiceUse, Permissions.ServiceEngineer, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
-        new(SupplyRole, "Снабжение: все заявки на закупку и их обработка, товары (остатки, закупочные цены, минимумы, план закупок, пересчёт склада), "
-                        + "вопросы руководства; консультант, файлы.", "supply",
-            [Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.GoodsRead, Permissions.GoodsManage, Permissions.IssuesUse, .. Employee]),
+        new(SupplyRole, "Снабжение: все заявки на закупку и их обработка, назначение ответственных, товары (остатки, закупочные цены, минимумы, "
+                        + "план закупок, пересчёт склада), вопросы руководства; консультант, файлы.", "supply",
+            [Permissions.ProcurementRead, Permissions.ProcurementManage, Permissions.ProcurementAssign, Permissions.GoodsRead, Permissions.GoodsManage,
+                Permissions.IssuesUse, .. Employee]),
         new(WarehouseRole, "Склад: остатки, приход, выдача отделам и по заявкам, списание, инвентаризация; пересчёт склада в «Товарах»; "
                            + "вопросы руководства; консультант, файлы.", "supply",
             [Permissions.ProcurementWarehouse, Permissions.GoodsRead, Permissions.GoodsCount, Permissions.IssuesUse, .. Employee]),
         new(FinanceRole, "Финансы: оплаты и расходы по 1С, план (бюджет, платёжный календарь, кредиты, наличные), согласование заявок на шаге "
-                         + "финансиста, вопросы руководства; консультант, файлы.", "finance",
-            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.IssuesUse, .. Employee]),
+                         + "финансиста, финансы закупок, AI-финансист (документы через Telegram, подтверждение операций), вопросы руководства; "
+                         + "консультант, файлы.", "finance",
+            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.ProcurementFinance, Permissions.FinAgentUse, Permissions.FinAgentApprove,
+                Permissions.IssuesUse, .. Employee]),
         new(AccountantRole, "Бухгалтерия и касса: оплаты и расходы по 1С, наличные и план, касса сервиса (оплаты по сервисным заявкам, возвраты), "
                             + "остатки товаров, вопросы руководства; консультант, файлы.",
             "finance",
-            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.ServiceUse, Permissions.ServiceCash, Permissions.GoodsRead, Permissions.IssuesUse, .. Employee]),
+            [Permissions.FinanceRead, Permissions.FinancePlan, Permissions.ServiceUse, Permissions.ServiceCash, Permissions.GoodsRead, Permissions.FinAgentUse,
+                Permissions.IssuesUse, .. Employee]),
         new(MarketingRole, "Маркетинг и сайт: клиенты и лиды в CRM, вопросы руководства; консультант, файлы.", "marketing",
             [Permissions.CrmUse, Permissions.CrmCost, Permissions.IssuesUse, .. Employee]),
         new(EmployeeRole, "Рядовой сотрудник: «Мой день», свои задачи, календарь, файлы своего отдела, консультант. Отдел — в карточке пользователя.", null,
@@ -141,7 +147,8 @@ public static class SystemRoles
 
     /// <summary>
     /// Права, которые добавляются уже созданным ролям при запуске (права ролей иначе задаются только при создании):
-    /// так новые возможности доходят до существующих баз. Только добавление — снятые вручную права вернутся.
+    /// так новые возможности доходят до существующих баз. Каждое добавление применяется к роли один раз (RoleUpgrade): право, снятое
+    /// потом в редакторе ролей, не возвращается.
     /// </summary>
     public static readonly IReadOnlyList<(string Role, string Permission)> Upgrades =
     [
@@ -184,12 +191,27 @@ public static class SystemRoles
         (SalesHead, Permissions.IssuesUse),
         (ServiceHeadRole, Permissions.IssuesUse),
         (FinanceRole, Permissions.IssuesUse),
+        // «AI-финансист» (документы через бота Telegram): финансы присылают и подтверждают, бухгалтерия присылает, директор ещё и управляет.
+        (FinanceRole, Permissions.FinAgentUse),
+        (FinanceRole, Permissions.FinAgentApprove),
+        (AccountantRole, Permissions.FinAgentUse),
+        (Director, Permissions.FinAgentUse),
+        (Director, Permissions.FinAgentApprove),
+        (Director, Permissions.FinAgentManage),
+        // Настраиваемые закупки: директор настраивает процессы и условия оплаты, назначает ответственных, видит финансы закупок;
+        // снабжение назначает ответственных; финансы видят финансы закупок.
+        (Director, Permissions.ProcurementWorkflow),
+        (Director, Permissions.ProcurementTerms),
+        (Director, Permissions.ProcurementAssign),
+        (Director, Permissions.ProcurementFinance),
+        (SupplyRole, Permissions.ProcurementAssign),
+        (FinanceRole, Permissions.ProcurementFinance),
     ];
 
     /// <summary>Права, с которыми виден раздел «Настройки»; без них раздел скрыт.</summary>
     public static readonly IReadOnlyList<string> SettingsPermissions =
         [Permissions.UsersManage, Permissions.IntegrationsManage, Permissions.AiSettingsManage, Permissions.DataManage, Permissions.SalesManage, Permissions.LogsRead,
-            Permissions.TelegramManage, Permissions.ProcurementSettings];
+            Permissions.TelegramManage, Permissions.ProcurementSettings, Permissions.ProcurementWorkflow, Permissions.ProcurementTerms];
 
     /// <summary>Порядок ролей в списках: администратор, директор, отделы.</summary>
     public static int OrderOf(string name)
@@ -230,8 +252,13 @@ public static class SystemRoles
         [Permissions.IssuesManage] = "Управление: все вопросы, ответственные, закрытие",
         [Permissions.FinanceRead] = "Финансы",
         [Permissions.FinancePlan] = "Финансы: план (бюджет, календарь платежей, кредиты, наличные)",
+        [Permissions.FinAgentUse] = "AI-финансист: документы через Telegram",
+        [Permissions.FinAgentApprove] = "AI-финансист: подтверждение операций",
+        [Permissions.FinAgentManage] = "AI-финансист: бот, группы, юрлица и доступ",
         [Permissions.FilesRead] = "Файлы: просмотр",
         [Permissions.FilesWrite] = "Файлы: загрузка",
+        [Permissions.FilesReadAll] = "Файлы: просмотр всех отделов",
+        [Permissions.FilesManage] = "Файлы: все отделы и подключения Windows",
         [Permissions.AgentsRun] = "AI-консультант",
         [Permissions.ApprovalsDecide] = "Подтверждение действий AI",
         [Permissions.AuditRead] = "Журнал аудита",
@@ -243,6 +270,10 @@ public static class SystemRoles
         [Permissions.ProcurementManage] = "Снабжение: обработка заявок",
         [Permissions.ProcurementSettings] = "Заявки: категории и правила закупок",
         [Permissions.ProcurementWarehouse] = "Склад снабжения: остатки, приход, выдача, списание",
+        [Permissions.ProcurementWorkflow] = "Закупки: типы, процессы, согласование, уведомления, автоматизация",
+        [Permissions.ProcurementTerms] = "Закупки: условия оплаты, правила клиентов и поставщиков",
+        [Permissions.ProcurementAssign] = "Закупки: назначение ответственных",
+        [Permissions.ProcurementFinance] = "Закупки: финансы",
         [Permissions.QualityCheck] = "Качество сырья: проверки партий и спецификации",
         [Permissions.AnalytikUse] = "Аналитик: панель, AI-аналитик, прогнозы и отчёты",
         [Permissions.AnalytikManage] = "Аналитик: каталог базы и журнал запросов",

@@ -238,10 +238,11 @@ public sealed partial class CrmService
             Client = new CrmRef(e.ClientId, e.Client!.Name),
             Manufacturer = e.Manufacturer == null ? null : new CrmRef(e.Manufacturer.Id, e.Manufacturer.Name),
             Deal = e.Deal == null ? null : new CrmRef(e.Deal.Id, e.Deal.Title),
+            Quotes = db.CrmQuotes.Count(q => q.Status != CrmQuoteStatus.Cancelled && (q.Units.Any(u => u.EquipmentId == e.Id) || q.Lines.Any(l => l.EquipmentId == e.Id))),
         }).ToListAsync(ct);
         var today = Today;
         return rows.Select(r => new CrmEquipmentRow(r.Id, r.Client, r.Manufacturer, r.Model, r.SerialNumber, r.Year, r.InstalledOn, r.WarrantyUntil, r.LastServiceOn,
-            r.InUse, WarrantyState(r.WarrantyUntil, today), r.Deal, r.Notes)).ToList();
+            r.InUse, WarrantyState(r.WarrantyUntil, today), r.Deal, r.Notes, r.Quotes)).ToList();
     }
 
     public static string WarrantyState(DateOnly? until, DateOnly today) => until switch

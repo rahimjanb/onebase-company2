@@ -7,8 +7,9 @@ import { ChevronDown, ChevronLeft, ChevronRight, Info, RotateCw, Search, SearchX
 import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/core";
 import { ONEC_SETTINGS } from "@/lib/finance";
+import { dateLabel, todayIso } from "@/lib/crm";
 import { plural } from "@/lib/format";
-import { COVER_MAX, coverBar, coverTone, freshness, grouped, pageList, type GoodsStatus, type Tone } from "@/lib/goods";
+import { COVER_MAX, coverBar, coverTone, fileStockStale, freshness, grouped, pageList, type GoodsFileStock, type GoodsStatus, type Tone } from "@/lib/goods";
 import styles from "./goods.module.css";
 
 /*
@@ -39,13 +40,31 @@ export function GoodsFrame({ children, busy = false }: { children: ReactNode; bu
 
 // ---------- Шапка ----------
 
-/** Плашка свежести данных 1С: зелёная — загрузка не старше суток, жёлтая — старше; загрузок не было — серая. */
-export function FreshBadge({ syncedAt, hasData, className = "" }: { syncedAt: string | null; hasData: boolean; className?: string }) {
+/**
+ * Плашка свежести данных 1С: зелёная — загрузка не старше суток, жёлтая — старше; загрузок не было — серая.
+ * file — остатки взяты из файла-ведомости 1С (1С ещё не подключена): «Файл 1С · на дату», жёлтая, если файлу больше недели.
+ */
+export function FreshBadge({ syncedAt, hasData, file = null, className = "" }: { syncedAt: string | null; hasData: boolean; file?: GoodsFileStock | null; className?: string }) {
   const t = useT();
   const [now] = useState(() => new Date());
+  const [today] = useState(() => todayIso());
   const fresh = freshness(syncedAt, now);
-  const tone = !hasData ? "muted" : !fresh || fresh.stale ? "warn" : "ok";
-  const text = !hasData ? t("1С не подключена") : fresh ? t("1С · на {when}", { when: fresh.label }) : t("1С · время выгрузки неизвестно");
+  const fileStale = file ? fileStockStale(file, today) : false;
+  const tone = file ? (fileStale ? "warn" : "ok") : !hasData ? "muted" : !fresh || fresh.stale ? "warn" : "ok";
+  const text = file
+    ? t("Файл 1С · на {date}", { date: dateLabel(file.date) })
+    : !hasData
+      ? t("1С не подключена")
+      : fresh
+        ? t("1С · на {when}", { when: fresh.label })
+        : t("1С · время выгрузки неизвестно");
+  const title = file
+    ? fileStale
+      ? t("Остатки из файла старше недели — загрузите свежую ведомость")
+      : t("Остатки загружены из файла-ведомости 1С")
+    : fresh?.stale
+      ? t("Данные 1С обновлялись больше суток назад")
+      : undefined;
   const colors = {
     ok: "bg-[var(--gd-ok-soft)] text-[var(--gd-ok-ink)]",
     warn: "bg-[var(--gd-warn-soft)] text-[var(--gd-warn-ink)]",
@@ -55,7 +74,7 @@ export function FreshBadge({ syncedAt, hasData, className = "" }: { syncedAt: st
   return (
     <span
       className={`inline-flex h-7 max-w-full shrink-0 items-center gap-2 rounded-full px-2.5 text-[13px] font-medium tabular-nums ${colors} ${className}`}
-      title={fresh?.stale ? t("Данные 1С обновлялись больше суток назад") : undefined}
+      title={title}
     >
       <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${dot}`} />
       <span className="truncate">{text}</span>
@@ -293,6 +312,29 @@ export function NoDataBanner() {
       <Link href={ONEC_SETTINGS} className={secondaryButton}>
         {t("Открыть настройки")}
       </Link>
+    </div>
+  );
+}
+
+/**
+ * Остатки взяты из файла-ведомости 1С, пока 1С не подключена: дата и число позиций, что ещё не считается (расход, продажи)
+ * и что после подключения 1С файл больше не нужен. action — «Загрузить остатки» для того, кто ведёт товары.
+ */
+export function FileStockBanner({ file, action }: { file: GoodsFileStock; action?: ReactNode }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--color-accent)_22%,transparent)] bg-accent-soft p-4">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface text-[var(--gd-link)]">
+        <Info className="size-[18px]" aria-hidden />
+      </span>
+      <p className="min-w-0 flex-1 basis-64 text-sm leading-relaxed text-ink">
+        {t("Остатки — из файла-ведомости 1С на {date}: {n}.", {
+          date: dateLabel(file.date),
+          n: `${grouped(file.positions)} ${t(plural(file.positions, ["позиция", "позиции", "позиций"]))}`,
+        })}{" "}
+        {t("Расход, продажи и даты заказа появятся после подключения 1С — тогда остатки будут приходить сами, файл станет не нужен.")}
+      </p>
+      {action}
     </div>
   );
 }

@@ -51,6 +51,7 @@ import palette from "../CrmPalette.module.css";
 import { DesktopLines, MobileLines, type LinesProps } from "./SaleLines";
 import { ClientCard, ClientSearch, field, Hint, ItemSearch, Label, Select, Step, TermChips } from "./SaleParts";
 import styles from "./SaleDialog.module.css";
+import { downloadWaybillOrToast, WaybillButton } from "./Waybill";
 
 type Props = { open: boolean; onClose: () => void; form: FormData; sale: SaleRow | null; client?: Ref | null };
 
@@ -317,10 +318,12 @@ function SaleWindow({ onClose, form, sale, client: preset = null }: Props) {
       return;
     }
     const count = filledLines(draft.lines).length;
-    const done = () => {
+    // Продажа с номером — в сообщении «Скачать накладную» (бланк «Накладной лист» по этой продаже).
+    const done = (posted?: SalePosted) => {
       showTaskToast({
         tone: "ok",
         text: t("Отгрузка сохранена · {n} {positions} на {amount} сум", { n: count, positions: t(positionsWord(count)), amount: sum(totals.amount) }),
+        ...(posted?.id && posted.number ? { action: t("Скачать накладную"), onAction: () => void downloadWaybillOrToast(posted.id, posted.number) } : {}),
       });
       onClose();
     };
@@ -542,12 +545,15 @@ function SaleWindow({ onClose, form, sale, client: preset = null }: Props) {
               {t("Оплачено {paid} из {amount} сум, долг {debt} сум.", { paid: sum(sale.paid), amount: sum(sale.amount), debt: sum(sale.debt) })}
             </p>
           )}
-          {!locked && (
-            <button type="button" onClick={cancelSale} disabled={busy || loading || loadError != null}
-              className="mt-3 inline-flex h-9 items-center rounded-lg border border-bad/40 px-3 text-[13px] font-medium text-bad hover:bg-bad-soft disabled:opacity-50">
-              {t("Отменить отгрузку")}
-            </button>
-          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {mode === "document" && sale.saleDocumentId && docNumber && <WaybillButton saleDocumentId={sale.saleDocumentId} number={docNumber} />}
+            {!locked && (
+              <button type="button" onClick={cancelSale} disabled={busy || loading || loadError != null}
+                className="inline-flex h-9 items-center rounded-lg border border-bad/40 px-3 text-[13px] font-medium text-bad hover:bg-bad-soft disabled:opacity-50">
+                {t("Отменить отгрузку")}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </Step>

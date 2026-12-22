@@ -10,6 +10,7 @@
     "test": "node --test src/lib/*.test.mjs"
   },
   "dependencies": {
+    "@xyflow/react": "13.1.0",
     "barcode-detector": "3.2.3",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.48.0",

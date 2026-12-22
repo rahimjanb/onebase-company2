@@ -1,4 +1,5 @@
 using OneBase.Domain.Common;
+using OneBase.Domain.FinanceAgent;
 using OneBase.Domain.Identity;
 
 namespace OneBase.Domain.Crm;
@@ -127,6 +128,30 @@ public class FinancePlannedPayment : Entity
     public bool InCost { get; set; }
     public decimal? Rate { get; set; }
     public Guid? ClientKey { get; set; }
+
+    /// <summary>Юрлицо обязательства (ДДС по юрлицам); пусто — не указано.</summary>
+    public Guid? LegalEntityId { get; set; }
+    public FinanceLegalEntity? LegalEntity { get; set; }
+
+    /// <summary>Статья ДДС обязательства.</summary>
+    public Guid? CashFlowItemId { get; set; }
+    public CashFlowItem? CashFlowItem { get; set; }
+
+    public string? CounterpartyInn { get; set; }
+
+    /// <summary>
+    /// Сколько закрыто оплатами (сверка с подтверждёнными операциями), в валюте платежа; остаток к оплате — Amount − MatchedAmount. Не больше
+    /// суммы (ограничение в базе); пока есть связи с оплатами, платёж не удаляют.
+    /// </summary>
+    public decimal MatchedAmount { get; set; }
+
+    /// <summary>
+    /// Заявка на закупку, по условиям оплаты которой создана строка: оплата клиента по заявке (поступление) или оплата поставщику по заказу
+    /// заявки (выплата, вместе с PurchaseOrderId). ScheduleKey — часть графика (заявка или заказ + номер части условий): повторное создание
+    /// графика не дублирует строки. У строк, внесённых вручную, оба поля пусты (кроме заказа).
+    /// </summary>
+    public Guid? ProcurementRequestId { get; set; }
+    public string? ScheduleKey { get; set; }
 
     public Guid? CreatedById { get; set; }
     public User? CreatedBy { get; set; }

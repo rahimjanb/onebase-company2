@@ -5,7 +5,8 @@ import { PageBody, PageHeader } from "@/components/shell/PageHeader";
 import { getT } from "@/i18n/server";
 import { canOpen, homeFor } from "@/lib/navigation";
 import { requestFilterKeys, type RequestFormData, type RequestNav, type RequestPage } from "@/lib/procurement";
-import { apiGet, apiSession } from "@/lib/server-api";
+import type { ProcessFilters } from "@/lib/procurement-process";
+import { apiGet, apiGetOrNull, apiSession } from "@/lib/server-api";
 import { qs } from "@/lib/tasks";
 import type { Me } from "@/lib/users";
 import { RequestFilters } from "./RequestFilters";
@@ -43,10 +44,11 @@ export async function RequestListPage({ scope, title, subtitle, sp, returnTo, em
   await requireRequests();
   const t = await getT();
   const filters = Object.fromEntries(requestFilterKeys.map((k) => [k, one(sp, k)]));
-  const [data, form, nav] = await Promise.all([
+  const [data, form, nav, process] = await Promise.all([
     apiGet<RequestPage>(`/api/procurement/requests${qs({ ...filters, scope, pageSize: 25 })}`, returnTo),
     apiGet<RequestFormData>("/api/procurement/form", returnTo),
     apiGet<RequestNav>("/api/procurement/nav", returnTo),
+    apiGetOrNull<ProcessFilters>("/api/procurement/process/filters"),
   ]);
 
   return (
@@ -58,7 +60,7 @@ export async function RequestListPage({ scope, title, subtitle, sp, returnTo, em
         actions={nav.canCreate ? <NewRequestButton /> : undefined}
       />
       <PageBody>
-        <RequestFilters categories={form.categories} departments={scope === "my" ? [] : form.departments} />
+        <RequestFilters categories={form.categories} departments={scope === "my" ? [] : form.departments} process={process} />
         <RequestTable data={data} empty={empty} />
       </PageBody>
     </>

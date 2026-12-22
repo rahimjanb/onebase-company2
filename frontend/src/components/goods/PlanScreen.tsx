@@ -36,6 +36,7 @@ import {
   coverText,
   EmptyCard,
   ErrorCard,
+  FileStockBanner,
   focusRing,
   FreshBadge,
   GoodsFrame,
@@ -104,7 +105,7 @@ export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options:
       <ScreenHeader
         title={SCREEN}
         subtitle="Что и сколько заказать у поставщиков"
-        badge={plan && <FreshBadge syncedAt={plan.syncedAt} hasData={hasData} />}
+        badge={plan && <FreshBadge syncedAt={plan.syncedAt} hasData={hasData} file={plan.fileStock} />}
         actions={
           <button type="button" onClick={() => plan && download(plan.groups)} disabled={empty} className={secondaryButton}>
             <Download className="size-4" aria-hidden />
@@ -115,7 +116,7 @@ export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options:
 
       {/* Телефон: свежесть 1С и CSV. */}
       <div className="flex items-center justify-between gap-3 lg:hidden">
-        {plan && <FreshBadge syncedAt={plan.syncedAt} hasData={hasData} className="min-w-0" />}
+        {plan && <FreshBadge syncedAt={plan.syncedAt} hasData={hasData} file={plan.fileStock} className="min-w-0" />}
         <button type="button" onClick={() => plan && download(plan.groups)} disabled={empty} className={`${secondaryButton} ml-auto`}>
           <Download className="size-4" aria-hidden />
           CSV
@@ -123,6 +124,7 @@ export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options:
       </div>
 
       {!hasData && <NoDataBanner />}
+      {plan?.fileStock && <FileStockBanner file={plan.fileStock} />}
 
       <FiltersBar params={params} apply={apply} options={options} suppliers={plan?.suppliers ?? []} />
       <FilterChips params={params} apply={apply} options={options} suppliers={plan?.suppliers ?? []} />
@@ -136,6 +138,9 @@ export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options:
         ) : plan.rows === 0 ? (
           filtered ? (
             <NothingFound onReset={reset} />
+          ) : plan.movementKnown === false ? (
+            <EmptyCard icon={PackageSearch} title={t("Расхода пока нет — план считается только по минимуму")}
+              text={t("Продаж из 1С ещё нет, поэтому заказать предлагается лишь то, что ниже минимального остатка. Задайте минимум в карточке товара или дождитесь подключения 1С.")} />
           ) : (
             <EmptyCard icon={CircleCheck} tone="ok" role="status" title={t("Заказывать нечего: запаса хватает на горизонт плана.")}
               text={t("Запас на {h} мес после прихода с учётом срока поставки уже есть.", { h: plan.horizon })} />

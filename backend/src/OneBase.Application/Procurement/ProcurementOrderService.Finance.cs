@@ -310,6 +310,11 @@ public sealed partial class ProcurementOrderService
     {
         RequireMoney(ctx);
         var (payment, order) = await OrderMoneyAsync(paymentId, ct);
+        if (payment.MatchedAmount > 0)
+        {
+            throw new FieldConflictException("Платёж сверен с оплатами ДДС — сначала снимите сверку в «AI-финансисте».");
+        }
+
         if (payment.PaidOn is not null)
         {
             throw new FieldConflictException("Платёж оплачен — сначала снимите отметку об оплате.");
