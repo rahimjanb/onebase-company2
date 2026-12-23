@@ -1,5 +1,6 @@
 // Главная «Обзор» (components/home-overview): типы ответов api/home/* и чистые расчёты страницы — приветствие по времени суток, строка
 // даты, короткие суммы, сравнение с прошлым месяцем, подписи недель и дней, «Требует внимания». Проверяются в home-overview.test.mjs.
+import { formatDate } from "../i18n/core.ts";
 import type { Money } from "./crm.ts";
 
 export const TASHKENT = "Asia/Tashkent";
@@ -85,10 +86,13 @@ export function tashkent(now: Date): { hour: number; minute: number; iso: string
   return { hour: Number(get("hour")) % 24, minute: Number(get("minute")), iso: `${get("year")}-${get("month")}-${get("day")}` };
 }
 
-/** Строка даты над приветствием: «воскресенье · 20 декабря · 04:12» (заглавными её делает стиль). */
+// Названия дней и месяцев — formatDate (i18n/core): по-узбекски собирает их сам. Intl браузера узбекских названий не знает («Wed · M12 23»),
+// а сервер знает («chorshanba · 23-dekabr») — страница рисовалась бы по-разному на сервере и в браузере (ошибка гидратации).
+
+/** Строка даты над приветствием: «воскресенье · 20 декабря · 04:12», «yakshanba · 20-dekabr · 04:12» (заглавными её делает стиль). */
 export function dateLine(now: Date, locale: string): string {
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: TASHKENT }).format(now);
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: TASHKENT }).format(now);
+  const weekday = formatDate(now, locale, { weekday: "long", timeZone: TASHKENT });
+  const day = formatDate(now, locale, { day: "numeric", month: "long", timeZone: TASHKENT });
   const { hour, minute } = tashkent(now);
   return `${weekday} · ${day} · ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
@@ -110,21 +114,21 @@ export function weekEnd(iso: string): string {
 /** Дней между датами ISO (b − a). */
 export const daysBetween = (a: string, b: string) => Math.round((utc(b).getTime() - utc(a).getTime()) / 86_400_000);
 
-/** Неделя графика: «21–27 дек.», через границу месяца — «29 дек. – 4 янв.». */
+/** Неделя графика: «21–27 дек.», через границу месяца — «29 дек. – 4 янв.»; по-узбекски — «21–27-dek». */
 export function weekLabel(start: string, end: string, locale: string): string {
-  const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-  if (start.slice(0, 7) === end.slice(0, 7)) return `${utc(start).getUTCDate()}–${short.format(utc(end))}`;
-  return `${short.format(utc(start))} – ${short.format(utc(end))}`;
+  const short = (iso: string) => formatDate(utc(iso), locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  if (start.slice(0, 7) === end.slice(0, 7)) return `${utc(start).getUTCDate()}–${short(end)}`;
+  return `${short(start)} – ${short(end)}`;
 }
 
 /** Плашка дня: «пн» и число (заглавными — стилем). */
 export function dayChip(iso: string, locale: string): { weekday: string; day: number } {
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(utc(iso)).replace(/\.$/, "");
+  const weekday = formatDate(utc(iso), locale, { weekday: "short", timeZone: "UTC" }).replace(/\.$/, "");
   return { weekday, day: utc(iso).getUTCDate() };
 }
 
 /** Плашка даты платежа: «21 дек.». */
-export const dateChip = (iso: string, locale: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(utc(iso));
+export const dateChip = (iso: string, locale: string) => formatDate(utc(iso), locale, { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Месяц для подписей: «к ноябрю» (дательный падеж) и «в декабре» (предложный); переводятся словарём как готовые слова. */
 export const monthsDative = ["январю", "февралю", "марту", "апрелю", "маю", "июню", "июлю", "августу", "сентябрю", "октябрю", "ноябрю", "декабрю"];

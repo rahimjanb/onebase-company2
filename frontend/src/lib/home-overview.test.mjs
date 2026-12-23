@@ -9,6 +9,7 @@ import {
   chartUnit,
   chartValue,
   currencyAmounts,
+  dateChip,
   dateLine,
   dayChip,
   dayPart,
@@ -40,6 +41,9 @@ test("время и дата — по Ташкенту (UTC+5)", () => {
   const at = new Date("2026-12-19T23:12:00Z"); // в Ташкенте 20.12, 04:12
   assert.deepEqual(tashkent(at), { hour: 4, minute: 12, iso: "2026-12-20" });
   assert.equal(dateLine(at, "ru-RU"), "воскресенье · 20 декабря · 04:12");
+  // По-узбекски названия собирает formatDate — одинаково на сервере и в браузере (Intl браузера узбекских названий не знает).
+  assert.equal(dateLine(at, "uz-Latn-UZ"), "yakshanba · 20-dekabr · 04:12");
+  assert.equal(dateLine(at, "uz-Cyrl-UZ"), "якшанба · 20-декабрь · 04:12");
 });
 
 test("короткие суммы: десктоп — один знак, телефон — всегда коротко", () => {
@@ -75,6 +79,11 @@ test("недели и дни: подписи через границу меся�
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
   assert.equal(daysBetween("2026-11-20", "2026-12-10"), 20);
   assert.deepEqual(dayChip("2026-12-21", "ru-RU"), { weekday: "пн", day: 21 });
+  assert.deepEqual(dayChip("2026-12-21", "uz-Latn-UZ"), { weekday: "Du", day: 21 });
+  assert.equal(weekLabel("2026-12-21", "2026-12-27", "uz-Latn-UZ"), "21–27-dek");
+  assert.equal(weekLabel("2026-12-28", "2027-01-03", "uz-Latn-UZ"), "28-dek – 3-yan");
+  assert.equal(dateChip("2026-12-21", "uz-Latn-UZ"), "21-dek");
+  assert.equal(dateChip("2026-12-21", "ru-RU"), "21 дек.");
   assert.deepEqual(["2026-12-19", "2026-12-20", "2026-12-22"].map((d) => dueTone(d, "2026-12-20")), ["overdue", "today", "soon"]);
   assert.equal(minutesAgo("2026-12-20T04:00:00Z", new Date("2026-12-20T04:07:30Z")), 7);
   assert.equal(minutesAgo("2026-12-20T04:10:00Z", new Date("2026-12-20T04:07:30Z")), 0);

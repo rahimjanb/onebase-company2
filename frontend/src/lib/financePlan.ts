@@ -1,5 +1,6 @@
 // «Финансы: план»: направления, платёжный календарь, кредиты, бюджет, наличные расходы. Типы ответов api/finance/plan/* и подписи.
 
+import { formatDate } from "../i18n/core.ts";
 import type { Money, Ref } from "./crm";
 
 export type PlanRate = { currency: string; rate: number | null; updatedAt: string | null };
@@ -200,7 +201,8 @@ export function weekLabel(start: string, locale = "ru-RU"): string {
   const from = new Date(`${start}T00:00:00Z`);
   const to = new Date(from.getTime() + 6 * 86_400_000);
   const day = (d: Date) => d.getUTCDate();
-  const month = (d: Date) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(d).replace(".", "");
+  // formatDate: по-узбекски Intl браузера месяцев не знает («M12»).
+  const month = (d: Date) => formatDate(d, locale, { month: "short", timeZone: "UTC" }).replace(".", "");
   return from.getUTCMonth() === to.getUTCMonth() ? `${day(from)}–${day(to)} ${month(to)}` : `${day(from)} ${month(from)} – ${day(to)} ${month(to)}`;
 }
 

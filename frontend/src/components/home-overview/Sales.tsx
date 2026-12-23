@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, ChartNoAxesColumn, Funnel } from "lucide-react";
 import { useLocale, useT } from "@/i18n/client";
+import { formatDate } from "@/i18n/core";
 import type { T } from "@/i18n/core";
 import { stageLabels, type Dashboard, type StageSum } from "@/lib/crm";
 import { currenciesOf, revenueSeries, stageBars } from "@/lib/crm-overview";
@@ -113,8 +114,9 @@ export function RevenueCard({ data, now }: { data: Dashboard; now: Date }) {
   const { divisor, unit } = chartUnit(max);
   const today = tashkent(now).iso;
   const current = Number(today.slice(0, 4)) === data.year ? Number(today.slice(5, 7)) : 0;
-  const monthName = (m: number) => new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(Date.UTC(data.year, m - 1, 1));
-  const letter = (m: number) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(Date.UTC(data.year, m - 1, 1)).replace(/\.$/, "");
+  // Месяцы — formatDate: по-узбекски Intl браузера названий не знает («M12»).
+  const monthName = (m: number) => formatDate(new Date(Date.UTC(data.year, m - 1, 1)), locale, { month: "long", timeZone: "UTC" });
+  const letter = (m: number) => formatDate(new Date(Date.UTC(data.year, m - 1, 1)), locale, { month: "short", timeZone: "UTC" }).replace(/\.$/, "");
   const negotiation = data.stages.find((s) => s.stage === "Negotiation")?.deals ?? 0;
   const hasData = max > 0;
   const unitLabel = unit ? `${units[unit]} ${currency}` : currency;

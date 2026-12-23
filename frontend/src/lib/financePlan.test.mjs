@@ -8,6 +8,8 @@ import { budgetGood, budgetProgress, calendarItemHref, weekLabel } from "./finan
 test("подпись недели: внутри месяца и на стыке месяцев", () => {
   assert.equal(weekLabel("2026-12-07"), "7–13 дек");
   assert.equal(weekLabel("2026-12-28"), "28 дек – 3 янв");
+  // По-узбекски месяцы — formatDate (Intl браузера их не знает).
+  assert.equal(weekLabel("2026-12-07", "uz-Latn-UZ"), "7–13 dek");
 });
 
 test("выполнение бюджета: процент от плана; без плана — нет", () => {

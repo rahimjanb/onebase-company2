@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useT } from "@/i18n/client";
-import type { T } from "@/i18n/core";
+import { formatDate, type T } from "@/i18n/core";
 import { plural } from "@/lib/format";
 import {
   clientHref,
@@ -736,9 +736,14 @@ function DebtsCard({ data, className }: { data: Dashboard; className?: string })
 
 function useMonths() {
   const locale = useLocale();
+  // По-узбекски — formatDate (Intl браузера узбекских месяцев не знает, «M12»); буква — первая буква месяца, как у Intl на сервере.
   const narrow = new Intl.DateTimeFormat(locale, { month: "narrow", timeZone: "UTC" });
-  const long = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
-  return Array.from({ length: 12 }, (_, i) => ({ letter: narrow.format(Date.UTC(2026, i, 1)), name: long.format(Date.UTC(2026, i, 1)) }));
+  const uz = locale.startsWith("uz");
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, i, 1));
+    const name = formatDate(d, locale, { month: "long", timeZone: "UTC" });
+    return { letter: uz ? name.charAt(0).toUpperCase() : narrow.format(d), name };
+  });
 }
 
 function RevenueCard({ data, className }: { data: Dashboard; className?: string }) {

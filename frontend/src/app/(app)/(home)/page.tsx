@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { HomeOverview, type HomeAccess } from "@/components/home-overview/HomeOverview";
 import { WorkHome } from "@/components/home/WorkHome";
 import { MyDay } from "@/components/me/MyDay";
+import { formatDate } from "@/i18n/core";
 import { getLocale, getT } from "@/i18n/server";
 import type { HomeView } from "@/lib/arrivals";
 import { canOpen, homeFor, screenPermissions } from "@/lib/navigation";
@@ -31,7 +32,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const data = await apiTry<HomeView>("/api/procurement/home");
     if (data) {
       const now = new Date();
-      const dateLabel = now.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tashkent" });
+      const dateLabel = formatDate(now, locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tashkent" });
       return (
         <WorkHome
           data={data}
