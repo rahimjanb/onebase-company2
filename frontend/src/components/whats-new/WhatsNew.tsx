@@ -185,6 +185,9 @@ function WhatsNewDialog({ release, steps, onClose }: { release: WhatsNewRelease;
   const dates = releaseDates(release, localeOf(lang));
   const total = `${count} ${t(pluralRu(count, ["нововведение", "нововведения", "нововведений"]))}`;
   const stepOf = t("Шаг {n} из {total}", { n: index + 1, total: count });
+  // Плотность списка шагов (компьютер): больше восьми — пункты ниже, больше десяти — ещё и строки и промежутки плотнее, чтобы список
+  // и подсказка внизу поместились в окно высотой 820 px (и с заголовком окна в две строки, как по-узбекски).
+  const density = count > 10 ? "tight" : count > 8 ? "dense" : "normal";
   const doneLabel = single ? t("Понятно") : t("Готово, начать работу");
 
   const go = useCallback(
@@ -293,7 +296,7 @@ function WhatsNewDialog({ release, steps, onClose }: { release: WhatsNewRelease;
         className="wn-panel relative flex max-h-[calc(100dvh-84px)] w-full flex-col overflow-hidden rounded-t-[24px] border-t border-line-strong bg-surface-solid text-ink outline-none md:h-[min(820px,92vh)] md:w-[min(720px,100vw-32px)] md:rounded-[20px] md:border md:shadow-[0_30px_80px_rgb(0_0_0/0.55)] lg:w-[min(1000px,100vw-48px)] lg:flex-row"
       >
         {/* Компьютер: шаги слева. */}
-        <aside className="hidden w-[300px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-page px-5 pb-6 pt-7 lg:flex">
+        <aside className={`hidden w-[300px] shrink-0 flex-col overflow-y-auto border-r border-line bg-page px-5 lg:flex ${density === "tight" ? "gap-3 pb-5 pt-6" : "gap-6 pb-6 pt-7"}`}>
           <div className="flex flex-col gap-3 px-2">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-[5px] text-[12px] font-semibold text-accent">
               <Rocket aria-hidden className="size-[13px]" />
@@ -305,7 +308,7 @@ function WhatsNewDialog({ release, steps, onClose }: { release: WhatsNewRelease;
             </span>
           </div>
           {!single && (
-            <div role="tablist" aria-orientation="vertical" aria-label={t("Нововведения")} className="flex flex-col gap-1">
+            <div role="tablist" aria-orientation="vertical" aria-label={t("Нововведения")} className={`flex flex-col ${density === "tight" ? "gap-0.5" : "gap-1"}`}>
               {steps.map((s, i) => {
                 const state = i < index ? "done" : i === index ? "current" : "next";
                 return (
@@ -315,8 +318,7 @@ function WhatsNewDialog({ release, steps, onClose }: { release: WhatsNewRelease;
                     role="tab"
                     aria-selected={state === "current"}
                     onClick={() => go(i)}
-                    // Больше восьми шагов — пункты плотнее, чтобы список и подсказка внизу поместились в окно высотой 820 px.
-                    className={`flex w-full items-center gap-3 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${steps.length > 8 ? "px-2.5 py-2" : "p-2.5"} ${
+                    className={`flex w-full items-center gap-3 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${density === "tight" ? "px-2.5 py-1.5" : density === "dense" ? "px-2.5 py-2" : "p-2.5"} ${
                       state === "current" ? "border-line-strong bg-muted" : "border-transparent hover:bg-muted/60"
                     }`}
                   >
@@ -329,10 +331,10 @@ function WhatsNewDialog({ release, steps, onClose }: { release: WhatsNewRelease;
                       {state === "done" ? <Check className="size-3.5" /> : i + 1}
                     </span>
                     <span className="min-w-0">
-                      <span className={`block text-[13px] leading-snug ${state === "current" ? "font-semibold text-ink" : state === "done" ? "font-medium text-ink-2" : "font-medium text-ink-3"}`}>
+                      <span className={`block text-[13px] ${density === "tight" ? "leading-tight" : "leading-snug"} ${state === "current" ? "font-semibold text-ink" : state === "done" ? "font-medium text-ink-2" : "font-medium text-ink-3"}`}>
                         {t(s.title)}
                       </span>
-                      <span className={`block text-[11px] ${state === "current" ? COLOR[s.color].text : "text-ink-4"}`}>{tagText(s, t)}</span>
+                      <span className={`block text-[11px] ${density === "tight" ? "leading-tight" : ""} ${state === "current" ? COLOR[s.color].text : "text-ink-4"}`}>{tagText(s, t)}</span>
                     </span>
                   </button>
                 );

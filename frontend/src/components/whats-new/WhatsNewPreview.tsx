@@ -41,8 +41,28 @@ import {
   Ban,
   ShieldCheck,
   Undo2,
+  TrendingDown,
+  KanbanSquare,
+  Plus,
+  Receipt,
+  ArrowRight,
+  Check,
+  Wrench,
+  Banknote,
+  Upload,
+  Workflow,
+  CircleCheck,
+  CircleDot,
+  Circle,
+  UserRound,
+  Bell,
+  Landmark,
+  Zap,
+  UserCog,
+  ReceiptText,
   type LucideIcon,
 } from "lucide-react";
+import { Fragment } from "react";
 import { useT } from "@/i18n/client";
 import type { WhatsNewColor, WhatsNewIcon } from "@/lib/whats-new";
 
@@ -64,6 +84,17 @@ export const STEP_ICON: Record<WhatsNewIcon, LucideIcon> = {
   quotes: FileText,
   quoteSettings: Building2,
   sheetsImport: FileSpreadsheet,
+  homeOverview: LayoutGrid,
+  dealsBoard: KanbanSquare,
+  saleLines: Receipt,
+  quoteUnits: FileText,
+  serviceCycle: Wrench,
+  goodsStock: Package,
+  process: Workflow,
+  payments: Wallet,
+  procurementSetup: Workflow,
+  roles: UserCog,
+  financeAgent: ReceiptText,
 };
 
 /** Цвет шага: текст и мягкий фон метки, переменная для свечения превью. */
@@ -495,6 +526,361 @@ export function WhatsNewPreview({ icon, color }: { icon: WhatsNewIcon; color: Wh
             <Chip icon={TriangleAlert} tone="text-warn">{t("Ошибки и дубли")}</Chip>
             <Chip icon={Users} tone={c.text}>{t("Строки без пары")}</Chip>
             <Chip icon={ShieldCheck} tone={c.text}>{t("Запись после подтверждения")}</Chip>
+          </div>
+        </Card>
+      );
+    case "homeOverview":
+      // «Обзор»: строка «Требует внимания», плитки показателей со сравнением с прошлым месяцем, блоки разделов.
+      return (
+        <Card icon={LayoutGrid} color={color} title={t("Обзор")} badge={t("каждые 5 мин")}>
+          <div className="flex items-center gap-2.5 rounded-[10px] bg-warn/10 px-3 py-2">
+            <TriangleAlert aria-hidden className="size-4 shrink-0 text-warn" />
+            <span className="shrink-0 text-[12px] font-semibold text-warn">{t("Требует внимания")}</span>
+            <Line w="30%" className="flex-1 opacity-70" />
+          </div>
+          <div className="grid grid-cols-3 gap-2 max-md:grid-cols-2">
+            {[
+              { w: "62%", up: true },
+              { w: "48%", up: false },
+              { w: "56%", up: true },
+            ].map((tile, i) => (
+              <span key={i} className={`flex min-w-0 flex-col gap-1.5 rounded-[10px] bg-muted px-2.5 py-2 ${i === 2 ? "max-md:hidden" : ""}`}>
+                <Line w="54%" className="opacity-60" />
+                <span aria-hidden className={`block h-2.5 rounded-full ${c.dot}`} style={{ width: tile.w }} />
+                <span className={`flex min-w-0 items-center gap-1 text-[10px] font-semibold ${tile.up ? "text-ok" : "text-bad"}`}>
+                  {tile.up ? <TrendingUp aria-hidden className="size-3 shrink-0" /> : <TrendingDown aria-hidden className="size-3 shrink-0" />}
+                  <span className="truncate">{t("к прош. месяцу")}</span>
+                </span>
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={ChartLine} tone={c.text}>{t("Продажи")}</Chip>
+            <Chip icon={Wallet} tone={c.text}>{t("Деньги")}</Chip>
+            <Chip icon={Truck} tone={c.text}>{t("Операции")}</Chip>
+            <Chip icon={Users} tone={c.text}>{t("Люди и задачи")}</Chip>
+          </div>
+        </Card>
+      );
+    case "dealsBoard": {
+      // Доска сделок: этапы с итогом (плашкой, без чисел) и карточками; «+» — новая сделка сразу на этапе.
+      const columns = [
+        { stage: t("Лид"), cards: ["62%", "48%"] },
+        { stage: t("КП отправлено"), cards: ["54%", "70%"] },
+        { stage: t("Переговоры"), cards: ["58%"] },
+      ];
+      return (
+        <Card icon={KanbanSquare} color={color} title={t("Сделки")} badge="Excel">
+          <div className="grid grid-cols-3 gap-2 max-md:grid-cols-2">
+            {columns.map((col, i) => (
+              <span key={col.stage} className={`flex min-w-0 flex-col gap-1.5 rounded-[10px] bg-muted p-2 ${i === 2 ? "max-md:hidden" : ""}`}>
+                <span className="flex items-center justify-between gap-1">
+                  <span className="truncate text-[11px] font-semibold text-ink-2">{col.stage}</span>
+                  <Plus aria-hidden className={`size-3 shrink-0 ${c.text}`} />
+                </span>
+                <span aria-hidden className={`block h-2 w-3/5 rounded-full ${c.dot}`} />
+                {col.cards.map((w, j) => (
+                  <span key={j} aria-hidden className="flex flex-col gap-1 rounded-md border border-line bg-surface-solid p-1.5">
+                    <Line w={w} />
+                    <Line w="40%" className="opacity-60" />
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Target} tone={c.text}>{t("С учётом вероятности")}</Chip>
+            <Chip icon={Wallet} tone={c.text}>{t("По валютам")}</Chip>
+          </div>
+        </Card>
+      );
+    }
+    case "saleLines":
+      // Отгрузка: долг клиента с просрочкой, позиции с остатком «сейчас → после», накладная и отсрочка.
+      return (
+        <Card icon={Receipt} color={color} title={t("Новая отгрузка")} badge={t("несколько позиций")}>
+          <div className="flex items-center gap-2.5 rounded-[10px] bg-warn/10 px-3 py-1.5">
+            <Wallet aria-hidden className="size-3.5 shrink-0 text-warn" />
+            <Line w="34%" className="flex-1" />
+            <span className="shrink-0 rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-semibold text-warn">{t("просрочка")}</span>
+          </div>
+          {["56%", "44%"].map((w, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-line-strong/70">
+                <Package className="size-3 text-ink-3" />
+              </span>
+              <Line w={w} className="flex-1" />
+              <span className="flex shrink-0 items-center gap-1 text-[11px] text-ink-3">
+                {t("сейчас")}
+                <ArrowRight aria-hidden className="size-3" />
+                <span className={`font-semibold ${c.text}`}>{t("после")}</span>
+              </span>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={FileSpreadsheet} tone={c.text}>{t("Накладная")}</Chip>
+            <Chip icon={CalendarDays} tone={c.text}>{t("Отсрочка")}</Chip>
+          </div>
+        </Card>
+      );
+    case "quoteUnits":
+      // КП по единицам оборудования: группа «Для оборудования» с позициями и маржой строки; курс ЦБ, итоговая маржа, история единицы.
+      return (
+        <Card icon={FileText} color={color} title={t("Коммерческое предложение")} badge={t("Курс ЦБ")}>
+          {[["52%", "40%"], ["58%"]].map((rows, i) => (
+            <div key={i} className="flex flex-col gap-1.5 rounded-[10px] bg-muted px-3 py-2">
+              <span className="flex items-center gap-2">
+                <Factory aria-hidden className={`size-3.5 shrink-0 ${c.text}`} />
+                <span className={`shrink-0 text-[11px] font-semibold ${c.text}`}>{t("Для оборудования")}</span>
+                <Line w="30%" className="opacity-60" />
+              </span>
+              {rows.map((w, j) => (
+                <span key={j} className="flex items-center gap-3">
+                  <Line w={w} className="flex-1" />
+                  <span className="shrink-0 rounded-full bg-line-strong/60 px-2 py-0.5 text-[10px] font-semibold text-ink-2">{t("маржа")}</span>
+                </span>
+              ))}
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Target} tone={c.text}>{t("Итоговая маржа")}</Chip>
+            <Chip icon={History} tone={c.text}>{t("История единицы")}</Chip>
+          </div>
+        </Card>
+      );
+    case "serviceCycle": {
+      // Заявка сервиса: путь от обращения до выполнения — пройденные галочкой, текущий цветом; гарантия и платный ремонт.
+      const steps = [t("Обращение"), t("Запчасти"), t("Оплата"), t("Выполнена")];
+      return (
+        <Card icon={Wrench} color={color} title={t("Заявка сервиса")}>
+          <ol className="flex items-start">
+            {steps.map((label, i) => {
+              const state = i < 1 ? "done" : i === 1 ? "current" : "next";
+              return (
+                <li key={label} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                  {i < steps.length - 1 && <span aria-hidden className={`absolute left-1/2 top-3 h-px w-full ${i < 1 ? "bg-ok/60" : "bg-line-strong"}`} />}
+                  <span aria-hidden className="relative rounded-full bg-surface-solid">
+                    <span
+                      className={`grid size-6 place-items-center rounded-full border text-[11px] font-semibold ${
+                        state === "done" ? "border-ok/50 bg-ok/15 text-ok" : state === "current" ? `${c.border} ${c.soft} ${c.text}` : "border-line-strong text-ink-3"
+                      }`}
+                    >
+                      {state === "done" ? <Check className="size-3" /> : i + 1}
+                    </span>
+                  </span>
+                  <span className={`w-full truncate px-0.5 text-center text-[10px] ${state === "current" ? `font-semibold ${c.text}` : "text-ink-3"}`}>{label}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: t("Гарантия"), icon: ShieldCheck },
+              { label: t("Платный ремонт"), icon: Wallet },
+            ].map((x) => (
+              <span key={x.label} className="flex min-w-0 items-center gap-2 rounded-[10px] bg-muted px-2.5 py-2">
+                <x.icon aria-hidden className={`size-3.5 shrink-0 ${c.text}`} />
+                <span className="truncate text-[11px] font-medium text-ink-2">{x.label}</span>
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={FileText} tone={c.text}>{t("КП из заявки")}</Chip>
+            <Chip icon={Banknote} tone={c.text}>{t("Касса")}</Chip>
+            <Chip icon={Package} tone={c.text}>{t("Склад")}</Chip>
+          </div>
+        </Card>
+      );
+    }
+    case "goodsStock": {
+      // «Остатки»: полоса «Хватит на» с риской срока поставки — запаса меньше срока, значит пора заказывать.
+      const rows = [
+        { w: "34%", fill: "22%", bar: "bg-bad/60", label: t("Заказать сейчас"), tone: "bg-bad/15 text-bad" },
+        { w: "26%", fill: "52%", bar: "bg-warn/60", label: t("Скоро заказать"), tone: "bg-warn/15 text-warn" },
+        { w: "30%", fill: "86%", bar: "bg-ok/60", label: t("В норме"), tone: "bg-ok/15 text-ok" },
+      ];
+      return (
+        <Card icon={Package} color={color} title={t("Остатки")} badge="1С">
+          {rows.map((row, i) => (
+            <div key={i} className="flex flex-col gap-1.5">
+              <span className="flex items-center justify-between gap-3">
+                <Line w={row.w} />
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.tone}`}>{row.label}</span>
+              </span>
+              <span aria-hidden className="relative h-2 rounded-full bg-line-strong">
+                <span className={`absolute inset-y-0 left-0 rounded-full ${row.bar}`} style={{ width: row.fill }} />
+                <span className="absolute -top-1 h-4 w-0.5 rounded-full bg-ink-3" style={{ left: "40%" }} />
+              </span>
+            </div>
+          ))}
+          <span className="flex items-center gap-1.5 text-[12px] text-ink-3 max-md:text-[11px]">
+            <span aria-hidden className="h-3 w-0.5 rounded-full bg-ink-3" />
+            {t("Срок поставки")}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Truck} tone={c.text}>{t("План закупок")}</Chip>
+            <Chip icon={Download} tone={c.text}>{t("Заказ CSV")}</Chip>
+            <Chip icon={Upload} tone={c.text}>{t("Остатки из файла")}</Chip>
+          </div>
+        </Card>
+      );
+    }
+    case "process": {
+      // Ход процесса заявки «Запчасти»: пройденные этапы, текущий и следующие — названия этапов процесса по умолчанию.
+      const steps = [
+        { name: t("Запрос и КП поставщика"), state: "done" },
+        { name: t("Предоплата клиента"), state: "done" },
+        { name: t("Согласование директора"), state: "current" },
+        { name: t("Заказ поставщику"), state: "next" },
+        { name: t("Приёмка на склад"), state: "next" },
+      ] as const;
+      return (
+        <Card icon={Workflow} color={color} title={t("Ход процесса")}>
+          <ol className="flex flex-col">
+            {steps.map((s, i) => (
+              <li key={s.name} className="relative flex items-center gap-3 py-[5px]">
+                {i < steps.length - 1 && <span aria-hidden className="absolute left-[9px] top-[calc(50%+10px)] h-[calc(100%-10px)] w-px bg-line-strong" />}
+                {s.state === "done" ? (
+                  <CircleCheck aria-hidden className="size-[18px] shrink-0 text-ok" />
+                ) : s.state === "current" ? (
+                  <CircleDot aria-hidden className={`size-[18px] shrink-0 ${c.text}`} />
+                ) : (
+                  <Circle aria-hidden className="size-[18px] shrink-0 text-ink-4" />
+                )}
+                <span className={`min-w-0 flex-1 truncate text-[12px] ${s.state === "current" ? "font-semibold text-ink" : s.state === "done" ? "text-ink-2" : "text-ink-3"}`}>{s.name}</span>
+                {s.state === "current" && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.soft} ${c.text}`}>{t("Идёт")}</span>}
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={UserRound} tone={c.text}>{t("Мои этапы")}</Chip>
+            <Chip icon={Bell} tone={c.text}>{t("Уведомления")}</Chip>
+          </div>
+        </Card>
+      );
+    }
+    case "payments":
+      // Платежи заявки: строки графика со статусами; «оплачено» — по выписке банка или отметке финансов.
+      return (
+        <Card icon={Wallet} color={color} title={t("Платежи")} badge={t("по графику")}>
+          {[
+            { party: t("Клиент"), status: t("оплачено"), tone: "bg-ok/15 text-ok" },
+            { party: t("Поставщик"), status: t("ожидается"), tone: "bg-line-strong/60 text-ink-2" },
+            { party: t("Поставщик"), status: t("просрочено"), tone: "bg-bad/15 text-bad" },
+          ].map((row, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <span className="w-[76px] shrink-0 truncate text-[12px] text-ink-2 max-md:w-[64px]">{row.party}</span>
+              <Line w="30%" className="flex-1" />
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.tone}`}>{row.status}</span>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={ShieldCheck} tone={c.text}>{t("Отметка финансов")}</Chip>
+            <Chip icon={Landmark} tone={c.text}>{t("Выписка банка")}</Chip>
+          </div>
+        </Card>
+      );
+    case "procurementSetup":
+      // Конструктор: этапы процесса на схеме; ниже — правило «Если → Тогда» из готовых событий и действий.
+      return (
+        <Card icon={Workflow} color={color} title={t("Типы и процессы")}>
+          <div aria-hidden className="flex items-center gap-1.5">
+            {[0, 1, 2, 3].map((i) => (
+              <Fragment key={i}>
+                {i > 0 && <ArrowRight className="size-3.5 shrink-0 text-ink-4" />}
+                <span className={`flex h-10 min-w-0 flex-1 flex-col justify-center gap-1 rounded-lg border px-2 ${i === 1 ? `${c.border} ${c.soft}` : "border-line bg-muted"}`}>
+                  <Line w="70%" />
+                  <Line w="44%" className="opacity-60" />
+                </span>
+              </Fragment>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 rounded-[10px] bg-muted px-3 py-2 text-[11px] font-semibold">
+            <Zap aria-hidden className={`size-3.5 shrink-0 ${c.text}`} />
+            <span className={`shrink-0 ${c.text}`}>{t("Если")}</span>
+            <Line w="22%" className="flex-1" />
+            <ArrowRight aria-hidden className="size-3 shrink-0 text-ink-4" />
+            <span className={`shrink-0 ${c.text}`}>{t("Тогда")}</span>
+            <Line w="22%" className="flex-1" />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={CalendarDays} tone={c.text}>{t("Условия оплаты")}</Chip>
+            <Chip icon={Users} tone={c.text}>{t("Ответственные")}</Chip>
+            <Chip icon={Bell} tone={c.text}>{t("Уведомления")}</Chip>
+          </div>
+        </Card>
+      );
+    case "roles":
+      // Роли: системная и свои, права галочками; выдать можно только свои права, изменения — в журнал аудита.
+      return (
+        <Card icon={UserCog} color={color} title={t("Роли")} badge={t("журнал аудита")}>
+          {[
+            { kind: t("системная"), on: [1, 1, 0, 1, 0] },
+            { kind: t("своя"), on: [1, 0, 0, 1, 1] },
+            { kind: t("своя"), on: [0, 1, 1, 0, 0] },
+          ].map((row, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-line-strong/70">
+                <Users className="size-3 text-ink-3" />
+              </span>
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <Line w="44%" />
+                <span className="shrink-0 rounded-full bg-line-strong/60 px-1.5 text-[10px] font-semibold text-ink-3">{row.kind}</span>
+              </span>
+              <span aria-hidden className="flex shrink-0 gap-1">
+                {row.on.map((on, j) => (
+                  <span key={j} className={`grid size-3.5 place-items-center rounded-[4px] ${on ? c.dot : "border border-line-strong"}`}>
+                    {on ? <Check className="size-2.5 text-white" /> : null}
+                  </span>
+                ))}
+              </span>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={ListChecks} tone={c.text}>{t("Права по группам")}</Chip>
+            <Chip icon={Lock} tone={c.text}>{t("Только свои права")}</Chip>
+          </div>
+        </Card>
+      );
+    case "financeAgent":
+      // Документ из Telegram попадает в «Документы»; ДДС по месяцам: прошлые — только факт, с текущего — обязательства и прогноз.
+      return (
+        <Card icon={ReceiptText} color={color} title={t("AI-финансист")} badge="Telegram">
+          <div className="flex items-center gap-2">
+            <span className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] rounded-bl-sm bg-muted px-3 py-2">
+              <FileText aria-hidden className={`size-4 shrink-0 ${c.text}`} />
+              <Line w="60%" />
+            </span>
+            <ArrowRight aria-hidden className="size-4 shrink-0 text-ink-4" />
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.soft} ${c.text}`}>{t("Документы")}</span>
+          </div>
+          <div aria-hidden className="flex h-16 items-end gap-3 rounded-[10px] bg-muted px-3 pb-2 pt-3 max-md:h-14">
+            {[
+              [72, 0, 0],
+              [58, 0, 0],
+              [40, 32, 22],
+              [0, 46, 34],
+            ].map((month, i) => (
+              <span key={i} className="flex h-full flex-1 items-end gap-1">
+                {month.map((h, k) => (
+                  <span key={k} className={`flex-1 rounded-t-[3px] ${k === 0 ? c.dot : k === 1 ? "bg-warn/60" : "bg-line-strong"}`} style={{ height: `${h}%` }} />
+                ))}
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip>
+              <span aria-hidden className={`size-2 rounded-full ${c.dot}`} />
+              {t("Факт")}
+            </Chip>
+            <Chip>
+              <span aria-hidden className="size-2 rounded-full bg-warn/60" />
+              {t("Обязательства")}
+            </Chip>
+            <Chip>
+              <span aria-hidden className="size-2 rounded-full bg-line-strong" />
+              {t("Прогноз")}
+            </Chip>
           </div>
         </Card>
       );
