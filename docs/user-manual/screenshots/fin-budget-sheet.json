@@ -1,0 +1,47 @@
+{
+ "name": "fin-budget-sheet",
+ "url": "/finance/budget?year=2027",
+ "as": "finance",
+ "w": 972,
+ "h": 882,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "План, сум",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 319,
+    "w": 152,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Во все месяцы",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 612,
+    "w": 183.71875,
+    "h": 20
+   }
+  },
+  {
+   "n": 3,
+   "say": "Сохранить",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 624.625,
+    "y": 604,
+    "w": 101.375,
+    "h": 36
+   }
+  }
+ ]
+}

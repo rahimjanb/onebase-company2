@@ -1,0 +1,10 @@
+{
+ "name": "req-flow-7-approve-dialog",
+ "url": "/requests/all?q=Ремкомплект",
+ "as": "director",
+ "w": 512,
+ "h": 270,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

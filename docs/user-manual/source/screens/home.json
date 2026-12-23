@@ -1,0 +1,151 @@
+{
+ "base": "http://localhost:3180",
+ "tokens": "$ONEBASE_MANUAL_DEMO/tokens",
+ "jobs": [
+  {
+   "name": "home-overview",
+   "url": "/",
+   "as": "director",
+   "h": 1400
+  },
+  {
+   "name": "home-notifications",
+   "url": "/",
+   "as": "director",
+   "steps": [
+    {
+     "clickSel": "[aria-label^='Уведомления']"
+    },
+    {
+     "wait": 700
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Все",
+     "nth": 0,
+     "sel": "[role=dialog] [role=tab]",
+     "say": "Все, непрочитанные, задачи, AI",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Включите push на этом устройстве",
+     "say": "Push на этом устройстве",
+     "side": "left",
+     "box": false
+    },
+    {
+     "n": 3,
+     "text": "Наличные у инженера",
+     "say": "Точка — не прочитано. Нажмите, чтобы открыть",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "text": "Уведомления и геолокация",
+     "say": "Что присылать",
+     "side": "left"
+    },
+    {
+     "n": 5,
+     "text": "Все уведомления",
+     "say": "Страница всех уведомлений",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "home-calendar",
+   "url": "/calendar",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "21 – 27 декабря",
+     "say": "Стрелки — прошлая и следующая неделя",
+     "side": "right",
+     "box": false
+    },
+    {
+     "n": 2,
+     "text": "Планёрка руководителей",
+     "say": "Нажмите, чтобы открыть",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "sel": "main button[aria-label^='Новое событие на']",
+     "nth": 6,
+     "say": "Событие на этот день",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Новое событие",
+     "nth": 0,
+     "say": "«Новое событие» — надпись не видна",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "home-event-new",
+   "url": "/calendar",
+   "as": "director",
+   "h": 1100,
+   "steps": [
+    {
+     "click": "Новое событие"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "placeholder": "Например, планёрка отдела",
+      "value": "Планёрка отдела продаж"
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Переговорная",
+      "value": "Переговорная, 2 этаж"
+     }
+    },
+    {
+     "wait": 300
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 0
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Вид",
+     "say": "Встреча, отчёт или событие",
+     "side": "top",
+     "dy": 25,
+     "dx": -30
+    },
+    {
+     "n": 2,
+     "placeholder": "Найти сотрудника",
+     "say": "Участники видят событие",
+     "side": "top",
+     "dy": 25
+    },
+    {
+     "n": 3,
+     "field": "Кто ещё видит",
+     "say": "Отдел или вся компания",
+     "side": "top",
+     "dy": 25
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "name": "finagent-obligations",
+ "url": "/finance-agent/obligations?status=all",
+ "as": "finance",
+ "w": 1700,
+ "h": 1100,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "К оплате",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 761,
+    "y": 232,
+    "w": 426,
+    "h": 16
+   },
+   "dx": 103,
+   "dy": -63
+  },
+  {
+   "n": 2,
+   "say": "Новое обязательство",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1503.5,
+    "y": 347,
+    "w": 159.5,
+    "h": 36
+   }
+  }
+ ]
+}

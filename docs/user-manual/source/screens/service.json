@@ -1,0 +1,2008 @@
+{
+ "base": "http://localhost:3180",
+ "tokens": "$ONEBASE_MANUAL_DEMO/tokens",
+ "note": "Часть пометок (rect/side) после съёмки поправлена вручную в screenshots/service-*.json: card-diagnosed, quote-sent, payments, history, report, crm-equipment, crm-sales, plan-created. Задания идут по порядку: service-plan-created и service-card-* / service-part-* / service-quote-draft / service-cash-after меняют данные (сквозная заявка через интерфейс). Повтор целиком создаст новую сквозную заявку.",
+ "jobs": [
+  {
+   "name": "service-plan",
+   "url": "/service/plan",
+   "as": "servicehead",
+   "marks": [
+    {
+     "n": 1,
+     "say": "Пора обслуживать",
+     "side": "bottom",
+     "text": "ТО просрочено"
+    },
+    {
+     "n": 2,
+     "say": "Интервал задаёт руководитель",
+     "side": "left",
+     "sel": "input[aria-label='Интервал, мес.']",
+     "nth": 1
+    },
+    {
+     "n": 3,
+     "say": "Создать заявку на ТО",
+     "side": "left",
+     "text": "Заявка на ТО"
+    }
+   ]
+  },
+  {
+   "name": "service-plan-ticket",
+   "url": "/service/plan",
+   "as": "servicehead",
+   "steps": [
+    {
+     "eval": "([...document.querySelectorAll('tr')].find(tr => tr.innerText.includes('КА-300')).querySelector('button').click(), true)"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 0,
+      "option": "Сардор Алиев"
+     }
+    },
+    {
+     "eval": "(__setValue(document.querySelectorAll('[role=dialog] input[type=date]')[0], new Date(Date.now() + 6 * 864e5).toISOString().slice(0, 10)), true)"
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Кто поедет",
+     "side": "right",
+     "sel": "[role=dialog] select"
+    },
+    {
+     "n": 2,
+     "say": "Можно назначить позже",
+     "side": "right",
+     "sel": "[role=dialog] input[type=date]"
+    }
+   ]
+  },
+  {
+   "name": "service-plan-created",
+   "url": "/service/plan",
+   "as": "servicehead",
+   "steps": [
+    {
+     "eval": "([...document.querySelectorAll('tr')].find(tr => tr.innerText.includes('КА-300')).querySelector('button').click(), true)"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 0,
+      "option": "Сардор Алиев"
+     }
+    },
+    {
+     "eval": "(__setValue(document.querySelectorAll('[role=dialog] input[type=date]')[0], new Date(Date.now() + 6 * 864e5).toISOString().slice(0, 10)), true)"
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "waitText": "Записать диагноз",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }), window.scrollTo(0, 0), true)"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "eval": "(() => {\n  const h1 = document.querySelector('h1'); const kpi = [...document.querySelectorAll('div')].find(d => (d.className || '').includes('lg:grid-cols-5'));\n  const a = h1.getBoundingClientRect(), b = kpi.getBoundingClientRect(); const top = a.top - 32;\n  const el = document.createElement('div'); el.dataset.clip = 'top';\n  Object.assign(el.style, { position: 'fixed', top: top + 'px', left: (a.left - 4) + 'px', width: (b.right - a.left + 8) + 'px', height: (b.bottom - top + 4) + 'px', opacity: '0.1', pointerEvents: 'none' });\n  document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=top]",
+    "pad": 6
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Статус по дате выезда",
+     "side": "bottom",
+     "text": "Запланирован выезд"
+    },
+    {
+     "n": 2,
+     "say": "Вид — плановое ТО",
+     "side": "right",
+     "sel": "h1"
+    }
+   ]
+  },
+  {
+   "name": "service-new-empty",
+   "url": "/service",
+   "as": "servicehead",
+   "h": 1300,
+   "steps": [
+    {
+     "click": "Новая заявка"
+    },
+    {
+     "wait": 800
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Найдите клиента",
+     "side": "right",
+     "placeholder": "Название, ИНН или телефон"
+    },
+    {
+     "n": 2,
+     "say": "Сначала выберите клиента",
+     "side": "right",
+     "sel": "[role=dialog] select",
+     "nth": 0
+    },
+    {
+     "n": 3,
+     "say": "Обязательно",
+     "side": "right",
+     "placeholder": "Не режет клипсатор"
+    },
+    {
+     "n": 4,
+     "say": "Создать заявку",
+     "side": "left",
+     "sel": "[role=dialog] button[type=submit]"
+    }
+   ]
+  },
+  {
+   "name": "service-new-filled",
+   "url": "/service",
+   "as": "servicehead",
+   "h": 1300,
+   "steps": [
+    {
+     "click": "Новая заявка"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "placeholder": "Название, ИНН или телефон",
+      "value": "Мясной"
+     }
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "clickSel": "[role=dialog] ul button"
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 0,
+      "option": "RVF-500"
+     }
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 2,
+      "option": "Высокая"
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Не режет клипсатор",
+      "value": "Падает вакуум, шприц подтекает"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Во время набивки вакуум падает до 60 %, из-под поршня подтекает фарш. Производительность упала."
+     }
+    },
+    {
+     "fill": {
+      "label": "Кто обратился",
+      "value": "Анвар Саидов, +998 90 000-11-01"
+     }
+    },
+    {
+     "eval": "(__setValue(document.querySelectorAll('[role=dialog] input[type=date]')[1], new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10)), true)"
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 3,
+      "option": "Сардор Алиев"
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Оборудование клиента",
+     "side": "right",
+     "sel": "[role=dialog] select",
+     "nth": 0
+    },
+    {
+     "n": 2,
+     "say": "Вид работ",
+     "side": "left",
+     "sel": "[role=dialog] select",
+     "nth": 1
+    },
+    {
+     "n": 3,
+     "say": "Можно назначить позже",
+     "side": "right",
+     "sel": "[role=dialog] select",
+     "nth": 3
+    },
+    {
+     "n": 4,
+     "say": "Платная для клиента",
+     "side": "right",
+     "text": "Платная для клиента"
+    }
+   ]
+  },
+  {
+   "name": "service-card-assigned",
+   "url": "/service",
+   "as": "servicehead",
+   "steps": [
+    {
+     "click": "Новая заявка"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "placeholder": "Название, ИНН или телефон",
+      "value": "Мясной"
+     }
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "clickSel": "[role=dialog] ul button"
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 0,
+      "option": "RVF-500"
+     }
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 2,
+      "option": "Высокая"
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Не режет клипсатор",
+      "value": "Падает вакуум, шприц подтекает"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Во время набивки вакуум падает до 60 %, из-под поршня подтекает фарш. Производительность упала."
+     }
+    },
+    {
+     "fill": {
+      "label": "Кто обратился",
+      "value": "Анвар Саидов, +998 90 000-11-01"
+     }
+    },
+    {
+     "eval": "(__setValue(document.querySelectorAll('[role=dialog] input[type=date]')[1], new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10)), true)"
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 3,
+      "option": "Сардор Алиев"
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "waitText": "Записать диагноз",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }), window.scrollTo(0, 0), true)"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "eval": "(() => {\n  const h1 = document.querySelector('h1'); const kpi = [...document.querySelectorAll('div')].find(d => (d.className || '').includes('lg:grid-cols-5'));\n  const a = h1.getBoundingClientRect(), b = kpi.getBoundingClientRect(); const top = a.top - 32;\n  const el = document.createElement('div'); el.dataset.clip = 'top';\n  Object.assign(el.style, { position: 'fixed', top: top + 'px', left: (a.left - 4) + 'px', width: (b.right - a.left + 8) + 'px', height: (b.bottom - top + 4) + 'px', opacity: '0.1', pointerEvents: 'none' });\n  document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=top]",
+    "pad": 6
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Статус ставится сам",
+     "side": "bottom",
+     "text": "Назначен инженер"
+    },
+    {
+     "n": 2,
+     "say": "Диагноз — после выезда",
+     "side": "bottom",
+     "text": "Записать диагноз"
+    },
+    {
+     "n": 3,
+     "say": "Закрыть заявку",
+     "side": "bottom",
+     "text": "Выполнена",
+     "exact": true
+    }
+   ]
+  },
+  {
+   "name": "service-visit-form",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Выезд",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 0,
+      "value": "3"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 1,
+      "value": "300000"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 2,
+      "value": "200000"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 4,
+      "value": "80000"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Замер разрежения, проверка уплотнений поршня и вакуумного насоса."
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Проведён или запланирован",
+     "side": "right",
+     "sel": "[role=dialog] select",
+     "nth": 0
+    },
+    {
+     "n": 2,
+     "say": "Цены для клиента без НДС",
+     "side": "top",
+     "sel": "[role=dialog] input[inputmode=decimal]",
+     "nth": 1
+    },
+    {
+     "n": 3,
+     "say": "Расходы компании",
+     "side": "left",
+     "sel": "[role=dialog] input[inputmode=decimal]",
+     "nth": 4
+    }
+   ]
+  },
+  {
+   "name": "service-card-inwork",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Выезд",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 0,
+      "value": "3"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 1,
+      "value": "300000"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 2,
+      "value": "200000"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 4,
+      "value": "80000"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Замер разрежения, проверка уплотнений поршня и вакуумного насоса."
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3000
+    },
+    {
+     "eval": "(document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }), window.scrollTo(0, 0), true)"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "eval": "(() => {\n  const h1 = document.querySelector('h1'); const kpi = [...document.querySelectorAll('div')].find(d => (d.className || '').includes('lg:grid-cols-5'));\n  const a = h1.getBoundingClientRect(), b = kpi.getBoundingClientRect(); const top = a.top - 32;\n  const el = document.createElement('div'); el.dataset.clip = 'top';\n  Object.assign(el.style, { position: 'fixed', top: top + 'px', left: (a.left - 4) + 'px', width: (b.right - a.left + 8) + 'px', height: (b.bottom - top + 4) + 'px', opacity: '0.1', pointerEvents: 'none' });\n  document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=top]",
+    "pad": 6
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Первый выезд проведён",
+     "side": "right",
+     "text": "В работе",
+     "exact": true
+    },
+    {
+     "n": 2,
+     "say": "Выезд и диагностика",
+     "side": "bottom",
+     "text": "Выезд и диагностика, сум"
+    }
+   ]
+  },
+  {
+   "name": "service-diagnosis-form",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Записать диагноз"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Изношены уплотнители поршня шприца — подсос воздуха, вакуум падает до 60 %."
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 1,
+      "value": "Заменить уплотнители поршня (2 шт), отрегулировать вакуумный насос."
+     }
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 0,
+      "option": "Нет — платный ремонт"
+     }
+    },
+    {
+     "wait": 500
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 0,
+      "value": "600000"
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Обязательно решить",
+     "side": "top",
+     "sel": "[role=dialog] select"
+    },
+    {
+     "n": 2,
+     "say": "Без НДС, строка КП",
+     "side": "top",
+     "sel": "[role=dialog] input[inputmode=decimal]"
+    }
+   ]
+  },
+  {
+   "name": "service-card-diagnosed",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Записать диагноз"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Изношены уплотнители поршня шприца — подсос воздуха, вакуум падает до 60 %."
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 1,
+      "value": "Заменить уплотнители поршня (2 шт), отрегулировать вакуумный насос."
+     }
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 0,
+      "option": "Нет — платный ремонт"
+     }
+    },
+    {
+     "wait": 500
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 0,
+      "value": "600000"
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3000
+    },
+    {
+     "eval": "(document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }), window.scrollTo(0, 0), true)"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "eval": "(() => {\n  const h1 = document.querySelector('h1'); const kpi = [...document.querySelectorAll('div')].find(d => (d.className || '').includes('lg:grid-cols-5'));\n  const a = h1.getBoundingClientRect(), b = kpi.getBoundingClientRect(); const top = a.top - 32;\n  const el = document.createElement('div'); el.dataset.clip = 'top';\n  Object.assign(el.style, { position: 'fixed', top: top + 'px', left: (a.left - 4) + 'px', width: (b.right - a.left + 8) + 'px', height: (b.bottom - top + 4) + 'px', opacity: '0.1', pointerEvents: 'none' });\n  document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=top]",
+    "pad": 6
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Диагноз и гарантия",
+     "side": "bottom",
+     "text": "Диагностика завершена",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-part-search",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Запчасть",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "placeholder": "Артикул или название",
+      "value": "SP-GS"
+     }
+    },
+    {
+     "wait": 1800
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Артикул или название",
+     "side": "right",
+     "placeholder": "Артикул или название"
+    },
+    {
+     "n": 2,
+     "say": "Остаток и себестоимость",
+     "side": "right",
+     "text": "на складе",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-part-added",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "h": 2400,
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Запчасть",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "placeholder": "Артикул или название",
+      "value": "SP-GS"
+     }
+    },
+    {
+     "wait": 1800
+    },
+    {
+     "clickSel": "[role=dialog] ul button"
+    },
+    {
+     "wait": 600
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 0,
+      "value": "2"
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3000
+    },
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Запчасти']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Ещё не на складе",
+     "side": "left",
+     "text": "Не передана на склад"
+    },
+    {
+     "n": 2,
+     "say": "Резерв и закупка",
+     "side": "left",
+     "text": "На склад и в снабжение"
+    }
+   ]
+  },
+  {
+   "name": "service-part-reserved",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "h": 2400,
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(window.confirm = () => true, true)"
+    },
+    {
+     "click": "На склад и в снабжение"
+    },
+    {
+     "wait": 3500
+    },
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Запчасти']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Под заявку",
+     "side": "left",
+     "text": "В резерве",
+     "nth": 0
+    },
+    {
+     "n": 2,
+     "say": "Заявка снабжения",
+     "side": "right",
+     "sel": "section[data-panel='Запчасти'] a[href^='/requests/']"
+    }
+   ]
+  },
+  {
+   "name": "service-quote-form",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Собрать КП"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 0,
+      "value": "50"
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "До выдачи запчастей",
+     "side": "right",
+     "sel": "[role=dialog] input[inputmode=decimal]",
+     "nth": 0
+    },
+    {
+     "n": 2,
+     "say": "Пусто — из настроек КП",
+     "side": "left",
+     "sel": "[role=dialog] input[inputmode=decimal]",
+     "nth": 2
+    },
+    {
+     "n": 3,
+     "say": "Только если нет цены",
+     "side": "right",
+     "text": "Своя закупка за единицу"
+    }
+   ]
+  },
+  {
+   "name": "service-quote-draft",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "h": 2800,
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Собрать КП"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 0,
+      "value": "50"
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3500
+    },
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Коммерческое предложение']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Отправили клиенту",
+     "side": "left",
+     "text": "Выставить клиенту"
+    },
+    {
+     "n": 2,
+     "say": "PDF для клиента",
+     "side": "left",
+     "text": "Документ КП"
+    },
+    {
+     "n": 3,
+     "say": "Это же КП в CRM",
+     "side": "top",
+     "text": "В CRM",
+     "exact": true
+    }
+   ]
+  },
+  {
+   "name": "service-card-awaiting-payment",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Выставить клиенту"
+    },
+    {
+     "wait": 3000
+    },
+    {
+     "click": "Клиент согласовал"
+    },
+    {
+     "wait": 3000
+    },
+    {
+     "eval": "(document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }), window.scrollTo(0, 0), true)"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "eval": "(() => {\n  const h1 = document.querySelector('h1'); const kpi = [...document.querySelectorAll('div')].find(d => (d.className || '').includes('lg:grid-cols-5'));\n  const a = h1.getBoundingClientRect(), b = kpi.getBoundingClientRect(); const top = a.top - 32;\n  const el = document.createElement('div'); el.dataset.clip = 'top';\n  Object.assign(el.style, { position: 'fixed', top: top + 'px', left: (a.left - 4) + 'px', width: (b.right - a.left + 8) + 'px', height: (b.bottom - top + 4) + 'px', opacity: '0.1', pointerEvents: 'none' });\n  document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=top]",
+    "pad": 6
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Нужна предоплата 50 %",
+     "side": "bottom",
+     "text": "Ожидает оплаты",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-pay-form",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Получил наличные"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input:not([type=date])",
+      "nth": 1,
+      "value": "Предоплата 50 % по КП"
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Подставлена предоплата",
+     "side": "bottom",
+     "sel": "[role=dialog] input[inputmode=decimal]"
+    },
+    {
+     "n": 2,
+     "say": "Деньги — у инженера",
+     "side": "bottom",
+     "text": "Деньги у вас",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-card-ready",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Получил наличные"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input:not([type=date])",
+      "nth": 1,
+      "value": "Предоплата 50 % по КП"
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3000
+    },
+    {
+     "eval": "(document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }), window.scrollTo(0, 0), true)"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "eval": "(() => {\n  const h1 = document.querySelector('h1'); const kpi = [...document.querySelectorAll('div')].find(d => (d.className || '').includes('lg:grid-cols-5'));\n  const a = h1.getBoundingClientRect(), b = kpi.getBoundingClientRect(); const top = a.top - 32;\n  const el = document.createElement('div'); el.dataset.clip = 'top';\n  Object.assign(el.style, { position: 'fixed', top: top + 'px', left: (a.left - 4) + 'px', width: (b.right - a.left + 8) + 'px', height: (b.bottom - top + 4) + 'px', opacity: '0.1', pointerEvents: 'none' });\n  document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=top]",
+    "pad": 6
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Резерв и оплата в порядке",
+     "side": "bottom",
+     "text": "Готово к выдаче",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-issue-form",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Выдать",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "label": "Комментарий",
+      "value": "Установлены на шприц у клиента"
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "По умолчанию — весь резерв",
+     "side": "top",
+     "sel": "[role=dialog] input[inputmode=decimal]"
+    },
+    {
+     "n": 2,
+     "say": "Инженер заявки",
+     "side": "bottom",
+     "sel": "[role=dialog] input:not([inputmode])",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-part-issued",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "h": 2800,
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Выдать",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "label": "Комментарий",
+      "value": "Установлены на шприц у клиента"
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3500
+    },
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Запчасти']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Списано со склада",
+     "side": "left",
+     "text": "Выдана",
+     "exact": true
+    },
+    {
+     "n": 2,
+     "say": "Документ склада",
+     "side": "left",
+     "text": "Документы склада"
+    }
+   ]
+  },
+  {
+   "name": "service-return-form",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Возврат",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[inputmode=decimal]",
+      "nth": 0,
+      "value": "1"
+     }
+    },
+    {
+     "select": {
+      "sel": "[role=dialog] select",
+      "nth": 0,
+      "option": "От инженера"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Второй уплотнитель не понадобился"
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Не больше выданного",
+     "side": "top",
+     "sel": "[role=dialog] input[inputmode=decimal]"
+    },
+    {
+     "n": 2,
+     "say": "От инженера или клиента",
+     "side": "right",
+     "sel": "[role=dialog] select"
+    },
+    {
+     "n": 3,
+     "say": "Обязательно",
+     "side": "right",
+     "sel": "[role=dialog] textarea"
+    }
+   ]
+  },
+  {
+   "name": "service-card-repaired",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Ремонт завершён"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Уплотнители заменены, вакуум 92 %, утечек нет. Насос отрегулирован."
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3000
+    },
+    {
+     "eval": "(document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }), window.scrollTo(0, 0), true)"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "eval": "(() => {\n  const h1 = document.querySelector('h1'); const kpi = [...document.querySelectorAll('div')].find(d => (d.className || '').includes('lg:grid-cols-5'));\n  const a = h1.getBoundingClientRect(), b = kpi.getBoundingClientRect(); const top = a.top - 32;\n  const el = document.createElement('div'); el.dataset.clip = 'top';\n  Object.assign(el.style, { position: 'fixed', top: top + 'px', left: (a.left - 4) + 'px', width: (b.right - a.left + 8) + 'px', height: (b.bottom - top + 4) + 'px', opacity: '0.1', pointerEvents: 'none' });\n  document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=top]",
+    "pad": 6
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Результат записан",
+     "side": "right",
+     "text": "Ремонт завершён",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-complete-form",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Выполнена",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Заменены уплотнители поршня, отрегулирован вакуумный насос. Шприц работает, вакуум в норме."
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Обязательно",
+     "side": "right",
+     "sel": "[role=dialog] textarea"
+    },
+    {
+     "n": 2,
+     "say": "Станет «последним сервисом»",
+     "side": "right",
+     "sel": "[role=dialog] input[type=date]"
+    },
+    {
+     "n": 3,
+     "say": "Продажа услуг",
+     "side": "left",
+     "text": "Клиенту будут проданы",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-card-done",
+   "url": "/service?q=Падает%20вакуум",
+   "as": "engineer",
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "click": "Выполнена",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 0,
+      "value": "Заменены уплотнители поршня, отрегулирован вакуумный насос. Шприц работает, вакуум в норме."
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3000
+    },
+    {
+     "eval": "(document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }), window.scrollTo(0, 0), true)"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "eval": "(() => {\n  const h1 = document.querySelector('h1'); const kpi = [...document.querySelectorAll('div')].find(d => (d.className || '').includes('lg:grid-cols-5'));\n  const a = h1.getBoundingClientRect(), b = kpi.getBoundingClientRect(); const top = a.top - 32;\n  const el = document.createElement('div'); el.dataset.clip = 'top';\n  Object.assign(el.style, { position: 'fixed', top: top + 'px', left: (a.left - 4) + 'px', width: (b.right - a.left + 8) + 'px', height: (b.bottom - top + 4) + 'px', opacity: '0.1', pointerEvents: 'none' });\n  document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=top]",
+    "pad": 6
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Заявка закрыта",
+     "side": "bottom",
+     "text": "Выполнена",
+     "exact": true,
+     "nth": 0
+    },
+    {
+     "n": 2,
+     "say": "Если закрыли по ошибке",
+     "side": "bottom",
+     "text": "Вернуть в работу"
+    }
+   ]
+  },
+  {
+   "name": "service-cash",
+   "url": "/service/cash",
+   "as": "accountant",
+   "marks": [
+    {
+     "n": 1,
+     "say": "Ещё не сдано",
+     "side": "bottom",
+     "text": "Наличные у инженеров, сум"
+    },
+    {
+     "n": 2,
+     "say": "Провести с ПКО",
+     "side": "left",
+     "text": "Принять в кассу",
+     "exact": true
+    }
+   ]
+  },
+  {
+   "name": "service-cash-post",
+   "url": "/service/cash",
+   "as": "accountant",
+   "steps": [
+    {
+     "click": "Принять в кассу",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input",
+      "value": "ПКО-0147"
+     }
+    }
+   ],
+   "clip": {
+    "sel": "[role=dialog] > div",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Номер ПКО или чека",
+     "side": "right",
+     "sel": "[role=dialog] input"
+    }
+   ]
+  },
+  {
+   "name": "service-cash-after",
+   "url": "/service/cash",
+   "as": "accountant",
+   "steps": [
+    {
+     "click": "Принять в кассу",
+     "exact": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input",
+      "value": "ПКО-0147"
+     }
+    },
+    {
+     "clickSel": "[role=dialog] button[type=submit]"
+    },
+    {
+     "wait": 3000
+    }
+   ]
+  },
+  {
+   "name": "service-quote-sent",
+   "url": "/service?q=Клипсатор%20не%20режет",
+   "as": "servicehead",
+   "h": 2800,
+   "steps": [
+    {
+     "waitText": "Клипсатор не режет",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041a\\u043b\\u0438\\u043f\\u0441\\u0430\\u0442\\u043e\\u0440 \\u043d\\u0435 \\u0440\\u0435\\u0436\\u0435\\u0442 \\u043f\\u0435\\u0442\\u043b\\u044e\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Коммерческое предложение']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Согласовал или отказ",
+     "side": "left",
+     "text": "Клиент согласовал"
+    },
+    {
+     "n": 2,
+     "say": "Выставлено клиенту",
+     "side": "right",
+     "text": "Выставлено",
+     "exact": true
+    }
+   ]
+  },
+  {
+   "name": "service-payments",
+   "url": "/service?status=all&q=Падает%20вакуум",
+   "as": "servicehead",
+   "h": 3600,
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Оплаты']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Продажи по заявке",
+     "side": "right",
+     "text": "Продажи по заявке"
+    },
+    {
+     "n": 2,
+     "say": "Долг клиента",
+     "side": "right",
+     "text": "Осталось оплатить, сум"
+    },
+    {
+     "n": 3,
+     "say": "Проведено кассой",
+     "side": "top",
+     "text": "Проведена",
+     "exact": true,
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-history",
+   "url": "/service?status=all&q=Падает%20вакуум",
+   "as": "servicehead",
+   "h": 4200,
+   "steps": [
+    {
+     "waitText": "Падает вакуум",
+     "timeout": 20000
+    },
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041f\\u0430\\u0434\\u0430\\u0435\\u0442 \\u0432\\u0430\\u043a\\u0443\\u0443\\u043c, \\u0448\\u043f\\u0440\\u0438\\u0446 \\u043f\\u043e\\u0434\\u0442\\u0435\\u043a\\u0430\\u0435\\u0442\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='История заявки']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Каждая смена статуса",
+     "side": "right",
+     "text": "Статус",
+     "exact": true,
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-plan-after",
+   "url": "/service/plan",
+   "as": "servicehead",
+   "marks": [
+    {
+     "n": 1,
+     "say": "Дата закрытия заявки",
+     "side": "bottom",
+     "text": "23.12.2026",
+     "exact": true
+    },
+    {
+     "n": 2,
+     "say": "Пересчитано",
+     "side": "bottom",
+     "text": "В графике"
+    }
+   ]
+  },
+  {
+   "name": "service-crm-equipment",
+   "url": "/crm/clients/01a2a32c-7e1c-71f3-abfa-80427fa32a43",
+   "as": "servicehead",
+   "h": 3600,
+   "steps": [
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Оборудование у клиента']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Последнее обслуживание",
+     "side": "bottom",
+     "text": "Обслуживание",
+     "exact": true
+    }
+   ]
+  },
+  {
+   "name": "service-crm-sales",
+   "url": "/crm/clients/01a2a32c-7e1c-71f3-abfa-80427fa32a43",
+   "as": "servicehead",
+   "h": 3600,
+   "steps": [
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Продажи и расчёты']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Услуги — при закрытии",
+     "side": "right",
+     "text": "Сервис · Тимур Рахимов",
+     "nth": 0
+    },
+    {
+     "n": 2,
+     "say": "Запчасти — при выдаче",
+     "side": "right",
+     "text": "Запчасти · Тимур Рахимов",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "name": "service-warranty-parts",
+   "url": "/service?q=Куттер",
+   "as": "engineer",
+   "h": 2600,
+   "steps": [
+    {
+     "eval": "(location.href = [...document.querySelectorAll('a[href^=\"/service/\"]')].find(a => a.innerText.includes(\"\\u041a\\u0443\\u0442\\u0442\\u0435\\u0440 \\u043d\\u0435 \\u0437\\u0430\\u043f\\u0443\\u0441\\u043a\\u0430\\u0435\\u0442\\u0441\\u044f\")).href, true)"
+    },
+    {
+     "waitText": "Клиент и оборудование",
+     "timeout": 20000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(document.querySelectorAll('section').forEach(s => { const h = s.querySelector(':scope > header h2'); if (h) s.dataset.panel = h.innerText.trim(); }), true)"
+    }
+   ],
+   "clip": {
+    "sel": "section[data-panel='Запчасти']",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "say": "Со склада",
+     "side": "left",
+     "text": "В резерве",
+     "nth": 0
+    },
+    {
+     "n": 2,
+     "say": "Недостающее — закупка",
+     "side": "left",
+     "text": "Ждёт закупки",
+     "nth": 0
+    },
+    {
+     "n": 3,
+     "say": "Заявка снабжения",
+     "side": "right",
+     "sel": "section[data-panel='Запчасти'] a[href^='/requests/']"
+    }
+   ]
+  },
+  {
+   "name": "service-list",
+   "url": "/service",
+   "as": "servicehead",
+   "marks": [
+    {
+     "n": 1,
+     "say": "Без инженера",
+     "side": "top",
+     "text": "Открыто",
+     "exact": true
+    },
+    {
+     "n": 2,
+     "say": "Линия стоит",
+     "side": "top",
+     "text": "Авария",
+     "exact": true,
+     "nth": 0
+    },
+    {
+     "n": 3,
+     "say": "Открытые / все / по статусу",
+     "side": "bottom",
+     "sel": "select[aria-label='Статус']"
+    },
+    {
+     "n": 4,
+     "say": "Мои / без инженера",
+     "side": "bottom",
+     "sel": "select[aria-label='Инженер']"
+    },
+    {
+     "n": 5,
+     "say": "Создать заявку",
+     "side": "left",
+     "text": "Новая заявка"
+    }
+   ]
+  },
+  {
+   "name": "service-report",
+   "url": "/service/report",
+   "as": "servicehead",
+   "marks": [
+    {
+     "n": 1,
+     "say": "Период",
+     "side": "right",
+     "sel": "input[type=date]"
+    },
+    {
+     "n": 2,
+     "say": "По инженерам",
+     "side": "left",
+     "text": "Выполнено заявок"
+    }
+   ]
+  }
+ ]
+}

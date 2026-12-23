@@ -1,0 +1,35 @@
+{
+ "name": "crm-client-saved",
+ "url": "/crm/clients",
+ "as": "saleshead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Статус",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 233,
+    "w": 108.140625,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Первый контакт",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 899.34375,
+    "y": 225,
+    "w": 169.203125,
+    "h": 36
+   }
+  }
+ ]
+}

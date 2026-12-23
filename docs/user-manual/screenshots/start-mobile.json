@@ -1,0 +1,49 @@
+{
+ "name": "start-mobile",
+ "url": "/",
+ "as": "equipment",
+ "w": 390,
+ "h": 844,
+ "scale": 2,
+ "mobile": true,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Поиск",
+   "side": "bottom",
+   "box": false,
+   "rect": {
+    "x": 242,
+    "y": 6,
+    "w": 40,
+    "h": 40
+   },
+   "dx": -50
+  },
+  {
+   "n": 2,
+   "say": "Уведомления",
+   "side": "bottom",
+   "box": false,
+   "rect": {
+    "x": 288,
+    "y": 6,
+    "w": 40,
+    "h": 40
+   },
+   "dy": 34
+  },
+  {
+   "n": 3,
+   "say": "Все разделы",
+   "side": "top",
+   "box": false,
+   "rect": {
+    "x": 161,
+    "y": 751,
+    "w": 68,
+    "h": 68
+   }
+  }
+ ]
+}

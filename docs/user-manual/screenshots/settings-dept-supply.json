@@ -1,0 +1,59 @@
+{
+ "name": "settings-dept-supply",
+ "url": "/settings/departments/supply",
+ "as": "admin",
+ "w": 1440,
+ "h": 1100,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Назначить руководителя",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 481,
+    "y": 326,
+    "w": 124.125,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Кто согласует вторым",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 529,
+    "y": 692,
+    "w": 448,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Директор выше лимита",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 529,
+    "y": 792,
+    "w": 448,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Лимит, сум",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 740.546875,
+    "y": 844,
+    "w": 160,
+    "h": 40
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "name": "crm-import-check",
+ "url": "/crm/clients",
+ "as": "saleshead",
+ "w": 540,
+ "h": 752,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Что будет",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 43,
+    "y": 156,
+    "w": 454,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Новые значения ",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 415,
+    "w": 480,
+    "h": 16
+   }
+  },
+  {
+   "n": 3,
+   "say": "Нет таких сотрудников",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 473,
+    "w": 480,
+    "h": 56
+   }
+  }
+ ]
+}

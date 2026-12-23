@@ -1,0 +1,65 @@
+{
+ "name": "finagent-import-done",
+ "url": "/finance-agent/operations",
+ "as": "finance",
+ "w": 1152,
+ "h": 384,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Новые операции",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 33,
+    "y": 126,
+    "w": 240,
+    "h": 16
+   },
+   "dx": 15,
+   "dy": -38
+  },
+  {
+   "n": 2,
+   "say": "Статья поставлена",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 33,
+    "y": 234,
+    "w": 240,
+    "h": 16
+   },
+   "dx": 30,
+   "dy": -38
+  },
+  {
+   "n": 3,
+   "say": "Проверить и принять",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 315,
+    "y": 234,
+    "w": 240,
+    "h": 16
+   },
+   "dx": 30,
+   "dy": -38
+  },
+  {
+   "n": 4,
+   "say": "К операциям",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 950.078125,
+    "y": 336,
+    "w": 185.921875,
+    "h": 36
+   }
+  }
+ ]
+}

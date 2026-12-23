@@ -1,0 +1,59 @@
+{
+ "name": "supply-arrival-sheet",
+ "url": "/procurement/arrivals",
+ "as": "storekeeper",
+ "w": 1176,
+ "h": 539,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Машина",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 143,
+    "w": 365.328125,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Необязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 782.65625,
+    "y": 143,
+    "w": 365.34375,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Сколько привезли",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 41,
+    "y": 282,
+    "w": 1094,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Сохранить",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 973.515625,
+    "y": 475,
+    "w": 174.484375,
+    "h": 40
+   }
+  }
+ ]
+}

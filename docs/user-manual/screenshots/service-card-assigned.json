@@ -1,0 +1,47 @@
+{
+ "name": "service-card-assigned",
+ "url": "/service",
+ "as": "servicehead",
+ "w": 1164,
+ "h": 306,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Статус ставится сам",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 83.78125,
+    "y": 152,
+    "w": 126.09375,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Диагноз — после выезда",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 495.84375,
+    "y": 144,
+    "w": 171.453125,
+    "h": 36
+   }
+  },
+  {
+   "n": 3,
+   "say": "Закрыть заявку",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 813.359375,
+    "y": 144,
+    "w": 128.15625,
+    "h": 36
+   }
+  }
+ ]
+}

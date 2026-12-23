@@ -1,0 +1,36 @@
+{
+ "name": "procset-notifications",
+ "url": "/settings/procurement/notifications",
+ "as": "director",
+ "w": 1440,
+ "h": 800,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "За 3 дня",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 317,
+    "y": 364,
+    "w": 903.875,
+    "h": 24
+   },
+   "dy": 50
+  },
+  {
+   "n": 2,
+   "say": "Кому",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 317,
+    "y": 544,
+    "w": 903.875,
+    "h": 20
+   }
+  }
+ ]
+}

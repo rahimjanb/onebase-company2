@@ -1,0 +1,59 @@
+{
+ "name": "stock-issue",
+ "url": "/procurement/stock",
+ "as": "storekeeper",
+ "w": 1176,
+ "h": 459,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Не больше доступного",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 988,
+    "y": 81,
+    "w": 112,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Обязательно",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 215,
+    "w": 554,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Получатель",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 594,
+    "y": 215,
+    "w": 554,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Провести",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1065.65625,
+    "y": 395,
+    "w": 82.34375,
+    "h": 40
+   }
+  }
+ ]
+}

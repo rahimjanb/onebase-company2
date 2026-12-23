@@ -1,0 +1,47 @@
+{
+ "name": "supply-buy-delivery",
+ "url": "/procurement/buy",
+ "as": "supply",
+ "w": 1176,
+ "h": 919,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Доставка",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 590,
+    "y": 85,
+    "w": 554,
+    "h": 52
+   }
+  },
+  {
+   "n": 2,
+   "say": "Дата поставки",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 183,
+    "w": 554,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Ждать машину",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 919.953125,
+    "y": 859,
+    "w": 228.046875,
+    "h": 36
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "name": "crm-contact-new",
+ "url": "/crm/clients",
+ "as": "equipment",
+ "w": 540,
+ "h": 601,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 83,
+    "w": 23.953125,
+    "h": 16
+   }
+  },
+  {
+   "n": 2,
+   "say": "Телефон или email",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 227,
+    "w": 49.75,
+    "h": 16
+   }
+  },
+  {
+   "n": 3,
+   "say": "Основной ",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 54,
+    "y": 490,
+    "w": 122.21875,
+    "h": 20
+   }
+  }
+ ]
+}

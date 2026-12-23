@@ -1,0 +1,71 @@
+{
+ "name": "supply-tender-new",
+ "url": "/procurement/tenders/new",
+ "as": "supply",
+ "w": 1440,
+ "h": 1350,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Что закупали",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 417,
+    "y": 308,
+    "w": 854,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Не позже сегодня",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 417,
+    "y": 386,
+    "w": 421,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Победитель",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 417,
+    "y": 464,
+    "w": 421,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Ещё позиция",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 417,
+    "y": 899,
+    "w": 182.625,
+    "h": 36
+   }
+  },
+  {
+   "n": 5,
+   "say": "Записать",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1162.625,
+    "y": 1145,
+    "w": 129.375,
+    "h": 40
+   }
+  }
+ ]
+}

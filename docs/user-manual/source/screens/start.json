@@ -1,0 +1,222 @@
+{
+ "base": "http://localhost:3180",
+ "tokens": "$ONEBASE_MANUAL_DEMO/tokens",
+ "jobs": [
+  {
+   "name": "start-login",
+   "url": "/login",
+   "steps": [
+    {
+     "fill": {
+      "label": "Логин или почта",
+      "value": "demo.equipment"
+     }
+    },
+    {
+     "fill": {
+      "label": "Пароль",
+      "value": "пароль-пример"
+     }
+    }
+   ],
+   "clip": {
+    "sel": "form",
+    "pad": 28
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Логин или почта",
+     "say": "Логин или почта",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "field": "Пароль",
+     "say": "Пароль от администратора",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Войти",
+     "say": "Войти",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "start-shell",
+   "url": "/",
+   "as": "director",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "sel": "aside nav",
+     "say": "Меню разделов",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "placeholder": "Поиск по задачам и отделам…",
+     "say": "Поиск — пока не ищет",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "sel": "[aria-label='Тёмная тема']",
+     "say": "Тема, язык",
+     "side": "bottom",
+     "dx": -70
+    },
+    {
+     "n": 4,
+     "sel": "[aria-label^='Уведомления']",
+     "say": "Уведомления",
+     "side": "bottom",
+     "dy": 46
+    },
+    {
+     "n": 5,
+     "sel": "details > summary",
+     "say": "Профиль и выход",
+     "side": "bottom"
+    },
+    {
+     "n": 6,
+     "sel": "nav[aria-label='Настройки']",
+     "say": "Настройки",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "start-avatar-menu",
+   "url": "/calendar",
+   "as": "director",
+   "steps": [
+    {
+     "clickSel": "details > summary"
+    },
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { const sm = document.querySelector('details[open] > summary').getBoundingClientRect(); const mn = document.querySelector('details[open] > div').getBoundingClientRect(); const l = Math.min(sm.left, mn.left) - 230, t = sm.top - 10, r = Math.max(sm.right, mn.right) + 14, b = mn.bottom + 14; const el = document.createElement('div'); el.dataset.clip = 'menu'; Object.assign(el.style, { position: 'fixed', top: t + 'px', left: l + 'px', width: (r - l) + 'px', height: (b - t) + 'px', pointerEvents: 'none' }); document.body.appendChild(el); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=menu]",
+    "pad": 0
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Привязать Telegram",
+     "say": "Сводка в Telegram",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Что нового",
+     "say": "Обзор изменений",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Выйти",
+     "say": "Выход",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "start-mobile",
+   "url": "/",
+   "as": "equipment",
+   "mobile": true,
+   "w": 390,
+   "h": 844,
+   "marks": [
+    {
+     "n": 1,
+     "sel": "[aria-label='Поиск']",
+     "say": "Поиск",
+     "side": "bottom",
+     "box": false,
+     "dx": -50
+    },
+    {
+     "n": 2,
+     "sel": "[aria-label^='Уведомления']",
+     "say": "Уведомления",
+     "side": "bottom",
+     "box": false,
+     "dy": 34
+    },
+    {
+     "n": 3,
+     "sel": "[aria-label='Открыть меню разделов']",
+     "say": "Все разделы",
+     "side": "top",
+     "box": false
+    }
+   ]
+  },
+  {
+   "name": "start-mobile-menu",
+   "url": "/",
+   "as": "equipment",
+   "mobile": true,
+   "w": 390,
+   "h": 844,
+   "steps": [
+    {
+     "clickSel": "[aria-label='Открыть меню разделов']"
+    },
+    {
+     "wait": 700
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Сервис",
+     "say": "Нажмите нужный раздел",
+     "side": "top",
+     "box": false,
+     "dy": -90
+    }
+   ]
+  },
+  {
+   "name": "start-no-access",
+   "url": "/settings",
+   "as": "employee",
+   "steps": [
+    {
+     "eval": "(() => { const h = [...document.querySelectorAll('h1,h2,h3')].find(e => e.textContent.includes('Недостаточно прав')); let el = h; while (el && !String(el.className).includes('border')) el = el.parentElement; (el || h.parentElement).dataset.clip = 'card'; return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "[data-clip=card]",
+    "pad": 24
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Войти под другим пользователем",
+     "say": "Сменить пользователя",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "На главную",
+     "say": "Вернуться",
+     "side": "bottom",
+     "dx": 40
+    }
+   ]
+  }
+ ]
+}

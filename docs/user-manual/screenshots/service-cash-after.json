@@ -1,0 +1,10 @@
+{
+ "name": "service-cash-after",
+ "url": "/service/cash",
+ "as": "accountant",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

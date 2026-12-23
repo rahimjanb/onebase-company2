@@ -1,0 +1,47 @@
+{
+ "name": "req-typed-revision",
+ "url": "/requests",
+ "as": "employee",
+ "w": 1440,
+ "h": 1100,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Этап автора",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 310,
+    "y": 410,
+    "w": 142.96875,
+    "h": 24
+   }
+  },
+  {
+   "n": 2,
+   "say": "После правки",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 310,
+    "y": 484,
+    "w": 126.9375,
+    "h": 36
+   }
+  },
+  {
+   "n": 3,
+   "say": "Исправить",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1295.875,
+    "y": 85,
+    "w": 120.125,
+    "h": 36
+   }
+  }
+ ]
+}

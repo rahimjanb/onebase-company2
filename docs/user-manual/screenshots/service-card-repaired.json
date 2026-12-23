@@ -1,0 +1,23 @@
+{
+ "name": "service-card-repaired",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 1164,
+ "h": 306,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Результат записан",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 83.78125,
+    "y": 152,
+    "w": 119.109375,
+    "h": 20
+   }
+  }
+ ]
+}

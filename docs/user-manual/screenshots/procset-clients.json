@@ -1,0 +1,10 @@
+{
+ "name": "procset-clients",
+ "url": "/settings/procurement/clients",
+ "as": "director",
+ "w": 1152,
+ "h": 450,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

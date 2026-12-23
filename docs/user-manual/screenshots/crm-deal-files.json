@@ -1,0 +1,47 @@
+{
+ "name": "crm-deal-files",
+ "url": "/crm/deals",
+ "as": "equipment",
+ "w": 785.34375,
+ "h": 240,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "PDF, Word, JPG, PNG",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 650.25,
+    "y": 27,
+    "w": 104.09375,
+    "h": 24
+   }
+  },
+  {
+   "n": 2,
+   "say": "Скачать",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 59,
+    "y": 88,
+    "w": 655.34375,
+    "h": 20
+   }
+  },
+  {
+   "n": 3,
+   "say": "Удалить",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 726.34375,
+    "y": 145,
+    "w": 28,
+    "h": 28
+   }
+  }
+ ]
+}

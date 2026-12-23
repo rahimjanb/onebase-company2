@@ -1,0 +1,23 @@
+{
+ "name": "crm-deal-history",
+ "url": "/crm/deals",
+ "as": "equipment",
+ "w": 785.34375,
+ "h": 260,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "События КП",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 31,
+    "y": 88,
+    "w": 723.34375,
+    "h": 16
+   }
+  }
+ ]
+}

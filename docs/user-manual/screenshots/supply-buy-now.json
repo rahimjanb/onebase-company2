@@ -1,0 +1,59 @@
+{
+ "name": "supply-buy-now",
+ "url": "/procurement/buy",
+ "as": "supply",
+ "w": 536,
+ "h": 821,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Где товар",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 32,
+    "y": 85,
+    "w": 234,
+    "h": 52
+   }
+  },
+  {
+   "n": 2,
+   "say": "Сколько и почём",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 157,
+    "w": 480,
+    "h": 20
+   }
+  },
+  {
+   "n": 3,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 447,
+    "w": 480,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "На склад",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 357.28125,
+    "y": 761,
+    "w": 150.71875,
+    "h": 36
+   }
+  }
+ ]
+}

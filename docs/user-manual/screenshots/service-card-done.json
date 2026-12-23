@@ -1,0 +1,35 @@
+{
+ "name": "service-card-done",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 1164,
+ "h": 306,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Заявка закрыта",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 83.78125,
+    "y": 152,
+    "w": 80.5625,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Если закрыли по ошибке",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 985.125,
+    "y": 144,
+    "w": 168.875,
+    "h": 36
+   }
+  }
+ ]
+}

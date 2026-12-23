@@ -1,0 +1,23 @@
+{
+ "name": "service-card-ready",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 1164,
+ "h": 358,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Резерв и оплата в порядке",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 83.78125,
+    "y": 152,
+    "w": 111.078125,
+    "h": 20
+   }
+  }
+ ]
+}

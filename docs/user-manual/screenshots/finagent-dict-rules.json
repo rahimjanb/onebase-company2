@@ -1,0 +1,36 @@
+{
+ "name": "finagent-dict-rules",
+ "url": "/finance-agent/dictionaries?tab=rules",
+ "as": "finance",
+ "w": 1440,
+ "h": 1100,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "По истории",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1082.390625,
+    "y": 280,
+    "w": 197.171875,
+    "h": 36
+   },
+   "dx": -140
+  },
+  {
+   "n": 2,
+   "say": "Новое правило",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1287.5625,
+    "y": 280,
+    "w": 115.4375,
+    "h": 36
+   }
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "name": "procset-types",
+ "url": "/settings/procurement",
+ "as": "director",
+ "w": 1440,
+ "h": 1300,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Новый тип",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1287.484375,
+    "y": 293,
+    "w": 128.515625,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Сервис",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 313,
+    "y": 360,
+    "w": 822,
+    "h": 20
+   }
+  },
+  {
+   "n": 3,
+   "say": "Схема",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 630,
+    "w": 115.515625,
+    "h": 36
+   }
+  },
+  {
+   "n": 4,
+   "say": "Версия",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 755.875,
+    "y": 458,
+    "w": 65.125,
+    "h": 20
+   }
+  }
+ ]
+}

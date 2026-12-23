@@ -1,0 +1,36 @@
+{
+ "name": "start-no-access",
+ "url": "/settings",
+ "as": "employee",
+ "w": 560,
+ "h": 290,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Сменить пользователя",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 49,
+    "y": 205,
+    "w": 264.359375,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Вернуться",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 321.359375,
+    "y": 205,
+    "w": 112.703125,
+    "h": 36
+   },
+   "dx": 40
+  }
+ ]
+}

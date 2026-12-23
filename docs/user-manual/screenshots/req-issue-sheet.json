@@ -1,0 +1,10 @@
+{
+ "name": "req-issue-sheet",
+ "url": "/requests",
+ "as": "storekeeper",
+ "w": 512,
+ "h": 405,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

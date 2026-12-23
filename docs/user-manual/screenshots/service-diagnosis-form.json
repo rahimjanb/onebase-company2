@@ -1,0 +1,35 @@
+{
+ "name": "service-diagnosis-form",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 1176,
+ "h": 488,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно решить",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 339,
+    "w": 554,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Без НДС, строка КП",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 594,
+    "y": 339,
+    "w": 554,
+    "h": 40
+   }
+  }
+ ]
+}

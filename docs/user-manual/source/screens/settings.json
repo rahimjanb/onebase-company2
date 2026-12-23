@@ -1,0 +1,220 @@
+{
+ "base": "http://localhost:3180",
+ "tokens": "$ONEBASE_MANUAL_DEMO/tokens",
+ "jobs": [
+  {
+   "name": "settings-home",
+   "url": "/settings",
+   "as": "admin",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Сотрудники: логин, имя",
+     "say": "Сотрудники, роли и права",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "Шесть отделов компании",
+     "say": "Руководители и маршрут заявок",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Типы закупок и их процессы",
+     "say": "Типы закупок и правила",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "settings-users",
+   "url": "/settings/users",
+   "as": "admin",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Добавить пользователя",
+     "say": "Новый сотрудник",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Роли",
+     "nth": 0,
+     "say": "Роли и их права",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Изменить",
+     "nth": 0,
+     "say": "Профиль, роль, пароль",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "settings-user-new",
+   "url": "/settings/users",
+   "as": "admin",
+   "h": 1300,
+   "steps": [
+    {
+     "click": "Добавить пользователя"
+    },
+    {
+     "wait": 800
+    },
+    {
+     "fill": {
+      "label": "Фамилия",
+      "value": "Рахимова"
+     }
+    },
+    {
+     "fill": {
+      "label": "Имя",
+      "value": "Нилуфар"
+     }
+    },
+    {
+     "fill": {
+      "label": "Логин",
+      "value": "n.rahimova"
+     }
+    },
+    {
+     "fill": {
+      "label": "Должность",
+      "value": "Менеджер по продажам"
+     }
+    },
+    {
+     "select": {
+      "label": "Роль",
+      "option": "Менеджер по клипсам и петлям"
+     }
+    },
+    {
+     "wait": 600
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Фамилия",
+     "say": "Поля с * обязательны",
+     "side": "top",
+     "dx": 170,
+     "dy": 18
+    },
+    {
+     "n": 2,
+     "sel": "[aria-label='Сгенерировать пароль']",
+     "say": "Создать пароль",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "field": "Роль",
+     "say": "Роль задаёт права",
+     "side": "top"
+    },
+    {
+     "n": 4,
+     "text": "Разделы",
+     "nth": 0,
+     "say": "Разделы роли отмечаются сами",
+     "side": "right",
+     "box": false
+    }
+   ]
+  },
+  {
+   "name": "settings-roles",
+   "url": "/settings/users/roles",
+   "as": "admin",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Новая роль",
+     "say": "Своя роль",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Изменить",
+     "nth": 0,
+     "say": "Права роли",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "не редактируется",
+     "nth": 0,
+     "say": "Не меняется",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "settings-departments",
+   "url": "/settings/departments",
+   "as": "admin",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Заявки: руководитель отдела",
+     "say": "Маршрут заявок на закупку",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Маркетинг",
+     "nth": 0,
+     "say": "Откройте отдел, чтобы назначить руководителя",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "settings-dept-supply",
+   "url": "/settings/departments/supply",
+   "as": "admin",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Изменить",
+     "nth": 0,
+     "say": "Назначить руководителя",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "field": "Финансист",
+     "say": "Кто согласует вторым",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "field": "Директор — если сумма больше лимита",
+     "say": "Директор выше лимита",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "field": "Лимит покупки без директора",
+     "say": "Лимит, сум",
+     "side": "right"
+    }
+   ]
+  }
+ ]
+}

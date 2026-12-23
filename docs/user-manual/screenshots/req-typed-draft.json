@@ -1,0 +1,37 @@
+{
+ "name": "req-typed-draft",
+ "url": "/requests",
+ "as": "parts",
+ "w": 1440,
+ "h": 950,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Запуск",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 396,
+    "w": 214.609375,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Условия",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1225.03125,
+    "y": 743,
+    "w": 169.96875,
+    "h": 18
+   },
+   "dx": -100,
+   "dy": 60
+  }
+ ]
+}

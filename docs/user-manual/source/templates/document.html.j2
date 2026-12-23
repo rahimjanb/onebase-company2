@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>OneBase — {{ doc.title }}</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<style>
+{{ css }}
+{{ page_css }}
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="cover-glow g1"></div><div class="cover-glow g2"></div><div class="cover-glow g3"></div>
+  <div class="cover-top">
+    <div class="brand"><span class="brand-mark">1</span><span class="brand-word">Base</span></div>
+    <div class="cover-ver">Версия {{ version }} · {{ date }}</div>
+  </div>
+  <div class="cover-main">
+    <div class="cover-eyebrow">ONEBASE</div>
+    <h1 class="cover-title">{{ doc.title }}</h1>
+    <p class="cover-lead">{% if doc.dir == 'manual' %}Как устроена система, в каком порядке её настраивать и как работать в каждом разделе — от первого входа до ежедневной работы.{% elif doc.dir == 'quick-start' %}Первый день в OneBase: вход и экран, с чего начать по вашей роли, пять ежедневных действий и что делать, если что-то не получается.{% else %}Разделы и связи, порядок запуска, четыре сквозных процесса, статусы документов и кто за что отвечает — на схемах.{% endif %}</p>
+  </div>
+  <div class="cover-cards">
+    {% if doc.dir == 'manual' %}
+    <div class="glass mini"><div class="mini-ico">{{ icon('route') }}</div><div><b>Порядок работы</b><span>что создавать первым</span></div></div>
+    <div class="glass mini"><div class="mini-ico">{{ icon('network') }}</div><div><b>Карта системы</b><span>связи разделов</span></div></div>
+    <div class="glass mini"><div class="mini-ico">{{ icon('image') }}</div><div><b>Скриншоты</b><span>из работающей системы</span></div></div>
+    {% elif doc.dir == 'quick-start' %}
+    <div class="glass mini"><div class="mini-ico">{{ icon('log-in') }}</div><div><b>Вход</b><span>и навигация</span></div></div>
+    <div class="glass mini"><div class="mini-ico">{{ icon('user-check') }}</div><div><b>Ваша роль</b><span>что делать</span></div></div>
+    <div class="glass mini"><div class="mini-ico">{{ icon('list-checks') }}</div><div><b>Пять дел</b><span>на каждый день</span></div></div>
+    {% else %}
+    <div class="glass mini"><div class="mini-ico">{{ icon('network') }}</div><div><b>Модули</b><span>и потоки данных</span></div></div>
+    <div class="glass mini"><div class="mini-ico">{{ icon('workflow') }}</div><div><b>Процессы</b><span>от начала до конца</span></div></div>
+    <div class="glass mini"><div class="mini-ico">{{ icon('users') }}</div><div><b>Роли</b><span>кто за что отвечает</span></div></div>
+    {% endif %}
+  </div>
+  <div class="cover-foot">Документ подготовлен по действующей версии системы.{% if doc.dir != 'process-map' %} Скриншоты сняты в демонстрационной базе с вымышленными данными.{% endif %}</div>
+</section>
+
+<section class="toc">
+  <div class="eyebrow">Содержание</div>
+  <h1 class="toc-title" id="toc">Оглавление</h1>
+  <ol class="toc-list">
+  {% for t in toc %}
+    <li class="lvl{{ t.level }}"><a href="#{{ t.id }}">{% if t.num %}<span class="toc-num">{{ t.num }}</span>{% endif %}<span class="toc-text">{{ t.text }}</span><span class="toc-dots"></span><span class="toc-page">{{ t.page }}</span></a></li>
+  {% endfor %}
+  </ol>
+</section>
+
+{% for ch in chapters %}
+<section class="chapter{% if ch.wide %} wide{% endif %} kind-{{ ch.kind }}" style="page: ch{{ loop.index0 }}">
+  <header class="ch-head">
+    <div class="ch-glow"></div>
+    {% if ch.kind == 'chapter' %}<div class="ch-num">{{ ch.num }}</div>{% endif %}
+    <h1 id="{{ ch.anchor }}">{{ ch.title }}</h1>
+  </header>
+  <div class="ch-body">
+  {{ ch.html }}
+  </div>
+</section>
+{% endfor %}
+
+</body>
+</html>

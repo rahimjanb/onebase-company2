@@ -1,0 +1,47 @@
+{
+ "name": "crm-receipt-new",
+ "url": "/crm/sales",
+ "as": "clips",
+ "w": 540,
+ "h": 566,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 276,
+    "y": 199,
+    "w": 66.984375,
+    "h": 16
+   }
+  },
+  {
+   "n": 2,
+   "say": "Банк, наличные… ",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 271,
+    "w": 43.625,
+    "h": 16
+   }
+  },
+  {
+   "n": 3,
+   "say": "№ платёжки ",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 379,
+    "w": 56.890625,
+    "h": 16
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "name": "procset-terms",
+ "url": "/settings/procurement/terms",
+ "as": "director",
+ "w": 1440,
+ "h": 1300,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Поставщикам",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 333,
+    "w": 1017.1875,
+    "h": 24
+   }
+  },
+  {
+   "n": 2,
+   "say": "Клиентов",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 737,
+    "w": 1017.1875,
+    "h": 24
+   }
+  },
+  {
+   "n": 3,
+   "say": "Где используется",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 546,
+    "w": 871,
+    "h": 16
+   }
+  }
+ ]
+}

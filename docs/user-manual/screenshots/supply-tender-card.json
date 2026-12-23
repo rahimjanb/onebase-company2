@@ -1,0 +1,59 @@
+{
+ "name": "supply-tender-card",
+ "url": "/procurement/tenders",
+ "as": "supply",
+ "w": 1440,
+ "h": 1100,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Статус и срок",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 648.265625,
+    "y": 162,
+    "w": 154.703125,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Что и почём",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 250,
+    "w": 746,
+    "h": 24
+   }
+  },
+  {
+   "n": 3,
+   "say": "Приезды машин",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 534.109375,
+    "w": 746,
+    "h": 24
+   }
+  },
+  {
+   "n": 4,
+   "say": "Закрыть поставку",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1282.421875,
+    "y": 85,
+    "w": 133.578125,
+    "h": 36
+   }
+  }
+ ]
+}

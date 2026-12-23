@@ -1,0 +1,35 @@
+{
+ "name": "service-pay-form",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 536,
+ "h": 302,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Подставлена предоплата",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 101,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Деньги — у инженера",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 44,
+    "w": 406.421875,
+    "h": 16
+   }
+  }
+ ]
+}

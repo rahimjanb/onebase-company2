@@ -1,0 +1,47 @@
+{
+ "name": "files-base",
+ "url": "/base",
+ "as": "servicehead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Поиск по всем",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 215,
+    "w": 448,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Ваш доступ",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 673.328125,
+    "y": 322.5,
+    "w": 130,
+    "h": 16
+   }
+  },
+  {
+   "n": 3,
+   "say": "Общие папки",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 385.5,
+    "w": 1144,
+    "h": 20
+   }
+  }
+ ]
+}

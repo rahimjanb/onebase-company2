@@ -1,0 +1,59 @@
+{
+ "name": "crm-deal-payment",
+ "url": "/crm/deals",
+ "as": "equipment",
+ "w": 540,
+ "h": 562,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 83,
+    "w": 29.4375,
+    "h": 16
+   }
+  },
+  {
+   "n": 2,
+   "say": "В валюте сделки",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 155,
+    "w": 38.96875,
+    "h": 16
+   }
+  },
+  {
+   "n": 3,
+   "say": "Дата оплаты",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 227,
+    "w": 49.796875,
+    "h": 16
+   }
+  },
+  {
+   "n": 4,
+   "say": "Пусто — вся сумма",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 319,
+    "w": 56.953125,
+    "h": 16
+   }
+  }
+ ]
+}

@@ -1,0 +1,1345 @@
+{
+ "base": "http://localhost:3180",
+ "tokens": "$ONEBASE_MANUAL_DEMO/tokens",
+ "note": "Задачи, «Мой день», Управление, Отделы, Файлы. Данные — source/demo/seed_work.py. Задания *-saved и files-upload создают записи: запускать их один раз (повтор задвоит задачу/вопрос; загрузка того же файла даст новую версию).",
+ "jobs": [
+  {
+   "name": "tasks-overview",
+   "url": "/tasks",
+   "as": "saleshead",
+   "steps": [
+    {
+     "eval": "(() => { const b = __byText('Не сейчас', 0, true); if (b) b.click(); return true; })()"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Новая задача",
+     "say": "Поставить задачу",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Просрочены",
+     "say": "Счётчики",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Мои ближайшие сроки",
+     "say": "Мои сроки",
+     "side": "top"
+    },
+    {
+     "n": 4,
+     "text": "Открытые задачи по отделам",
+     "say": "По отделам",
+     "side": "top"
+    },
+    {
+     "n": 5,
+     "text": "Канбан",
+     "nth": 0,
+     "say": "Другие виды",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "tasks-all",
+   "url": "/tasks/all",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "placeholder": "Поиск по задачам",
+     "say": "Поиск",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Статус",
+     "exact": true,
+     "say": "Фильтры",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "text": "просрочена",
+     "exact": true,
+     "nth": 0,
+     "say": "Просрочена",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "блок",
+     "exact": true,
+     "say": "Заблокирована",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "tasks-board",
+   "url": "/tasks/board",
+   "as": "saleshead",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Новые",
+     "exact": true,
+     "say": "Колонка = статус",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "sel": "button[aria-label^='Новая задача в колонке']",
+     "say": "Задача в колонку",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Принять",
+     "exact": true,
+     "say": "Проверка с доски",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Таблица",
+     "exact": true,
+     "say": "Вид таблицей",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "tasks-new-empty",
+   "url": "/tasks",
+   "as": "saleshead",
+   "h": 1100,
+   "steps": [
+    {
+     "eval": "(() => { const b = __byText('Не сейчас', 0, true); if (b) b.click(); return true; })()"
+    },
+    {
+     "click": "Новая задача"
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "placeholder": "Что нужно сделать?",
+     "say": "Обязательно",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "Любой сотрудник отдела",
+     "say": "Исполнитель",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "text": "Через неделю",
+     "say": "Быстрый срок",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "Поставить задачу",
+     "say": "Сохранить",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "tasks-new-filled",
+   "url": "/tasks",
+   "as": "saleshead",
+   "h": 1100,
+   "steps": [
+    {
+     "eval": "(() => { const b = __byText('Не сейчас', 0, true); if (b) b.click(); return true; })()"
+    },
+    {
+     "click": "Новая задача"
+    },
+    {
+     "fill": {
+      "placeholder": "Что нужно сделать?",
+      "value": "Проверить остаток клипс CL-18-11 и предложить пополнение"
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Подробности",
+      "value": "На складе 8 упаковок при минимуме 15. Согласовать объём с «Колбасный цех Самарканд»."
+     }
+    },
+    {
+     "click": "Шахзод У."
+    },
+    {
+     "click": "Высокий",
+     "exact": true
+    },
+    {
+     "click": "Завтра",
+     "exact": true
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "placeholder": "Что нужно сделать?",
+     "say": "Название",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "Шахзод Умаров",
+     "say": "Исполнитель",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "text": "Высокий",
+     "exact": true,
+     "say": "Приоритет",
+     "side": "top"
+    },
+    {
+     "n": 4,
+     "text": "Завтра",
+     "exact": true,
+     "say": "Срок",
+     "side": "bottom"
+    },
+    {
+     "n": 5,
+     "text": "Поставить задачу",
+     "say": "Сохранить",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "tasks-new-saved",
+   "url": "/tasks",
+   "as": "saleshead",
+   "steps": [
+    {
+     "eval": "(() => { const b = __byText('Не сейчас', 0, true); if (b) b.click(); return true; })()"
+    },
+    {
+     "click": "Новая задача"
+    },
+    {
+     "fill": {
+      "placeholder": "Что нужно сделать?",
+      "value": "Проверить остаток клипс CL-18-11 и предложить пополнение"
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Подробности",
+      "value": "На складе 8 упаковок при минимуме 15. Согласовать объём с «Колбасный цех Самарканд»."
+     }
+    },
+    {
+     "click": "Шахзод У."
+    },
+    {
+     "click": "Высокий",
+     "exact": true
+    },
+    {
+     "click": "Завтра",
+     "exact": true
+    },
+    {
+     "click": "Поставить задачу"
+    },
+    {
+     "waitText": "Задача создана"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Задача создана",
+     "say": "Готово",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "tasks-card",
+   "url": "/tasks/task/01a2a334-c6cb-751c-9c9f-8a4370739c26",
+   "as": "equipment",
+   "marks": [
+    {
+     "n": 1,
+     "text": "В работе",
+     "nth": 0,
+     "say": "Статус",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "На проверке",
+     "exact": true,
+     "say": "Этапы",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Отправить на проверку",
+     "say": "Сдать работу",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "text": "Ещё",
+     "exact": true,
+     "say": "Блокировка и др.",
+     "side": "left"
+    },
+    {
+     "n": 5,
+     "text": "Детали",
+     "exact": true,
+     "say": "Кто и когда",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "tasks-card-items",
+   "url": "/tasks/task/01a2a334-c6cb-751c-9c9f-8a4370739c26",
+   "as": "equipment",
+   "steps": [
+    {
+     "scrollTop": 560
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Чек-лист",
+     "exact": true,
+     "say": "Пункты",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "placeholder": "Написать комментарий",
+     "say": "Комментарий и @",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "text": "Выполнение",
+     "exact": true,
+     "say": "Процент",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "text": "Вложения",
+     "exact": true,
+     "say": "Файлы до 20 МБ",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "tasks-block",
+   "url": "/tasks/task/01a2a334-c6cb-751c-9c9f-8a4370739c26",
+   "as": "equipment",
+   "steps": [
+    {
+     "click": "Ещё",
+     "exact": true
+    },
+    {
+     "click": "Заблокировать"
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "value": "Ждём от производителя цену на шприц RVF-300."
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "sel": "[role=dialog] textarea",
+     "say": "Обязательно",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "tasks-blocked",
+   "url": "/tasks/task/01a2a335-2158-7936-987d-ff139beee04a",
+   "as": "engineer",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Заблокирована",
+     "exact": true,
+     "say": "Метка",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Работа заблокирована",
+     "say": "Причина",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Разблокировать",
+     "say": "Снять блок",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "tasks-review",
+   "url": "/tasks/task/01a2a335-20da-72f9-bb1a-cda1f3c099dc",
+   "as": "saleshead",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Задача ждёт вашей проверки",
+     "say": "Ждёт проверки",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Вернуть на доработку",
+     "say": "Вернуть",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Принять результат",
+     "say": "Принять",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Итог:",
+     "say": "Итог исполнителя",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "tasks-return",
+   "url": "/tasks/task/01a2a335-20da-72f9-bb1a-cda1f3c099dc",
+   "as": "saleshead",
+   "steps": [
+    {
+     "click": "Вернуть на доработку"
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "value": "Добавьте в график объёмы по петлям LP-160."
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "sel": "[role=dialog] textarea",
+     "say": "Обязательно",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "tasks-archive",
+   "url": "/tasks/archive",
+   "as": "servicehead",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Архив и завершённые",
+     "say": "Архив",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "tasks-projects",
+   "url": "/tasks/projects",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Новый проект",
+     "say": "Создать",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Тимур Рахимов",
+     "say": "PM — корона",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Задачи проекта",
+     "nth": 1,
+     "say": "Задачи проекта",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "Руководители отделов",
+     "exact": true,
+     "say": "Руководители",
+     "side": "right"
+    },
+    {
+     "n": 5,
+     "text": "Назначить",
+     "nth": 0,
+     "say": "Назначить",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "tasks-project-new",
+   "url": "/tasks/projects",
+   "as": "saleshead",
+   "h": 1000,
+   "steps": [
+    {
+     "click": "Новый проект"
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input",
+      "nth": 0,
+      "value": "Сервисный договор «Мясной двор» на 2027 год"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "value": "Подготовить и подписать годовой договор на ТО оборудования клиента."
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Найти сотрудника",
+      "value": "Тимур"
+     }
+    },
+    {
+     "clickSel": "[role=dialog] input[aria-label='Тимур Рахимов']"
+    },
+    {
+     "wait": 300
+    },
+    {
+     "click": "PM",
+     "exact": true
+    },
+    {
+     "wait": 300
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Участники и руководители проекта (PM)",
+     "say": "Участники и PM",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "PM",
+     "exact": true,
+     "say": "Руководитель проекта",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Выбрано: 1",
+     "say": "Сколько выбрано",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "tasks-suggestions",
+   "url": "/tasks/suggestions",
+   "as": "saleshead",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Найти задачи",
+     "say": "Запустить поиск",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Новых предложений нет",
+     "say": "Итог поиска",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Ожидают подтверждения",
+     "say": "Ждут решения",
+     "side": "left"
+    }
+   ],
+   "steps": [
+    {
+     "click": "Найти задачи"
+    },
+    {
+     "waitText": "Новых предложений нет"
+    }
+   ],
+   "h": 560
+  },
+  {
+   "name": "tasks-myday",
+   "url": "/",
+   "as": "employee",
+   "h": 1000,
+   "clip": {
+    "sel": "[data-mobile-home] .grid > div:first-child",
+    "pad": 16
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Просрочены",
+     "exact": true,
+     "say": "Счётчики",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "Ближайшие дедлайны",
+     "say": "Сроки",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Личная эффективность",
+     "say": "За 6 недель",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "tasks-myday-side",
+   "url": "/",
+   "as": "employee",
+   "h": 1600,
+   "steps": [
+    {
+     "eval": "(() => { const els = [...document.querySelectorAll('[data-mobile-home] .grid > div:nth-child(2) > div')].slice(1); const rs = els.map(e => e.getBoundingClientRect()); const b = document.createElement('div'); b.id = 'shotbox'; const x = Math.min(...rs.map(r => r.left)), y = Math.min(...rs.map(r => r.top)), r2 = Math.max(...rs.map(r => r.right)), b2 = Math.max(...rs.map(r => r.bottom)); Object.assign(b.style, {position: 'fixed', left: x + 'px', top: y + 'px', width: (r2 - x) + 'px', height: (b2 - y) + 'px', pointerEvents: 'none'}); document.body.appendChild(b); return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "#shotbox",
+    "pad": 12
+   }
+  },
+  {
+   "name": "manage-issues",
+   "url": "/manage",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Вопрос",
+     "exact": true,
+     "say": "Новый вопрос",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Открытые и в работе",
+     "say": "Состояние",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "просрочен на 3 дн.",
+     "say": "Просрочен",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Ход и решение",
+     "say": "Последняя заметка",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "manage-issue-new",
+   "url": "/manage",
+   "as": "director",
+   "steps": [
+    {
+     "click": "Вопрос",
+     "exact": true
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "placeholder": "Например",
+     "say": "Обязательно",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "field": "Срочность",
+     "say": "По умолчанию «Важно»",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "field": "Сфера",
+     "say": "Список или своя",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "manage-issue-filled",
+   "url": "/manage",
+   "as": "director",
+   "steps": [
+    {
+     "click": "Вопрос",
+     "exact": true
+    },
+    {
+     "fill": {
+      "placeholder": "Например",
+      "value": "Заключить с «Фуд Продакт Групп» договор на ТО линии"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "value": "Линия запускается в январе. Предложить годовой договор на плановое ТО со скидкой 10 %."
+     }
+    },
+    {
+     "fill": {
+      "label": "Сфера",
+      "value": "Сервис"
+     }
+    },
+    {
+     "select": {
+      "label": "Ответственный",
+      "option": "Бахтиёр Назаров"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[type=date]",
+      "value": "2027-01-20"
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Что решить",
+     "exact": true,
+     "say": "Суть вопроса",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "field": "Ответственный",
+     "say": "Получит уведомление",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "manage-issue-saved",
+   "url": "/manage",
+   "as": "director",
+   "steps": [
+    {
+     "click": "Вопрос",
+     "exact": true
+    },
+    {
+     "fill": {
+      "placeholder": "Например",
+      "value": "Заключить с «Фуд Продакт Групп» договор на ТО линии"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "value": "Линия запускается в январе. Предложить годовой договор на плановое ТО со скидкой 10 %."
+     }
+    },
+    {
+     "fill": {
+      "label": "Сфера",
+      "value": "Сервис"
+     }
+    },
+    {
+     "select": {
+      "label": "Ответственный",
+      "option": "Бахтиёр Назаров"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input[type=date]",
+      "value": "2027-01-20"
+     }
+    },
+    {
+     "click": "Сохранить",
+     "exact": true
+    },
+    {
+     "waitText": "Кратко"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Открыт",
+     "exact": true,
+     "say": "Новый — «Открыт»",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Номер",
+     "exact": true,
+     "say": "Номер вопроса",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "manage-issue-card",
+   "url": "/manage/issues/01a2a335-35ec-7def-8b0f-041800191797",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "просрочен на 3 дн.",
+     "say": "Просрочен",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Изменить или решить",
+     "say": "Решить",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Ход",
+     "exact": true,
+     "say": "Заметки",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "Добавить заметку",
+     "say": "Добавить",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "manage-issue-decide",
+   "url": "/manage/issues/01a2a335-35ec-7def-8b0f-041800191797",
+   "as": "director",
+   "steps": [
+    {
+     "click": "Изменить или решить"
+    },
+    {
+     "select": {
+      "label": "Состояние",
+      "option": "Решён"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] textarea",
+      "nth": 1,
+      "value": "Действующие договоры — без изменений.\nНовые договоры с 1 февраля — +6 %.\nОтвечает Д. Юсупова."
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Состояние",
+     "say": "Решён",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Решение",
+     "exact": true,
+     "say": "Обязательно",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "manage-issue-decided",
+   "url": "/manage/issues/01a2a335-3643-7fe6-b012-f48227755f7e",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Решён",
+     "exact": true,
+     "say": "Состояние",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Перешли на перевозчика",
+     "say": "Решение",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "manage-summary",
+   "url": "/manage/summary",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Присылать сводку в Telegram",
+     "say": "Каждое утро",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Отправить сейчас",
+     "say": "Прислать сразу",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "text": "Требует внимания",
+     "say": "Главное",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "Открыть",
+     "nth": 1,
+     "say": "К разделу",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "dept-board",
+   "url": "/departments",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Декабрь 2026",
+     "say": "Месяц",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "sel": "[role=group][aria-label='Вид']",
+     "say": "Сеткой / списком",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "К закупке",
+     "say": "Есть показатель",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Нет данных за декабрь 2026",
+     "nth": 1,
+     "say": "Показателя нет",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "dept-list",
+   "url": "/departments?view=list",
+   "as": "director"
+  },
+  {
+   "name": "dept-tasks",
+   "url": "/tasks/service",
+   "as": "servicehead",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Канбан отдела",
+     "say": "Доска отдела",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "files-base",
+   "url": "/base",
+   "as": "servicehead",
+   "marks": [
+    {
+     "n": 1,
+     "placeholder": "Поиск файлов",
+     "say": "Поиск по всем",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "say": "Ваш доступ",
+     "side": "left",
+     "sel": "a.group > span.text-xs"
+    },
+    {
+     "n": 3,
+     "text": "Общие файлы",
+     "exact": true,
+     "say": "Общие папки",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "files-base-admin",
+   "url": "/base",
+   "as": "admin",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Новая общая папка",
+     "say": "Только администратор",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "Мой диск Windows",
+     "say": "Личная ссылка",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "files-dept",
+   "url": "/base/service",
+   "as": "servicehead",
+   "marks": [
+    {
+     "n": 1,
+     "text": "чтение и запись",
+     "say": "Ваш доступ",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Корзина",
+     "exact": true,
+     "say": "Удалённое",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "text": "Новая папка",
+     "exact": true,
+     "say": "Папка",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Загрузить",
+     "exact": true,
+     "say": "Загрузить",
+     "side": "top"
+    },
+    {
+     "n": 5,
+     "text": "Подключить к Windows",
+     "say": "Сетевой диск",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "files-menu",
+   "url": "/base/service/01a2a331-36c1-78a7-9f61-421519a43da9",
+   "as": "servicehead",
+   "steps": [
+    {
+     "clickSel": "button[aria-label='Действия']"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Версии",
+     "exact": true,
+     "say": "Прежние версии",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "В корзину",
+     "exact": true,
+     "say": "Удалить",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "files-versions",
+   "url": "/base/service/01a2a331-36c1-78a7-9f61-421519a43da9",
+   "as": "servicehead",
+   "steps": [
+    {
+     "clickSel": "button[aria-label='Действия']"
+    },
+    {
+     "click": "Версии",
+     "exact": true
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 12
+   }
+  },
+  {
+   "name": "files-preview",
+   "url": "/base/service/01a2a331-36c1-78a7-9f61-421519a43da9",
+   "as": "servicehead",
+   "steps": [
+    {
+     "clickSel": "button[aria-label='Действия']"
+    },
+    {
+     "click": "Просмотр",
+     "exact": true
+    },
+    {
+     "wait": 1500
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 12
+   }
+  },
+  {
+   "name": "files-new-folder",
+   "url": "/base/service",
+   "as": "servicehead",
+   "steps": [
+    {
+     "click": "Новая папка",
+     "exact": true
+    },
+    {
+     "fill": {
+      "sel": "[role=dialog] input",
+      "value": "Акты выполненных работ"
+     }
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 12
+   }
+  },
+  {
+   "name": "files-upload",
+   "url": "/base/service/01a2a331-36c1-7941-bd89-9095a9987d6c",
+   "as": "servicehead",
+   "steps": [
+    {
+     "upload": {
+      "file": "$ONEBASE_MANUAL_DEMO/work-files/Акт выполненных работ (демо).pdf"
+     }
+    },
+    {
+     "waitText": "Акт выполненных работ"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Акт выполненных работ (демо).pdf",
+     "say": "Загруженный файл",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "files-trash",
+   "url": "/base/service",
+   "as": "servicehead",
+   "steps": [
+    {
+     "click": "Корзина",
+     "exact": true
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Восстановить",
+     "nth": 0,
+     "say": "Вернуть",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "К файлам",
+     "say": "Назад",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "files-shared",
+   "url": "/base/shared/01a2a335-9b7f-7077-b553-755df719a1e1",
+   "as": "admin",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Доступ",
+     "exact": true,
+     "say": "Кому видна",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "files-shared-access",
+   "url": "/base/shared/01a2a335-9b7f-7077-b553-755df719a1e1",
+   "as": "admin",
+   "h": 1000,
+   "steps": [
+    {
+     "click": "Доступ",
+     "exact": true
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 12
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Сотруднику",
+     "say": "Кому",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "Выдать",
+     "exact": true,
+     "say": "Выдать доступ",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "say": "Уровень",
+     "side": "left",
+     "sel": "[role=dialog] select",
+     "nth": 2
+    },
+    {
+     "n": 4,
+     "text": "Просмотр — открыть и скачать",
+     "say": "Что значат уровни",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "files-windows",
+   "url": "/base/service",
+   "as": "servicehead",
+   "steps": [
+    {
+     "click": "Подключить к Windows"
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 12
+   }
+  }
+ ]
+}

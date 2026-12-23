@@ -1,0 +1,47 @@
+{
+ "name": "campaigns-new",
+ "url": "/campaigns",
+ "as": "admin",
+ "w": 908,
+ "h": 742,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 251,
+    "y": 317,
+    "w": 406,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "От чьего имени",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 251,
+    "y": 395,
+    "w": 406,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Черновик",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 571.921875,
+    "y": 455,
+    "w": 85.078125,
+    "h": 36
+   }
+  }
+ ]
+}

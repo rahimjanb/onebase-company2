@@ -1,0 +1,47 @@
+{
+ "name": "req-categories",
+ "url": "/requests/categories",
+ "as": "director",
+ "w": 1440,
+ "h": 1000,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Процессы",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1191.140625,
+    "y": 85,
+    "w": 224.859375,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Маршрут",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 460,
+    "y": 215,
+    "w": 768,
+    "h": 110
+   }
+  },
+  {
+   "n": 3,
+   "say": "Новая категория",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 473,
+    "y": 402,
+    "w": 612.390625,
+    "h": 40
+   }
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "name": "stock-receipt",
+ "url": "/procurement/stock",
+ "as": "storekeeper",
+ "w": 1176,
+ "h": 459,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Количество",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 852,
+    "y": 81,
+    "w": 112,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Цена, сум",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 972,
+    "y": 81,
+    "w": 128,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Документ",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 215,
+    "w": 1120,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Провести",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 996.328125,
+    "y": 395,
+    "w": 151.671875,
+    "h": 40
+   }
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "name": "finagent-op-new",
+ "url": "/finance-agent/operations",
+ "as": "accountant",
+ "w": 1832,
+ "h": 1418,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 372,
+    "y": 449,
+    "w": 538,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Направление",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 372,
+    "y": 525,
+    "w": 265,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Можно позже",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 372,
+    "y": 945,
+    "w": 538,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Добавить",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 1378.390625,
+    "y": 1030,
+    "w": 97.609375,
+    "h": 36
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "name": "crm-client-filled",
+ "url": "/crm/clients",
+ "as": "saleshead",
+ "w": 1180,
+ "h": 1035,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Сохранить ",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1048.625,
+    "y": 973,
+    "w": 101.375,
+    "h": 36
+   }
+  }
+ ]
+}

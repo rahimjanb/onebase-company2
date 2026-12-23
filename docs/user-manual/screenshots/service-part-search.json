@@ -1,0 +1,35 @@
+{
+ "name": "service-part-search",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 536,
+ "h": 506,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Артикул или название",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 101,
+    "w": 480,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Остаток и себестоимость",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 29,
+    "y": 148,
+    "w": 478,
+    "h": 52
+   }
+  }
+ ]
+}

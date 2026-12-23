@@ -1,0 +1,23 @@
+{
+ "name": "tasks-archive",
+ "url": "/tasks/archive",
+ "as": "servicehead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Архив",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 399.53125,
+    "y": 85,
+    "w": 127.09375,
+    "h": 16
+   }
+  }
+ ]
+}

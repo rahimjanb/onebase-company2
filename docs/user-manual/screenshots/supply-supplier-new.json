@@ -1,0 +1,59 @@
+{
+ "name": "supply-supplier-new",
+ "url": "/procurement/suppliers",
+ "as": "supply",
+ "w": 1176,
+ "h": 1062,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 107,
+    "w": 1120,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "9–14 цифр",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 594,
+    "y": 185,
+    "w": 554,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Что закупаем",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 754,
+    "w": 130.25,
+    "h": 20
+   }
+  },
+  {
+   "n": 4,
+   "say": "Сохранить",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1042.625,
+    "y": 998,
+    "w": 105.375,
+    "h": 40
+   }
+  }
+ ]
+}

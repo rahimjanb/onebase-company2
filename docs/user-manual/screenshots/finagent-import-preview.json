@@ -1,0 +1,65 @@
+{
+ "name": "finagent-import-preview",
+ "url": "/finance-agent/operations",
+ "as": "finance",
+ "w": 1152,
+ "h": 1012,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Будут загружены",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 33,
+    "y": 354,
+    "w": 240,
+    "h": 16
+   },
+   "dx": 17,
+   "dy": -43
+  },
+  {
+   "n": 2,
+   "say": "Защита от дублей",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 597,
+    "y": 354,
+    "w": 240,
+    "h": 16
+   },
+   "dx": 22,
+   "dy": -43
+  },
+  {
+   "n": 3,
+   "say": "Пропускается",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 739,
+    "y": 854,
+    "w": 152,
+    "h": 19
+   },
+   "dy": -6
+  },
+  {
+   "n": 4,
+   "say": "Загрузить",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 947.296875,
+    "y": 964,
+    "w": 188.703125,
+    "h": 36
+   },
+   "dx": -67
+  }
+ ]
+}

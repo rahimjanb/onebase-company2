@@ -1,0 +1,47 @@
+{
+ "name": "service-payments",
+ "url": "/service?status=all&q=Падает%20вакуум",
+ "as": "servicehead",
+ "w": 1160,
+ "h": 512,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Продажи по заявке",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 25,
+    "y": 324,
+    "w": 115,
+    "h": 16
+   }
+  },
+  {
+   "n": 2,
+   "say": "Долг клиента",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 715.1875,
+    "y": 103,
+    "w": 178.40625,
+    "h": 16
+   }
+  },
+  {
+   "n": 3,
+   "say": "Проведено кассой",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 442.25,
+    "y": 264,
+    "w": 80.34375,
+    "h": 20
+   }
+  }
+ ]
+}

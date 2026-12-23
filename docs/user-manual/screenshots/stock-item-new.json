@@ -1,0 +1,59 @@
+{
+ "name": "stock-item-new",
+ "url": "/procurement/stock",
+ "as": "storekeeper",
+ "w": 536,
+ "h": 949,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Уникальный",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 107,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Обязательно",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 263,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Порог закупки",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 397,
+    "y": 263,
+    "w": 111,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Сохранить",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 402.625,
+    "y": 885,
+    "w": 105.375,
+    "h": 40
+   }
+  }
+ ]
+}

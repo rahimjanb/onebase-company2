@@ -1,0 +1,35 @@
+{
+ "name": "finagent-dict-settings",
+ "url": "/finance-agent/dictionaries?tab=settings",
+ "as": "finance",
+ "w": 1440,
+ "h": 640,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Авто от 95",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 398,
+    "w": 265,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Предложение от 75",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 566,
+    "y": 398,
+    "w": 265,
+    "h": 40
+   }
+  }
+ ]
+}

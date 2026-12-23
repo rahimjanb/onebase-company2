@@ -1,0 +1,49 @@
+{
+ "name": "procset-approvals-list",
+ "url": "/settings/procurement/approvals",
+ "as": "director",
+ "w": 1440,
+ "h": 700,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Приоритет",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 364,
+    "w": 32,
+    "h": 32
+   }
+  },
+  {
+   "n": 2,
+   "say": "Кто согласует",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 333,
+    "y": 419,
+    "w": 72,
+    "h": 18
+   },
+   "dx": 80,
+   "dy": 10
+  },
+  {
+   "n": 3,
+   "say": "Добавить",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1255.890625,
+    "y": 293,
+    "w": 160.109375,
+    "h": 36
+   }
+  }
+ ]
+}

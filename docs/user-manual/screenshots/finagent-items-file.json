@@ -1,0 +1,47 @@
+{
+ "name": "finagent-items-file",
+ "url": "/finance-agent/dictionaries",
+ "as": "finance",
+ "w": 972,
+ "h": 798,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Пусто — для всех",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 323,
+    "w": 480,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Файл",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 419,
+    "w": 480,
+    "h": 36
+   }
+  },
+  {
+   "n": 3,
+   "say": "Загрузить",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 624.078125,
+    "y": 520,
+    "w": 101.921875,
+    "h": 36
+   }
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "name": "finagent-op-card",
+ "url": "/finance-agent/operations",
+ "as": "finance",
+ "w": 1152,
+ "h": 587,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "В факт ДДС",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 732.203125,
+    "y": 69,
+    "w": 145.5,
+    "h": 36
+   },
+   "dx": 40
+  },
+  {
+   "n": 2,
+   "say": "Предложение",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 436.234375,
+    "y": 363,
+    "w": 129.65625,
+    "h": 18
+   }
+  },
+  {
+   "n": 3,
+   "say": "Принять статью",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1021.265625,
+    "y": 362,
+    "w": 89.734375,
+    "h": 36
+   }
+  },
+  {
+   "n": 4,
+   "say": "Создать правило",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 29,
+    "y": 462,
+    "w": 1094,
+    "h": 20
+   }
+  }
+ ]
+}

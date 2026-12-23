@@ -1,0 +1,23 @@
+{
+ "name": "req-approve-finance",
+ "url": "/requests",
+ "as": "finance",
+ "w": 512,
+ "h": 467,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Цены",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 16,
+    "y": 69,
+    "w": 480,
+    "h": 20
+   }
+  }
+ ]
+}

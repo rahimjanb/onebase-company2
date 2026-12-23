@@ -1,0 +1,47 @@
+{
+ "name": "ai-agents",
+ "url": "/settings/agents",
+ "as": "admin",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Создать агента",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 675.8125,
+    "y": 338,
+    "w": 143.1875,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Нужен номер",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 386,
+    "w": 530,
+    "h": 48
+   }
+  },
+  {
+   "n": 3,
+   "say": "Агент выключен",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 802,
+    "w": 530,
+    "h": 62
+   }
+  }
+ ]
+}

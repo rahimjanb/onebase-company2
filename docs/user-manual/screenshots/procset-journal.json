@@ -1,0 +1,36 @@
+{
+ "name": "procset-journal",
+ "url": "/settings/procurement/journal",
+ "as": "director",
+ "w": 1440,
+ "h": 1100,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Фильтр",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 323,
+    "w": 1144,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Откат",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1293.15625,
+    "y": 392,
+    "w": 105.84375,
+    "h": 36
+   },
+   "dy": -16
+  }
+ ]
+}

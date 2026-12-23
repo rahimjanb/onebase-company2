@@ -1,0 +1,10 @@
+{
+ "name": "procset-suppliers",
+ "url": "/settings/procurement/suppliers",
+ "as": "director",
+ "w": 1152,
+ "h": 415,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

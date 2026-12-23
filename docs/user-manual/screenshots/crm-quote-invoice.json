@@ -1,0 +1,23 @@
+{
+ "name": "crm-quote-invoice",
+ "url": "/crm/quotes",
+ "as": "saleshead",
+ "w": 540,
+ "h": 450,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "PDF до 15 МБ",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 208.890625,
+    "y": 229.75,
+    "w": 122.21875,
+    "h": 40
+   }
+  }
+ ]
+}

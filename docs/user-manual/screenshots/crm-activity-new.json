@@ -1,0 +1,59 @@
+{
+ "name": "crm-activity-new",
+ "url": "/crm/clients",
+ "as": "equipment",
+ "w": 540,
+ "h": 497,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Вид контакта",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 83,
+    "w": 53.578125,
+    "h": 16
+   }
+  },
+  {
+   "n": 2,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 227,
+    "w": 27.1875,
+    "h": 16
+   }
+  },
+  {
+   "n": 3,
+   "say": "Что дальше",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 346,
+    "w": 94.953125,
+    "h": 16
+   }
+  },
+  {
+   "n": 4,
+   "say": "Нужен при шаге",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 276,
+    "y": 346,
+    "w": 61.03125,
+    "h": 16
+   }
+  }
+ ]
+}

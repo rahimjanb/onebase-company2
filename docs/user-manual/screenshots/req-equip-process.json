@@ -1,0 +1,35 @@
+{
+ "name": "req-equip-process",
+ "url": "/requests",
+ "as": "supply",
+ "w": 1160,
+ "h": 747,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Сейчас",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 46,
+    "y": 100,
+    "w": 183.40625,
+    "h": 24
+   }
+  },
+  {
+   "n": 2,
+   "say": "Пройден",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 59,
+    "y": 399,
+    "w": 124.78125,
+    "h": 20
+   }
+  }
+ ]
+}

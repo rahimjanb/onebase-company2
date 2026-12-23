@@ -1,0 +1,47 @@
+{
+ "name": "start-avatar-menu",
+ "url": "/calendar",
+ "as": "director",
+ "w": 468,
+ "h": 244,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Сводка в Telegram",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 237,
+    "y": 115,
+    "w": 210,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Обзор изменений",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 237,
+    "y": 151,
+    "w": 210,
+    "h": 36
+   }
+  },
+  {
+   "n": 3,
+   "say": "Выход",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 237,
+    "y": 187,
+    "w": 210,
+    "h": 36
+   }
+  }
+ ]
+}

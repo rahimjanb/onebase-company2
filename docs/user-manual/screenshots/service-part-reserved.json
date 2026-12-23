@@ -1,0 +1,35 @@
+{
+ "name": "service-part-reserved",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 1160,
+ "h": 285,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Под заявку",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 979.40625,
+    "y": 128,
+    "w": 75.328125,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Заявка снабжения",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 25,
+    "y": 241,
+    "w": 108.3125,
+    "h": 18
+   }
+  }
+ ]
+}

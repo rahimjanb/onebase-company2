@@ -1,0 +1,47 @@
+{
+ "name": "goods-count-new",
+ "url": "/goods/counts",
+ "as": "storekeeper",
+ "w": 536,
+ "h": 426,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Не позже сегодня",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 101,
+    "w": 480,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Список товаров",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 317,
+    "w": 480,
+    "h": 20
+   }
+  },
+  {
+   "n": 3,
+   "say": "Создать",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 423.5625,
+    "y": 366,
+    "w": 84.4375,
+    "h": 36
+   }
+  }
+ ]
+}

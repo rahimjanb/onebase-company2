@@ -1,0 +1,47 @@
+{
+ "name": "stock-item-card",
+ "url": "/procurement/stock",
+ "as": "supply",
+ "w": 1176,
+ "h": 822,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Под заявки",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 277,
+    "w": 1120,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Снабжение, директор",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 440,
+    "w": 1120,
+    "h": 20
+   }
+  },
+  {
+   "n": 3,
+   "say": "Журнал позиции",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 659,
+    "w": 1120,
+    "h": 20
+   }
+  }
+ ]
+}

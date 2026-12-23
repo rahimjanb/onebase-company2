@@ -1,0 +1,23 @@
+{
+ "name": "crm-shipment-link",
+ "url": "/crm/shipments",
+ "as": "director",
+ "w": 540,
+ "h": 350,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "В оплаты поставки",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 414.625,
+    "y": 221,
+    "w": 95.375,
+    "h": 24
+   }
+  }
+ ]
+}

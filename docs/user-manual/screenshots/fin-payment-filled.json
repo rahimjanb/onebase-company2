@@ -1,0 +1,71 @@
+{
+ "name": "fin-payment-filled",
+ "url": "/finance/calendar/payments",
+ "as": "finance",
+ "w": 972,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Направление",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 274,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Статья",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 492,
+    "y": 274,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Когда платить",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 346,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Для серии",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 492,
+    "y": 562,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 5,
+   "say": "Сохранить",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 624.625,
+    "y": 667,
+    "w": 101.375,
+    "h": 36
+   }
+  }
+ ]
+}

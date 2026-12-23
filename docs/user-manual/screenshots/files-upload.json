@@ -1,0 +1,23 @@
+{
+ "name": "files-upload",
+ "url": "/base/service/01a2a331-36c1-7941-bd89-9095a9987d6c",
+ "as": "servicehead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Загруженный файл",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 396.5,
+    "w": 553.25,
+    "h": 20
+   }
+  }
+ ]
+}

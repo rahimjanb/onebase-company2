@@ -1,0 +1,35 @@
+{
+ "name": "service-quote-sent",
+ "url": "/service?q=Клипсатор%20не%20режет",
+ "as": "servicehead",
+ "w": 1160,
+ "h": 467,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Согласовал или отказ",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 556,
+    "y": 21,
+    "w": 277,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Выставлено клиенту",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 221.078125,
+    "y": 94,
+    "w": 85.828125,
+    "h": 20
+   }
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "name": "procset-dept-nohead",
+ "url": "/settings/departments/marketing",
+ "as": "admin",
+ "w": 1440,
+ "h": 700,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Нет руководителя",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 481,
+    "y": 378,
+    "w": 548.84375,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Назначить",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 481,
+    "y": 326,
+    "w": 124.125,
+    "h": 36
+   }
+  }
+ ]
+}

@@ -1,0 +1,1558 @@
+{
+  "_note": "goods-empty и goods-stock-check снимаются ДО «seed_supply.py goods» (загрузки файла остатков): потом экран уже другой.",
+  "base": "http://localhost:3180",
+  "tokens": "$ONEBASE_MANUAL_DEMO/tokens",
+  "jobs": [
+    {
+      "name": "goods-empty",
+      "url": "/goods",
+      "as": "supply",
+      "marks": [
+        {
+          "n": 1,
+          "text": "1С не подключена",
+          "say": "Источник остатков",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Загрузить остатки",
+          "say": "Файл ведомости",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "text": "Остатков пока нет",
+          "say": "Пока данных нет",
+          "side": "right",
+          "box": false
+        }
+      ]
+    },
+    {
+      "name": "goods-stock-check",
+      "url": "/goods",
+      "as": "supply",
+      "h": 1100,
+      "steps": [
+        {
+          "upload": {
+            "file": "$ONEBASE_MANUAL_DEMO/goods-stock.xlsx",
+            "nth": 0
+          },
+          "after": 2500
+        },
+        {
+          "waitText": "Проверка файла остатков"
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "text": "Остатки на",
+          "say": "Дата из файла",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "Позиций с остатком",
+          "say": "Итоги файла",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "text": "будет добавлено",
+          "say": "Что изменится",
+          "side": "bottom"
+        },
+        {
+          "n": 4,
+          "text": "Импортировать",
+          "say": "Загрузить",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "supply-home",
+      "url": "/",
+      "as": "storekeeper",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Машины на приёмке",
+          "say": "Ждут приёмки",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Ожидается сегодня",
+          "say": "Поставки сегодня",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "text": "К выдаче",
+          "say": "Заявки к выдаче",
+          "side": "bottom"
+        },
+        {
+          "n": 4,
+          "text": "Машина приехала",
+          "say": "Отметить приезд",
+          "side": "left"
+        }
+      ]
+    },
+    {
+      "name": "supply-overview",
+      "url": "/procurement",
+      "as": "supply",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Поставщики",
+          "say": "Вкладки раздела",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Этот месяц",
+          "say": "Период",
+          "side": "left"
+        },
+        {
+          "n": 3,
+          "text": "Путь закупки",
+          "say": "Где сейчас заявки",
+          "side": "right"
+        },
+        {
+          "n": 4,
+          "text": "Показатели за",
+          "say": "Итоги периода",
+          "side": "right"
+        }
+      ]
+    },
+    {
+      "name": "supply-suppliers",
+      "url": "/procurement/suppliers",
+      "as": "supply",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Новый поставщик",
+          "say": "Добавить",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Импорт из Excel",
+          "say": "Из таблицы",
+          "side": "left",
+          "dx": 15,
+          "dy": -12
+        },
+        {
+          "n": 3,
+          "placeholder": "Название, фирма",
+          "say": "Поиск",
+          "side": "top",
+          "dx": 120,
+          "dy": -6
+        },
+        {
+          "n": 4,
+          "sel": "select",
+          "nth": 1,
+          "say": "Сортировка",
+          "side": "top",
+          "dx": -200,
+          "dy": -6
+        },
+        {
+          "n": 5,
+          "text": "РЕЙТИНГ",
+          "exact": true,
+          "say": "Рейтинг",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "supply-supplier-new",
+      "url": "/procurement/suppliers",
+      "as": "supply",
+      "h": 1300,
+      "steps": [
+        {
+          "click": "Новый поставщик"
+        },
+        {
+          "fill": {
+            "label": "Название",
+            "value": "Упаковка Плюс"
+          }
+        },
+        {
+          "fill": {
+            "label": "Фирма (юрлицо)",
+            "value": "ООО «Упаковка Плюс»"
+          }
+        },
+        {
+          "fill": {
+            "label": "ИНН",
+            "value": "309000125"
+          }
+        },
+        {
+          "fill": {
+            "label": "Контактное лицо",
+            "value": "Лола Мавлянова"
+          }
+        },
+        {
+          "fill": {
+            "label": "Телефон",
+            "value": "+998 95 000-75-05"
+          }
+        },
+        {
+          "fill": {
+            "label": "Что поставляет",
+            "value": "Плёнка стрейч\nКоробки картонные"
+          }
+        },
+        {
+          "fill": {
+            "label": "Срок поставки, дней",
+            "value": "5"
+          }
+        },
+        {
+          "fill": {
+            "label": "Условия оплаты",
+            "value": "Оплата по факту поставки"
+          }
+        },
+        {
+          "click": "Хозяйственные товары",
+          "exact": true
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "field": "Название",
+          "say": "Обязательно",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "field": "ИНН",
+          "say": "9–14 цифр",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "text": "Категории товаров",
+          "say": "Что закупаем",
+          "side": "right"
+        },
+        {
+          "n": 4,
+          "text": "Сохранить",
+          "exact": true,
+          "say": "Сохранить",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "supply-supplier-card",
+      "url": "/procurement/suppliers",
+      "as": "supply",
+      "steps": [
+        {
+          "click": "Клипс Трейд",
+          "after": 1800
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "text": "Рейтинг",
+          "say": "Рейтинг",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "История заказов",
+          "say": "Заказы и покупки",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "text": "Изменить",
+          "exact": true,
+          "say": "Правка",
+          "side": "bottom"
+        }
+      ]
+    },
+    {
+      "name": "supply-buy",
+      "url": "/procurement/buy",
+      "as": "supply",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Заявок:",
+          "say": "Сколько ждут",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "Утверждена",
+          "say": "Согласована",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "text": "Куплено",
+          "exact": true,
+          "say": "Отметить покупку",
+          "side": "bottom"
+        }
+      ],
+      "h": 560
+    },
+    {
+      "name": "supply-buy-now",
+      "url": "/procurement/buy",
+      "as": "supply",
+      "h": 1100,
+      "steps": [
+        {
+          "eval": "(() => { const want = \"\\u041a\\u0430\\u043d\\u0446\\u0435\\u043b\\u044f\\u0440\\u0438\\u044f \\u0434\\u043b\\u044f \\u043e\\u0442\\u0434\\u0435\\u043b\\u0430 \\u043c\\u0430\\u0440\\u043a\\u0435\\u0442\\u0438\\u043d\\u0433\\u0430\"; const b = [...document.querySelectorAll('button')].filter(x => x.innerText.trim() === \"\\u041a\\u0443\\u043f\\u043b\\u0435\\u043d\\u043e\").find(x => { let p = x; for (let i = 0; i < 8 && p; i++) { p = p.parentElement; if (p && p.innerText.includes(want)) return (p.innerText.match(new RegExp(\"\\u041a\\u0443\\u043f\\u043b\\u0435\\u043d\\u043e\", 'g')) || []).length === 1; } return false; }); if (!b) throw new Error('нет кнопки'); b.click(); return true; })()",
+          "after": 900
+        },
+        {
+          "fill": {
+            "placeholder": "Магазин или поставщик",
+            "value": "Офис Маркет"
+          }
+        },
+        {
+          "fill": {
+            "label": "Номер чека или накладной",
+            "value": "Чек № 118-204"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "text": "Товар уже у нас",
+          "say": "Где товар",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "Что купили",
+          "say": "Сколько и почём",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "placeholder": "Магазин или поставщик",
+          "say": "Обязательно",
+          "side": "right"
+        },
+        {
+          "n": 4,
+          "text": "Оприходовать",
+          "say": "На склад",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "supply-buy-delivery",
+      "url": "/procurement/buy",
+      "as": "supply",
+      "h": 1100,
+      "steps": [
+        {
+          "eval": "(() => { const want = \"\\u041a\\u0430\\u043d\\u0446\\u0435\\u043b\\u044f\\u0440\\u0438\\u044f \\u0434\\u043b\\u044f \\u043e\\u0442\\u0434\\u0435\\u043b\\u0430 \\u043c\\u0430\\u0440\\u043a\\u0435\\u0442\\u0438\\u043d\\u0433\\u0430\"; const b = [...document.querySelectorAll('button')].filter(x => x.innerText.trim() === \"\\u041a\\u0443\\u043f\\u043b\\u0435\\u043d\\u043e\").find(x => { let p = x; for (let i = 0; i < 8 && p; i++) { p = p.parentElement; if (p && p.innerText.includes(want)) return (p.innerText.match(new RegExp(\"\\u041a\\u0443\\u043f\\u043b\\u0435\\u043d\\u043e\", 'g')) || []).length === 1; } return false; }); if (!b) throw new Error('нет кнопки'); b.click(); return true; })()",
+          "after": 900
+        },
+        {
+          "click": "Привезёт поставщик"
+        },
+        {
+          "fill": {
+            "label": "Когда привезёт",
+            "value": "2026-12-25"
+          }
+        },
+        {
+          "fill": {
+            "placeholder": "Магазин или поставщик",
+            "value": "Офис Маркет"
+          }
+        },
+        {
+          "fill": {
+            "label": "Номер счёта или договора",
+            "value": "Счёт № ОМ-3391"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "text": "Привезёт поставщик",
+          "say": "Доставка",
+          "side": "left"
+        },
+        {
+          "n": 2,
+          "field": "Когда привезёт",
+          "say": "Дата поставки",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "text": "Куплено — ждать машину",
+          "say": "Ждать машину",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "supply-tenders",
+      "url": "/procurement/tenders",
+      "as": "supply",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Добавить тендер",
+          "say": "Записать тендер",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Ждут поставки",
+          "say": "Ждут поставки",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "text": "Просрочены",
+          "say": "Срок прошёл",
+          "side": "bottom"
+        },
+        {
+          "n": 4,
+          "text": "Поставлено",
+          "say": "Статус",
+          "side": "left"
+        }
+      ],
+      "h": 520
+    },
+    {
+      "name": "supply-tender-new",
+      "url": "/procurement/tenders/new",
+      "as": "supply",
+      "h": 1350,
+      "steps": [
+        {
+          "fill": {
+            "placeholder": "Например: сахар-песок",
+            "value": "Петли подвесные 160 мм на I квартал"
+          }
+        },
+        {
+          "fill": {
+            "placeholder": "Номер лота или внутренний",
+            "value": "Т-2026/16"
+          }
+        },
+        {
+          "fill": {
+            "label": "Дата тендера",
+            "value": "2026-12-21"
+          }
+        },
+        {
+          "fill": {
+            "placeholder": "Поставщик",
+            "value": "Клипс Трейд"
+          }
+        },
+        {
+          "select": {
+            "label": "Категория",
+            "option": "Комплектующие"
+          }
+        },
+        {
+          "fill": {
+            "label": "Номер договора",
+            "value": "Д-КТ/2026-40"
+          }
+        },
+        {
+          "fill": {
+            "label": "Участников",
+            "value": "3"
+          }
+        },
+        {
+          "fill": {
+            "label": "Срок поставки",
+            "value": "2027-01-04"
+          }
+        },
+        {
+          "type": {
+            "target": {
+              "placeholder": "Наименование — или выберите со склада"
+            },
+            "value": "Петля подвесная 160"
+          },
+          "after": 1200
+        },
+        {
+          "click": "LP-160",
+          "after": 800
+        },
+        {
+          "fill": {
+            "placeholder": "Кол-во",
+            "value": "30"
+          }
+        },
+        {
+          "fill": {
+            "placeholder": "Цена за ед.",
+            "value": "445000"
+          }
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "placeholder": "Например: сахар-песок",
+          "say": "Что закупали",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "field": "Дата тендера",
+          "say": "Не позже сегодня",
+          "side": "left"
+        },
+        {
+          "n": 3,
+          "placeholder": "Поставщик",
+          "say": "Победитель",
+          "side": "left"
+        },
+        {
+          "n": 4,
+          "text": "Добавить позицию",
+          "say": "Ещё позиция",
+          "side": "right"
+        },
+        {
+          "n": 5,
+          "text": "Сохранить",
+          "exact": true,
+          "say": "Записать",
+          "side": "left"
+        }
+      ]
+    },
+    {
+      "name": "supply-tender-card",
+      "url": "/procurement/tenders",
+      "as": "supply",
+      "h": 1100,
+      "steps": [
+        {
+          "click": "Ножи и поршни для куттеров",
+          "after": 1800
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "text": "поставка просрочена",
+          "say": "Статус и срок",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "Позиции ·",
+          "say": "Что и почём",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "text": "Машины ·",
+          "say": "Приезды машин",
+          "side": "left"
+        },
+        {
+          "n": 4,
+          "text": "Поставлено",
+          "exact": true,
+          "say": "Закрыть поставку",
+          "side": "bottom"
+        }
+      ]
+    },
+    {
+      "name": "supply-arrivals",
+      "url": "/procurement/arrivals",
+      "as": "storekeeper",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Ожидаются",
+          "say": "Ждём машину",
+          "side": "left"
+        },
+        {
+          "n": 2,
+          "text": "На приёмке",
+          "say": "Приехали",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "text": "Принято и закрыто",
+          "say": "Архив",
+          "side": "right"
+        },
+        {
+          "n": 4,
+          "text": "Просрочено",
+          "say": "Срок прошёл",
+          "side": "right"
+        },
+        {
+          "n": 5,
+          "text": "Машина приехала",
+          "say": "Отметить приезд",
+          "side": "left"
+        }
+      ],
+      "h": 760
+    },
+    {
+      "name": "supply-arrival-sheet",
+      "url": "/procurement/arrivals",
+      "as": "storekeeper",
+      "h": 1100,
+      "steps": [
+        {
+          "click": "Машина приехала"
+        },
+        {
+          "fill": {
+            "label": "Госномер машины",
+            "value": "01 C 000 KT"
+          }
+        },
+        {
+          "fill": {
+            "label": "Водитель",
+            "value": "Шерзод Рахмонов"
+          }
+        },
+        {
+          "fill": {
+            "label": "Номер накладной",
+            "value": "ТТН-7741"
+          }
+        },
+        {
+          "fill": {
+            "placeholder": "По накладной",
+            "value": "20"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "field": "Госномер машины",
+          "say": "Машина",
+          "side": "top"
+        },
+        {
+          "n": 2,
+          "field": "Номер накладной",
+          "say": "Необязательно",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "placeholder": "По накладной",
+          "say": "Сколько привезли",
+          "side": "left"
+        },
+        {
+          "n": 4,
+          "text": "Отметить приезд",
+          "say": "Сохранить",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "supply-arrival-accept",
+      "url": "/procurement/arrivals?tab=open",
+      "as": "storekeeper",
+      "h": 1150,
+      "steps": [
+        {
+          "click": "Индустриал Партс",
+          "after": 1800
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "text": "Готово к приёмке",
+          "say": "Статус",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Взвесьте и примите на склад",
+          "say": "Приёмка",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "text": "Комментарий к приходу",
+          "say": "Необязательно",
+          "side": "right"
+        },
+        {
+          "n": 4,
+          "text": "Принять на склад",
+          "say": "Провести приход",
+          "side": "left"
+        },
+        {
+          "n": 5,
+          "text": "Отменить поставку",
+          "say": "Не принимать",
+          "side": "bottom"
+        }
+      ]
+    },
+    {
+      "name": "supply-arrivals-done",
+      "url": "/procurement/arrivals?tab=done",
+      "as": "storekeeper",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Принято и закрыто",
+          "say": "Вкладка",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "RC-2026-00003",
+          "say": "Номер прихода",
+          "side": "bottom"
+        }
+      ],
+      "h": 480
+    },
+    {
+      "name": "supply-reports",
+      "url": "/procurement/reports?kind=spend",
+      "as": "supply",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Расходы",
+          "exact": true,
+          "say": "Вид отчёта",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "Excel",
+          "exact": true,
+          "say": "Выгрузка",
+          "side": "top"
+        },
+        {
+          "n": 3,
+          "text": "PDF",
+          "exact": true,
+          "say": "Печать",
+          "side": "bottom"
+        }
+      ]
+    },
+    {
+      "name": "stock-list",
+      "url": "/procurement/stock",
+      "as": "storekeeper",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Приход",
+          "exact": true,
+          "say": "Приход",
+          "side": "left"
+        },
+        {
+          "n": 2,
+          "text": "Выдача",
+          "exact": true,
+          "say": "Выдача отделу",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "text": "Операции",
+          "say": "Списание и др.",
+          "side": "top"
+        },
+        {
+          "n": 4,
+          "text": "Новая позиция",
+          "say": "Каталог",
+          "side": "bottom"
+        },
+        {
+          "n": 5,
+          "text": "Ниже минимума",
+          "say": "Пора закупать",
+          "side": "bottom"
+        },
+        {
+          "n": 6,
+          "text": "Скрыть нулевые",
+          "say": "Фильтр",
+          "side": "bottom"
+        }
+      ]
+    },
+    {
+      "name": "stock-item-new",
+      "url": "/procurement/stock",
+      "as": "storekeeper",
+      "h": 1200,
+      "steps": [
+        {
+          "click": "Новая позиция"
+        },
+        {
+          "fill": {
+            "label": "Артикул (SKU)",
+            "value": "LP-200U"
+          }
+        },
+        {
+          "fill": {
+            "label": "Название",
+            "value": "Петля с узлом 200 мм, бобина 2 000 шт"
+          }
+        },
+        {
+          "select": {
+            "sel": "[role=dialog] select",
+            "option": "Комплектующие"
+          }
+        },
+        {
+          "fill": {
+            "label": "Минимум",
+            "value": "5"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "field": "Артикул (SKU)",
+          "say": "Уникальный",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "sel": "[role=dialog] select",
+          "say": "Обязательно",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "field": "Минимум",
+          "say": "Порог закупки",
+          "side": "bottom"
+        },
+        {
+          "n": 4,
+          "text": "Сохранить",
+          "exact": true,
+          "say": "Сохранить",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "stock-receipt",
+      "url": "/procurement/stock",
+      "as": "storekeeper",
+      "h": 1000,
+      "steps": [
+        {
+          "click": "Действия с позицией «Бумага А4, пачка 500 листов»"
+        },
+        {
+          "click": "Приход",
+          "exact": true,
+          "nth": 1
+        },
+        {
+          "fill": {
+            "sel": "[role=dialog] input[aria-label^='Количество'], [role=dialog] input[aria-label*='строка 1'][inputmode]",
+            "value": "10"
+          }
+        },
+        {
+          "fill": {
+            "sel": "[role=dialog] input[aria-label^='Цена за единицу']",
+            "value": "52000"
+          }
+        },
+        {
+          "fill": {
+            "label": "Номер накладной",
+            "value": "НАК-0512"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "sel": "[role=dialog] input[inputmode=decimal]",
+          "say": "Количество",
+          "side": "top"
+        },
+        {
+          "n": 2,
+          "sel": "[role=dialog] input[aria-label^='Цена за единицу']",
+          "say": "Цена, сум",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "field": "Номер накладной",
+          "say": "Документ",
+          "side": "right"
+        },
+        {
+          "n": 4,
+          "text": "Провести приход",
+          "say": "Провести",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "stock-issue",
+      "url": "/procurement/stock",
+      "as": "storekeeper",
+      "h": 1000,
+      "steps": [
+        {
+          "click": "Действия с позицией «Бумага А4, пачка 500 листов»"
+        },
+        {
+          "click": "Выдать",
+          "exact": true
+        },
+        {
+          "fill": {
+            "sel": "[role=dialog] input[inputmode=decimal]",
+            "value": "5"
+          }
+        },
+        {
+          "select": {
+            "label": "Отдел-получатель",
+            "option": "Маркетинг"
+          }
+        },
+        {
+          "fill": {
+            "label": "Кто получил",
+            "value": "Камила Исмоилова"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "sel": "[role=dialog] input[inputmode=decimal]",
+          "say": "Не больше доступного",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "field": "Отдел-получатель",
+          "say": "Обязательно",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "field": "Кто получил",
+          "say": "Получатель",
+          "side": "bottom"
+        },
+        {
+          "n": 4,
+          "sel": "[role=dialog] > div > div.border-t button:last-of-type",
+          "say": "Провести",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "stock-writeoff",
+      "url": "/procurement/stock",
+      "as": "storekeeper",
+      "h": 1000,
+      "steps": [
+        {
+          "click": "Действия с позицией «Уплотнитель шприца, d=12 мм»"
+        },
+        {
+          "click": "Списать",
+          "exact": true
+        },
+        {
+          "fill": {
+            "sel": "[role=dialog] input[inputmode=decimal]",
+            "value": "1"
+          }
+        },
+        {
+          "fill": {
+            "label": "Причина списания",
+            "value": "Повреждена упаковка при разгрузке"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "field": "Причина списания",
+          "say": "Обязательно",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Списать",
+          "exact": true,
+          "say": "Провести",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "stock-inventory",
+      "url": "/procurement/stock",
+      "as": "storekeeper",
+      "h": 1000,
+      "steps": [
+        {
+          "click": "Действия с позицией «Перчатки нитриловые, уп. 100 шт»"
+        },
+        {
+          "click": "Инвентаризация",
+          "exact": true,
+          "nth": 0
+        },
+        {
+          "fill": {
+            "sel": "[role=dialog] input[inputmode=decimal]",
+            "value": "7"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "sel": "[role=dialog] input[inputmode=decimal]",
+          "say": "Сколько по факту",
+          "side": "top"
+        },
+        {
+          "n": 2,
+          "text": "Провести инвентаризацию",
+          "say": "Провести",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "stock-low",
+      "url": "/procurement/stock?filter=low",
+      "as": "storekeeper",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Ниже минимума",
+          "say": "Выбранный фильтр",
+          "side": "top"
+        },
+        {
+          "n": 2,
+          "text": "ДОСТУПНО",
+          "exact": true,
+          "say": "Сравнивается с минимумом",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "stock-minimums",
+      "url": "/procurement/stock",
+      "as": "storekeeper",
+      "h": 1000,
+      "steps": [
+        {
+          "click": "Задать минимумы",
+          "after": 1500
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "text": "Заполнить предложениями",
+          "say": "Расход за 30 дней",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Сохранить",
+          "exact": true,
+          "say": "Сохранить",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "stock-item-card",
+      "url": "/procurement/stock",
+      "as": "supply",
+      "h": 1200,
+      "steps": [
+        {
+          "click": "Подшипник 6205-2RS",
+          "after": 1800
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "text": "В резерве по заявкам",
+          "say": "Под заявки",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "Цены за год",
+          "say": "Снабжение, директор",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "text": "Движения",
+          "exact": true,
+          "say": "Журнал позиции",
+          "side": "right"
+        }
+      ]
+    },
+    {
+      "name": "stock-to-issue",
+      "url": "/procurement/issue",
+      "as": "storekeeper",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Подшипники для планового ТО клиентов",
+          "say": "Заявка",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "на складе 13",
+          "say": "Остаток",
+          "side": "left"
+        }
+      ]
+    },
+    {
+      "name": "stock-issue-request",
+      "url": "/procurement/issue",
+      "as": "storekeeper",
+      "h": 1000,
+      "steps": [
+        {
+          "eval": "(() => { const want = \"\\u041f\\u043e\\u0434\\u0448\\u0438\\u043f\\u043d\\u0438\\u043a\\u0438 \\u0434\\u043b\\u044f \\u043f\\u043b\\u0430\\u043d\\u043e\\u0432\\u043e\\u0433\\u043e \\u0422\\u041e \\u043a\\u043b\\u0438\\u0435\\u043d\\u0442\\u043e\\u0432\"; const b = [...document.querySelectorAll('button')].filter(x => x.innerText.trim() === \"\\u0412\\u044b\\u0434\\u0430\\u0442\\u044c\").find(x => { let p = x; for (let i = 0; i < 8 && p; i++) { p = p.parentElement; if (p && p.innerText.includes(want)) return (p.innerText.match(new RegExp(\"\\u0412\\u044b\\u0434\\u0430\\u0442\\u044c\", 'g')) || []).length === 1; } return false; }); if (!b) throw new Error('нет кнопки'); b.click(); return true; })()",
+          "after": 900
+        },
+        {
+          "fill": {
+            "label": "Кто получил",
+            "value": "Сардор Алиев"
+          }
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "text": "в резерве",
+          "say": "Не больше резерва",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "field": "Кто получил",
+          "say": "Необязательно",
+          "side": "right"
+        },
+        {
+          "n": 3,
+          "sel": "[role=dialog] > div > div.border-t button:last-of-type",
+          "say": "Выдать",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "stock-movements",
+      "url": "/procurement/movements",
+      "as": "storekeeper",
+      "steps": [
+        {
+          "select": {
+            "sel": "select",
+            "option": "Приход"
+          },
+          "after": 1800
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "select",
+          "say": "Вид движения",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "placeholder": "Артикул, название, номер документа",
+          "say": "Поиск",
+          "side": "left"
+        },
+        {
+          "n": 3,
+          "text": "Импорт из Excel",
+          "say": "Загрузить журнал",
+          "side": "right"
+        },
+        {
+          "n": 4,
+          "text": "Сторно RC-",
+          "say": "Отменить документ",
+          "side": "left"
+        }
+      ]
+    },
+    {
+      "name": "goods-list",
+      "url": "/goods",
+      "as": "supply",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Файл 1С",
+          "say": "Дата остатков",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Загрузить настройки",
+          "say": "Минимумы из таблицы",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "text": "Заказать сейчас",
+          "nth": 0,
+          "say": "Пора заказать",
+          "side": "bottom"
+        },
+        {
+          "n": 4,
+          "sel": "[role=tablist]",
+          "say": "Вкладки состояний",
+          "side": "bottom"
+        },
+        {
+          "n": 5,
+          "text": "Экспорт",
+          "exact": true,
+          "say": "CSV",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "goods-item",
+      "url": "/goods",
+      "as": "supply",
+      "h": 1650,
+      "steps": [
+        {
+          "click": "Клипса алюминиевая 18-11, уп. 8 000 шт",
+          "after": 1800
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "text": "Настройки товара",
+          "say": "Задаёт снабжение",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "field": "Минимальный остаток",
+          "say": "Страховой запас",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "field": "Срок поставки, дней",
+          "say": "Дней до прихода",
+          "side": "right"
+        },
+        {
+          "n": 4,
+          "text": "Сохранить настройки",
+          "say": "Сохранить",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "goods-plan",
+      "url": "/goods/plan",
+      "as": "supply",
+      "marks": [
+        {
+          "n": 1,
+          "text": "ТехноКлип",
+          "nth": 0,
+          "say": "Группа поставщика",
+          "side": "left"
+        },
+        {
+          "n": 2,
+          "text": "Скачать CSV",
+          "say": "Весь план",
+          "side": "bottom"
+        },
+        {
+          "n": 3,
+          "text": "Заказ CSV",
+          "nth": 0,
+          "say": "Заказ поставщику",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "goods-counts",
+      "url": "/goods/counts",
+      "as": "storekeeper",
+      "marks": [
+        {
+          "n": 1,
+          "text": "Новый пересчёт",
+          "say": "Начать",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Черновик",
+          "exact": true,
+          "say": "Статус",
+          "side": "top"
+        },
+        {
+          "n": 3,
+          "text": "Проведён",
+          "exact": true,
+          "say": "Зафиксирован",
+          "side": "bottom"
+        }
+      ]
+    },
+    {
+      "name": "goods-count-new",
+      "url": "/goods/counts",
+      "as": "storekeeper",
+      "steps": [
+        {
+          "click": "Новый пересчёт"
+        }
+      ],
+      "clip": {
+        "sel": "[role=dialog] > div",
+        "pad": 12
+      },
+      "marks": [
+        {
+          "n": 1,
+          "field": "Дата пересчёта",
+          "say": "Не позже сегодня",
+          "side": "right"
+        },
+        {
+          "n": 2,
+          "text": "Сразу добавить все товары",
+          "say": "Список товаров",
+          "side": "top"
+        },
+        {
+          "n": 3,
+          "text": "Создать",
+          "exact": true,
+          "say": "Создать",
+          "side": "top"
+        }
+      ]
+    },
+    {
+      "name": "goods-count-card",
+      "url": "/goods/counts",
+      "as": "storekeeper",
+      "steps": [
+        {
+          "clickSel": "a[href^='/goods/counts/']",
+          "after": 2000
+        },
+        {
+          "waitText": "Только расхождения"
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "text": "Только расхождения",
+          "say": "Отбор",
+          "side": "bottom"
+        },
+        {
+          "n": 2,
+          "text": "Разница",
+          "exact": true,
+          "say": "Посчитано − 1С",
+          "side": "top"
+        },
+        {
+          "n": 3,
+          "text": "Сохранить",
+          "exact": true,
+          "say": "Сохранить",
+          "side": "top"
+        },
+        {
+          "n": 4,
+          "text": "Провести",
+          "exact": true,
+          "say": "Зафиксировать",
+          "side": "bottom"
+        }
+      ]
+    }
+  ]
+}

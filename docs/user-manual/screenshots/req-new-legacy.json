@@ -1,0 +1,71 @@
+{
+ "name": "req-new-legacy",
+ "url": "/requests/new",
+ "as": "engineer",
+ "w": 1440,
+ "h": 1500,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Без типа",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 272,
+    "w": 786,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Вид — для учёта",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 328,
+    "w": 786,
+    "h": 20
+   }
+  },
+  {
+   "n": 3,
+   "say": "Со склада",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 541.703125,
+    "y": 855.5,
+    "w": 156.75,
+    "h": 32
+   }
+  },
+  {
+   "n": 4,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 1068.5,
+    "w": 786,
+    "h": 20
+   }
+  },
+  {
+   "n": 5,
+   "say": "Сумма",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1137,
+    "y": 246,
+    "w": 258,
+    "h": 16
+   }
+  }
+ ]
+}

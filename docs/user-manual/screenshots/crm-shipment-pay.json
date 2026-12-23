@@ -1,0 +1,47 @@
+{
+ "name": "crm-shipment-pay",
+ "url": "/crm/shipments",
+ "as": "director",
+ "w": 540,
+ "h": 410,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Сколько",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 276,
+    "y": 135,
+    "w": 198.078125,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Остаток — новой строкой",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 276,
+    "y": 179,
+    "w": 234,
+    "h": 32
+   }
+  },
+  {
+   "n": 3,
+   "say": "Для разницы в сумах",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 243,
+    "w": 234,
+    "h": 40
+   }
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "name": "stock-writeoff",
+ "url": "/procurement/stock",
+ "as": "storekeeper",
+ "w": 1176,
+ "h": 377,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 215,
+    "w": 1120,
+    "h": 62
+   }
+  },
+  {
+   "n": 2,
+   "say": "Провести",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1059.234375,
+    "y": 313,
+    "w": 88.765625,
+    "h": 40
+   }
+  }
+ ]
+}

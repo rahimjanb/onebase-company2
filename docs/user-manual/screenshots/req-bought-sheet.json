@@ -1,0 +1,48 @@
+{
+ "name": "req-bought-sheet",
+ "url": "/requests",
+ "as": "supply",
+ "w": 512,
+ "h": 797,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Уже купили",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 20,
+    "y": 73,
+    "w": 234,
+    "h": 52
+   }
+  },
+  {
+   "n": 2,
+   "say": "Привезут",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 258,
+    "y": 73,
+    "w": 234,
+    "h": 52
+   },
+   "dx": -30
+  },
+  {
+   "n": 3,
+   "say": "Сразу на склад",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 16,
+    "y": 692,
+    "w": 480,
+    "h": 16
+   }
+  }
+ ]
+}

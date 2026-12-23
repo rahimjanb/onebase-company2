@@ -1,0 +1,35 @@
+{
+ "name": "service-report",
+ "url": "/service/report",
+ "as": "servicehead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Период",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 235,
+    "w": 350,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "По инженерам",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 927.6875,
+    "y": 540,
+    "w": 186.375,
+    "h": 32.5
+   }
+  }
+ ]
+}

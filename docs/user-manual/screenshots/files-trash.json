@@ -1,0 +1,35 @@
+{
+ "name": "files-trash",
+ "url": "/base/service",
+ "as": "servicehead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Вернуть",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1287.03125,
+    "y": 321,
+    "w": 128.96875,
+    "h": 32
+   }
+  },
+  {
+   "n": 2,
+   "say": "Назад",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 785,
+    "y": 253,
+    "w": 123.078125,
+    "h": 36
+   }
+  }
+ ]
+}

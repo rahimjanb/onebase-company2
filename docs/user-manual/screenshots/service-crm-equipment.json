@@ -1,0 +1,23 @@
+{
+ "name": "service-crm-equipment",
+ "url": "/crm/clients/01a2a32c-7e1c-71f3-abfa-80427fa32a43",
+ "as": "servicehead",
+ "w": 773.34375,
+ "h": 294,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Последнее обслуживание",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 648,
+    "y": 186,
+    "w": 71,
+    "h": 15
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "name": "ai-pulse",
+ "url": "/analytik/pulse",
+ "as": "director",
+ "w": 1440,
+ "h": 520,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Собирается утром",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 297,
+    "y": 273.5,
+    "w": 1094,
+    "h": 22.5
+   }
+  }
+ ]
+}

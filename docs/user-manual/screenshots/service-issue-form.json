@@ -1,0 +1,35 @@
+{
+ "name": "service-issue-form",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 1176,
+ "h": 332,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "По умолчанию — весь резерв",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1048,
+    "y": 122,
+    "w": 88,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Инженер заявки",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 203,
+    "w": 554,
+    "h": 40
+   }
+  }
+ ]
+}

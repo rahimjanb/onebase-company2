@@ -1,0 +1,35 @@
+{
+ "name": "ai-agent",
+ "url": "/settings/agents/01a2a340-0932-7d30-aecf-995066bde939",
+ "as": "admin",
+ "w": 1440,
+ "h": 1000,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Вкладки настроек",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 261,
+    "w": 112.640625,
+    "h": 38
+   }
+  },
+  {
+   "n": 2,
+   "say": "Проверка готовности",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 341,
+    "w": 226.0625,
+    "h": 20
+   }
+  }
+ ]
+}

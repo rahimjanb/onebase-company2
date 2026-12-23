@@ -1,0 +1,2139 @@
+{
+ "base": "http://localhost:3180",
+ "tokens": "$ONEBASE_MANUAL_DEMO/tokens",
+ "_note": "Задания req-flow-* меняют данные (проход заявки «Запчасти» по этапам) и защищены от повторного запуска: если шаг уже пройден, задание останавливается, прежний снимок остаётся.",
+ "jobs": [
+  {
+   "name": "req-overview",
+   "url": "/requests",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "Все заявки",
+     "say": "Все заявки",
+     "side": "bottom",
+     "dx": -30
+    },
+    {
+     "n": 2,
+     "text": "Согласования",
+     "nth": 0,
+     "say": "Согласования",
+     "side": "bottom",
+     "dx": -60
+    },
+    {
+     "n": 3,
+     "text": "Мои этапы",
+     "nth": 0,
+     "say": "Мои этапы",
+     "side": "bottom",
+     "dx": 20
+    },
+    {
+     "n": 4,
+     "text": "Ждут моего решения",
+     "say": "Ждут вас",
+     "side": "bottom"
+    },
+    {
+     "n": 5,
+     "text": "Новая заявка",
+     "say": "Создать",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "req-list",
+   "url": "/requests/all",
+   "as": "supply",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Тип закупки",
+     "nth": 0,
+     "say": "Фильтры процесса",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "ЭТАП ПРОЦЕССА",
+     "say": "Этап и срок",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "text": "оплачено",
+     "exact": true,
+     "nth": 0,
+     "say": "Оплата",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Требуется доработка",
+     "nth": 0,
+     "say": "На доработке",
+     "side": "bottom",
+     "dx": 8
+    }
+   ]
+  },
+  {
+   "name": "req-new-legacy",
+   "url": "/requests/new",
+   "as": "engineer",
+   "h": 1500,
+   "_note": "Форма заполняется, но не отправляется.",
+   "steps": [
+    {
+     "fill": {
+      "sel": "#rq-title",
+      "value": "Подшипники и головки для выездного ТО"
+     }
+    },
+    {
+     "click": "Высокий",
+     "exact": true
+    },
+    {
+     "fill": {
+      "sel": "input[type=date]",
+      "value": "2027-01-12"
+     }
+    },
+    {
+     "type": {
+      "target": {
+       "sel": "[aria-label='Наименование, позиция 1']"
+      },
+      "value": "Подшипник"
+     },
+     "after": 1800
+    },
+    {
+     "click": "Подшипник 6205-2RS"
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Количество, позиция 1']",
+      "value": "8"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Цена за единицу, позиция 1']",
+      "value": "120000"
+     }
+    },
+    {
+     "click": "Добавить позицию"
+    },
+    {
+     "type": {
+      "target": {
+       "sel": "[aria-label='Наименование, позиция 2']"
+      },
+      "value": "Набор торцевых головок 1/2\", 24 предмета"
+     },
+     "after": 1200
+    },
+    {
+     "key": "Escape"
+    },
+    {
+     "select": {
+      "sel": "[aria-label='Категория, позиция 2']",
+      "option": "Инструменты"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Количество, позиция 2']",
+      "value": "1"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Цена за единицу, позиция 2']",
+      "value": "1250000"
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Зачем это нужно отделу",
+      "value": "Плановое ТО клипсаторов клиентов в январе: подшипники меняем на выезде, набор головок нужен второму инженеру."
+     }
+    },
+    {
+     "eval": "(() => { document.querySelectorAll('*').forEach((e) => { if (e.scrollTop > 0) e.scrollTop = 0; }); window.scrollTo(0, 0); return true; })()"
+    },
+    {
+     "wait": 400
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "sel": "#rq-type",
+     "say": "Без типа",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Тип заявки",
+     "nth": 0,
+     "say": "Вид — для учёта",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Со склада",
+     "exact": true,
+     "nth": 0,
+     "say": "Со склада",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Причина закупки",
+     "nth": 0,
+     "say": "Обязательно",
+     "side": "right"
+    },
+    {
+     "n": 5,
+     "text": "Предполагаемая сумма",
+     "say": "Сумма",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "req-new-typed",
+   "url": "/requests/new",
+   "as": "parts",
+   "h": 1340,
+   "_note": "Форма заполняется, но не отправляется. Отправка той же формы — задание req-flow-2-sent.",
+   "steps": [
+    {
+     "select": {
+      "sel": "#rq-type",
+      "option": "Запчасти"
+     }
+    },
+    {
+     "type": {
+      "target": {
+       "placeholder": "Название, ИНН или телефон"
+      },
+      "value": "Мясной"
+     },
+     "after": 1800
+    },
+    {
+     "click": "Мясной двор",
+     "nth": 0
+    },
+    {
+     "clickSel": "input[placeholder='Выберите оборудование']",
+     "after": 1500
+    },
+    {
+     "click": "Шприц вакуумный RVF-500 (демо)"
+    },
+    {
+     "type": {
+      "target": {
+       "placeholder": "Название или ИНН"
+      },
+      "value": "Евро"
+     },
+     "after": 1800
+    },
+    {
+     "click": "Евро Парт Сервис"
+    },
+    {
+     "fill": {
+      "sel": "#rq-title",
+      "value": "Ремкомплект вакуумного насоса для шприца «Мясного двора»"
+     }
+    },
+    {
+     "click": "Срочный",
+     "exact": true
+    },
+    {
+     "fill": {
+      "sel": "input[type=date]",
+      "value": "2026-12-30"
+     }
+    },
+    {
+     "type": {
+      "target": {
+       "sel": "[aria-label='Наименование, позиция 1']"
+      },
+      "value": "Поршень"
+     },
+     "after": 1800
+    },
+    {
+     "click": "Поршень дозатора, сталь"
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Количество, позиция 1']",
+      "value": "2"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Цена за единицу, позиция 1']",
+      "value": "3400000"
+     }
+    },
+    {
+     "click": "Добавить позицию"
+    },
+    {
+     "type": {
+      "target": {
+       "sel": "[aria-label='Наименование, позиция 2']"
+      },
+      "value": "Ремкомплект вакуумного насоса шприца RVF"
+     },
+     "after": 1200
+    },
+    {
+     "key": "Escape"
+    },
+    {
+     "select": {
+      "sel": "[aria-label='Категория, позиция 2']",
+      "option": "Запасные части"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Количество, позиция 2']",
+      "value": "1"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Цена за единицу, позиция 2']",
+      "value": "6800000"
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Зачем это нужно отделу",
+      "value": "Шприц клиента остановлен: насос не держит вакуум. Поршни есть на складе, ремкомплекта насоса нет — нужен заказ."
+     }
+    },
+    {
+     "eval": "(() => { document.querySelectorAll('*').forEach((e) => { if (e.scrollTop > 0) e.scrollTop = 0; }); window.scrollTo(0, 0); return true; })()"
+    },
+    {
+     "wait": 400
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "sel": "#rq-type",
+     "say": "Тип закупки",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Клиент",
+     "nth": 0,
+     "exact": true,
+     "say": "Клиент",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Оборудование клиента",
+     "nth": 0,
+     "say": "Оборудование",
+     "side": "top"
+    },
+    {
+     "n": 4,
+     "text": "Поставщик",
+     "nth": 0,
+     "exact": true,
+     "say": "Поставщик",
+     "side": "left"
+    },
+    {
+     "n": 5,
+     "text": "Гарантийный случай",
+     "say": "Гарантия",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-legacy-card",
+   "url": "/requests",
+   "as": "servicehead",
+   "h": 950,
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Подшипники и головки для выездного ТО\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Подшипники и головки для выездного ТО"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Ожидает руководителя",
+     "nth": 0,
+     "say": "Статус",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Маршрут согласования",
+     "say": "Маршрут",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Согласовать",
+     "nth": 0,
+     "exact": true,
+     "say": "Решение",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Вернуть на доработку",
+     "nth": 0,
+     "say": "Вернуть",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-return-dialog",
+   "url": "/requests",
+   "as": "servicehead",
+   "_note": "Окно заполняется, но не подтверждается.",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Подшипники и головки для выездного ТО\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Подшипники и головки для выездного ТО"
+    },
+    {
+     "click": "Вернуть на доработку",
+     "after": 800
+    },
+    {
+     "fill": {
+      "sel": ".field-sheet textarea",
+      "value": "Уточните модель головок: нужен набор с удлинителем — без него на клипсаторе не достать."
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "req-approve-finance",
+   "url": "/requests",
+   "as": "finance",
+   "_note": "Окно согласования финансиста; не подтверждается.",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Картриджи для офисного принтера\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Картриджи для офисного принтера"
+    },
+    {
+     "click": "Согласовать",
+     "exact": true,
+     "after": 1000
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Цены к закупке можно уточнить",
+     "say": "Цены",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-revision-card",
+   "url": "/requests",
+   "as": "engineer",
+   "h": 1000,
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Мультиметр и токовые клещи\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Мультиметр и токовые клещи"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Требуется доработка",
+     "nth": 0,
+     "say": "Статус",
+     "side": "right",
+     "dx": 80
+    },
+    {
+     "n": 2,
+     "text": "Изменить",
+     "exact": true,
+     "nth": 0,
+     "say": "Исправить",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Уточните модели",
+     "say": "Что исправить",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Отправить повторно",
+     "say": "Снова отправить",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-approved-supply",
+   "url": "/requests",
+   "as": "supply",
+   "h": 950,
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Спецодежда для сервисных инженеров\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Спецодежда для сервисных инженеров"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Утверждена",
+     "nth": 0,
+     "say": "Утверждена",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Куплено",
+     "exact": true,
+     "say": "Купили",
+     "side": "bottom",
+     "dx": 5
+    },
+    {
+     "n": 3,
+     "text": "Изменить",
+     "exact": true,
+     "say": "Уточнить",
+     "side": "bottom",
+     "dx": -50
+    },
+    {
+     "n": 4,
+     "text": "Снабженцы покупают по заявке",
+     "say": "Шаг снабжения",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "req-bought-sheet",
+   "url": "/requests",
+   "as": "supply",
+   "h": 1100,
+   "_note": "Лист «Куплено» открывается, но не сохраняется.",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Спецодежда для сервисных инженеров\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Спецодежда для сервисных инженеров"
+    },
+    {
+     "click": "Куплено",
+     "exact": true,
+     "after": 1200
+    },
+    {
+     "click": "Товар уже у нас",
+     "after": 800
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Товар уже у нас",
+     "say": "Уже купили",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Привезёт поставщик",
+     "say": "Привезут",
+     "side": "bottom",
+     "dx": -30
+    },
+    {
+     "n": 3,
+     "text": "Купленное сразу поступит на склад",
+     "say": "Сразу на склад",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "req-issue-sheet",
+   "url": "/requests",
+   "as": "storekeeper",
+   "h": 1000,
+   "_note": "Лист выдачи открывается, но не подтверждается.",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Бумага А4 для офиса\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Бумага А4 для офиса"
+    },
+    {
+     "click": "Выдать со склада",
+     "after": 1200
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "req-approvals",
+   "url": "/requests/approvals",
+   "as": "director",
+   "h": 800,
+   "marks": [
+    {
+     "n": 1,
+     "sel": "a[aria-current='page'][href='/requests/approvals']",
+     "nth": 0,
+     "say": "Вкладка",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Ждут решения",
+     "say": "Счётчик",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Стенд для проверки дозаторов",
+     "say": "Заявка на решение",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "req-flow-2-sent",
+   "url": "/requests/new",
+   "as": "parts",
+   "h": 1500,
+   "_note": "МЕНЯЕТ ДАННЫЕ: отправляет заявку по типу «Запчасти». Повторный запуск остановится на защите.",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Ремкомплект вакуумного насоса для шприца «Мясного двора»\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); if ((r.items || []).some(i => i.title === T)) throw new Error('уже создана — шаг пройден: ' + T); return true; })()"
+    },
+    {
+     "select": {
+      "sel": "#rq-type",
+      "option": "Запчасти"
+     }
+    },
+    {
+     "type": {
+      "target": {
+       "placeholder": "Название, ИНН или телефон"
+      },
+      "value": "Мясной"
+     },
+     "after": 1800
+    },
+    {
+     "click": "Мясной двор",
+     "nth": 0
+    },
+    {
+     "clickSel": "input[placeholder='Выберите оборудование']",
+     "after": 1500
+    },
+    {
+     "click": "Шприц вакуумный RVF-500 (демо)"
+    },
+    {
+     "type": {
+      "target": {
+       "placeholder": "Название или ИНН"
+      },
+      "value": "Евро"
+     },
+     "after": 1800
+    },
+    {
+     "click": "Евро Парт Сервис"
+    },
+    {
+     "fill": {
+      "sel": "#rq-title",
+      "value": "Ремкомплект вакуумного насоса для шприца «Мясного двора»"
+     }
+    },
+    {
+     "click": "Срочный",
+     "exact": true
+    },
+    {
+     "fill": {
+      "sel": "input[type=date]",
+      "value": "2026-12-30"
+     }
+    },
+    {
+     "type": {
+      "target": {
+       "sel": "[aria-label='Наименование, позиция 1']"
+      },
+      "value": "Поршень"
+     },
+     "after": 1800
+    },
+    {
+     "click": "Поршень дозатора, сталь"
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Количество, позиция 1']",
+      "value": "2"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Цена за единицу, позиция 1']",
+      "value": "3400000"
+     }
+    },
+    {
+     "click": "Добавить позицию"
+    },
+    {
+     "type": {
+      "target": {
+       "sel": "[aria-label='Наименование, позиция 2']"
+      },
+      "value": "Ремкомплект вакуумного насоса шприца RVF"
+     },
+     "after": 1200
+    },
+    {
+     "key": "Escape"
+    },
+    {
+     "select": {
+      "sel": "[aria-label='Категория, позиция 2']",
+      "option": "Запасные части"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Количество, позиция 2']",
+      "value": "1"
+     }
+    },
+    {
+     "fill": {
+      "sel": "[aria-label='Цена за единицу, позиция 2']",
+      "value": "6800000"
+     }
+    },
+    {
+     "fill": {
+      "placeholder": "Зачем это нужно отделу",
+      "value": "Шприц клиента остановлен: насос не держит вакуум. Поршни есть на складе, ремкомплекта насоса нет — нужен заказ."
+     }
+    },
+    {
+     "click": "Отправить",
+     "exact": true,
+     "after": 4000
+    },
+    {
+     "waitText": "Ход процесса"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "У снабжения",
+     "nth": 0,
+     "say": "Статус",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Не хватает документов",
+     "say": "Нужно КП",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "в резерве",
+     "nth": 0,
+     "say": "Резерв",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-flow-3-offer-saved",
+   "url": "/requests",
+   "as": "supply",
+   "_note": "МЕНЯЕТ ДАННЫЕ: первое КП поставщика. Экран предложений открывается только по адресу …/offers.",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Ремкомплект вакуумного насоса для шприца «Мясного двора»\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + '/offers'; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Предложения поставщиков"
+    },
+    {
+     "waitText": "Предложений пока нет",
+     "timeout": 3000
+    },
+    {
+     "click": "Добавить предложение",
+     "after": 1200
+    },
+    {
+     "select": {
+      "label": "Поставщик",
+      "option": "Евро Парт Сервис"
+     }
+    },
+    {
+     "fill": {
+      "sel": "input[aria-label^='Цена за единицу']",
+      "value": "6500000"
+     }
+    },
+    {
+     "fill": {
+      "label": "НДС, %",
+      "value": "12"
+     }
+    },
+    {
+     "fill": {
+      "label": "Срок, дней",
+      "value": "10"
+     }
+    },
+    {
+     "fill": {
+      "label": "Условия оплаты",
+      "value": "100 % предоплата"
+     }
+    },
+    {
+     "fill": {
+      "label": "Гарантия",
+      "value": "6 месяцев"
+     }
+    },
+    {
+     "clickSel": "[aria-label='Оценка 4']"
+    },
+    {
+     "click": "Сохранить",
+     "exact": true,
+     "after": 2500
+    }
+   ]
+  },
+  {
+   "name": "req-flow-4-done",
+   "url": "/requests",
+   "as": "supply",
+   "_note": "МЕНЯЕТ ДАННЫЕ: снабжение выполняет этап «Запрос и КП поставщика».",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Ремкомплект вакуумного насоса для шприца «Мясного двора»\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Ремкомплект вакуумного насоса для шприца «Мясного двора»"
+    },
+    {
+     "eval": "(() => { const b = document.querySelector('section[aria-labelledby=rq-process] div.mt-3.rounded-xl'); const n = b && b.querySelector('div.text-base'); if (!n || n.innerText.trim() !== \"Запрос и КП поставщика\") throw new Error('сейчас другой этап — шаг пройден'); return true; })()"
+    },
+    {
+     "click": "Выполнить",
+     "exact": true,
+     "after": 1000
+    },
+    {
+     "fill": {
+      "sel": ".field-sheet textarea",
+      "value": "КП «Евро Парт Сервис» получено: 6 500 000 сум, срок 10 дней."
+     }
+    },
+    {
+     "clickSel": ".field-sheet .border-t button:last-child",
+     "after": 3000
+    }
+   ],
+   "clip": {
+    "sel": "section[aria-labelledby=rq-process]",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Этап ждёт события",
+     "say": "Ждёт оплату",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Проверить сейчас",
+     "say": "Проверить",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "КП «Евро Парт Сервис» получено",
+     "say": "Комментарий",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "req-flow-5-sale-saved",
+   "url": "/requests",
+   "as": "supply",
+   "_note": "МЕНЯЕТ ДАННЫЕ: сумма продажи клиенту и проверка этапа «Предоплата клиента».",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Ремкомплект вакуумного насоса для шприца «Мясного двора»\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Ремкомплект вакуумного насоса для шприца «Мясного двора»"
+    },
+    {
+     "eval": "(() => { const b = document.querySelector('section[aria-labelledby=rq-process] div.mt-3.rounded-xl'); const n = b && b.querySelector('div.text-base'); if (!n || n.innerText.trim() !== \"Предоплата клиента\") throw new Error('сейчас другой этап — шаг пройден'); return true; })()"
+    },
+    {
+     "clickSel": "button[aria-label='Сумма продажи клиенту']",
+     "after": 1000
+    },
+    {
+     "fill": {
+      "sel": ".field-sheet input[inputmode]",
+      "value": "11500000"
+     }
+    },
+    {
+     "clickSel": ".field-sheet button[type=submit]",
+     "after": 2500
+    },
+    {
+     "click": "Проверить сейчас",
+     "after": 3000
+    }
+   ],
+   "clip": {
+    "sel": "section[aria-labelledby=rq-payments]",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Продажа клиенту",
+     "say": "Продажа",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "нужна: 30 %",
+     "say": "Предоплата",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "ожидается",
+     "nth": 0,
+     "say": "Строка графика",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "req-pay-mark",
+   "url": "/requests/finance",
+   "as": "finance",
+   "_note": "Окно «Отметить оплату» (не подтверждается).",
+   "steps": [
+    {
+     "click": "Ремкомплект вакуумного насоса для шприца «Мясного двора»",
+     "after": 3000
+    },
+    {
+     "waitText": "Платежи"
+    },
+    {
+     "click": "Отметить оплату",
+     "after": 1000
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "req-flow-6-paid",
+   "url": "/requests/finance",
+   "as": "finance",
+   "_note": "МЕНЯЕТ ДАННЫЕ: финансы отмечают предоплату клиента — процесс сам идёт к директору.",
+   "steps": [
+    {
+     "click": "Ремкомплект вакуумного насоса для шприца «Мясного двора»",
+     "after": 3000
+    },
+    {
+     "waitText": "Платежи"
+    },
+    {
+     "eval": "(() => { const b = document.querySelector('section[aria-labelledby=rq-process] div.mt-3.rounded-xl'); const n = b && b.querySelector('div.text-base'); if (!n || n.innerText.trim() !== \"Предоплата клиента\") throw new Error('сейчас другой этап — шаг пройден'); return true; })()"
+    },
+    {
+     "click": "Отметить оплату",
+     "after": 1000
+    },
+    {
+     "clickSel": ".field-sheet button[type=submit]",
+     "after": 4000
+    }
+   ],
+   "clip": {
+    "sel": "section[aria-labelledby=rq-process]",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Согласование директора",
+     "nth": 0,
+     "say": "Новый этап",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Предоплата клиента",
+     "nth": 0,
+     "say": "Пройден",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "req-flow-7-director",
+   "url": "/requests/steps",
+   "as": "director",
+   "h": 1500,
+   "steps": [
+    {
+     "click": "Ремкомплект вакуумного насоса для шприца «Мясного двора»",
+     "after": 3000
+    },
+    {
+     "waitText": "Ход процесса"
+    },
+    {
+     "eval": "(() => { const b = document.querySelector('section[aria-labelledby=rq-process] div.mt-3.rounded-xl'); const n = b && b.querySelector('div.text-base'); if (!n || n.innerText.trim() !== \"Согласование директора\") throw new Error('сейчас другой этап — шаг пройден'); return true; })()"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Ожидает директора",
+     "nth": 0,
+     "say": "Статус",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Уровни — по правилу",
+     "say": "Правило",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Согласовать",
+     "exact": true,
+     "nth": 0,
+     "say": "Решение",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Добавить исполнителя",
+     "say": "Ещё человек",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-flow-7-approve-dialog",
+   "url": "/requests/steps",
+   "as": "director",
+   "steps": [
+    {
+     "click": "Ремкомплект вакуумного насоса для шприца «Мясного двора»",
+     "after": 3000
+    },
+    {
+     "waitText": "Ход процесса"
+    },
+    {
+     "eval": "(() => { const b = document.querySelector('section[aria-labelledby=rq-process] div.mt-3.rounded-xl'); const n = b && b.querySelector('div.text-base'); if (!n || n.innerText.trim() !== \"Согласование директора\") throw new Error('сейчас другой этап — шаг пройден'); return true; })()"
+    },
+    {
+     "click": "Согласовать",
+     "exact": true,
+     "after": 1000
+    },
+    {
+     "fill": {
+      "sel": ".field-sheet textarea",
+      "value": "Согласовано: предоплата клиента получена, КП в пределах заявки."
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "req-flow-8-approved",
+   "url": "/requests/steps",
+   "as": "director",
+   "h": 1500,
+   "_note": "МЕНЯЕТ ДАННЫЕ: директор согласует — заявка «Утверждена», этап «Заказ поставщику».",
+   "steps": [
+    {
+     "click": "Ремкомплект вакуумного насоса для шприца «Мясного двора»",
+     "after": 3000
+    },
+    {
+     "waitText": "Ход процесса"
+    },
+    {
+     "eval": "(() => { const b = document.querySelector('section[aria-labelledby=rq-process] div.mt-3.rounded-xl'); const n = b && b.querySelector('div.text-base'); if (!n || n.innerText.trim() !== \"Согласование директора\") throw new Error('сейчас другой этап — шаг пройден'); return true; })()"
+    },
+    {
+     "click": "Согласовать",
+     "exact": true,
+     "after": 1000
+    },
+    {
+     "fill": {
+      "sel": ".field-sheet textarea",
+      "value": "Согласовано: предоплата клиента получена, КП в пределах заявки."
+     }
+    },
+    {
+     "clickSel": ".field-sheet .border-t button:last-child",
+     "after": 4000
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Утверждена",
+     "nth": 0,
+     "say": "Статус",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Заказ поставщику",
+     "nth": 0,
+     "say": "Следующий этап",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Решения согласующих",
+     "say": "Решения",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "req-offers",
+   "url": "/requests",
+   "as": "supply",
+   "h": 1000,
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Ремкомплект вакуумного насоса для шприца «Мясного двора»\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + '/offers'; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Предложения поставщиков"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Добавить предложение",
+     "say": "Новое КП",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Евро Парт Сервис",
+     "nth": 0,
+     "say": "Поставщик",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Заказать",
+     "exact": true,
+     "nth": 0,
+     "say": "Заказ",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "req-offer-form",
+   "url": "/requests",
+   "as": "supply",
+   "h": 1100,
+   "_note": "Форма КП заполняется, но не сохраняется.",
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Ремкомплект вакуумного насоса для шприца «Мясного двора»\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + '/offers'; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Предложения поставщиков"
+    },
+    {
+     "click": "Добавить предложение",
+     "after": 1200
+    },
+    {
+     "select": {
+      "label": "Поставщик",
+      "option": "Мит Машинери Импорт"
+     }
+    },
+    {
+     "fill": {
+      "sel": "input[aria-label^='Цена за единицу']",
+      "value": "7100000"
+     }
+    },
+    {
+     "fill": {
+      "label": "НДС, %",
+      "value": "12"
+     }
+    },
+    {
+     "fill": {
+      "label": "Срок, дней",
+      "value": "21"
+     }
+    },
+    {
+     "fill": {
+      "label": "Условия оплаты",
+      "value": "50 % предоплата, 50 % по приходу"
+     }
+    },
+    {
+     "fill": {
+      "label": "Гарантия",
+      "value": "12 месяцев"
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "req-typed-draft",
+   "url": "/requests",
+   "as": "parts",
+   "h": 950,
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Уплотнители шприца для «Мясного двора»\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Уплотнители шприца для «Мясного двора»"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Отправить по процессу",
+     "say": "Запуск",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "закрепятся при отправке",
+     "say": "Условия",
+     "side": "left",
+     "dx": -100,
+     "dy": 60
+    }
+   ]
+  },
+  {
+   "name": "req-typed-revision",
+   "url": "/requests",
+   "as": "employee",
+   "h": 1100,
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Кулер для воды в переговорную\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Кулер для воды в переговорную"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Доработка заявки",
+     "nth": 0,
+     "say": "Этап автора",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Выполнить",
+     "exact": true,
+     "say": "После правки",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Изменить",
+     "exact": true,
+     "nth": 0,
+     "say": "Исправить",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-equip-process",
+   "url": "/requests",
+   "as": "supply",
+   "h": 1400,
+   "steps": [
+    {
+     "eval": "(async () => { const T = \"Вакуумный шприц для «Колбасного цеха Самарканд»\"; const r = await (await fetch('/bff/api/procurement/requests?scope=all&pageSize=50&q=' + encodeURIComponent(T))).json(); const x = (r.items || []).find(i => i.title === T); if (!x) throw new Error('нет заявки: ' + T); setTimeout(() => { location.href = '/requests/' + x.id + ''; }, 30); return true; })()",
+     "after": 3500
+    },
+    {
+     "waitText": "Вакуумный шприц для «Колбасного цеха Самарканд»"
+    }
+   ],
+   "clip": {
+    "sel": "section[aria-labelledby=rq-process]",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Отгрузка поставщиком",
+     "nth": 0,
+     "say": "Сейчас",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Заказ поставщику",
+     "nth": 0,
+     "say": "Пройден",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "req-payments",
+   "url": "/requests/finance",
+   "as": "finance",
+   "h": 1100,
+   "steps": [
+    {
+     "click": "Вакуумный шприц для «Колбасного цеха Самарканд»",
+     "after": 3000
+    },
+    {
+     "waitText": "Платежи"
+    },
+    {
+     "eval": "(document.querySelector('section[aria-labelledby=rq-payments]').scrollIntoView({block: 'start'}), true)",
+     "after": 800
+    }
+   ],
+   "clip": {
+    "sel": "section[aria-labelledby=rq-payments]",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "оплачено",
+     "nth": 0,
+     "say": "Оплачено",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "просрочено",
+     "nth": 0,
+     "say": "Просрочено",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Отметить оплату",
+     "nth": 0,
+     "say": "Отметка",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "sel": "button[aria-label='Сумма продажи клиенту']",
+     "say": "Продажа",
+     "side": "right",
+     "dy": 24
+    }
+   ]
+  },
+  {
+   "name": "req-steps",
+   "url": "/requests/steps",
+   "as": "supply",
+   "h": 800,
+   "marks": [
+    {
+     "n": 1,
+     "sel": "p.mb-3.text-sm",
+     "say": "Счётчик",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "sel": "ul.space-y-2 li:first-child span.bg-accent-soft",
+     "say": "Вид этапа",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "sel": "ul.space-y-2 li:first-child span.bg-muted",
+     "say": "Срок",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-finance",
+   "url": "/requests/finance",
+   "as": "finance",
+   "h": 1200,
+   "marks": [
+    {
+     "n": 1,
+     "text": "С просрочкой",
+     "say": "Фильтр",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "sel": "div.xl\\:grid-cols-9 > div:nth-child(8)",
+     "say": "Просрочено",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "sel": "div.xl\\:grid-cols-9 > div:nth-child(4)",
+     "say": "Прибыль",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "req-categories",
+   "url": "/requests/categories",
+   "as": "director",
+   "h": 1000,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Типы и процессы закупок",
+     "say": "Процессы",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Маршрут согласования и правила",
+     "say": "Маршрут",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "placeholder": "Новая категория",
+     "say": "Новая категория",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "procset-types",
+   "url": "/settings/procurement",
+   "as": "director",
+   "h": 1300,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Новый тип",
+     "say": "Новый тип",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Запчасти сервисных заявок",
+     "say": "Сервис",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Процесс",
+     "exact": true,
+     "nth": 0,
+     "say": "Схема",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "text": "версия 1",
+     "nth": 0,
+     "say": "Версия",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "procset-type-new",
+   "url": "/settings/procurement",
+   "as": "director",
+   "h": 1500,
+   "_note": "Форма нового типа заполняется, но не сохраняется.",
+   "steps": [
+    {
+     "click": "Новый тип",
+     "after": 1200
+    },
+    {
+     "fill": {
+      "label": "Название",
+      "value": "Услуги подрядчиков"
+     }
+    },
+    {
+     "fill": {
+      "label": "Код",
+      "value": "services"
+     }
+    },
+    {
+     "fill": {
+      "label": "Описание",
+      "value": "Ремонт помещений, транспорт, монтаж: согласование директора и оплата по счёту."
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "procset-editor",
+   "url": "/settings/procurement",
+   "as": "director",
+   "h": 1100,
+   "steps": [
+    {
+     "eval": "(async () => { const r = await (await fetch('/bff/api/procurement/setup/types')).json(); const x = (Array.isArray(r) ? r : r.items).find(i => i.name === \"Обычная закупка\"); setTimeout(() => { location.href = '/settings/procurement/types/' + x.id; }, 30); return true; })()",
+     "after": 4000
+    },
+    {
+     "waitText": "Этапов:"
+    },
+    {
+     "click": "Финансист",
+     "exact": true,
+     "after": 1500
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "sel": "aside[aria-label='Этапы для схемы']",
+     "say": "Добавить этап",
+     "side": "right",
+     "box": false,
+     "dy": -220
+    },
+    {
+     "n": 2,
+     "sel": "aside[aria-label='Настройки этапа']",
+     "say": "Настройки этапа",
+     "side": "left",
+     "box": false,
+     "dy": 200
+    },
+    {
+     "n": 3,
+     "text": "Проверить",
+     "exact": true,
+     "say": "Проверка",
+     "side": "bottom"
+    },
+    {
+     "n": 4,
+     "text": "Опубликовать",
+     "exact": true,
+     "say": "Публикация",
+     "side": "bottom"
+    },
+    {
+     "n": 5,
+     "text": "Версии",
+     "exact": true,
+     "say": "Версии",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "procset-versions",
+   "url": "/settings/procurement",
+   "as": "director",
+   "steps": [
+    {
+     "eval": "(async () => { const r = await (await fetch('/bff/api/procurement/setup/types')).json(); const x = (Array.isArray(r) ? r : r.items).find(i => i.name === \"Обычная закупка\"); setTimeout(() => { location.href = '/settings/procurement/types/' + x.id; }, 30); return true; })()",
+     "after": 4000
+    },
+    {
+     "waitText": "Этапов:"
+    },
+    {
+     "click": "Версии",
+     "exact": true,
+     "after": 1000
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "procset-approvals",
+   "url": "/settings/procurement/approvals",
+   "as": "director",
+   "h": 1500,
+   "_note": "Форма нового правила заполняется, но не сохраняется.",
+   "steps": [
+    {
+     "click": "Новое правило",
+     "after": 1200
+    },
+    {
+     "fill": {
+      "label": "Название",
+      "value": "Крупные закупки — финансист и директор"
+     }
+    },
+    {
+     "fill": {
+      "label": "Сумма закупки от, сум",
+      "value": "50000000"
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "procset-approvals-list",
+   "url": "/settings/procurement/approvals",
+   "as": "director",
+   "h": 700,
+   "marks": [
+    {
+     "n": 1,
+     "text": "1000",
+     "exact": true,
+     "say": "Приоритет",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Уровень 1",
+     "say": "Кто согласует",
+     "side": "bottom",
+     "dx": 80,
+     "dy": 10
+    },
+    {
+     "n": 3,
+     "text": "Новое правило",
+     "say": "Добавить",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "procset-terms",
+   "url": "/settings/procurement/terms",
+   "as": "director",
+   "h": 1300,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Поставщикам",
+     "exact": true,
+     "say": "Поставщикам",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Клиентов",
+     "exact": true,
+     "say": "Клиентов",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "используется: 2",
+     "say": "Где используется",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "procset-terms-new",
+   "url": "/settings/procurement/terms",
+   "as": "director",
+   "h": 1400,
+   "_note": "Форма условий заполняется, но не сохраняется.",
+   "steps": [
+    {
+     "click": "Добавить",
+     "exact": true,
+     "after": 1200
+    },
+    {
+     "fill": {
+      "label": "Название",
+      "value": "Поставщику: 30 % аванс и 70 % после приёмки"
+     }
+    },
+    {
+     "fill": {
+      "sel": ".field-sheet input[aria-label='Процент']",
+      "value": "30"
+     }
+    },
+    {
+     "click": "Добавить часть",
+     "after": 500
+    },
+    {
+     "select": {
+      "sel": ".field-sheet select[aria-label='От события']",
+      "nth": 1,
+      "option": "Поступление на склад"
+     }
+    },
+    {
+     "fill": {
+      "sel": ".field-sheet input[aria-label='Через, дней']",
+      "nth": 1,
+      "value": "5"
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "procset-clients",
+   "url": "/settings/procurement/clients",
+   "as": "director",
+   "h": 1400,
+   "steps": [
+    {
+     "click": "Изменить",
+     "exact": true,
+     "after": 1500
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "procset-suppliers",
+   "url": "/settings/procurement/suppliers",
+   "as": "director",
+   "h": 1400,
+   "steps": [
+    {
+     "type": {
+      "target": {
+       "placeholder": "Найти поставщика"
+      },
+      "value": "Клип"
+     },
+     "after": 1800
+    },
+    {
+     "click": "Клип Систем Трейд",
+     "nth": 0,
+     "after": 1500
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "procset-documents",
+   "url": "/settings/procurement/documents",
+   "as": "director",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Коммерческое предложение",
+     "say": "КП",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Новый вид",
+     "say": "Добавить",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "procset-calendar",
+   "url": "/settings/procurement/calendar",
+   "as": "director",
+   "h": 900,
+   "steps": [
+    {
+     "clickSel": "button[aria-label='Следующий год']",
+     "after": 1500
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "sel": "button[aria-label='Следующий год']",
+     "say": "Год",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "placeholder": "Например, Навруз",
+     "say": "Название",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Добавить день",
+     "say": "Добавить",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "procset-notifications",
+   "url": "/settings/procurement/notifications",
+   "as": "director",
+   "h": 800,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Скоро платёж",
+     "say": "За 3 дня",
+     "side": "right",
+     "dy": 50
+    },
+    {
+     "n": 2,
+     "text": "Финансист, Директор",
+     "say": "Кому",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "procset-automation",
+   "url": "/settings/procurement/automation",
+   "as": "director",
+   "h": 1500,
+   "steps": [
+    {
+     "click": "Изменить",
+     "exact": true,
+     "after": 1500
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  },
+  {
+   "name": "procset-responsible",
+   "url": "/settings/procurement/responsible",
+   "as": "director",
+   "h": 800,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Финансист",
+     "exact": true,
+     "say": "Место",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "Пока не выбран",
+     "say": "Не выбран",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Выбрать сотрудников",
+     "say": "Где выбрать",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "procset-journal",
+   "url": "/settings/procurement/journal",
+   "as": "director",
+   "h": 1100,
+   "_note": "Окно «До и после» не снимается: оно показывает запись в техническом виде.",
+   "marks": [
+    {
+     "n": 1,
+     "sel": "select[aria-label='Что показывать']",
+     "say": "Фильтр",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Вернуть",
+     "exact": true,
+     "nth": 0,
+     "say": "Откат",
+     "side": "top",
+     "dy": -16
+    }
+   ]
+  },
+  {
+   "name": "procset-supply-dept",
+   "url": "/settings/departments/supply",
+   "as": "director",
+   "h": 1440,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Финансист",
+     "exact": true,
+     "nth": 0,
+     "say": "Финансист",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Директор — если сумма больше лимита",
+     "say": "Директор",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Лимит покупки без директора",
+     "nth": 0,
+     "say": "Лимит",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "text": "Допуск роста цены и суммы",
+     "say": "Допуск",
+     "side": "left"
+    },
+    {
+     "n": 5,
+     "text": "Сохранить настройки снабжения",
+     "say": "Сохранить",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "procset-dept-nohead",
+   "url": "/settings/departments/marketing",
+   "as": "admin",
+   "h": 700,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Руководитель не назначен",
+     "say": "Нет руководителя",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Изменить",
+     "exact": true,
+     "say": "Назначить",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "procset-publish",
+   "url": "/settings/procurement",
+   "as": "director",
+   "h": 1100,
+   "_note": "Срок этапа меняется только на экране; окно публикации не подтверждается — схема не меняется. Задание стоит последним: несохранённая правка схемы не даёт браузеру уйти со страницы.",
+   "steps": [
+    {
+     "eval": "(async () => { const r = await (await fetch('/bff/api/procurement/setup/types')).json(); const x = (Array.isArray(r) ? r : r.items).find(i => i.name === \"Обычная закупка\"); setTimeout(() => { location.href = '/settings/procurement/types/' + x.id; }, 30); return true; })()",
+     "after": 4000
+    },
+    {
+     "waitText": "Этапов:"
+    },
+    {
+     "click": "Финансист",
+     "exact": true,
+     "after": 1500
+    },
+    {
+     "fill": {
+      "sel": "aside[aria-label='Настройки этапа'] input[aria-label='Дней']",
+      "value": "1"
+     }
+    },
+    {
+     "click": "Опубликовать",
+     "exact": true,
+     "after": 1000
+    },
+    {
+     "fill": {
+      "sel": ".field-sheet textarea",
+      "value": "Финансист решает за 1 рабочий день вместо 2."
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   }
+  }
+ ]
+}

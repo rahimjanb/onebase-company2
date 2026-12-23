@@ -1,0 +1,35 @@
+{
+ "name": "manage-issue-decided",
+ "url": "/manage/issues/01a2a335-3643-7fe6-b012-f48227755f7e",
+ "as": "director",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Состояние",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 339.46875,
+    "y": 233,
+    "w": 53.796875,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Решение",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 454,
+    "w": 723.328125,
+    "h": 20
+   }
+  }
+ ]
+}

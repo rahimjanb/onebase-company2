@@ -1,0 +1,23 @@
+{
+ "name": "service-cash-post",
+ "url": "/service/cash",
+ "as": "accountant",
+ "w": 536,
+ "h": 230,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Номер ПКО или чека",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 101,
+    "w": 480,
+    "h": 40
+   }
+  }
+ ]
+}

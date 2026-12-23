@@ -1,0 +1,10 @@
+{
+ "name": "req-pay-mark",
+ "url": "/requests/all?q=Ремкомплект",
+ "as": "finance",
+ "w": 512,
+ "h": 277,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

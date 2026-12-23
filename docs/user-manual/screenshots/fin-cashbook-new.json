@@ -1,0 +1,59 @@
+{
+ "name": "fin-cashbook-new",
+ "url": "/finance/cashbook",
+ "as": "finance",
+ "w": 972,
+ "h": 810,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Не в будущем",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 319,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Своя статья",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 391,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Для прибыли",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 492,
+    "y": 391,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Сохранить",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 624.625,
+    "y": 532,
+    "w": 101.375,
+    "h": 36
+   }
+  }
+ ]
+}

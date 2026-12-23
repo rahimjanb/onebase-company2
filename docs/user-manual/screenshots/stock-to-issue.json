@@ -1,0 +1,35 @@
+{
+ "name": "stock-to-issue",
+ "url": "/procurement/issue",
+ "as": "storekeeper",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Заявка",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 652,
+    "w": 321.921875,
+    "h": 24
+   }
+  },
+  {
+   "n": 2,
+   "say": "Остаток",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1313.03125,
+    "y": 738.140625,
+    "w": 69.96875,
+    "h": 15.703125
+   }
+  }
+ ]
+}

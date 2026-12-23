@@ -1,0 +1,10 @@
+{
+ "name": "dept-list",
+ "url": "/departments?view=list",
+ "as": "director",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

@@ -1,0 +1,35 @@
+{
+ "name": "stock-inventory",
+ "url": "/procurement/stock",
+ "as": "storekeeper",
+ "w": 1176,
+ "h": 377,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Сколько по факту",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 988,
+    "y": 81,
+    "w": 112,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Провести",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 929.921875,
+    "y": 313,
+    "w": 218.078125,
+    "h": 40
+   }
+  }
+ ]
+}

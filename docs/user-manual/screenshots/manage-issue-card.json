@@ -1,0 +1,59 @@
+{
+ "name": "manage-issue-card",
+ "url": "/manage/issues/01a2a335-35ec-7def-8b0f-041800191797",
+ "as": "director",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Просрочен",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 410.046875,
+    "y": 233,
+    "w": 147.84375,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Решить",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1104.75,
+    "y": 225,
+    "w": 198.796875,
+    "h": 36
+   }
+  },
+  {
+   "n": 3,
+   "say": "Заметки",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 405,
+    "w": 25.796875,
+    "h": 20
+   }
+  },
+  {
+   "n": 4,
+   "say": "Добавить",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 725,
+    "w": 173.671875,
+    "h": 36
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "name": "supply-reports",
+ "url": "/procurement/reports?kind=spend",
+ "as": "supply",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Вид отчёта",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 309,
+    "w": 260,
+    "h": 74
+   }
+  },
+  {
+   "n": 2,
+   "say": "Выгрузка",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1239.15625,
+    "y": 267,
+    "w": 87.375,
+    "h": 36
+   }
+  },
+  {
+   "n": 3,
+   "say": "Печать",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1334.53125,
+    "y": 267,
+    "w": 81.46875,
+    "h": 36
+   }
+  }
+ ]
+}

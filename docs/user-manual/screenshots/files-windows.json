@@ -1,0 +1,10 @@
+{
+ "name": "files-windows",
+ "url": "/base/service",
+ "as": "servicehead",
+ "w": 1048,
+ "h": 481,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

@@ -1,0 +1,23 @@
+{
+ "name": "tasks-new-saved",
+ "url": "/tasks",
+ "as": "saleshead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Готово",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 629.46875,
+    "y": 839,
+    "w": 106.46875,
+    "h": 20
+   }
+  }
+ ]
+}

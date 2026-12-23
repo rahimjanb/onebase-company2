@@ -1,0 +1,35 @@
+{
+ "name": "service-plan-created",
+ "url": "/service/plan",
+ "as": "servicehead",
+ "w": 1168,
+ "h": 322,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Статус по дате выезда",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 87.34375,
+    "y": 166,
+    "w": 138.109375,
+    "h": 20
+   }
+  },
+  {
+   "n": 2,
+   "say": "Вид — плановое ТО",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 12,
+    "y": 53,
+    "w": 248,
+    "h": 32
+   }
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "name": "service-crm-sales",
+ "url": "/crm/clients/01a2a32c-7e1c-71f3-abfa-80427fa32a43",
+ "as": "servicehead",
+ "w": 773.34375,
+ "h": 906,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Услуги — при закрытии",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 134,
+    "y": 322,
+    "w": 140,
+    "h": 14
+   }
+  },
+  {
+   "n": 2,
+   "say": "Запчасти — при выдаче",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 134,
+    "y": 501,
+    "w": 150,
+    "h": 14
+   }
+  }
+ ]
+}

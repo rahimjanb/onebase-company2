@@ -1,0 +1,35 @@
+{
+ "name": "manage-issue-decide",
+ "url": "/manage/issues/01a2a335-35ec-7def-8b0f-041800191797",
+ "as": "director",
+ "w": 536,
+ "h": 740,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Решён",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 474,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 526,
+    "w": 480,
+    "h": 125
+   }
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "name": "finagent-report",
+ "url": "/finance-agent/cash-flow?from=2026-11-01&months=3",
+ "as": "finance",
+ "w": 1640,
+ "h": 1500,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Факт и план",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 821,
+    "y": 228,
+    "w": 192,
+    "h": 60
+   },
+   "dx": 50
+  },
+  {
+   "n": 2,
+   "say": "Единицы",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1021,
+    "y": 228,
+    "w": 128,
+    "h": 60
+   },
+   "dx": 120
+  },
+  {
+   "n": 3,
+   "say": "Без перемещений",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 1267,
+    "w": 581.96875,
+    "h": 20
+   }
+  },
+  {
+   "n": 4,
+   "say": "Не в факте",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 309,
+    "y": 330,
+    "w": 355.9375,
+    "h": 20
+   },
+   "dy": -8
+  }
+ ]
+}

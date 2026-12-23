@@ -1,0 +1,47 @@
+{
+ "name": "start-login",
+ "url": "/login",
+ "as": null,
+ "w": 440,
+ "h": 374,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Логин или почта",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 53,
+    "y": 127,
+    "w": 334,
+    "h": 44
+   }
+  },
+  {
+   "n": 2,
+   "say": "Пароль от администратора",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 53,
+    "y": 213,
+    "w": 334,
+    "h": 44
+   }
+  },
+  {
+   "n": 3,
+   "say": "Войти",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 53,
+    "y": 277,
+    "w": 334,
+    "h": 44
+   }
+  }
+ ]
+}

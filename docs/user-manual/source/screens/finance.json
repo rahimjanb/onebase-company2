@@ -1,0 +1,1423 @@
+{
+ "base": "http://localhost:3180",
+ "tokens": "$ONEBASE_MANUAL_DEMO/tokens",
+ "jobs": [
+  {
+   "name": "fin-departments",
+   "url": "/departments",
+   "as": "finance",
+   "h": 620,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Отделы",
+     "nth": 0,
+     "say": "Меню «Отделы»",
+     "side": "right",
+     "exact": true
+    },
+    {
+     "n": 2,
+     "text": "Платёжная дисциплина",
+     "say": "Карточка отдела финансов",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "fin-overview",
+   "url": "/finance",
+   "as": "finance",
+   "h": 860,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Ещё",
+     "say": "Остальные вкладки",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "12 месяцев",
+     "say": "Период",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "text": "Синхронизировано",
+     "say": "Источник и синхронизация",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "Данных 1С в OneBase пока нет",
+     "say": "1С не подключена",
+     "side": "bottom",
+     "box": false
+    }
+   ]
+  },
+  {
+   "name": "fin-calendar",
+   "url": "/finance/calendar",
+   "as": "finance",
+   "w": 1640,
+   "h": 1000,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Деньги сейчас (1С)",
+     "say": "Из 1С",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "sel": "main select",
+     "say": "Горизонт",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Курсы плана",
+     "say": "Курсы USD, EUR",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "Оплаты по сделкам",
+     "say": "Из CRM",
+     "side": "left",
+     "box": false
+    },
+    {
+     "n": 5,
+     "text": "Поставщикам (проформы)",
+     "say": "Плановые и закупки",
+     "side": "left",
+     "box": false
+    },
+    {
+     "n": 6,
+     "text": "разрыв на неделе",
+     "say": "Кассовый разрыв",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "fin-calendar-items",
+   "url": "/finance/calendar",
+   "as": "finance",
+   "w": 1440,
+   "h": 2400,
+   "steps": [
+    {
+     "eval": "(() => { const h = [...document.querySelectorAll('h2,h3,div,span,p')].find(e => e.textContent.trim() === 'Что входит в календарь'); let p = h; while (p && !p.querySelector('table')) p = p.parentElement; p.id = 'fin-items'; return true; })()"
+    }
+   ],
+   "clip": {
+    "sel": "#fin-items",
+    "pad": 8
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Отгрузка по журналу продаж",
+     "say": "Долг клиента",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "PO-2026-00003",
+     "say": "Оплата по заказу",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Второй клипсатор",
+     "say": "График оплат сделки",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "КД-2026/045",
+     "say": "Платёж по кредиту",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "fin-rates",
+   "url": "/finance/calendar",
+   "as": "finance",
+   "steps": [
+    {
+     "click": "Курсы плана"
+    },
+    {
+     "waitText": "Сумов за единицу валюты"
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 230
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "EUR",
+     "say": "Курс EUR",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Сохранить",
+     "say": "Сохранить",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "fin-payments",
+   "url": "/finance/calendar/payments",
+   "as": "finance",
+   "h": 1240,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Ждём поступлений",
+     "say": "Итоги неоплаченного",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "text": "Плановый платёж",
+     "exact": true,
+     "say": "Новый платёж",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "· ежемесячно",
+     "say": "Серия",
+     "side": "right",
+     "box": false
+    },
+    {
+     "n": 4,
+     "text": "Отметить оплату",
+     "say": "Отметить оплату",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "fin-payment-filled",
+   "url": "/finance/calendar/payments",
+   "as": "finance",
+   "steps": [
+    {
+     "click": "Плановый платёж",
+     "exact": true
+    },
+    {
+     "waitText": "Новый плановый платёж"
+    },
+    {
+     "select": {
+      "label": "Статья",
+      "option": "Налоги"
+     }
+    },
+    {
+     "fill": {
+      "label": "Дата платежа",
+      "value": "2027-01-25"
+     }
+    },
+    {
+     "fill": {
+      "label": "Сумма",
+      "value": "52000000"
+     }
+    },
+    {
+     "fill": {
+      "label": "Контрагент",
+      "value": "Бюджет (налоги)"
+     }
+    },
+    {
+     "fill": {
+      "label": "Номер проформы",
+      "value": "НДС-12/2026"
+     }
+    },
+    {
+     "fill": {
+      "label": "Примечание",
+      "value": "НДС за декабрь 2026"
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 230
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Поступление или выплата",
+     "say": "Направление",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "field": "Статья",
+     "say": "Статья",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "field": "Дата платежа",
+     "say": "Когда платить",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "field": "Повторять ежемесячно до",
+     "say": "Для серии",
+     "side": "right"
+    },
+    {
+     "n": 5,
+     "text": "Сохранить",
+     "say": "Сохранить",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "fin-loan",
+   "url": "/finance/loans/01a2a33f-743c-7276-8c9d-367d3f2af478",
+   "as": "finance",
+   "h": 1200,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Погашено основного долга",
+     "say": "Сколько погашено",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Ближайший платёж",
+     "say": "Следующий платёж",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Отметить оплату",
+     "say": "Отметить оплату",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "fin-money",
+   "url": "/finance/cash",
+   "as": "finance",
+   "h": 780,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Остатки денег по счетам",
+     "say": "Остатки по счетам",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Открыть настройки 1С",
+     "say": "Нет данных 1С",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "fin-cashbook",
+   "url": "/finance/cashbook",
+   "as": "finance",
+   "h": 820,
+   "marks": [
+    {
+     "n": 1,
+     "placeholder": "Статья, примечание",
+     "say": "Поиск",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Расход",
+     "exact": true,
+     "say": "Новый расход",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "fin-cashbook-new",
+   "url": "/finance/cashbook",
+   "as": "finance",
+   "steps": [
+    {
+     "click": "Расход",
+     "exact": true
+    },
+    {
+     "waitText": "Новый наличный расход"
+    },
+    {
+     "fill": {
+      "label": "Дата",
+      "value": "2026-12-22"
+     }
+    },
+    {
+     "fill": {
+      "label": "Сумма, сум",
+      "value": "640000"
+     }
+    },
+    {
+     "fill": {
+      "label": "Статья",
+      "value": "Транспорт и топливо"
+     }
+    },
+    {
+     "select": {
+      "label": "Направление",
+      "option": "Сервис"
+     }
+    },
+    {
+     "fill": {
+      "label": "Кто потратил",
+      "value": "Сардор Алиев"
+     }
+    },
+    {
+     "fill": {
+      "label": "Примечание",
+      "value": "Такси до клиента и обратно"
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 230
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Дата",
+     "say": "Не в будущем",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "field": "Статья",
+     "say": "Своя статья",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "field": "Направление",
+     "say": "Для прибыли",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "Сохранить",
+     "say": "Сохранить",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "fin-budget",
+   "url": "/finance/budget?year=2027",
+   "as": "finance",
+   "w": 1640,
+   "h": 1000,
+   "steps": [
+    {
+     "click": "План",
+     "exact": true
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "sel": "main select",
+     "say": "Год",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "План и факт",
+     "say": "Что показывать",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Административные расходы",
+     "say": "Нажмите на статью",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "text": "Чистая выручка",
+     "say": "Итоги считаются сами",
+     "side": "right",
+     "box": false
+    }
+   ]
+  },
+  {
+   "name": "fin-budget-sheet",
+   "url": "/finance/budget?year=2027",
+   "as": "finance",
+   "steps": [
+    {
+     "click": "Административные расходы"
+    },
+    {
+     "waitText": "План на 2027 год"
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 230
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Янв",
+     "say": "План, сум",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Как первый месяц — во все",
+     "say": "Во все месяцы",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Сохранить",
+     "say": "Сохранить",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "finagent-overview",
+   "url": "/finance-agent",
+   "as": "director",
+   "h": 700,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Мой Telegram",
+     "say": "Привязка своего Telegram",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Последние документы",
+     "say": "Документы из бота",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Ещё",
+     "say": "Справочники, юрлица, бот",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "finagent-entities",
+   "url": "/finance-agent/entities",
+   "as": "director",
+   "h": 760,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Юрлицо",
+     "exact": true,
+     "say": "Новое юрлицо",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "sel": "main select",
+     "nth": 2,
+     "say": "Открыть доступ",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "sel": "main select",
+     "nth": 0,
+     "say": "Уровень доступа",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "finagent-dict-items",
+   "url": "/finance-agent/dictionaries",
+   "as": "finance",
+   "h": 1250,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Пороги",
+     "say": "Вкладки справочников",
+     "side": "right",
+     "exact": true
+    },
+    {
+     "n": 2,
+     "text": "Из файла",
+     "exact": true,
+     "say": "Загрузить список",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Статья",
+     "exact": true,
+     "say": "Добавить вручную",
+     "side": "top"
+    },
+    {
+     "n": 4,
+     "text": "Технические операции",
+     "say": "Перемещения",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "finagent-items-file",
+   "url": "/finance-agent/dictionaries",
+   "as": "finance",
+   "steps": [
+    {
+     "click": "Из файла",
+     "exact": true
+    },
+    {
+     "waitText": "Статьи из файла"
+    },
+    {
+     "upload": {
+      "sel": "[role=dialog] input[type=file]",
+      "file": "$ONEBASE_MANUAL_DEMO/finance/Статьи ДДС (демо).xlsx"
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 230
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Юрлицо",
+     "say": "Пусто — для всех",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "sel": "[role=dialog] input[type=file]",
+     "say": "Файл",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Загрузить",
+     "exact": true,
+     "say": "Загрузить",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "finagent-dict-accounts",
+   "url": "/finance-agent/dictionaries?tab=accounts",
+   "as": "finance",
+   "h": 700,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Счёт",
+     "exact": true,
+     "say": "Новый счёт",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Касса офиса",
+     "say": "Касса — тоже счёт",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "finagent-dict-rules",
+   "url": "/finance-agent/dictionaries?tab=rules",
+   "as": "finance",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Подсказать правила",
+     "say": "По истории",
+     "side": "top",
+     "dx": -140
+    },
+    {
+     "n": 2,
+     "text": "Правило",
+     "exact": true,
+     "say": "Новое правило",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "finagent-dict-settings",
+   "url": "/finance-agent/dictionaries?tab=settings",
+   "as": "finance",
+   "h": 640,
+   "marks": [
+    {
+     "n": 1,
+     "field": "Разносить сразу",
+     "say": "Авто от 95",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "field": "Предлагать",
+     "say": "Предложение от 75",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "finagent-op-new",
+   "url": "/finance-agent/operations",
+   "as": "accountant",
+   "steps": [
+    {
+     "click": "Операция",
+     "exact": true
+    },
+    {
+     "waitText": "Новая операция"
+    },
+    {
+     "select": {
+      "label": "Юрлицо",
+      "option": "Демо Техника"
+     }
+    },
+    {
+     "fill": {
+      "label": "Дата оплаты",
+      "value": "2026-12-22"
+     }
+    },
+    {
+     "click": "Списание",
+     "exact": true
+    },
+    {
+     "select": {
+      "label": "Счёт",
+      "option": "Касса офиса"
+     }
+    },
+    {
+     "fill": {
+      "label": "Сумма",
+      "value": "380000"
+     }
+    },
+    {
+     "fill": {
+      "label": "Контрагент",
+      "value": "Хозмаг «Демо»"
+     }
+    },
+    {
+     "fill": {
+      "label": "Назначение платежа",
+      "value": "Хозтовары для склада"
+     }
+    },
+    {
+     "fill": {
+      "label": "Номер документа",
+      "value": "РКО-0034"
+     }
+    },
+    {
+     "select": {
+      "label": "Статья ДДС",
+      "option": "Офис: хозяйственные расходы"
+     }
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 340
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Юрлицо",
+     "say": "Обязательно",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Поступление",
+     "exact": true,
+     "say": "Направление",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "field": "Статья ДДС",
+     "say": "Можно позже",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "text": "Добавить",
+     "exact": true,
+     "say": "Добавить",
+     "side": "right"
+    }
+   ],
+   "w": 1920,
+   "h": 1500
+  },
+  {
+   "name": "finagent-import-preview",
+   "_note": "снимать до finagent-import-done: после загрузки строки станут «Уже загружена». Пометка 3 — на статус строки 9 (в снимке задана вручную)",
+   "url": "/finance-agent/operations",
+   "as": "finance",
+   "h": 1100,
+   "steps": [
+    {
+     "click": "Загрузить выписку"
+    },
+    {
+     "waitText": "Банк, касса, карты или реестр оплат"
+    },
+    {
+     "select": {
+      "label": "Юрлицо",
+      "option": "Демо Техника"
+     }
+    },
+    {
+     "upload": {
+      "sel": "[role=dialog] input[type=file]",
+      "file": "$ONEBASE_MANUAL_DEMO/finance/Выписка Демо Банк, 15–22.12.2026.xlsx"
+     }
+    },
+    {
+     "click": "Проверить файл",
+     "after": 2500
+    },
+    {
+     "waitText": "Новые строки"
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Новые строки",
+     "say": "Будут загружены",
+     "side": "bottom",
+     "dx": 17,
+     "dy": -43
+    },
+    {
+     "n": 2,
+     "text": "Похожи на имеющиеся",
+     "say": "Защита от дублей",
+     "side": "bottom",
+     "dx": 22,
+     "dy": -43
+    },
+    {
+     "n": 3,
+     "text": "Похожа на имеющуюся",
+     "exact": true,
+     "nth": 1,
+     "say": "Пропускается",
+     "side": "right",
+     "dy": -6
+    },
+    {
+     "n": 4,
+     "text": "Загрузить операций",
+     "say": "Загрузить",
+     "side": "left",
+     "dx": -67
+    }
+   ]
+  },
+  {
+   "name": "finagent-import-done",
+   "_note": "выполняет загрузку выписки 15–22 декабря — снимать один раз",
+   "url": "/finance-agent/operations",
+   "as": "finance",
+   "steps": [
+    {
+     "click": "Загрузить выписку"
+    },
+    {
+     "waitText": "Банк, касса, карты или реестр оплат"
+    },
+    {
+     "select": {
+      "label": "Юрлицо",
+      "option": "Демо Техника"
+     }
+    },
+    {
+     "upload": {
+      "sel": "[role=dialog] input[type=file]",
+      "file": "$ONEBASE_MANUAL_DEMO/finance/Выписка Демо Банк, 15–22.12.2026.xlsx"
+     }
+    },
+    {
+     "click": "Проверить файл",
+     "after": 2500
+    },
+    {
+     "waitText": "Новые строки"
+    },
+    {
+     "click": "Загрузить операций",
+     "after": 3000
+    },
+    {
+     "waitText": "Добавлено операций"
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Добавлено операций",
+     "say": "Новые операции",
+     "side": "bottom",
+     "dx": 15,
+     "dy": -38
+    },
+    {
+     "n": 2,
+     "text": "Разнесено правилами и историей",
+     "say": "Статья поставлена",
+     "side": "bottom",
+     "dx": 30,
+     "dy": -38
+    },
+    {
+     "n": 3,
+     "text": "Есть предложение статьи",
+     "say": "Проверить и принять",
+     "side": "bottom",
+     "dx": 30,
+     "dy": -38
+    },
+    {
+     "n": 4,
+     "text": "Открыть загруженные",
+     "say": "К операциям",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "finagent-operations",
+   "url": "/finance-agent/operations",
+   "as": "finance",
+   "h": 1180,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Ждут подтверждения",
+     "nth": 0,
+     "say": "Не в факте",
+     "side": "bottom",
+     "dy": -61
+    },
+    {
+     "n": 2,
+     "text": "Загрузить выписку",
+     "say": "Выписка Excel/CSV",
+     "side": "bottom",
+     "dx": 150
+    },
+    {
+     "n": 3,
+     "text": "90%",
+     "say": "Предложение",
+     "side": "top",
+     "dx": 52,
+     "dy": 60
+    }
+   ],
+   "w": 1560
+  },
+  {
+   "name": "finagent-op-card",
+   "url": "/finance-agent/operations",
+   "as": "finance",
+   "h": 1100,
+   "steps": [
+    {
+     "click": "Оплата за подшипники и датчики"
+    },
+    {
+     "waitText": "Статья ДДС"
+    }
+   ],
+   "clip": {
+    "sel": ".field-sheet",
+    "pad": 0
+   },
+   "marks": [
+    {
+     "n": 1,
+     "text": "Подтвердить",
+     "exact": true,
+     "say": "В факт ДДС",
+     "side": "bottom",
+     "dx": 40
+    },
+    {
+     "n": 2,
+     "text": "уверенность",
+     "say": "Предложение",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Принять",
+     "exact": true,
+     "say": "Принять статью",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "text": "Запомнить правило",
+     "say": "Создать правило",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "finagent-obligations",
+   "url": "/finance-agent/obligations?status=all",
+   "as": "finance",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "text": "К оплате, сум",
+     "say": "К оплате",
+     "side": "bottom",
+     "dx": 103,
+     "dy": -63
+    },
+    {
+     "n": 2,
+     "text": "Обязательство",
+     "exact": true,
+     "say": "Новое обязательство",
+     "side": "top"
+    }
+   ],
+   "w": 1700
+  },
+  {
+   "name": "finagent-report",
+   "url": "/finance-agent/cash-flow?from=2026-11-01&months=3",
+   "as": "finance",
+   "w": 1640,
+   "h": 1500,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Показать",
+     "say": "Факт и план",
+     "side": "top",
+     "dx": 50
+    },
+    {
+     "n": 2,
+     "text": "Суммы в",
+     "say": "Единицы",
+     "side": "top",
+     "dx": 120
+    },
+    {
+     "n": 3,
+     "text": "Чистый денежный поток",
+     "say": "Без перемещений",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "text": "ждут подтверждения",
+     "say": "Не в факте",
+     "side": "right",
+     "dy": -8
+    }
+   ]
+  },
+  {
+   "name": "ai-consultant",
+   "url": "/consultant",
+   "as": "director",
+   "marks": [
+    {
+     "n": 1,
+     "text": "не настроен",
+     "exact": true,
+     "say": "Нет ключа AI",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "Новый чат",
+     "say": "Новый чат",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Быстрые вопросы",
+     "say": "Готовые вопросы",
+     "side": "top"
+    },
+    {
+     "n": 4,
+     "text": "Контекст:",
+     "say": "Месяц и источники",
+     "side": "top"
+    },
+    {
+     "n": 5,
+     "text": "AI Dashboard",
+     "say": "Находки AI",
+     "side": "bottom"
+    }
+   ],
+   "steps": [
+    {
+     "waitText": "Быстрые вопросы"
+    },
+    {
+     "eval": "(()=>{const h=[...document.querySelectorAll('main *')].find(e=>e.children.length===0&&e.textContent.trim()==='Консультант пока не работает');if(!h)return false;let n=h;while(n.parentElement&&n.parentElement.textContent.length<400)n=n.parentElement;n.remove();return true})()"
+    }
+   ]
+  },
+  {
+   "name": "ai-dashboard",
+   "url": "/ai",
+   "as": "director",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Обнаружено проблем",
+     "say": "Находки",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Находок нет",
+     "say": "Пока пусто",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "AI-сотрудники отделов",
+     "say": "Кто отвечает",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "ai-analytik",
+   "url": "/analytik",
+   "as": "director",
+   "h": 820,
+   "steps": [
+    {
+     "waitText": "Состояние ваших разделов"
+    },
+    {
+     "eval": "(()=>{const els=[...document.querySelectorAll('main div')].filter(d=>/Linko/.test(d.textContent)&&d.textContent.length<300);const t=els[els.length-1];let n=t;while(n&&n.parentElement&&n.parentElement.textContent.length<300)n=n.parentElement;if(n)n.remove();return !!n})()"
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "text": "Спросить",
+     "exact": true,
+     "say": "Вопрос аналитику",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "text": "из 100",
+     "say": "Оценка 0–100",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "text": "Пульс компании",
+     "nth": 0,
+     "say": "Пульс",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "ai-pulse",
+   "url": "/analytik/pulse",
+   "as": "director",
+   "h": 520,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Пульса за этот день нет",
+     "say": "Собирается утром",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "ai-agents",
+   "url": "/settings/agents",
+   "as": "admin",
+   "h": 900,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Новый агент",
+     "nth": 0,
+     "say": "Создать агента",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "У отдела нет номера Telegram",
+     "nth": 0,
+     "say": "Нужен номер",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "text": "Помощник отдела финансов",
+     "say": "Агент выключен",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "ai-agent",
+   "url": "/settings/agents/01a2a340-0932-7d30-aecf-995066bde939",
+   "as": "admin",
+   "h": 1000,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Основное",
+     "exact": true,
+     "say": "Вкладки настроек",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "text": "Почему агент может не отвечать",
+     "say": "Проверка готовности",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "campaigns-list",
+   "url": "/campaigns",
+   "as": "admin",
+   "h": 600,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Отправлены",
+     "exact": true,
+     "say": "Отбор по статусу",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "text": "Новая рассылка",
+     "say": "Создать",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "sel": "main a span.shrink-0.rounded-full",
+     "say": "Статус",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "campaigns-new",
+   "url": "/campaigns",
+   "as": "admin",
+   "steps": [
+    {
+     "click": "Новая рассылка"
+    },
+    {
+     "waitText": "Аккаунт Telegram"
+    },
+    {
+     "fill": {
+      "label": "Название",
+      "value": "Сервис в январе: график работы"
+     }
+    }
+   ],
+   "clip": {
+    "dialog": true,
+    "pad": 230
+   },
+   "marks": [
+    {
+     "n": 1,
+     "field": "Название",
+     "say": "Обязательно",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "field": "Аккаунт Telegram",
+     "say": "От чьего имени",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "text": "Дальше",
+     "exact": true,
+     "say": "Черновик",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "campaigns-editor",
+   "url": "/campaigns/01a2a340-08d5-7d21-92c3-28b346794dae",
+   "as": "admin",
+   "h": 1100,
+   "marks": [
+    {
+     "n": 1,
+     "text": "Изменения сохраняются сами",
+     "say": "Автосохранение",
+     "side": "left",
+     "dy": -12
+    },
+    {
+     "n": 2,
+     "text": "Прикрепить файл",
+     "say": "Файлы и отчёты",
+     "side": "left",
+     "dy": 12
+    },
+    {
+     "n": 3,
+     "text": "Получатели",
+     "nth": 0,
+     "say": "Кому",
+     "side": "top"
+    },
+    {
+     "n": 4,
+     "text": "Тест",
+     "exact": true,
+     "say": "Себе на проверку",
+     "side": "bottom"
+    },
+    {
+     "n": 5,
+     "text": "Отправить сейчас",
+     "say": "Нужен Telegram",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "fin-payments-shipment",
+   "url": "/finance/calendar/payments",
+   "as": "finance",
+   "steps": [
+    {
+     "waitText": "Поставка «",
+     "after": 1200
+    },
+    {
+     "eval": "(() => {\nconst H=t=>[...document.querySelectorAll('h2,h3')].filter(__vis).find(h=>__norm(h.innerText)===t);\nconst P=t=>{const h=H(t);if(!h)throw new Error('нет блока: '+t);return h.closest('section');};\nconst B=(root,text,nth=0,exact=true)=>{const els=[...root.querySelectorAll('button,a,label')].filter(e=>__vis(e)&&(exact?__norm(e.innerText)===text:__norm(e.innerText).includes(text)));if(!els[nth])throw new Error('нет кнопки: '+text);return els[nth];};\nconst AL=(root,start,nth=0)=>{const els=[...root.querySelectorAll('[aria-label]')].filter(e=>__vis(e)&&e.getAttribute('aria-label').startsWith(start));if(!els[nth])throw new Error('нет: '+start);return els[nth];};\nconst TX=(root,start,nth=0)=>{const own=e=>__norm([...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '));const els=[...root.querySelectorAll('*')].filter(e=>__vis(e)&&own(e).startsWith(start));if(!els[nth])throw new Error('нет текста: '+start);return els[nth];};\nconst T=(el,n)=>{el.setAttribute('data-m',String(n));return el;};\nconst C=el=>{el.setAttribute('data-clip','1');el.scrollIntoView({block:'center'});return el;};\nT(TX(document.body,'Поставка «'),1); T(B(document.body,'Отметить оплату'),2);\nreturn true; })()",
+     "after": 700
+    }
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "sel": "[data-m='1']",
+     "say": "Открыть поставку",
+     "side": "bottom"
+    },
+    {
+     "n": 2,
+     "sel": "[data-m='2']",
+     "say": "Оплата — и в поставке",
+     "side": "left"
+    }
+   ]
+  }
+ ]
+}

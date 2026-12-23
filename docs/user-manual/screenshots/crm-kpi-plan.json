@@ -1,0 +1,47 @@
+{
+ "name": "crm-kpi-plan",
+ "url": "/crm/kpi",
+ "as": "saleshead",
+ "w": 540,
+ "h": 462,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Кому ",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 83,
+    "w": 61.609375,
+    "h": 16
+   }
+  },
+  {
+   "n": 2,
+   "say": "Пусто — без плана",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 30,
+    "y": 155,
+    "w": 144.421875,
+    "h": 16
+   }
+  },
+  {
+   "n": 3,
+   "say": "Звонки, встречи",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 276,
+    "y": 263,
+    "w": 54.515625,
+    "h": 16
+   }
+  }
+ ]
+}

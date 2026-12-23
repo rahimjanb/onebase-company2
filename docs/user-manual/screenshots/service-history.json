@@ -1,0 +1,23 @@
+{
+ "name": "service-history",
+ "url": "/service?status=all&q=Падает%20вакуум",
+ "as": "servicehead",
+ "w": 1160,
+ "h": 1205,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Каждая смена статуса",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 165,
+    "y": 214,
+    "w": 380,
+    "h": 20
+   }
+  }
+ ]
+}

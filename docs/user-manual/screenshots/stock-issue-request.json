@@ -1,0 +1,47 @@
+{
+ "name": "stock-issue-request",
+ "url": "/procurement/issue",
+ "as": "storekeeper",
+ "w": 536,
+ "h": 392,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Не больше резерва",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 81,
+    "w": 480,
+    "h": 62
+   }
+  },
+  {
+   "n": 2,
+   "say": "Необязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 185,
+    "w": 480,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Выдать",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 425.65625,
+    "y": 328,
+    "w": 82.34375,
+    "h": 40
+   }
+  }
+ ]
+}

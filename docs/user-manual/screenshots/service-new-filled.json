@@ -1,0 +1,59 @@
+{
+ "name": "service-new-filled",
+ "url": "/service",
+ "as": "servicehead",
+ "w": 536,
+ "h": 841,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Оборудование клиента",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 173,
+    "w": 480,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Вид работ",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 245,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Можно назначить позже",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 274,
+    "y": 672,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 4,
+   "say": "Платная для клиента",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 724,
+    "w": 234,
+    "h": 28
+   }
+  }
+ ]
+}

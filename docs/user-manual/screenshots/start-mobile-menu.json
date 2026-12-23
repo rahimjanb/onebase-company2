@@ -1,0 +1,24 @@
+{
+ "name": "start-mobile-menu",
+ "url": "/",
+ "as": "equipment",
+ "w": 390,
+ "h": 844,
+ "scale": 2,
+ "mobile": true,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Нажмите нужный раздел",
+   "side": "top",
+   "box": false,
+   "rect": {
+    "x": 164,
+    "y": 357,
+    "w": 62,
+    "h": 89
+   },
+   "dy": -90
+  }
+ ]
+}

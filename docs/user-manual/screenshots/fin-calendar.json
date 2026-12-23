@@ -1,0 +1,83 @@
+{
+ "name": "fin-calendar",
+ "url": "/finance/calendar",
+ "as": "finance",
+ "w": 1640,
+ "h": 1000,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Из 1С",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 232,
+    "w": 293,
+    "h": 16
+   }
+  },
+  {
+   "n": 2,
+   "say": "Горизонт",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 331,
+    "w": 220,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Курсы USD, EUR",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 663.484375,
+    "y": 333,
+    "w": 112.109375,
+    "h": 36
+   }
+  },
+  {
+   "n": 4,
+   "say": "Из CRM",
+   "side": "left",
+   "box": false,
+   "rect": {
+    "x": 273,
+    "y": 494.5,
+    "w": 269.234375,
+    "h": 37
+   }
+  },
+  {
+   "n": 5,
+   "say": "Плановые и закупки",
+   "side": "left",
+   "box": false,
+   "rect": {
+    "x": 273,
+    "y": 642.5,
+    "w": 269.234375,
+    "h": 37
+   }
+  },
+  {
+   "n": 6,
+   "say": "Кассовый разрыв",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1306,
+    "y": 282,
+    "w": 293,
+    "h": 16
+   }
+  }
+ ]
+}

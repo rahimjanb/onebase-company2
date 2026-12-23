@@ -1,0 +1,59 @@
+{
+ "name": "stock-movements",
+ "url": "/procurement/movements",
+ "as": "storekeeper",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Вид движения",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 600,
+    "y": 263,
+    "w": 100.5,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Поиск",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 263,
+    "w": 320,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Загрузить журнал",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 442.171875,
+    "y": 182,
+    "w": 160.140625,
+    "h": 36
+   }
+  },
+  {
+   "n": 4,
+   "say": "Отменить документ",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 368,
+    "w": 159.46875,
+    "h": 16
+   }
+  }
+ ]
+}

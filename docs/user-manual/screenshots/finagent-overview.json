@@ -1,0 +1,47 @@
+{
+ "name": "finagent-overview",
+ "url": "/finance-agent",
+ "as": "director",
+ "w": 1440,
+ "h": 700,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Привязка своего Telegram",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 334,
+    "w": 896.921875,
+    "h": 24
+   }
+  },
+  {
+   "n": 2,
+   "say": "Документы из бота",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 272,
+    "y": 540,
+    "w": 177.390625,
+    "h": 24
+   }
+  },
+  {
+   "n": 3,
+   "say": "Справочники, юрлица, бот",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 982.234375,
+    "y": 15,
+    "w": 114.453125,
+    "h": 34
+   }
+  }
+ ]
+}

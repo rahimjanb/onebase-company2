@@ -1,0 +1,10 @@
+{
+ "name": "crm-quote-pdf",
+ "url": "/crm/quotes",
+ "as": "equipment",
+ "w": 1100,
+ "h": 1400,
+ "scale": 1,
+ "mobile": false,
+ "marks": []
+}

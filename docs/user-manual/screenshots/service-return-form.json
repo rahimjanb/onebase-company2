@@ -1,0 +1,47 @@
+{
+ "name": "service-return-form",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 1176,
+ "h": 451,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Не больше выданного",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1048,
+    "y": 122,
+    "w": 88,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "От инженера или клиента",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 203,
+    "w": 554,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 275,
+    "w": 1120,
+    "h": 80
+   }
+  }
+ ]
+}

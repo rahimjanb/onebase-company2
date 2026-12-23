@@ -1,0 +1,60 @@
+{
+ "name": "crm-sales-journal",
+ "url": "/crm/sales?view=journal",
+ "as": "saleshead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Отбор по оплате",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1036,
+    "y": 269,
+    "w": 220,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Итоги отбора",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 884.046875,
+    "y": 373,
+    "w": 199.140625,
+    "h": 20
+   }
+  },
+  {
+   "n": 3,
+   "say": "Накладная ",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1359,
+    "y": 447,
+    "w": 16,
+    "h": 16
+   },
+   "dx": -50
+  },
+  {
+   "n": 4,
+   "say": "Исправить",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1387,
+    "y": 447,
+    "w": 16,
+    "h": 16
+   }
+  }
+ ]
+}

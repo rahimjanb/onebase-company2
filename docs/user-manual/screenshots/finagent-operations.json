@@ -1,0 +1,51 @@
+{
+ "name": "finagent-operations",
+ "url": "/finance-agent/operations",
+ "as": "finance",
+ "w": 1560,
+ "h": 1180,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Не в факте",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 927,
+    "y": 232,
+    "w": 273,
+    "h": 16
+   },
+   "dy": -61
+  },
+  {
+   "n": 2,
+   "say": "Выписка Excel/CSV",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 871.265625,
+    "y": 346,
+    "w": 187.875,
+    "h": 36
+   },
+   "dx": 150
+  },
+  {
+   "n": 3,
+   "say": "Предложение",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 934.765625,
+    "y": 704,
+    "w": 244.03125,
+    "h": 20
+   },
+   "dx": 52,
+   "dy": 60
+  }
+ ]
+}

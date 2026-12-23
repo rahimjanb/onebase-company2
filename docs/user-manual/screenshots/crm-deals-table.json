@@ -1,0 +1,35 @@
+{
+ "name": "crm-deals-table",
+ "url": "/crm/deals",
+ "as": "saleshead",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "В Excel",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1137.90625,
+    "y": 142,
+    "w": 112.015625,
+    "h": 36
+   }
+  },
+  {
+   "n": 2,
+   "say": "Шаг по сделке",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1187.84375,
+    "y": 301,
+    "w": 155.15625,
+    "h": 44
+   }
+  }
+ ]
+}

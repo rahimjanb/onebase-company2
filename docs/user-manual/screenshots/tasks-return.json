@@ -1,0 +1,23 @@
+{
+ "name": "tasks-return",
+ "url": "/tasks/task/01a2a335-20da-72f9-bb1a-cda1f3c099dc",
+ "as": "saleshead",
+ "w": 536,
+ "h": 323,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 107,
+    "w": 480,
+    "h": 96
+   }
+  }
+ ]
+}

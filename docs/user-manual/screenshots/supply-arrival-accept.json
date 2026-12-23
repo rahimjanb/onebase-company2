@@ -1,0 +1,71 @@
+{
+ "name": "supply-arrival-accept",
+ "url": "/procurement/arrivals?tab=open",
+ "as": "storekeeper",
+ "w": 1440,
+ "h": 1150,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Статус",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 405.21875,
+    "y": 160,
+    "w": 119.9375,
+    "h": 24
+   }
+  },
+  {
+   "n": 2,
+   "say": "Приёмка",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 322,
+    "w": 746,
+    "h": 24
+   }
+  },
+  {
+   "n": 3,
+   "say": "Необязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 646,
+    "w": 746,
+    "h": 66
+   }
+  },
+  {
+   "n": 4,
+   "say": "Провести приход",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 861.4375,
+    "y": 741,
+    "w": 177.5625,
+    "h": 40
+   }
+  },
+  {
+   "n": 5,
+   "say": "Не принимать",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1230.390625,
+    "y": 85,
+    "w": 185.609375,
+    "h": 36
+   }
+  }
+ ]
+}

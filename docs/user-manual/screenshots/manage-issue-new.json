@@ -1,0 +1,47 @@
+{
+ "name": "manage-issue-new",
+ "url": "/manage",
+ "as": "director",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 480,
+    "y": 285.5,
+    "w": 480,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "По умолчанию «Важно»",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 480,
+    "y": 494.5,
+    "w": 234,
+    "h": 40
+   }
+  },
+  {
+   "n": 3,
+   "say": "Список или своя",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 726,
+    "y": 494.5,
+    "w": 234,
+    "h": 40
+   }
+  }
+ ]
+}

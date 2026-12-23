@@ -1,0 +1,35 @@
+{
+ "name": "stock-minimums",
+ "url": "/procurement/stock",
+ "as": "storekeeper",
+ "w": 1176,
+ "h": 437,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Расход за 30 дней",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 890.71875,
+    "y": 81,
+    "w": 257.28125,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Сохранить",
+   "side": "top",
+   "box": true,
+   "rect": {
+    "x": 1042.625,
+    "y": 373,
+    "w": 105.375,
+    "h": 40
+   }
+  }
+ ]
+}

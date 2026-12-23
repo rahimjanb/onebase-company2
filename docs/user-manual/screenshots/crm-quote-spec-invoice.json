@@ -1,0 +1,23 @@
+{
+ "name": "crm-quote-spec-invoice",
+ "url": "/crm/quotes",
+ "as": "saleshead",
+ "w": 800,
+ "h": 586.75,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Позиции из PDF поставщика",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 407.515625,
+    "y": 424.75,
+    "w": 133.21875,
+    "h": 40
+   }
+  }
+ ]
+}

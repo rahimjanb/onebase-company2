@@ -1,0 +1,10 @@
+{
+ "name": "procset-publish",
+ "url": "/settings/procurement",
+ "as": "director",
+ "w": 512,
+ "h": 335,
+ "scale": 2,
+ "mobile": false,
+ "marks": []
+}

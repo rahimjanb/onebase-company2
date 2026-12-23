@@ -1,0 +1,35 @@
+{
+ "name": "service-cash",
+ "url": "/service/cash",
+ "as": "accountant",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Ещё не сдано",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 289,
+    "y": 232,
+    "w": 532,
+    "h": 16
+   }
+  },
+  {
+   "n": 2,
+   "say": "Провести с ПКО",
+   "side": "left",
+   "box": true,
+   "rect": {
+    "x": 1238.5,
+    "y": 434,
+    "w": 164.5,
+    "h": 36
+   }
+  }
+ ]
+}

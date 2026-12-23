@@ -1,0 +1,229 @@
+/* Руководство OneBase: светлый фон, сдержанное «жидкое стекло», Inter, акцент #007AFF. Печать A4. */
+:root {
+  --bg: #F5F5F7;
+  --ink: #1D1D1F;
+  --ink-2: #424245;
+  --ink-3: #86868B;
+  --line: rgba(0, 0, 0, 0.08);
+  --blue: #007AFF;
+  --blue-soft: #E8F2FF;
+  --green: #34C759;
+  --green-ink: #1F8A3B;
+  --green-soft: #E9F8EE;
+  --orange: #FF9500;
+  --orange-ink: #B35F00;
+  --orange-soft: #FFF3E0;
+  --red: #FF3B30;
+  --red-ink: #C4281F;
+  --red-soft: #FFECEB;
+  --gray: #8E8E93;
+  --gray-soft: #F0F0F3;
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.78));
+  --glass-line: rgba(255, 255, 255, 0.95);
+  --shadow: 0 0.3mm 0.8mm rgba(0, 0, 0, 0.04), 0 2mm 6mm rgba(20, 40, 80, 0.07);
+}
+
+@page {
+  size: A4;
+  margin: 17mm 16mm 16mm 16mm;
+  background: #F5F5F7;
+  @top-left { content: ""; font: 500 7.5pt "Inter"; color: #86868B; vertical-align: bottom; padding-bottom: 3mm; }
+  @top-right { content: "OneBase · Руководство"; font: 500 7.5pt "Inter"; color: #B0B0B5; vertical-align: bottom; padding-bottom: 3mm; }
+  @bottom-right { content: counter(page); font: 600 8pt "Inter"; color: #86868B; vertical-align: top; padding-top: 3mm; }
+  @bottom-left { content: "OneBase"; font: 600 7.5pt "Inter"; color: #C7C7CC; vertical-align: top; padding-top: 3mm; letter-spacing: 0.06em; }
+}
+@page cover { margin: 0; @top-left { content: none } @top-right { content: none } @bottom-right { content: none } @bottom-left { content: none } }
+@page toc { @top-left { content: "Оглавление"; } }
+
+html { background: transparent; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.6pt; line-height: 1.55; color: var(--ink);
+  font-feature-settings: "cv11", "ss01", "ss03"; text-rendering: geometricPrecision; hyphens: auto; }
+a { color: var(--blue); text-decoration: none; }
+b, strong { font-weight: 650; }
+code { font-family: "SF Mono", Menlo, monospace; font-size: 0.88em; background: rgba(0, 0, 0, 0.05); padding: 0.1em 0.35em; border-radius: 4px; }
+p { margin: 0 0 2.4mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+li { margin: 0.6mm 0; }
+li::marker { color: var(--ink-3); }
+h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2 { font-size: 15pt; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; margin: 8mm 0 3mm; color: var(--ink); }
+h3 { font-size: 11.2pt; font-weight: 650; letter-spacing: -0.008em; margin: 5.5mm 0 2mm; color: var(--ink); }
+h4 { font-size: 9.6pt; font-weight: 650; margin: 4mm 0 1.5mm; color: var(--ink-2); text-transform: none; }
+.ch-body > h2:first-child { margin-top: 2mm; }
+hr { border: 0; height: 1px; background: var(--line); margin: 6mm 0; }
+.ico { width: 1em; height: 1em; vertical-align: -0.14em; }
+.ico.inline { color: var(--blue); }
+.eyebrow { font-size: 8pt; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--blue); }
+.muted { color: var(--ink-3); }
+
+/* ---------- Обложка ---------- */
+.cover { page: cover; position: relative; width: 210mm; height: 297mm; overflow: hidden; box-sizing: border-box; padding: 22mm 20mm 18mm;
+  background: linear-gradient(160deg, #FBFBFD 0%, #F2F5FA 55%, #EAF1FB 100%); display: flex; flex-direction: column; }
+.cover-glow { position: absolute; border-radius: 50%; filter: blur(14mm); opacity: 0.75; }
+.cover-glow.g1 { width: 150mm; height: 150mm; right: -45mm; top: 45mm; background: radial-gradient(circle, rgba(0, 122, 255, 0.30), rgba(0, 122, 255, 0) 70%); }
+.cover-glow.g2 { width: 120mm; height: 120mm; left: -40mm; bottom: 30mm; background: radial-gradient(circle, rgba(90, 200, 250, 0.32), rgba(90, 200, 250, 0) 70%); }
+.cover-glow.g3 { width: 90mm; height: 90mm; right: 30mm; bottom: -20mm; background: radial-gradient(circle, rgba(175, 82, 222, 0.16), rgba(175, 82, 222, 0) 70%); }
+.cover-top { position: relative; display: flex; justify-content: space-between; align-items: center; }
+.brand { display: flex; align-items: baseline; font-weight: 800; font-size: 21pt; letter-spacing: -0.04em; }
+.brand-mark { color: var(--blue); }
+.brand-word { color: var(--ink); }
+.cover-ver { font-size: 8.5pt; color: var(--ink-3); font-weight: 500; padding: 1.6mm 3.6mm; border-radius: 20mm; background: rgba(255, 255, 255, 0.7); border: 0.3mm solid rgba(255, 255, 255, 0.9); box-shadow: var(--shadow); }
+.cover-main { position: relative; margin-top: 62mm; }
+.cover-eyebrow { font-size: 10pt; font-weight: 700; letter-spacing: 0.42em; color: var(--blue); margin-bottom: 5mm; }
+.cover-title { font-size: 40pt; line-height: 1.04; font-weight: 750; letter-spacing: -0.035em; margin: 0 0 7mm; max-width: 150mm; }
+.cover-lead { font-size: 12.5pt; line-height: 1.5; color: var(--ink-2); max-width: 135mm; }
+.cover-cards { position: relative; display: flex; gap: 4mm; margin-top: auto; margin-bottom: 12mm; }
+.glass { background: var(--glass); border: 0.3mm solid var(--glass-line); box-shadow: var(--shadow), inset 0 0.3mm 0 rgba(255, 255, 255, 0.9); border-radius: 4.5mm; }
+.mini { flex: 1; display: flex; gap: 3mm; align-items: center; padding: 4mm 4.5mm; }
+.mini b { display: block; font-size: 9.5pt; }
+.mini span { display: block; font-size: 8pt; color: var(--ink-3); }
+.mini-ico { width: 9mm; height: 9mm; border-radius: 2.6mm; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; flex: none; }
+.mini-ico .ico { width: 4.8mm; height: 4.8mm; }
+.cover-foot { position: relative; font-size: 7.8pt; color: var(--ink-3); border-top: 0.25mm solid var(--line); padding-top: 3.5mm; }
+
+/* ---------- Оглавление ---------- */
+.toc { page: toc; }
+.toc-title { font-size: 26pt; font-weight: 750; letter-spacing: -0.03em; margin: 1.5mm 0 7mm; }
+.toc-list { list-style: none; padding: 0; margin: 0; }
+.toc-list li { margin: 0; break-inside: avoid; }
+.toc-list a { display: flex; align-items: baseline; gap: 2mm; color: var(--ink); }
+.toc-list .lvl1 a { font-weight: 650; font-size: 10.5pt; padding: 2.6mm 0 1.2mm; }
+.toc-list .lvl1 { margin-top: 1.2mm; border-top: 0.25mm solid var(--line); }
+.toc-list .lvl1:first-child { border-top: 0; }
+.toc-list .lvl2 a { font-size: 8.8pt; color: var(--ink-2); padding: 0.6mm 0 0.6mm 9mm; }
+.toc-num { min-width: 7mm; color: var(--blue); font-weight: 700; }
+.toc-dots { flex: 1; border-bottom: 0.3mm dotted #C7C7CC; transform: translateY(-1mm); min-width: 6mm; }
+.toc-page { font-variant-numeric: tabular-nums; color: var(--ink-3); font-weight: 600; min-width: 6mm; text-align: right; }
+
+/* ---------- Глава ---------- */
+.chapter { break-before: page; }
+.ch-head { position: relative; padding: 2mm 0 6mm; margin-bottom: 4mm; border-bottom: 0.25mm solid var(--line); }
+.ch-glow { position: absolute; right: 0; top: -6mm; width: 70mm; height: 34mm; background: radial-gradient(closest-side, rgba(0, 122, 255, 0.12), rgba(0, 122, 255, 0)); }
+.ch-num { position: relative; display: inline-block; font-size: 8.5pt; font-weight: 700; letter-spacing: 0.12em; color: var(--blue); background: var(--blue-soft); border-radius: 20mm; padding: 1mm 3.2mm; margin-bottom: 3mm; }
+.ch-num::before { content: "ГЛАВА "; }
+.kind-part .ch-num::before { content: ""; }
+.ch-head h1 { position: relative; font-size: 27pt; line-height: 1.08; font-weight: 750; letter-spacing: -0.032em; margin: 0; }
+.lead { font-size: 11.5pt; line-height: 1.5; color: var(--ink-2); margin-bottom: 5mm; }
+
+/* ---------- Блоки ---------- */
+.blk-title { font-weight: 700; font-size: 10.2pt; margin-bottom: 2.2mm; letter-spacing: -0.005em; }
+.card, .meta, .keep { break-inside: avoid; }
+.card { background: var(--glass); border: 0.3mm solid var(--glass-line); box-shadow: var(--shadow); border-radius: 4mm; padding: 4.5mm 5mm; margin: 3mm 0 4mm; }
+.card > :last-child { margin-bottom: 0; }
+
+/* Паспорт раздела: где, кто, что нужно до начала. */
+.meta { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; margin: 0 0 5mm; }
+.meta > ul { display: contents; }
+.meta > ul > li { list-style: none; margin: 0; background: var(--glass); border: 0.3mm solid var(--glass-line); box-shadow: var(--shadow); border-radius: 3.5mm; padding: 3mm 4mm; font-size: 8.8pt; line-height: 1.45; }
+.meta > ul > li > strong:first-child { display: block; font-size: 7.4pt; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); font-weight: 650; margin-bottom: 0.8mm; }
+
+/* Карточки разделов. */
+.cards > ul { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2.8mm; margin: 2mm 0 4mm; }
+.cards.three > ul { grid-template-columns: 1fr 1fr 1fr; }
+.cards > ul > li { margin: 0; background: var(--glass); border: 0.3mm solid var(--glass-line); box-shadow: var(--shadow); border-radius: 3.5mm; padding: 3.2mm 4mm; font-size: 8.6pt; line-height: 1.45; color: var(--ink-2); break-inside: avoid; }
+.cards > ul > li > strong:first-child { display: block; color: var(--ink); font-size: 9.6pt; margin-bottom: 0.6mm; }
+.cards > ul > li .ico { width: 4.6mm; height: 4.6mm; color: var(--blue); display: block; margin-bottom: 1.6mm; }
+
+/* Шаги: синие номера и линия между ними. */
+.steps > ol { list-style: none; counter-reset: step; padding: 0; margin: 2mm 0 4mm; }
+.steps > ol > li { counter-increment: step; position: relative; padding: 0 0 3.2mm 10mm; margin: 0; break-inside: avoid; }
+.steps > ol > li::before { content: counter(step); position: absolute; left: 0; top: -0.2mm; width: 6.2mm; height: 6.2mm; border-radius: 50%; background: var(--blue);
+  color: #fff; font-weight: 700; font-size: 8.4pt; display: grid; place-items: center; box-shadow: 0 0.6mm 1.6mm rgba(0, 122, 255, 0.35); }
+.steps > ol > li::after { content: ""; position: absolute; left: 3mm; top: 6.6mm; bottom: 0.6mm; width: 0.3mm; background: rgba(0, 122, 255, 0.22); }
+.steps > ol > li:last-child::after { display: none; }
+.steps > ol > li > p { margin-bottom: 1mm; }
+
+/* Последовательность (timeline) по горизонтали. */
+.flow > ol { list-style: none; counter-reset: fl; padding: 0; margin: 3mm 0 5mm; display: flex; flex-wrap: wrap; gap: 2mm 0; }
+.flow > ol > li { counter-increment: fl; margin: 0; display: flex; align-items: center; font-size: 8.4pt; font-weight: 600; }
+.flow > ol > li > span, .flow > ol > li { }
+.flow > ol > li::before { content: counter(fl); width: 5mm; height: 5mm; border-radius: 50%; background: var(--blue); color: #fff; font-size: 7.4pt; display: inline-grid; place-items: center; margin-right: 1.6mm; }
+.flow > ol > li::after { content: "→"; color: var(--ink-3); margin: 0 2.4mm; font-weight: 400; }
+.flow > ol > li:last-child::after { content: ""; margin: 0; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.grid2 > div { min-width: 0; }
+
+/* ---------- Врезки ---------- */
+.callout { display: flex; gap: 3mm; border-radius: 3.5mm; padding: 3.2mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; font-size: 9pt; line-height: 1.5; border: 0.3mm solid transparent; }
+.callout-ico .ico { width: 4.6mm; height: 4.6mm; margin-top: 0.3mm; }
+.callout-body > :last-child { margin-bottom: 0; }
+.callout-title { font-weight: 700; margin-bottom: 0.8mm; }
+.callout.note { background: var(--blue-soft); border-color: rgba(0, 122, 255, 0.16); } .callout.note .callout-ico { color: var(--blue); }
+.callout.tip { background: #F2F0FF; border-color: rgba(88, 86, 214, 0.16); } .callout.tip .callout-ico { color: #5856D6; }
+.callout.warn { background: var(--orange-soft); border-color: rgba(255, 149, 0, 0.22); } .callout.warn .callout-ico { color: var(--orange); }
+.callout.error { background: var(--red-soft); border-color: rgba(255, 59, 48, 0.2); } .callout.error .callout-ico { color: var(--red); }
+.callout.ok { background: var(--green-soft); border-color: rgba(52, 199, 89, 0.22); } .callout.ok .callout-ico { color: var(--green); }
+
+/* ---------- Метки статусов ---------- */
+.pill { display: inline-block; font-size: 7.6pt; font-weight: 650; line-height: 1; padding: 1mm 2.2mm; border-radius: 20mm; white-space: nowrap; vertical-align: 0.1em; }
+.pill-blue { background: var(--blue-soft); color: var(--blue); }
+.pill-green { background: var(--green-soft); color: var(--green-ink); }
+.pill-orange { background: var(--orange-soft); color: var(--orange-ink); }
+.pill-red { background: var(--red-soft); color: var(--red-ink); }
+.pill-gray { background: var(--gray-soft); color: #636366; }
+
+/* ---------- Таблицы ---------- */
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 2.5mm 0 5mm; font-size: 8.4pt; line-height: 1.4; background: rgba(255, 255, 255, 0.82);
+  border: 0.3mm solid rgba(0, 0, 0, 0.06); border-radius: 3.5mm; overflow: hidden; box-shadow: 0 0.3mm 0.8mm rgba(0, 0, 0, 0.03); }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { hyphens: manual; text-align: left; font-size: 7.2pt; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); background: rgba(245, 245, 247, 0.9); padding: 2.2mm 3mm; border-bottom: 0.3mm solid var(--line); }
+td { padding: 2mm 3mm; border-bottom: 0.25mm solid rgba(0, 0, 0, 0.055); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 600; }
+table.plain td:first-child { font-weight: 400; }
+
+/* Матрица прав: точки. */
+.matrix table td, .matrix table th { text-align: center; padding: 1.6mm 1.4mm; }
+.matrix table td:first-child, .matrix table th:first-child { text-align: left; }
+.matrix table { font-size: 7.6pt; }
+.matrix table th { hyphens: manual; letter-spacing: 0.02em; vertical-align: bottom; }
+.matrix { break-inside: avoid; }
+.matrix.tight table td, .matrix.tight table th { padding: 1.1mm 1.2mm; }
+.matrix.tight table td:first-child { white-space: nowrap; }
+.compact table { font-size: 7.9pt; line-height: 1.32; margin: 2mm 0 3mm; }
+.compact table td { padding: 1.4mm 2.4mm; }
+.compact table th { padding: 1.6mm 2.4mm; }
+.compact.tight table { margin: 1.5mm 0 2.5mm; }
+.compact.tight table td { padding: 1.05mm 2.2mm; }
+.compact.tight table th { padding: 1.2mm 2.2mm; }
+.dot { display: inline-block; width: 2.6mm; height: 2.6mm; border-radius: 50%; vertical-align: -0.2mm; box-sizing: border-box; }
+.dot-full { background: var(--blue); }
+.dot-part { border: 0.5mm solid var(--blue); background: #fff; }
+.matrix table td:not(:first-child):empty::after { content: "–"; color: #C7C7CC; }
+
+/* ---------- Скриншоты и схемы ---------- */
+figure { margin: 3.5mm auto 5mm; break-inside: avoid; max-width: 100%; }
+.shot-frame { position: relative; border-radius: 3.2mm; overflow: hidden; background: #fff; border: 0.3mm solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0.5mm 0 rgba(20, 40, 80, 0.07); } /* тень без размытия: Chrome не превращает её в картинку */
+.shot.mobile .shot-frame { border-radius: 6mm; border: 1.4mm solid #1D1D1F; box-shadow: 0 0.6mm 0 rgba(20, 40, 80, 0.12); }
+.shot-frame img { display: block; width: 100%; height: auto; }
+.shot-frame .marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.m-box { fill: rgba(0, 122, 255, 0.06); stroke: #007AFF; }
+.m-arrow { stroke: #007AFF; }
+.m-head { fill: #007AFF; }
+.m-pill { fill: #007AFF; }
+.m-dot { fill: #fff; }
+.m-dot-t { fill: #007AFF; font-family: "Inter"; font-weight: 800; text-anchor: middle; }
+.m-say { fill: #fff; font-family: "Inter"; font-weight: 650; }
+circle.m-dot:only-of-type { }
+figcaption { font-size: 8pt; color: var(--ink-3); margin-top: 2.2mm; line-height: 1.4; text-align: left; }
+.fig-no { font-weight: 700; color: var(--ink-2); margin-right: 1.6mm; }
+.diagram { width: 100%; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.missing { border: 0.4mm dashed var(--orange); color: var(--orange-ink); background: var(--orange-soft); border-radius: 3mm; padding: 4mm; margin: 3mm 0; font-size: 8.6pt; }
+
+/* Широкие главы (альбомная страница) — схемы во всю ширину. */
+.chapter.wide .ch-head { padding-bottom: 3mm; margin-bottom: 3mm; }
+.chapter.wide .ch-head h1 { font-size: 21pt; }
+.chapter.wide figure.diagram { margin: 1mm auto 2mm; }
+
+/* Легенда цветов. */
+.legend > ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 2mm 5mm; margin: 1mm 0 3mm; font-size: 8pt; color: var(--ink-2); }
+.legend > ul > li { margin: 0; display: flex; align-items: center; gap: 1.6mm; }
+.sw { display: inline-block; width: 3.4mm; height: 3.4mm; border-radius: 1mm; }
+.sw.blue { background: var(--blue); } .sw.green { background: var(--green); } .sw.orange { background: var(--orange); } .sw.red { background: var(--red); } .sw.gray { background: var(--gray); }
+
+.page-break { break-before: page; }
+.avoid { break-inside: avoid; }

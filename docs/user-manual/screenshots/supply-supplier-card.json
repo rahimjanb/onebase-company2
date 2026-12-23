@@ -1,0 +1,47 @@
+{
+ "name": "supply-supplier-card",
+ "url": "/procurement/suppliers",
+ "as": "supply",
+ "w": 1440,
+ "h": 900,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Рейтинг",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 1097,
+    "y": 246,
+    "w": 298,
+    "h": 24
+   }
+  },
+  {
+   "n": 2,
+   "say": "Заказы и покупки",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 293,
+    "y": 462,
+    "w": 746,
+    "h": 24
+   }
+  },
+  {
+   "n": 3,
+   "say": "Правка",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 1295.875,
+    "y": 85,
+    "w": 120.125,
+    "h": 36
+   }
+  }
+ ]
+}

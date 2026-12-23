@@ -1,0 +1,23 @@
+{
+ "name": "service-card-diagnosed",
+ "url": "/service?q=Падает%20вакуум",
+ "as": "engineer",
+ "w": 1164,
+ "h": 358,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Диагноз и гарантия",
+   "side": "bottom",
+   "box": true,
+   "rect": {
+    "x": 84,
+    "y": 152,
+    "w": 278,
+    "h": 20
+   }
+  }
+ ]
+}

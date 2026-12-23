@@ -1,0 +1,23 @@
+{
+ "name": "tasks-block",
+ "url": "/tasks/task/01a2a334-c6cb-751c-9c9f-8a4370739c26",
+ "as": "equipment",
+ "w": 536,
+ "h": 287,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Обязательно",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 28,
+    "y": 107,
+    "w": 480,
+    "h": 80
+   }
+  }
+ ]
+}

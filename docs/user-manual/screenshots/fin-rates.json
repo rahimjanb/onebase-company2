@@ -1,0 +1,35 @@
+{
+ "name": "fin-rates",
+ "url": "/finance/calendar",
+ "as": "finance",
+ "w": 972,
+ "h": 778,
+ "scale": 2,
+ "mobile": false,
+ "marks": [
+  {
+   "n": 1,
+   "say": "Курс EUR",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 246,
+    "y": 319,
+    "w": 480,
+    "h": 40
+   }
+  },
+  {
+   "n": 2,
+   "say": "Сохранить",
+   "side": "right",
+   "box": true,
+   "rect": {
+    "x": 624.625,
+    "y": 500,
+    "w": 101.375,
+    "h": 36
+   }
+  }
+ ]
+}
