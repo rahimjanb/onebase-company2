@@ -60,6 +60,12 @@ import {
   Zap,
   UserCog,
   ReceiptText,
+  Handshake,
+  Paperclip,
+  Link2,
+  FileInput,
+  HandCoins,
+  Percent,
   type LucideIcon,
 } from "lucide-react";
 import { Fragment } from "react";
@@ -95,6 +101,11 @@ export const STEP_ICON: Record<WhatsNewIcon, LucideIcon> = {
   procurementSetup: Workflow,
   roles: UserCog,
   financeAgent: ReceiptText,
+  dealScheme: Handshake,
+  dealFiles: Paperclip,
+  dealQuotes: Link2,
+  quoteInvoice: FileInput,
+  supplierPayments: HandCoins,
 };
 
 /** Цвет шага: текст и мягкий фон метки, переменная для свечения превью. */
@@ -881,6 +892,143 @@ export function WhatsNewPreview({ icon, color }: { icon: WhatsNewIcon; color: Wh
               <span aria-hidden className="size-2 rounded-full bg-line-strong" />
               {t("Прогноз")}
             </Chip>
+          </div>
+        </Card>
+      );
+    case "dealScheme":
+      // Тип договора сделки: «Через нас» или «Прямой договор» (выбран); у прямого — плитка «Комиссия продавца».
+      return (
+        <Card icon={Handshake} color={color} title={t("Тип договора")}>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: t("Через нас"), on: false },
+              { label: t("Прямой договор"), on: true },
+            ].map((x) => (
+              <span
+                key={x.label}
+                className={`flex min-w-0 items-center gap-2 rounded-[10px] border px-2.5 py-2 ${x.on ? `${c.border} ${c.soft}` : "border-line bg-muted"}`}
+              >
+                <span aria-hidden className={`grid size-3.5 shrink-0 place-items-center rounded-full border ${x.on ? c.border : "border-line-strong"}`}>
+                  {x.on && <span className={`size-1.5 rounded-full ${c.dot}`} />}
+                </span>
+                <span className={`truncate text-[11px] font-medium ${x.on ? c.text : "text-ink-2"}`}>{x.label}</span>
+              </span>
+            ))}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {["52%", "44%", "60%"].map((w, i) => (
+              <span key={i} className={`flex flex-col gap-1.5 rounded-[10px] px-2.5 py-2 ${i === 2 ? c.soft : "bg-muted"}`}>
+                {i === 2 ? (
+                  <span className={`flex items-center gap-1 truncate text-[10px] font-semibold ${c.text}`}>
+                    <Percent aria-hidden className="size-3 shrink-0" />
+                    {t("Комиссия продавца")}
+                  </span>
+                ) : (
+                  <Line w="70%" className="opacity-60" />
+                )}
+                <Line w={w} />
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={KanbanSquare} tone={c.text}>{t("Сделки")}</Chip>
+            <Chip icon={FileSpreadsheet} tone={c.text}>Excel</Chip>
+          </div>
+        </Card>
+      );
+    case "dealFiles":
+      // Блок «Файлы договора»: файлы со строкой «размер · кто · когда», скачать и удалить; «Прикрепить» — до 5 МБ.
+      return (
+        <Card icon={Paperclip} color={color} title={t("Файлы договора")} badge={t("до 5 МБ")}>
+          {["58%", "46%"].map((w, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-2">
+              <FileText aria-hidden className={`size-4 shrink-0 ${c.text}`} />
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Line w={w} />
+                <Line w="36%" className="opacity-60" />
+              </span>
+              <Download aria-hidden className="size-3.5 shrink-0 text-ink-3" />
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Paperclip} tone={c.text}>{t("Прикрепить")}</Chip>
+            <Chip>PDF · Word · JPG · PNG</Chip>
+          </div>
+        </Card>
+      );
+    case "dealQuotes":
+      // «КП по сделке»: строки КП со статусом; ниже «История по сделке» с событиями КП; «Новое КП» и «Привязать КП».
+      return (
+        <Card icon={Link2} color={color} title={t("КП по сделке")}>
+          {[
+            { w: "40%", status: t("Принято"), tone: "bg-ok/15 text-ok" },
+            { w: "34%", status: t("Выставлено"), tone: "bg-line-strong/60 text-ink-2" },
+          ].map((row, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <FileText aria-hidden className={`size-3.5 shrink-0 ${c.text}`} />
+              <Line w={row.w} className="flex-1" />
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.tone}`}>{row.status}</span>
+            </div>
+          ))}
+          <div className="flex flex-col gap-1.5 rounded-[10px] border border-line px-3 py-2">
+            <span className="flex items-center gap-2 text-[11px] font-semibold text-ink-2">
+              <History aria-hidden className={`size-3.5 shrink-0 ${c.text}`} />
+              {t("История по сделке")}
+            </span>
+            {["64%", "48%"].map((w, i) => (
+              <span key={i} className="flex items-center gap-2">
+                <span className={`shrink-0 rounded px-1.5 py-px text-[10px] font-semibold ${c.soft} ${c.text}`}>{t("КП")}</span>
+                <Line w={w} />
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Plus} tone={c.text}>{t("Новое КП")}</Chip>
+            <Chip icon={Link2} tone={c.text}>{t("Привязать КП")}</Chip>
+          </div>
+        </Card>
+      );
+    case "quoteInvoice":
+      // «Из инвойса поставщика»: распознанные строки PDF с галочками встают «Под заказ»; сумма строк сверена с итогом документа.
+      return (
+        <Card icon={FileInput} color={color} title={t("Из инвойса поставщика")} badge="PDF">
+          {["54%", "42%", "48%"].map((w, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <span aria-hidden className={`grid size-4 shrink-0 place-items-center rounded ${i < 2 ? `${c.soft} ${c.text}` : "border border-line-strong"}`}>
+                {i < 2 && <Check className="size-3" />}
+              </span>
+              <Line w={w} className="flex-1" />
+              <span className="shrink-0 rounded-full bg-line-strong/60 px-2 py-0.5 text-[10px] font-semibold text-ink-2">{t("Под заказ")}</span>
+            </div>
+          ))}
+          <span className="flex items-center gap-2 text-[12px] text-ink-2 max-md:text-[11px]">
+            <CircleCheck aria-hidden className="size-3.5 shrink-0 text-ok" />
+            {t("Сумма строк совпала с итогом")}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Truck} tone={c.text}>{t("Сертификат и логистика")}</Chip>
+            <Chip icon={ListChecks} tone={c.text}>{t("Каталог запчастей")}</Chip>
+          </div>
+        </Card>
+      );
+    case "supplierPayments":
+      // «Оплаты поставщику» в поставке ВЭД: строки графика со статусами; «Из календаря» и плитка «Поставщику» в сделке.
+      return (
+        <Card icon={HandCoins} color={color} title={t("Оплаты поставщику")} badge={t("ВЭД")}>
+          {[
+            { status: t("Оплачено"), tone: "bg-ok/15 text-ok" },
+            { status: t("Просрочено"), tone: "bg-bad/15 text-bad" },
+            { status: t("К оплате"), tone: "bg-line-strong/60 text-ink-2" },
+          ].map((row, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <CalendarDays aria-hidden className="size-3.5 shrink-0 text-ink-3" />
+              <Line w="34%" className="flex-1" />
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.tone}`}>{row.status}</span>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={CalendarDays} tone={c.text}>{t("Из календаря")}</Chip>
+            <Chip icon={Handshake} tone={c.text}>{t("Поставщику")}</Chip>
           </div>
         </Card>
       );
