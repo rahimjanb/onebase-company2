@@ -4079,6 +4079,54 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.ToTable("Deals", "crm");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmDealFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DealId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UploadedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmDealFiles");
+
+                    b.HasIndex("DealId")
+                        .HasDatabaseName("IX_CrmDealFiles_DealId");
+
+                    b.HasIndex("UploadedById")
+                        .HasDatabaseName("IX_CrmDealFiles_UploadedById");
+
+                    b.ToTable("DealFiles", "crm");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Crm.CrmDealPayment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6532,6 +6580,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("SeriesId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ShipmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -6562,6 +6613,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SeriesId")
                         .HasDatabaseName("IX_FinancePlannedPayments_SeriesId");
+
+                    b.HasIndex("ShipmentId")
+                        .HasDatabaseName("IX_FinancePlannedPayments_ShipmentId")
+                        .HasFilter("\"ShipmentId\" IS NOT NULL");
 
                     b.HasIndex("CreatedById", "ClientKey")
                         .IsUnique()
@@ -19257,6 +19312,26 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Manufacturer");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmDealFile", b =>
+                {
+                    b.HasOne("OneBase.Domain.Crm.CrmDeal", "Deal")
+                        .WithMany()
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrmDealFiles_Deals_DealId");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmDealFiles_Users_UploadedById");
+
+                    b.Navigation("Deal");
+
+                    b.Navigation("UploadedBy");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Crm.CrmDealPayment", b =>
                 {
                     b.HasOne("OneBase.Domain.Crm.CrmDeal", "Deal")
@@ -20061,6 +20136,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PurchaseOrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_FinancePlannedPayments_PurchaseOrders_PurchaseOrderId");
+
+                    b.HasOne("OneBase.Domain.Crm.CrmShipment", null)
+                        .WithMany()
+                        .HasForeignKey("ShipmentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_FinancePlannedPayments_Shipments_ShipmentId");
 
                     b.Navigation("CashFlowItem");
 

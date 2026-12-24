@@ -210,6 +210,7 @@ public sealed class RecoveryCheckService(
         {
             ("files", "Файлы отделов", await db.FileVersions.AsNoTracking().Select(v => v.ObjectKey).ToListAsync(ct)),
             ("tasks", "Вложения задач", await db.WorkTaskAttachments.AsNoTracking().Select(a => a.ObjectKey).ToListAsync(ct)),
+            ("crm-deals", "Договоры сделок CRM", await db.CrmDealFiles.AsNoTracking().Select(f => f.ObjectKey).ToListAsync(ct)),
             ("procurement", "Документы снабжения", await db.ProcurementDocuments.AsNoTracking().Select(d => d.ObjectKey).ToListAsync(ct)),
             ("knowledge", "База знаний AI", await db.AiKnowledgeDocuments.AsNoTracking().Select(d => d.ObjectKey).ToListAsync(ct)),
             ("data-manager", "AI Data Manager: загруженные файлы", await db.DataFiles.AsNoTracking().Select(f => f.ObjectKey).ToListAsync(ct)),

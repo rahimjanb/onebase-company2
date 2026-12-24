@@ -46,7 +46,8 @@ public sealed record ShipmentRow(
 /// <summary>Поставки по этапам (без отменённых), опаздывают, доставлено в этом месяце.</summary>
 public sealed record ShipmentTotals(int Ordered, int Transit, int Customs, int Cleared, int Late, int DeliveredThisMonth);
 
-public sealed record ShipmentPage(IReadOnlyList<ShipmentRow> Items, int Total, int Page, int PageSize, ShipmentTotals Totals);
+/// <summary>Страница поставок; SeesCost — есть право «CRM: себестоимость, маржа и закупка» (без него инвойса и затрат в строках нет).</summary>
+public sealed record ShipmentPage(IReadOnlyList<ShipmentRow> Items, int Total, int Page, int PageSize, ShipmentTotals Totals, bool SeesCost = true);
 
 /// <summary>Отбор поставок: текст, этап (active — не доставленные и не отменённые; all; или этап), опаздывают, сделка, мои сделки.</summary>
 public sealed record ShipmentSearch(string? Search = null, string? Stage = null, bool LateOnly = false, Guid? DealId = null, bool Mine = false, int Page = 1, int PageSize = 50);
@@ -55,10 +56,11 @@ public sealed record ShipmentCostRow(Guid Id, string Kind, decimal Amount, strin
 
 /// <summary>
 /// Карточка поставки: строка, затраты, экономика в сумах — сумма сделки, инвойс завода, затраты, полная себестоимость (инвойс + затраты),
-/// маржа (сделка − себестоимость); нет курса — null и валюта в MissingRates. Другие поставки этой сделки.
+/// маржа (сделка − себестоимость); нет курса — null и валюта в MissingRates. Другие поставки этой сделки. SeesCost — у пользователя есть право
+/// «CRM: себестоимость, маржа и закупка»; без него инвойса, затрат, себестоимости и маржи в ответе нет.
 /// </summary>
 public sealed record ShipmentCard(ShipmentRow Shipment, IReadOnlyList<ShipmentCostRow> Costs, CrmMoney DealAmount, decimal? DealUzs, decimal? InvoiceUzs, decimal? CostsUzs,
-    decimal? LandedUzs, decimal? MarginUzs, IReadOnlyList<string> MissingRates, IReadOnlyList<CrmRef> OtherShipments);
+    decimal? LandedUzs, decimal? MarginUzs, IReadOnlyList<string> MissingRates, IReadOnlyList<CrmRef> OtherShipments, bool SeesCost = true);
 
 /// <summary>Поставка: сделка (при изменении не меняется), что везём, инвойс, условия, перевозчик, номера, даты (план и факт), отменена, примечание.</summary>
 public sealed record ShipmentInput(

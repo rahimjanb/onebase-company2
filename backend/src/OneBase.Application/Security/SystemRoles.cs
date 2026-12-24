@@ -240,7 +240,7 @@ public static class SystemRoles
         [Permissions.SalesExport] = "Продажи: выгрузки Excel",
         [Permissions.CrmUse] = "CRM",
         [Permissions.CrmManage] = "CRM: все клиенты, менеджеры и справочники",
-        [Permissions.CrmCost] = "CRM: себестоимость и маржа в КП",
+        [Permissions.CrmCost] = "CRM: себестоимость, маржа и закупка",
         [Permissions.GoodsRead] = "Товары: остатки и план закупок",
         [Permissions.GoodsManage] = "Товары: цены, минимумы, пересчёт склада",
         [Permissions.GoodsCount] = "Товары: пересчёт склада",

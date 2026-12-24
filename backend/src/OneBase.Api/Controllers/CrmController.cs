@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OneBase.Api.Auth;
+using OneBase.Application.Abstractions;
 using OneBase.Application.Crm;
 using OneBase.Application.Field;
 using OneBase.Application.Security;
@@ -251,10 +252,51 @@ public sealed class CrmController(CrmService crm) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Удаление сделки — вместе с файлами договора (и их содержимым в хранилище).</summary>
     [HttpDelete("deals/{id:guid}")]
-    public async Task<IActionResult> DeleteDeal(Guid id, CancellationToken ct)
+    public async Task<IActionResult> DeleteDeal(Guid id, [FromServices] IFileStorage storage, CancellationToken ct)
     {
-        await crm.DeleteDealAsync(Ctx, id, ct);
+        await crm.DeleteDealWithFilesAsync(Ctx, id, storage, ct);
+        return NoContent();
+    }
+
+    // ---------- Файлы договора сделки ----------
+
+    [HttpGet("deals/{id:guid}/files")]
+    public Task<IReadOnlyList<CrmDealFileRow>> DealFiles(Guid id, CancellationToken ct) => crm.DealFilesAsync(id, ct);
+
+    /// <summary>Файл договора (multipart, поле file): до 5 МБ, PDF, Word, JPG или PNG — менеджер сделки или руководитель продаж.</summary>
+    [HttpPost("deals/{id:guid}/files")]
+    [RequestSizeLimit(CrmService.MaxDealFileBytes + 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = CrmService.MaxDealFileBytes + 1024 * 1024)]
+    public async Task<IActionResult> AddDealFile(Guid id, IFormFile? file, [FromServices] IFileStorage storage, CancellationToken ct)
+    {
+        if (file is null)
+        {
+            throw new FieldValidationException("Выберите файл договора.");
+        }
+
+        await using var stream = file.OpenReadStream();
+        return Ok(new { id = await crm.AddDealFileAsync(Ctx, id, file.FileName, stream, storage, ct) });
+    }
+
+    /// <summary>Скачивание файла договора — всегда как файл (не открывается в браузере как страница).</summary>
+    [HttpGet("deal-files/{id:guid}")]
+    public async Task<IActionResult> DealFile(Guid id, [FromServices] IFileStorage storage, CancellationToken ct)
+    {
+        var file = await crm.DealFileAsync(id, ct);
+        var buffer = new MemoryStream();
+        await storage.DownloadAsync(file.ObjectKey, buffer, ct);
+        buffer.Position = 0;
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "private, no-store";
+        return File(buffer, file.ContentType, file.FileName);
+    }
+
+    [HttpDelete("deal-files/{id:guid}")]
+    public async Task<IActionResult> DeleteDealFile(Guid id, [FromServices] IFileStorage storage, CancellationToken ct)
+    {
+        await crm.DeleteDealFileAsync(Ctx, id, storage, ct);
         return NoContent();
     }
 

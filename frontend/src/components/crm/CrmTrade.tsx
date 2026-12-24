@@ -8,6 +8,7 @@ import { Sheet } from "@/components/Sheet";
 import { area, card, ClientPicker, danger, Field, FormFooter, input, json, notNumber, numOrNull, orNull, Panel, secondary, td, th, useCrmAction } from "@/components/crm/CrmKit";
 import { Kpi } from "@/components/crm/CrmDashboard";
 import { FilterSelect, Pager, SearchBox, Toggle, useFilters } from "@/components/crm/CrmLists";
+import { ShipmentPaymentsPanel } from "@/components/crm/ShipmentPayments";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import { clientHref, dateLabel, dealHref, defaultManager, money, moneyList, options, sum, todayIso, type DealRow, type FormData, type Page, type Ref } from "@/lib/crm";
@@ -54,6 +55,8 @@ export function ShipmentsView({ data, deal }: { data: ShipmentPage; deal: Ref | 
   const { apply } = useFilters();
   const [creating, setCreating] = useState(false);
   const k = data.totals;
+  // Инвойс завода и затраты — только с правом «CRM: себестоимость, маржа и закупка».
+  const seesCost = data.seesCost !== false;
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -93,8 +96,8 @@ export function ShipmentsView({ data, deal }: { data: ShipmentPage; deal: Ref | 
                 <th className={th}>{t("Следующая дата")}</th>
                 <th className={th}>{t("Отгрузка с завода")}</th>
                 <th className={th}>{t("Прибытие")}</th>
-                <th className={numTh}>{t("Инвойс")}</th>
-                <th className={numTh}>{t("Затраты, сум")}</th>
+                {seesCost && <th className={numTh}>{t("Инвойс")}</th>}
+                {seesCost && <th className={numTh}>{t("Затраты, сум")}</th>}
               </tr>
             </thead>
             <tbody>
@@ -115,8 +118,8 @@ export function ShipmentsView({ data, deal }: { data: ShipmentPage; deal: Ref | 
                   </td>
                   <td className={`${td} whitespace-nowrap`}>{s.shippedOn ? dateLabel(s.shippedOn) : <span className="text-ink-3">{t("план {date}", { date: dateLabel(s.shipPlanned) })}</span>}</td>
                   <td className={`${td} whitespace-nowrap`}>{s.arrivedOn ? dateLabel(s.arrivedOn) : <span className="text-ink-3">{t("план {date}", { date: dateLabel(s.arrivalPlanned) })}</span>}</td>
-                  <td className={num}>{s.invoiceAmount == null ? "—" : money(s.invoiceAmount, s.invoiceCurrency)}</td>
-                  <td className={num}>{s.costsUzs == null ? moneyList(s.costs) : s.costsUzs ? sum(s.costsUzs) : "—"}</td>
+                  {seesCost && <td className={num}>{s.invoiceAmount == null ? "—" : money(s.invoiceAmount, s.invoiceCurrency)}</td>}
+                  {seesCost && <td className={num}>{s.costsUzs == null ? moneyList(s.costs) : s.costsUzs ? sum(s.costsUzs) : "—"}</td>}
                 </tr>
               ))}
             </tbody>
@@ -124,7 +127,7 @@ export function ShipmentsView({ data, deal }: { data: ShipmentPage; deal: Ref | 
         </div>
       )}
       <Pager page={data.page} pageSize={data.pageSize} total={data.total} />
-      <ShipmentSheet open={creating} shipment={null} deal={deal} onClose={() => setCreating(false)} />
+      <ShipmentSheet open={creating} shipment={null} deal={deal} seesCost={seesCost} onClose={() => setCreating(false)} />
     </div>
   );
 }
@@ -137,8 +140,11 @@ export function ShipmentCardView({ data }: { data: ShipmentCard }) {
   const [editing, setEditing] = useState(false);
   const [cost, setCost] = useState<ShipmentCost | "new" | null>(null);
   const [run, busy, error] = useCrmAction();
+  const seesCost = data.seesCost !== false;
   const remove = () => {
-    if (window.confirm(t("Удалить поставку «{name}» вместе с затратами?", { name: s.title }))) void run(`crm/shipments/${s.id}`, json("DELETE"), () => router.push("/crm/shipments"));
+    if (window.confirm(t("Удалить поставку «{name}» вместе с затратами? Оплаты поставщику останутся в «Плановых платежах» без привязки.", { name: s.title }))) {
+      void run(`crm/shipments/${s.id}`, json("DELETE"), () => router.push("/crm/shipments"));
+    }
   };
   const steps = shipmentSteps(s);
   return (
@@ -171,10 +177,14 @@ export function ShipmentCardView({ data }: { data: ShipmentCard }) {
       </ol>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Сумма сделки" value={money(data.dealAmount.amount, data.dealAmount.currency)} note={data.dealUzs == null ? undefined : sum(data.dealUzs)} />
-        <Kpi label="Инвойс завода" value={s.invoiceAmount == null ? "—" : money(s.invoiceAmount, s.invoiceCurrency)} note={data.invoiceUzs == null ? undefined : sum(data.invoiceUzs)} />
-        <Kpi label="Затраты поставки, сум" value={data.costsUzs == null ? moneyList(s.costs) : sum(data.costsUzs)} note={data.landedUzs == null ? undefined : t("себестоимость: {sum}", { sum: sum(data.landedUzs) })} />
-        <Kpi label="Маржа сделки, сум" value={data.marginUzs == null ? "—" : sum(data.marginUzs)} tone={data.marginUzs != null && data.marginUzs < 0 ? "bad" : undefined}
-          note={data.missingRates.length ? t("нет курса: {list}", { list: data.missingRates.join(", ") }) : t("сделка − инвойс − затраты")} />
+        {seesCost && (
+          <>
+            <Kpi label="Инвойс завода" value={s.invoiceAmount == null ? "—" : money(s.invoiceAmount, s.invoiceCurrency)} note={data.invoiceUzs == null ? undefined : sum(data.invoiceUzs)} />
+            <Kpi label="Затраты поставки, сум" value={data.costsUzs == null ? moneyList(s.costs) : sum(data.costsUzs)} note={data.landedUzs == null ? undefined : t("себестоимость: {sum}", { sum: sum(data.landedUzs) })} />
+            <Kpi label="Маржа сделки, сум" value={data.marginUzs == null ? "—" : sum(data.marginUzs)} tone={data.marginUzs != null && data.marginUzs < 0 ? "bad" : undefined}
+              note={data.missingRates.length ? t("нет курса: {list}", { list: data.missingRates.join(", ") }) : t("сделка − инвойс − затраты")} />
+          </>
+        )}
       </div>
       <Panel title="Документы и перевозка">
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
@@ -205,40 +215,43 @@ export function ShipmentCardView({ data }: { data: ShipmentCard }) {
           </p>
         )}
       </Panel>
-      <Panel title="Затраты" action={s.canEdit ? <button type="button" className={secondary} onClick={() => setCost("new")}><Plus aria-hidden className="size-4" />{t("Затрата")}</button> : undefined}>
-        {data.costs.length === 0 ? (
-          <p className="py-6 text-center text-sm text-ink-3">{t("Затрат нет: фрахт, пошлина, НДС, брокер, хранение — добавляются по мере оплаты.")}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse">
-              <thead>
-                <tr>
-                  <th className={th}>{t("Статья")}</th>
-                  <th className={th}>{t("Дата")}</th>
-                  <th className={th}>{t("Примечание")}</th>
-                  <th className={numTh}>{t("Сумма")}</th>
-                  <th className={numTh}>{t("В сумах")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.costs.map((c) => (
-                  <tr key={c.id}>
-                    <td className={td}>
-                      {s.canEdit ? <button type="button" className="text-accent hover:underline" onClick={() => setCost(c)}>{t(costKindLabels[c.kind])}</button> : t(costKindLabels[c.kind])}
-                    </td>
-                    <td className={`${td} whitespace-nowrap`}>{dateLabel(c.date)}</td>
-                    <td className={`${td} text-ink-2`}>{c.note ?? ""}</td>
-                    <td className={num}>{money(c.amount, c.currency)}</td>
-                    <td className={num}>{c.amountUzs == null ? <span className="text-warn">{t("нет курса")}</span> : sum(c.amountUzs)}</td>
+      <ShipmentPaymentsPanel shipmentId={s.id} />
+      {seesCost && (
+        <Panel title="Затраты" action={s.canEdit ? <button type="button" className={secondary} onClick={() => setCost("new")}><Plus aria-hidden className="size-4" />{t("Затрата")}</button> : undefined}>
+          {data.costs.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink-3">{t("Затрат нет: фрахт, пошлина, НДС, брокер, хранение — добавляются по мере оплаты.")}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse">
+                <thead>
+                  <tr>
+                    <th className={th}>{t("Статья")}</th>
+                    <th className={th}>{t("Дата")}</th>
+                    <th className={th}>{t("Примечание")}</th>
+                    <th className={numTh}>{t("Сумма")}</th>
+                    <th className={numTh}>{t("В сумах")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
-      <ShipmentSheet open={editing} shipment={s} onClose={() => setEditing(false)} />
-      <CostSheet shipmentId={s.id} cost={cost} onClose={() => setCost(null)} />
+                </thead>
+                <tbody>
+                  {data.costs.map((c) => (
+                    <tr key={c.id}>
+                      <td className={td}>
+                        {s.canEdit ? <button type="button" className="text-accent hover:underline" onClick={() => setCost(c)}>{t(costKindLabels[c.kind])}</button> : t(costKindLabels[c.kind])}
+                      </td>
+                      <td className={`${td} whitespace-nowrap`}>{dateLabel(c.date)}</td>
+                      <td className={`${td} text-ink-2`}>{c.note ?? ""}</td>
+                      <td className={num}>{money(c.amount, c.currency)}</td>
+                      <td className={num}>{c.amountUzs == null ? <span className="text-warn">{t("нет курса")}</span> : sum(c.amountUzs)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      )}
+      <ShipmentSheet open={editing} shipment={s} seesCost={seesCost} onClose={() => setEditing(false)} />
+      {seesCost && <CostSheet shipmentId={s.id} cost={cost} onClose={() => setCost(null)} />}
     </div>
   );
 }
@@ -297,7 +310,13 @@ const emptyShipment = {
   shipPlanned: "", shippedOn: "", arrivalPlanned: "", arrivedOn: "", clearedOn: "", deliveryPlanned: "", deliveredOn: "", cancelled: false, notes: "",
 };
 
-function ShipmentSheet({ open, shipment, deal: preset = null, onClose }: { open: boolean; shipment: ShipmentRow | null; deal?: Ref | null; onClose: () => void }) {
+function ShipmentSheet({ open, shipment, deal: preset = null, seesCost = true, onClose }: {
+  open: boolean;
+  shipment: ShipmentRow | null;
+  deal?: Ref | null;
+  seesCost?: boolean;
+  onClose: () => void;
+}) {
   const t = useT();
   const router = useRouter();
   const [deal, setDeal] = useState<Ref | null>(null);
@@ -359,14 +378,17 @@ function ShipmentSheet({ open, shipment, deal: preset = null, onClose }: { open:
         <Field label="Номер инвойса">
           <input className={input} value={state.invoiceNumber} onChange={(e) => set({ invoiceNumber: e.target.value })} />
         </Field>
-        <Field label="Сумма инвойса">
-          <div className="flex gap-2">
-            <input className={input} inputMode="decimal" value={state.invoiceAmount} onChange={(e) => set({ invoiceAmount: e.target.value })} />
-            <select className={`${input} w-24`} value={state.invoiceCurrency} onChange={(e) => set({ invoiceCurrency: e.target.value })} aria-label={t("Валюта")}>
-              {["EUR", "USD", "UZS"].map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-        </Field>
+        {/* Сумма инвойса — закупочная цена: без права «Себестоимость, маржа и закупка» поля нет, сервер её не меняет. */}
+        {seesCost && (
+          <Field label="Сумма инвойса">
+            <div className="flex gap-2">
+              <input className={input} inputMode="decimal" value={state.invoiceAmount} onChange={(e) => set({ invoiceAmount: e.target.value })} />
+              <select className={`${input} w-24`} value={state.invoiceCurrency} onChange={(e) => set({ invoiceCurrency: e.target.value })} aria-label={t("Валюта")}>
+                {["EUR", "USD", "UZS"].map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          </Field>
+        )}
         <Field label="Условия поставки" hint="EXW, FCA, CPT, DAP">
           <input className={input} value={state.incoterms} onChange={(e) => set({ incoterms: e.target.value })} />
         </Field>

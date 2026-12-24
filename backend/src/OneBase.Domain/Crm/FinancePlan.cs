@@ -153,6 +153,12 @@ public class FinancePlannedPayment : Entity
     public Guid? ProcurementRequestId { get; set; }
     public string? ScheduleKey { get; set; }
 
+    /// <summary>
+    /// Поставка по сделке (ВЭД), к оплатам поставщику которой относится платёж: график оплат заводу — строки плана, поэтому отметка об оплате
+    /// в карточке поставки и в календаре — одна и та же. Пусто — платёж к поставке не привязан; поставку удалили — платёж остаётся в плане.
+    /// </summary>
+    public Guid? ShipmentId { get; set; }
+
     public Guid? CreatedById { get; set; }
     public User? CreatedBy { get; set; }
 }

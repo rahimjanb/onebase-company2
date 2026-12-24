@@ -27,6 +27,30 @@ const dict: Dict = {
     "Tanlangan filtrlar bo'yicha bitimlar yo'q. Qidiruvni o'zgartiring yoki filtrlarni tozalang.",
   "Не удалось перенести «{name}»: {error}": "«{name}» bitimini ko'chirib bo'lmadi: {error}",
   "Не удалось загрузить сделки": "Bitimlarni yuklab bo'lmadi",
+
+  // Файлы договора сделки (components/crm/DealFiles.tsx) и ответы сервера (Application/Crm/CrmService.DealFiles.cs).
+  "Файлы договора": "Shartnoma fayllari",
+  "Договор не прикреплён.": "Shartnoma biriktirilmagan.",
+  "Договор не прикреплён. «Прикрепить» — PDF, Word, JPG или PNG, до 5 МБ.": "Shartnoma biriktirilmagan. «Biriktirish» — PDF, Word, JPG yoki PNG, 5 MB gacha.",
+  "PDF, Word, JPG или PNG, до 5 МБ, не больше {n} файлов.": "PDF, Word, JPG yoki PNG, 5 MB gacha, ko'pi bilan {n} ta fayl.",
+  "Удалить файл «{name}»?": "«{name}» faylini o'chirasizmi?",
+  "Удалить файл «{name}»": "«{name}» faylini o'chirish",
+  "У сделки — не больше {n} файлов договора. Удалите лишние или выберите меньше.":
+    "Bitimda ko'pi bilan {n} ta shartnoma fayli bo'ladi. Ortiqchasini o'chiring yoki kamroq tanlang.",
+  "Нет связи с сервером OneBase — файл «{name}» не загрузился.": "OneBase serveri bilan aloqa yo'q — «{name}» fayli yuklanmadi.",
+  "Файл «{name}» не загрузился ({status}).": "«{name}» fayli yuklanmadi ({status}).",
+  "Договор — PDF, Word (DOC, DOCX) или фото (JPG, PNG).": "Shartnoma — PDF, Word (DOC, DOCX) yoki rasm (JPG, PNG).",
+  "Файл больше 5 МБ — сожмите скан или сохраните PDF меньшего размера.": "Fayl 5 MB dan katta — skanni siqing yoki PDF ni kichikroq hajmda saqlang.",
+  "У сделки уже {n} файлов договора — удалите лишний.": "Bitimda allaqachon {n} ta shartnoma fayli bor — ortiqchasini o'chiring.",
+  "Файл «{name}» не похож на {format} — проверьте его и загрузите снова.": "«{name}» fayli {format} ga o'xshamaydi — uni tekshirib, qayta yuklang.",
+  "Выберите файл договора.": "Shartnoma faylini tanlang.",
+  // Плитка «Поставщику» в карточке сделки
+  "Оплаты поставщику — в карточке поставки": "Yetkazib beruvchiga to'lovlar — yetkazib berish kartasida",
+  "{paid} из {total}": "{total} dan {paid}",
+  "следующий платёж {date}": "keyingi to'lov {date}",
+  "от клиента − поставщику": "mijozdan − yetkazib beruvchiga",
+  "график оплат не заведён": "to'lov jadvali kiritilmagan",
+  "поставок нет — заведите в ВЭД": "yetkazib berishlar yo'q — TIFda kiriting",
 };
 
 export default dict;

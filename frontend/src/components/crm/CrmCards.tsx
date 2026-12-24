@@ -30,6 +30,8 @@ import { ActivityItem, EquipmentTable } from "./CrmLists";
 import { ClientQuotesPanel } from "./CrmQuotes";
 import { ClientSalesPanel } from "./CrmSales";
 import { DealHistory, DealQuotesPanel } from "./DealQuotes";
+import { DealFilesPanel } from "./DealFiles";
+import { DealSupplierTile } from "./DealSupplier";
 import type { DealQuotes } from "@/lib/quotes";
 
 const small = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft";
@@ -283,14 +285,16 @@ export function DealCardView({ deal, form, quotes = null }: { deal: DealCard; fo
         </ol>
       </nav>
 
-      {/* Комиссия продавца — только у прямого договора (клиент покупает у завода, завод платит нам); через нас — три плитки. */}
-      <div className={`grid gap-3 sm:grid-cols-2 ${deal.scheme === "Direct" ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      {/* Плитки — один ряд равной ширины. Комиссия продавца — только у прямого договора (клиент покупает у завода, завод платит нам);
+          через нас — три плитки или четыре: «Поставщику» видна с правом на суммы поставщика. */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr">
         <Tile label="Сумма" value={money(deal.amount, deal.currency)} note={t("вероятность {p} %", { p: deal.probability })} />
         {deal.scheme === "Direct" && (
           <Tile label="Комиссия продавца" value={deal.commission != null ? money(deal.commission, deal.currency) : "—"}
             note={deal.commissionPercent != null ? `${String(deal.commissionPercent).replace(".", ",")} % · ${t("платит завод")}` : t("платит завод")} />
         )}
         <Tile label="Оплачено" value={money(deal.paid, deal.currency)} note={t("осталось {v}", { v: money(Math.max(left, 0), deal.currency) })} />
+        {deal.scheme !== "Direct" && <DealSupplierTile dealId={deal.id} />}
         <Tile label="По графику" value={money(deal.scheduled, deal.currency)}
           note={deal.scheduled !== deal.amount && deal.payments.length > 0 ? t("не совпадает с суммой сделки") : undefined} warn={deal.scheduled !== deal.amount && deal.payments.length > 0} />
       </div>
@@ -317,6 +321,7 @@ export function DealCardView({ deal, form, quotes = null }: { deal: DealCard; fo
         </Panel>
 
         <div className="space-y-4 lg:col-span-2">
+          <DealFilesPanel dealId={deal.id} canEdit={deal.canEdit} />
           <Panel title="График платежей"
             action={deal.canEdit ? <button type="button" onClick={() => setPayment("new")} className={small}><Plus className="size-3.5" aria-hidden /> {t("Платёж")}</button> : undefined}>
             {deal.payments.length === 0 ? (

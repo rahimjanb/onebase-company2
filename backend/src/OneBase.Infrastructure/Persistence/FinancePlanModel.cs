@@ -113,6 +113,10 @@ internal static class FinancePlanModel
             e.HasIndex(x => x.ScheduleKey).IsUnique().HasFilter("\"ScheduleKey\" IS NOT NULL").HasDatabaseName("UX_FinancePlannedPayments_ScheduleKey");
             e.HasOne<OneBase.Domain.Procurement.ProcurementRequest>().WithMany().HasForeignKey(x => x.ProcurementRequestId).OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_FinancePlannedPayments_Requests_ProcurementRequestId");
+            // Оплата поставщику по поставке ВЭД: поставку удалили — платёж остаётся в плане без привязки (деньги могли уже уйти).
+            e.HasIndex(x => x.ShipmentId).HasFilter("\"ShipmentId\" IS NOT NULL").HasDatabaseName("IX_FinancePlannedPayments_ShipmentId");
+            e.HasOne<CrmShipment>().WithMany().HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_FinancePlannedPayments_Shipments_ShipmentId");
         });
 
         b.Entity<FinanceBudgetLine>(e =>

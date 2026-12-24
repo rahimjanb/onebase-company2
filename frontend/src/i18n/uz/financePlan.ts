@@ -212,6 +212,8 @@ const dict: Dict = {
   "Расход не найден.": "Xarajat topilmadi.",
   "Укажите сумму расхода.": "Xarajat summasini kiriting.",
   "Расход записывается после оплаты — дата не может быть в будущем.": "Xarajat to'lovdan keyin yoziladi — sana kelajakda bo'lishi mumkin emas.",
+  // Плановый платёж, привязанный к поставке ВЭД
+  "Поставка «{name}»": "«{name}» yetkazib berish",
 };
 
 export default dict;

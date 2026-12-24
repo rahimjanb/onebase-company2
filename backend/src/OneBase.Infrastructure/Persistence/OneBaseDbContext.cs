@@ -157,6 +157,7 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.CrmEquipment> CrmEquipment => Set<OneBase.Domain.Crm.CrmEquipment>();
     public DbSet<OneBase.Domain.Crm.CrmDeal> CrmDeals => Set<OneBase.Domain.Crm.CrmDeal>();
     public DbSet<OneBase.Domain.Crm.CrmDealPayment> CrmDealPayments => Set<OneBase.Domain.Crm.CrmDealPayment>();
+    public DbSet<OneBase.Domain.Crm.CrmDealFile> CrmDealFiles => Set<OneBase.Domain.Crm.CrmDealFile>();
     public DbSet<OneBase.Domain.Crm.CrmActivity> CrmActivities => Set<OneBase.Domain.Crm.CrmActivity>();
     public DbSet<OneBase.Domain.Crm.CrmSale> CrmSales => Set<OneBase.Domain.Crm.CrmSale>();
     public DbSet<OneBase.Domain.Crm.CrmReceipt> CrmReceipts => Set<OneBase.Domain.Crm.CrmReceipt>();
@@ -348,6 +349,7 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
         AnalytikModel.Configure(b);
         OneCModel.Configure(b);
         CrmModel.Configure(b);
+        CrmDealFileModel.Configure(b);
         FinancePlanModel.Configure(b);
         FinanceAgentModel.Configure(b);
         CashFlowModel.Configure(b);

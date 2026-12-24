@@ -78,6 +78,8 @@ export type PlannedRow = {
   paidOn: string | null;
   overdue: boolean;
   seriesId: string | null;
+  /** Поставка ВЭД, к оплатам поставщику которой привязан платёж. */
+  shipment?: Ref | null;
 };
 export type PlannedPage = { items: PlannedRow[]; total: number; page: number; pageSize: number; openIn: Money[]; openOut: Money[] };
 

@@ -385,7 +385,13 @@ export function PaymentsView({ data, options }: { data: PlannedPage; options: Pl
                     )}
                   </td>
                   <td className={td}>{t(paymentCategoryLabels[r.category])}{r.seriesId && <span className="ml-1 text-xs text-ink-3">{t("· ежемесячно")}</span>}</td>
-                  <td className={td}>{r.counterparty ?? "—"}{r.note && <div className="text-xs text-ink-3">{r.note}</div>}</td>
+                  <td className={td}>
+                    {r.counterparty ?? "—"}
+                    {r.note && <div className="text-xs text-ink-3">{r.note}</div>}
+                    {r.shipment && (
+                      <Link href={`/crm/shipments/${r.shipment.id}`} className="block text-xs text-accent hover:underline">{t("Поставка «{name}»", { name: r.shipment.name })}</Link>
+                    )}
+                  </td>
                   <td className={td}>{r.documentNumber ?? "—"}</td>
                   <td className={`${num} ${r.flow === "In" ? "text-ok" : ""}`}>{r.flow === "Out" ? "−" : "+"}{money(r.amount, r.currency)}</td>
                   <td className={td}>

@@ -39,7 +39,8 @@ export type ShipmentRow = {
   canEdit: boolean;
 };
 export type ShipmentTotals = { ordered: number; transit: number; customs: number; cleared: number; late: number; deliveredThisMonth: number };
-export type ShipmentPage = { items: ShipmentRow[]; total: number; page: number; pageSize: number; totals: ShipmentTotals };
+/** seesCost — право «CRM: себестоимость, маржа и закупка»: без него инвойса и затрат в строках нет. */
+export type ShipmentPage = { items: ShipmentRow[]; total: number; page: number; pageSize: number; totals: ShipmentTotals; seesCost?: boolean };
 export type ShipmentCost = { id: string; kind: ShipmentCostKind; amount: number; currency: string; amountUzs: number | null; date: string | null; note: string | null };
 export type ShipmentCard = {
   shipment: ShipmentRow;
@@ -52,6 +53,8 @@ export type ShipmentCard = {
   marginUzs: number | null;
   missingRates: string[];
   otherShipments: Ref[];
+  /** Право «CRM: себестоимость, маржа и закупка»: без него инвойса, затрат, себестоимости и маржи нет. */
+  seesCost?: boolean;
 };
 
 export type LotRow = {

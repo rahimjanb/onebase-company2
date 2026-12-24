@@ -67,6 +67,11 @@ const dict: Dict = {
   "Себестоимость, маржа, наценка и прибыль в КП, закупочные цены в подсказках. Без галочки — только цены клиенту, цена не ниже цены с маржой КП.": "TTda tannarx, marja, ustama va foyda, maslahatlarda xarid narxlari. Belgisiz — faqat mijoz uchun narxlar, narx TT marjasi bilan narxdan past emas.",
   "Что сотрудник видит в коммерческих предложениях сверх цен клиенту.": "Xodim tijorat takliflarida mijoz narxlaridan tashqari nimani ko'radi.",
   "CRM: себестоимость и маржа в КП": "CRM: TTda tannarx va marja",
+  // Право crm.cost — теперь и закупочные суммы поставок ВЭД
+  "Себестоимость, маржа и закупка": "Tannarx, marja va xarid",
+  "Себестоимость, маржа, наценка и прибыль в КП, закупочные цены в подсказках; в ВЭД — инвойс завода, затраты, маржа поставки и оплаты поставщику. Без галочки — только цены клиенту, цена не ниже цены с маржой КП.": "TTda tannarx, marja, ustama va foyda, maslahatlarda xarid narxlari; TIFda — zavod invoysi, xarajatlar, yetkazib berish marjasi va yetkazib beruvchiga to'lovlar. Belgisiz — faqat mijoz uchun narxlar, narx TT marjasi bilan narxdan past emas.",
+  "CRM: себестоимость, маржа и закупка": "CRM: tannarx, marja va xarid",
+  "Что сотрудник видит в КП и поставках ВЭД сверх цен клиенту.": "Xodim TT va TIF yetkazib berishlarida mijoz narxlaridan tashqari nimani ko'radi.",
 };
 
 export default dict;

@@ -8,6 +8,8 @@ namespace OneBase.Application.Crm;
 /// ВЭД и партии: поставки оборудования по сделкам (даты завода, прибытия, растаможки, доставки; затраты; полная себестоимость и маржа сделки)
 /// и партии сырья (фуры, логистика, остаток в кг, себестоимость кг; продажа — отгрузка в журнал продаж, долги покупателей — по журналу).
 /// Смотреть — crm.use; менять поставку — менеджер сделки или руководитель продаж; партию — её ответственный или руководитель продаж.
+/// Закупочные суммы поставки — инвойс завода, затраты, себестоимость и маржа — только с правом «CRM: себестоимость, маржа и закупка» (seesCost: его
+/// передаёт API; внутренние вызовы без него видят всё): без права их нет в ответе, затраты не меняются, а правка поставки не трогает инвойс.
 /// </summary>
 public sealed partial class CrmService
 {
@@ -61,7 +63,7 @@ public sealed partial class CrmService
     private static decimal? Uzs(decimal amount, string currency, IReadOnlyDictionary<string, decimal> rates, decimal? own = null) =>
         currency == "UZS" ? amount : own is { } r ? Math.Round(amount * r, 2) : rates.TryGetValue(currency, out var rate) ? Math.Round(amount * rate, 2) : null;
 
-    private ShipmentRow ShipmentRowOf(CrmContext ctx, ShipmentData d, IReadOnlyDictionary<string, decimal> rates)
+    private ShipmentRow ShipmentRowOf(CrmContext ctx, ShipmentData d, IReadOnlyDictionary<string, decimal> rates, bool seesCost = true)
     {
         var s = d.S;
         var today = Today;
@@ -73,12 +75,13 @@ public sealed partial class CrmService
         var transitEnd = s.ArrivedOn ?? (stage == "transit" ? today : (DateOnly?)null);
         int? transit = s.ShippedOn is { } shipped && transitEnd is { } end ? end.DayNumber - shipped.DayNumber : null;
         return new ShipmentRow(s.Id, new CrmRef(s.DealId, d.DealTitle), new CrmRef(d.ClientId, d.ClientName), Ref(d.ManufacturerId, d.ManufacturerName), Ref(d.ManagerId, d.ManagerName),
-            s.Title, stage, late, late ? today.DayNumber - next!.Value.DayNumber : null, next, s.InvoiceNumber, s.InvoiceAmount, s.InvoiceCurrency, s.Incoterms, s.Carrier,
-            s.TrackingNumber, s.CustomsDeclaration, s.OrderedOn, s.ShipPlanned, s.ShippedOn, s.ArrivalPlanned, s.ArrivedOn, s.ClearedOn, s.DeliveryPlanned, s.DeliveredOn,
-            s.Cancelled, costs, uzs.All(x => x is not null) ? uzs.Sum() : null, transit, s.Notes, CanEdit(ctx, d.ManagerId));
+            s.Title, stage, late, late ? today.DayNumber - next!.Value.DayNumber : null, next, s.InvoiceNumber, seesCost ? s.InvoiceAmount : null, s.InvoiceCurrency,
+            s.Incoterms, s.Carrier, s.TrackingNumber, s.CustomsDeclaration, s.OrderedOn, s.ShipPlanned, s.ShippedOn, s.ArrivalPlanned, s.ArrivedOn, s.ClearedOn,
+            s.DeliveryPlanned, s.DeliveredOn, s.Cancelled, seesCost ? costs : [], seesCost && uzs.All(x => x is not null) ? uzs.Sum() : null, transit, s.Notes,
+            CanEdit(ctx, d.ManagerId));
     }
 
-    public async Task<ShipmentPage> SearchShipmentsAsync(CrmContext ctx, ShipmentSearch search, CancellationToken ct)
+    public async Task<ShipmentPage> SearchShipmentsAsync(CrmContext ctx, ShipmentSearch search, CancellationToken ct, bool seesCost = true)
     {
         var q = ShipmentQuery();
         if (search.DealId is { } deal)
@@ -101,7 +104,7 @@ public sealed partial class CrmService
         }
 
         var rates = await RatesAsync(ct);
-        var all = (await q.ToListAsync(ct)).Select(d => ShipmentRowOf(ctx, d, rates)).ToList();
+        var all = (await q.ToListAsync(ct)).Select(d => ShipmentRowOf(ctx, d, rates, seesCost)).ToList();
         var month = new DateOnly(Today.Year, Today.Month, 1);
         var totals = new ShipmentTotals(all.Count(r => r.Stage == "ordered"), all.Count(r => r.Stage == "transit"), all.Count(r => r.Stage == "customs"),
             all.Count(r => r.Stage == "cleared"), all.Count(r => r.Late), all.Count(r => r.DeliveredOn >= month));
@@ -122,14 +125,14 @@ public sealed partial class CrmService
             .ThenByDescending(r => r.DeliveredOn).ThenBy(r => r.Deal.Name).ToList();
         var pageSize = Math.Clamp(search.PageSize, 5, 200);
         var page = Math.Max(search.Page, 1);
-        return new ShipmentPage(list.Skip((page - 1) * pageSize).Take(pageSize).ToList(), list.Count, page, pageSize, totals);
+        return new ShipmentPage(list.Skip((page - 1) * pageSize).Take(pageSize).ToList(), list.Count, page, pageSize, totals, seesCost);
     }
 
-    public async Task<ShipmentCard> GetShipmentAsync(CrmContext ctx, Guid id, CancellationToken ct)
+    public async Task<ShipmentCard> GetShipmentAsync(CrmContext ctx, Guid id, CancellationToken ct, bool seesCost = true)
     {
         var data = await ShipmentQuery().FirstOrDefaultAsync(x => x.S.Id == id, ct) ?? throw new FieldNotFoundException("Поставка не найдена.");
         var rates = await RatesAsync(ct);
-        var row = ShipmentRowOf(ctx, data, rates);
+        var row = ShipmentRowOf(ctx, data, rates, seesCost);
         var missing = new SortedSet<string>();
         decimal? ToUzs(decimal amount, string currency, decimal? own = null)
         {
@@ -152,28 +155,34 @@ public sealed partial class CrmService
         var landed = invoiceUzs is { } i && costsUzs is { } c ? i + c : (decimal?)null;
         var others = await db.CrmShipments.AsNoTracking().Where(s => s.DealId == data.S.DealId && s.Id != id).OrderBy(s => s.CreatedAt)
             .Select(s => new CrmRef(s.Id, s.Title)).ToListAsync(ct);
+        if (!seesCost)
+        {
+            return new ShipmentCard(row, [], new CrmMoney(data.DealCurrency, data.DealAmount), dealUzs, null, null, null, null,
+                data.DealCurrency == "UZS" || data.DealRate is not null || rates.ContainsKey(data.DealCurrency) ? [] : [data.DealCurrency], others, false);
+        }
+
         return new ShipmentCard(row, costs, new CrmMoney(data.DealCurrency, data.DealAmount), dealUzs, invoiceUzs, costsUzs, landed,
             dealUzs is { } deal && landed is { } l ? deal - l : null, missing.ToList(), others);
     }
 
-    public async Task<Guid> CreateShipmentAsync(CrmContext ctx, ShipmentInput input, CancellationToken ct)
+    public async Task<Guid> CreateShipmentAsync(CrmContext ctx, ShipmentInput input, CancellationToken ct, bool seesCost = true)
     {
         var dealId = input.DealId ?? throw new FieldValidationException("Выберите сделку.");
         var deal = await db.CrmDeals.AsNoTracking().FirstOrDefaultAsync(d => d.Id == dealId, ct) ?? throw new FieldValidationException("Сделка не найдена.");
         RequireEdit(ctx, deal.ManagerId, "Сделку");
         var shipment = new CrmShipment { DealId = dealId, Title = "", CreatedById = ctx.UserId, InvoiceCurrency = deal.Currency };
-        ApplyShipment(shipment, input, true);
+        ApplyShipment(shipment, input, true, seesCost);
         db.CrmShipments.Add(shipment);
         Audit(ctx, "crm.shipment.create", "crm.deal", dealId, new { Shipment = shipment.Id, shipment.Title });
         await db.SaveChangesAsync(ct);
         return shipment.Id;
     }
 
-    public async Task UpdateShipmentAsync(CrmContext ctx, Guid id, ShipmentInput input, CancellationToken ct)
+    public async Task UpdateShipmentAsync(CrmContext ctx, Guid id, ShipmentInput input, CancellationToken ct, bool seesCost = true)
     {
         var shipment = await db.CrmShipments.Include(s => s.Deal).FirstOrDefaultAsync(s => s.Id == id, ct) ?? throw new FieldNotFoundException("Поставка не найдена.");
         RequireEdit(ctx, shipment.Deal!.ManagerId, "Сделку");
-        ApplyShipment(shipment, input, false);
+        ApplyShipment(shipment, input, false, seesCost);
         shipment.UpdatedAt = clock.GetUtcNow();
         Audit(ctx, "crm.shipment.update", "crm.deal", shipment.DealId,
             new { Shipment = shipment.Id, Stage = ShipmentStage(shipment.Cancelled, shipment.ShippedOn, shipment.ArrivedOn, shipment.ClearedOn, shipment.DeliveredOn) });
@@ -189,7 +198,7 @@ public sealed partial class CrmService
         await db.SaveChangesAsync(ct);
     }
 
-    private void ApplyShipment(CrmShipment s, ShipmentInput input, bool creating)
+    private void ApplyShipment(CrmShipment s, ShipmentInput input, bool creating, bool seesCost)
     {
         var today = Today;
         DateOnly? Check(DateOnly? date, string what, bool actual)
@@ -222,15 +231,19 @@ public sealed partial class CrmService
 
         s.Title = Required(input.Title, 300, "Что везём");
         s.InvoiceNumber = Text(input.InvoiceNumber, 100, "Номер инвойса");
-        if (input.InvoiceAmount is < 0 or >= MaxValue)
+        // Без права на себестоимость сумму инвойса не видно в форме — её и не меняют (пустое поле не стирает сумму).
+        if (seesCost)
         {
-            throw new FieldValidationException("Сумма инвойса указана неверно.");
-        }
+            if (input.InvoiceAmount is < 0 or >= MaxValue)
+            {
+                throw new FieldValidationException("Сумма инвойса указана неверно.");
+            }
 
-        s.InvoiceAmount = input.InvoiceAmount is { } amount ? Math.Round(amount, 2) : null;
-        if (input.InvoiceCurrency is not null)
-        {
-            s.InvoiceCurrency = PlanCurrency(input.InvoiceCurrency);
+            s.InvoiceAmount = input.InvoiceAmount is { } amount ? Math.Round(amount, 2) : null;
+            if (input.InvoiceCurrency is not null)
+            {
+                s.InvoiceCurrency = PlanCurrency(input.InvoiceCurrency);
+            }
         }
 
         s.Incoterms = Text(input.Incoterms, 16, "Условия поставки")?.ToUpperInvariant();
@@ -263,8 +276,9 @@ public sealed partial class CrmService
         s.Notes = Text(input.Notes, 4000, "Примечание");
     }
 
-    public async Task<Guid> AddShipmentCostAsync(CrmContext ctx, Guid shipmentId, ShipmentCostInput input, CancellationToken ct)
+    public async Task<Guid> AddShipmentCostAsync(CrmContext ctx, Guid shipmentId, ShipmentCostInput input, CancellationToken ct, bool seesCost = true)
     {
+        RequireShipmentCost(seesCost);
         var shipment = await db.CrmShipments.Include(s => s.Deal).FirstOrDefaultAsync(s => s.Id == shipmentId, ct) ?? throw new FieldNotFoundException("Поставка не найдена.");
         RequireEdit(ctx, shipment.Deal!.ManagerId, "Сделку");
         var cost = new CrmShipmentCost { ShipmentId = shipmentId };
@@ -275,8 +289,9 @@ public sealed partial class CrmService
         return cost.Id;
     }
 
-    public async Task UpdateShipmentCostAsync(CrmContext ctx, Guid id, ShipmentCostInput input, CancellationToken ct)
+    public async Task UpdateShipmentCostAsync(CrmContext ctx, Guid id, ShipmentCostInput input, CancellationToken ct, bool seesCost = true)
     {
+        RequireShipmentCost(seesCost);
         var cost = await db.CrmShipmentCosts.Include(c => c.Shipment!.Deal).FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new FieldNotFoundException("Затрата не найдена.");
         RequireEdit(ctx, cost.Shipment!.Deal!.ManagerId, "Сделку");
         ApplyShipmentCost(cost, input);
@@ -285,13 +300,22 @@ public sealed partial class CrmService
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task DeleteShipmentCostAsync(CrmContext ctx, Guid id, CancellationToken ct)
+    public async Task DeleteShipmentCostAsync(CrmContext ctx, Guid id, CancellationToken ct, bool seesCost = true)
     {
+        RequireShipmentCost(seesCost);
         var cost = await db.CrmShipmentCosts.Include(c => c.Shipment!.Deal).FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new FieldNotFoundException("Затрата не найдена.");
         RequireEdit(ctx, cost.Shipment!.Deal!.ManagerId, "Сделку");
         db.CrmShipmentCosts.Remove(cost);
         Audit(ctx, "crm.shipment.cost.delete", "crm.deal", cost.Shipment.DealId, new { Shipment = cost.ShipmentId, Kind = cost.Kind.ToString(), cost.Amount, cost.Currency });
         await db.SaveChangesAsync(ct);
+    }
+
+    private static void RequireShipmentCost(bool seesCost)
+    {
+        if (!seesCost)
+        {
+            throw new FieldForbiddenException("Затраты поставки видны и меняются только с правом «CRM: себестоимость, маржа и закупка».");
+        }
     }
 
     private void ApplyShipmentCost(CrmShipmentCost cost, ShipmentCostInput input)

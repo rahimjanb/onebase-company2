@@ -255,7 +255,9 @@ internal sealed class GetTradeTool(CrmService crm, IUserPermissions permissions)
         object? shipments = null, lots = null;
         if (part != "lots")
         {
-            var page = await Checked(() => crm.SearchShipmentsAsync(ctx, new ShipmentSearch(args.Str("search"), LateOnly: args.Bool("late_only") == true, PageSize: 200), ct));
+            // Инвойс завода и затраты — только с правом «CRM: себестоимость, маржа и закупка», как в карточке поставки.
+            var page = await Checked(() => crm.SearchShipmentsAsync(ctx, new ShipmentSearch(args.Str("search"), LateOnly: args.Bool("late_only") == true, PageSize: 200), ct,
+                granted.Contains(Permissions.CrmCost)));
             shipments = new
             {
                 page.Totals,

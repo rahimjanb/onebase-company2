@@ -403,9 +403,11 @@ public sealed partial class CrmService
 
         // Плановый платёж — его остаток: часть, сверенная с оплатами ДДС, уже деньги факта (одна сумма не считается дважды).
         var planned = await db.FinancePlannedPayments.AsNoTracking().Where(p => p.PaidOn == null && p.MatchedAmount < p.Amount && p.Date <= end).ToListAsync(ct);
+        var plannedShipments = await ShipmentTitlesAsync(planned.Select(p => p.ShipmentId), ct);
         foreach (var p in planned)
         {
-            Add("planned", p.Id, p.Id, p.Date, p.Flow, p.Category.ToString().ToLowerInvariant(), string.Join(" · ", new[] { p.DocumentNumber, p.Note }.Where(x => x != null)),
+            var shipment = p.ShipmentId is { } sid && plannedShipments.TryGetValue(sid, out var title) ? $"Поставка «{title}»" : null;
+            Add("planned", p.Id, p.Id, p.Date, p.Flow, p.Category.ToString().ToLowerInvariant(), string.Join(" · ", new[] { shipment, p.DocumentNumber, p.Note }.Where(x => x != null)),
                 p.Counterparty, p.Amount - p.MatchedAmount, p.Currency);
         }
 
@@ -445,9 +447,10 @@ public sealed partial class CrmService
 
     // ---------- Плановые платежи ----------
 
-    private PlannedRow PlannedRowOf(FinancePlannedPayment p) =>
+    private PlannedRow PlannedRowOf(FinancePlannedPayment p, IReadOnlyDictionary<Guid, string> shipments) =>
         new(p.Id, p.Date, p.Flow.ToString(), p.Category.ToString(), p.Amount, p.Currency, p.Counterparty, p.DocumentNumber, p.Note, p.PaidOn, p.PaidOn is null && p.Date < Today,
-            p.SeriesId, p.PurchaseOrderId, p.CostKind?.ToString(), p.InCost, p.MatchedAmount);
+            p.SeriesId, p.PurchaseOrderId, p.CostKind?.ToString(), p.InCost, p.MatchedAmount,
+            p.ShipmentId is { } sid && shipments.TryGetValue(sid, out var title) ? new CrmRef(sid, title) : null);
 
     public async Task<PlannedPage> SearchPlannedAsync(PlannedSearch s, CancellationToken ct)
     {
@@ -481,7 +484,8 @@ public sealed partial class CrmService
         var page = Math.Max(s.Page, 1);
         var rows = await q.OrderBy(p => p.PaidOn != null).ThenBy(p => p.Date).ThenBy(p => p.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         List<CrmMoney> Money(FinanceFlow f) => open.Where(x => x.Flow == f).OrderBy(x => x.Currency).Select(x => new CrmMoney(x.Currency, x.Amount)).ToList();
-        return new PlannedPage(rows.Select(PlannedRowOf).ToList(), total, page, pageSize, Money(FinanceFlow.In), Money(FinanceFlow.Out));
+        var shipments = await ShipmentTitlesAsync(rows.Select(p => p.ShipmentId), ct);
+        return new PlannedPage(rows.Select(p => PlannedRowOf(p, shipments)).ToList(), total, page, pageSize, Money(FinanceFlow.In), Money(FinanceFlow.Out));
     }
 
     public async Task<Guid> CreatePlannedAsync(PlanContext ctx, PlannedInput input, CancellationToken ct)
@@ -588,6 +592,10 @@ public sealed partial class CrmService
 
             await OrderMoneyEventAsync(ctx, payment, "удалена", ct);
         }
+        else
+        {
+            await ShipmentMoneyEventAsync(ctx, payment, "удалена", ct);
+        }
 
         var remove = new List<FinancePlannedPayment> { payment };
         if (series && payment.SeriesId is { } seriesId)
@@ -604,6 +612,7 @@ public sealed partial class CrmService
     /// <summary>Платёж по заказу поставщику изменён в календаре — запись в историю заказа и сервисных заявок, чьи позиции в заказе.</summary>
     private async Task OrderMoneyEventAsync(PlanContext ctx, FinancePlannedPayment payment, string what, CancellationToken ct)
     {
+        await ShipmentMoneyEventAsync(ctx, payment, what, ct);
         if (payment.PurchaseOrderId is not { } orderId)
         {
             return;
