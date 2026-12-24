@@ -12,6 +12,7 @@ import {
   momentLabel,
   money,
   monthLabel,
+  schemeLabels,
   stageLabels,
   stageOrder,
   type ActivityRow,
@@ -277,9 +278,13 @@ export function DealCardView({ deal, form }: { deal: DealCard; form: FormData })
         </ol>
       </nav>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Комиссия продавца — только у прямого договора (клиент покупает у завода, завод платит нам); через нас — три плитки. */}
+      <div className={`grid gap-3 sm:grid-cols-2 ${deal.scheme === "Direct" ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         <Tile label="Сумма" value={money(deal.amount, deal.currency)} note={t("вероятность {p} %", { p: deal.probability })} />
-        <Tile label="Комиссия производителя" value={deal.commission != null ? money(deal.commission, deal.currency) : "—"} note={deal.commissionPercent != null ? `${deal.commissionPercent} %` : undefined} />
+        {deal.scheme === "Direct" && (
+          <Tile label="Комиссия продавца" value={deal.commission != null ? money(deal.commission, deal.currency) : "—"}
+            note={deal.commissionPercent != null ? `${String(deal.commissionPercent).replace(".", ",")} % · ${t("платит завод")}` : t("платит завод")} />
+        )}
         <Tile label="Оплачено" value={money(deal.paid, deal.currency)} note={t("осталось {v}", { v: money(Math.max(left, 0), deal.currency) })} />
         <Tile label="По графику" value={money(deal.scheduled, deal.currency)}
           note={deal.scheduled !== deal.amount && deal.payments.length > 0 ? t("не совпадает с суммой сделки") : undefined} warn={deal.scheduled !== deal.amount && deal.payments.length > 0} />
@@ -291,6 +296,7 @@ export function DealCardView({ deal, form }: { deal: DealCard; form: FormData })
             <Info label="Этап"><StageBadge stage={deal.stage} /></Info>
             <Info label="Направление">{deal.direction?.name}</Info>
             <Info label="Производитель">{deal.manufacturer?.name}</Info>
+            <Info label="Тип договора">{t(schemeLabels[deal.scheme])}</Info>
             <Info label="Менеджер">{deal.manager?.name}</Info>
             <Info label="Ожидаемое закрытие">{dateLabel(deal.expectedCloseDate)}</Info>
             <Info label="Договор">{[deal.contractDate && dateLabel(deal.contractDate), deal.contractNumber && `№ ${deal.contractNumber}`].filter(Boolean).join(" · ") || "—"}</Info>

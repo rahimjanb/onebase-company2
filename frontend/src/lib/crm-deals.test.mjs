@@ -71,7 +71,7 @@ test("отборы в запрос: пустые не передаются, эт
 
 test("правка менеджера не стирает остальные поля сделки", () => {
   const card = {
-    id: "d", title: "RVF 760", client: { id: "c", name: "Ixlos" }, stage: "Negotiation", probability: 40, amount: 110000, currency: "EUR",
+    id: "d", title: "RVF 760", client: { id: "c", name: "Ixlos" }, stage: "Negotiation", probability: 40, amount: 110000, currency: "EUR", scheme: "Direct",
     commissionPercent: 5, commission: 5500, exchangeRate: null, direction: { id: "dir", name: "Оборудование" }, manufacturer: null, manager: { id: "m1", name: "A" },
     expectedCloseDate: "2026-12-30", contractDate: null, contractNumber: "Д-1", prepaymentDate: null, shipmentDate: null, installationDate: null,
     revenueMonth: "2026-12-01", lossReason: null, lossComment: null, notes: "заметка",
@@ -80,6 +80,8 @@ test("правка менеджера не стирает остальные п�
   assert.equal(body.managerId, "m2");
   assert.deepEqual([body.title, body.amount, body.probability, body.directionId, body.contractNumber, body.revenueMonth, body.notes],
     ["RVF 760", 110000, 40, "dir", "Д-1", "2026-12-01", "заметка"]);
+  // Тип договора и комиссия продавца сохраняются как были.
+  assert.deepEqual([body.scheme, body.commissionPercent], ["Direct", 5]);
   assert.equal(dealInput(card).managerId, "m1");
   assert.equal(dealInput(card, { managerId: null }).managerId, null);
 });

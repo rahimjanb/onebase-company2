@@ -96,6 +96,7 @@ internal static class CrmModel
             e.Property(x => x.Stage).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.Amount).HasPrecision(18, 2);
             e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.Scheme).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.CommissionPercent).HasPrecision(5, 2);
             e.Property(x => x.ExchangeRate).HasPrecision(18, 4);
             e.Property(x => x.ContractNumber).HasMaxLength(100);

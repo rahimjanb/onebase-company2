@@ -4033,6 +4033,11 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("RevenueMonth")
                         .HasColumnType("date");
 
+                    b.Property<string>("Scheme")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<DateOnly?>("ShipmentDate")
                         .HasColumnType("date");
 

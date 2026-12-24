@@ -1,6 +1,7 @@
 using System.Text.Json;
 using OneBase.Application.Abstractions;
 using OneBase.Application.Reports;
+using OneBase.Domain.Crm;
 
 namespace OneBase.Application.Crm;
 
@@ -44,7 +45,8 @@ public static class CrmDealsExport
                 new AiReportColumn(L("Вероятность", "Ehtimollik"), ReportFormats.Percent, Sum: false),
                 new AiReportColumn(L("Сумма", "Summa"), ReportFormats.Number, Sum: false),
                 new AiReportColumn(L("Валюта", "Valyuta"), ReportFormats.Text),
-                new AiReportColumn(L("Комиссия", "Komissiya"), ReportFormats.Number, Sum: false),
+                new AiReportColumn(L("Тип договора", "Shartnoma turi"), ReportFormats.Text),
+                new AiReportColumn(L("Комиссия продавца", "Sotuvchi komissiyasi"), ReportFormats.Number, Sum: false),
                 new AiReportColumn(L("Направление", "Yo'nalish"), ReportFormats.Text),
                 new AiReportColumn(L("Производитель", "Ishlab chiqaruvchi"), ReportFormats.Text),
                 new AiReportColumn(L("Менеджер", "Menejer"), ReportFormats.Text),
@@ -63,6 +65,7 @@ public static class CrmDealsExport
                 // Сумма не указана — пустая ячейка, а не «0».
                 Json(d.Amount != 0 ? d.Amount : null),
                 Json(d.Currency),
+                Json(d.Scheme == nameof(CrmDealScheme.Direct) ? L("Прямой", "To'g'ridan-to'g'ri") : L("Через нас", "Biz orqali")),
                 Json(d.Commission),
                 Json(d.Direction?.Name),
                 Json(d.Manufacturer?.Name),

@@ -87,9 +87,10 @@ public class CrmDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         new(name, null, inn, null, null, null, null, manager, phone, null, null, null, null, null, null, directions);
 
     private static CrmDealInput Deal(Guid client, string title, decimal amount, string currency = "EUR", string? stage = null, Guid? manager = null,
-        decimal? commission = null, DateOnly? revenueMonth = null, Guid? lossReason = null, string? lossComment = null, int? probability = null) =>
+        decimal? commission = null, DateOnly? revenueMonth = null, Guid? lossReason = null, string? lossComment = null, int? probability = null,
+        string? scheme = null) =>
         new(client, title, null, null, stage, probability, amount, currency, commission, null, manager, null, null, null, null, null, null, revenueMonth, lossReason,
-            lossComment, null);
+            lossComment, null, scheme);
 
     [PostgresFact]
     public async Task Clients_are_unique_managers_edit_their_own_and_the_head_edits_all()
@@ -203,6 +204,45 @@ public class CrmDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
         await Assert.ThrowsAsync<FieldForbiddenException>(() => crm.DeleteDealAsync(Anna(p), id, default));
         Assert.Single((await crm.SearchDealsAsync(Boris(p), new CrmDealSearch(Stage: "won", ClientId: client), default)).Items);
         Assert.Empty((await crm.SearchDealsAsync(Boris(p), new CrmDealSearch(Stage: "open", ClientId: client), default)).Items);
+    }
+
+    [PostgresFact]
+    public async Task Direct_contract_keeps_the_seller_commission_and_through_us_has_none()
+    {
+        var p = await SeedAsync();
+        using var scope = fixture.Services.CreateScope();
+        var crm = scope.ServiceProvider.GetRequiredService<CrmService>();
+        var s = Guid.NewGuid().ToString("N")[..6];
+        var client = await crm.CreateClientAsync(Anna(p), Client($"Мясокомбинат {s}"), default);
+
+        // Прямой договор: клиент платит заводу, завод — нам комиссию продавца.
+        var direct = await crm.CreateDealAsync(Anna(p), Deal(client, "Куттер напрямую", 48_936, commission: 7.5m, scheme: "Direct"), default);
+        var card = await crm.GetDealAsync(Anna(p), direct, default);
+        Assert.Equal(("Direct", 7.5m, 3_670.2m), (card.Scheme, card.CommissionPercent!.Value, card.Commission!.Value));
+
+        // Через нас комиссии продавца нет: процент не сохраняется, даже если пришёл.
+        await crm.UpdateDealAsync(Anna(p), direct, Deal(client, "Куттер через нас", 48_936, manager: p.Anna.Id, commission: 7.5m, scheme: "ThroughUs"), default);
+        card = await crm.GetDealAsync(Anna(p), direct, default);
+        Assert.Equal(("ThroughUs", (decimal?)null, (decimal?)null), (card.Scheme, card.CommissionPercent, card.Commission));
+
+        // Тип не передан: новая сделка — через нас; с комиссией (прежние клиенты API) — прямой; правка без типа его не меняет.
+        var plain = await crm.CreateDealAsync(Anna(p), Deal(client, "Клипсатор", 10_000), default);
+        Assert.Equal("ThroughUs", (await crm.GetDealAsync(Anna(p), plain, default)).Scheme);
+        var legacy = await crm.CreateDealAsync(Anna(p), Deal(client, "Шприц", 20_000, commission: 5), default);
+        card = await crm.GetDealAsync(Anna(p), legacy, default);
+        Assert.Equal(("Direct", 1_000m), (card.Scheme, card.Commission!.Value));
+        await crm.UpdateDealAsync(Anna(p), legacy, Deal(client, "Шприц", 20_000, manager: p.Anna.Id), default);
+        card = await crm.GetDealAsync(Anna(p), legacy, default);
+        Assert.Equal(("Direct", (decimal?)null), (card.Scheme, card.CommissionPercent));
+
+        await Assert.ThrowsAsync<FieldValidationException>(() => crm.CreateDealAsync(Anna(p), Deal(client, "Агент", 1, scheme: "Agent"), default));
+        await Assert.ThrowsAsync<FieldValidationException>(() => crm.CreateDealAsync(Anna(p), Deal(client, "Много", 1, commission: 101, scheme: "Direct"), default));
+        // Через нас неверный процент не мешает: он не сохраняется.
+        await crm.CreateDealAsync(Anna(p), Deal(client, "Через нас", 1, commission: 101, scheme: "ThroughUs"), default);
+
+        var rows = (await crm.SearchDealsAsync(Anna(p), new CrmDealSearch(ClientId: client), default)).Items;
+        Assert.Equal(("Direct", "ThroughUs"), (rows.Single(r => r.Id == legacy).Scheme, rows.Single(r => r.Id == direct).Scheme));
+        Assert.Null(rows.Single(r => r.Id == direct).Commission);
     }
 
     [PostgresFact]

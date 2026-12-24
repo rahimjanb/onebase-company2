@@ -112,7 +112,7 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
             ("probability", "Вероятность", ["вероятность", "шанс"]),
             ("amount", "Сумма", ["сумма", "сумма сделки", "стоимость", "цена", "бюджет", "сумма eur", "сумма usd", "сумма евро", "сумма контракта"]),
             ("currency", "Валюта", ["валюта", "currency"]),
-            ("commission", "Комиссия %", ["комиссия", "комиссия производителя", "процент комиссии", "агентские"]),
+            ("commission", "Комиссия %", ["комиссия", "комиссия продавца", "комиссия производителя", "процент комиссии", "агентские"]),
             ("rate", "Курс", ["курс", "курс валюты"]),
             ("manager", "Менеджер", Managers),
             ("expected", "Ожидаемое закрытие", ["ожидаемая дата", "ожидаемое закрытие", "дата закрытия", "план дата", "плановая дата", "срок"]),
@@ -1123,6 +1123,8 @@ public sealed class CrmImportService(IAppDbContext db, IReportReader reader, Tim
                     ? ParseCurrency(currencyText) ?? (CrmService.Currencies.Contains(currencyText.Trim().ToUpperInvariant()) ? currencyText.Trim().ToUpperInvariant() : null)
                     : null) ?? ParseCurrency(cell("amount")) ?? headerCurrency ?? "EUR";
                 deal.CommissionPercent = ParsePercent(cell("commission")) is { } commission && commission is >= 0 and <= 100 ? Math.Round(commission, 2) : null;
+                // Комиссию платит завод только по прямому договору: есть комиссия — договор прямой.
+                deal.Scheme = deal.CommissionPercent is null ? CrmDealScheme.ThroughUs : CrmDealScheme.Direct;
                 deal.ExchangeRate = ParseNumber(cell("rate")) is { } rate && rate > 0 ? Math.Round(rate, 4) : null;
                 deal.ExpectedCloseDate = Date(sheet, line, cell("expected"), "ожидаемая дата");
                 deal.ContractDate = Date(sheet, line, cell("contractDate"), "дата договора");

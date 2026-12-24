@@ -152,7 +152,7 @@ public sealed partial class CrmService
     {
         var rows = await q.AsNoTracking().Select(d => new
         {
-            d.Id, d.Title, d.Stage, d.Probability, d.Amount, d.Currency, d.CommissionPercent, d.ExpectedCloseDate, d.ContractDate, d.RevenueMonth, d.UpdatedAt,
+            d.Id, d.Title, d.Stage, d.Probability, d.Amount, d.Currency, d.Scheme, d.CommissionPercent, d.ExpectedCloseDate, d.ContractDate, d.RevenueMonth, d.UpdatedAt,
             Client = new CrmRef(d.ClientId, d.Client!.Name),
             Direction = d.Direction == null ? null : new CrmRef(d.Direction.Id, d.Direction.Name),
             Manufacturer = d.Manufacturer == null ? null : new CrmRef(d.Manufacturer.Id, d.Manufacturer.Name),
@@ -161,12 +161,15 @@ public sealed partial class CrmService
                 .OrderBy(a => a.NextStepDue).Select(a => new { a.NextStep, a.NextStepDue }).FirstOrDefault(),
         }).ToListAsync(ct);
         var today = Today;
-        return rows.Select(r => new CrmDealRow(r.Id, r.Title, r.Client, r.Stage.ToString(), r.Probability, r.Amount, r.Currency, Commission(r.Amount, r.CommissionPercent),
+        return rows.Select(r => new CrmDealRow(r.Id, r.Title, r.Client, r.Stage.ToString(), r.Probability, r.Amount, r.Currency, r.Scheme.ToString(),
+            Commission(r.Scheme, r.Amount, r.CommissionPercent),
             r.Direction, r.Manufacturer, r.Manager, r.ExpectedCloseDate, r.ContractDate, r.RevenueMonth, r.Step?.NextStep, r.Step?.NextStepDue,
             r.Step?.NextStepDue < today, r.UpdatedAt)).ToList();
     }
 
-    private static decimal? Commission(decimal amount, decimal? percent) => percent is { } p ? Math.Round(amount * p / 100m, 2) : null;
+    /// <summary>Комиссия продавца в валюте сделки — только по прямому договору.</summary>
+    private static decimal? Commission(CrmDealScheme scheme, decimal amount, decimal? percent) =>
+        scheme == CrmDealScheme.Direct && percent is { } p ? Math.Round(amount * p / 100m, 2) : null;
 
     public async Task<CrmDealCard> GetDealAsync(CrmContext ctx, Guid id, CancellationToken ct)
     {
@@ -179,8 +182,8 @@ public sealed partial class CrmService
             .Select(p => new CrmPaymentRow(p.Id, p.DueDate, p.Amount, p.PaidOn, p.PaidAmount, p.Note, p.PaidOn is null && p.DueDate < today)).ToList();
         var activities = await ActivityRowsAsync(ctx, db.CrmActivities.Where(a => a.DealId == id).OrderByDescending(a => a.Date).ThenByDescending(a => a.CreatedAt), ct);
         var equipment = await EquipmentRowsAsync(db.CrmEquipment.Where(e => e.DealId == id).OrderBy(e => e.Model), ct);
-        return new CrmDealCard(d.Id, d.Title, new CrmRef(d.ClientId, d.Client!.Name), d.Stage.ToString(), d.Probability, d.Amount, d.Currency, d.CommissionPercent,
-            Commission(d.Amount, d.CommissionPercent), d.ExchangeRate, Ref(d.DirectionId, d.Direction?.Name), Ref(d.ManufacturerId, d.Manufacturer?.Name),
+        return new CrmDealCard(d.Id, d.Title, new CrmRef(d.ClientId, d.Client!.Name), d.Stage.ToString(), d.Probability, d.Amount, d.Currency, d.Scheme.ToString(),
+            d.CommissionPercent, Commission(d.Scheme, d.Amount, d.CommissionPercent), d.ExchangeRate, Ref(d.DirectionId, d.Direction?.Name), Ref(d.ManufacturerId, d.Manufacturer?.Name),
             Ref(d.ManagerId, d.Manager?.FullName), d.ExpectedCloseDate, d.ContractDate, d.ContractNumber, d.PrepaymentDate, d.ShipmentDate, d.InstallationDate,
             d.RevenueMonth, Ref(d.LossReasonId, d.LossReason?.Name), d.LossComment, d.Notes, d.ClosedOn, d.CreatedAt, CanEdit(ctx, d.ManagerId),
             d.Payments.Sum(p => p.Amount), d.Payments.Sum(p => p.PaidAmount ?? (p.PaidOn is null ? 0 : p.Amount)), payments, activities, equipment);
@@ -242,7 +245,11 @@ public sealed partial class CrmService
             throw new FieldValidationException($"Валюта — одна из: {string.Join(", ", Currencies)}.");
         }
 
-        if (input.CommissionPercent is < 0 or > 100)
+        // Тип договора не передан (старые клиенты API) — прежний; но комиссия бывает только у прямого договора.
+        var scheme = Parse<CrmDealScheme>(input.Scheme, "Тип договора")
+                     ?? (input.CommissionPercent is not null ? CrmDealScheme.Direct : deal.Scheme);
+        var commission = scheme == CrmDealScheme.Direct ? input.CommissionPercent : null;
+        if (commission is < 0 or > 100)
         {
             throw new FieldValidationException("Комиссия — от 0 до 100 %.");
         }
@@ -264,8 +271,8 @@ public sealed partial class CrmService
         var (contractNumber, lossComment, notes) = (Text(input.ContractNumber, 100, "Номер договора"), Text(input.LossComment, 1000, "Комментарий к проигрышу"),
             Text(input.Notes, 4000, "Примечание"));
 
-        (deal.ClientId, deal.Title, deal.Amount, deal.Currency, deal.CommissionPercent, deal.ExchangeRate) =
-            (clientId, title, amount, currency, input.CommissionPercent, input.ExchangeRate);
+        (deal.ClientId, deal.Title, deal.Amount, deal.Currency, deal.Scheme, deal.CommissionPercent, deal.ExchangeRate) =
+            (clientId, title, amount, currency, scheme, commission, input.ExchangeRate);
         (deal.DirectionId, deal.ManufacturerId, deal.ManagerId, deal.ContractNumber, deal.Notes) = (direction, manufacturer, manager, contractNumber, notes);
         (deal.ExpectedCloseDate, deal.ContractDate, deal.PrepaymentDate, deal.ShipmentDate, deal.InstallationDate) =
             (input.ExpectedCloseDate, input.ContractDate, input.PrepaymentDate, input.ShipmentDate, input.InstallationDate);

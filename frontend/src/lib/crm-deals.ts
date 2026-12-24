@@ -171,6 +171,7 @@ export function dealInput(card: DealCard, patch: Partial<{ managerId: string | n
     probability: card.probability,
     amount: card.amount,
     currency: card.currency,
+    scheme: card.scheme,
     commissionPercent: card.commissionPercent,
     exchangeRate: card.exchangeRate,
     managerId: "managerId" in patch ? (patch.managerId ?? null) : (card.manager?.id ?? null),

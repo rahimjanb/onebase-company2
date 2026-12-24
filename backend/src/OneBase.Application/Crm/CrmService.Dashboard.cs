@@ -8,7 +8,7 @@ public sealed partial class CrmService
 {
     /// <summary>
     /// Сводка CRM за год: клиенты по статусам; воронка открытых сделок (сумма и взвешенная по вероятности — по валютам); выигранные за год
-    /// (месяц выручки — указанный, иначе месяц договора) и комиссия производителей; проигранные и их причины; выручка по месяцам; менеджеры;
+    /// (месяц выручки — указанный, иначе месяц договора) и комиссия продавца по прямым договорам; проигранные и их причины; выручка по месяцам; менеджеры;
     /// мои шаги, гарантии, которые кончаются, платежи клиентов к сроку и дебиторка по журналу продаж.
     /// </summary>
     public async Task<CrmDashboard> DashboardAsync(CrmContext ctx, int? year, CancellationToken ct)
@@ -18,7 +18,7 @@ public sealed partial class CrmService
         var clients = await db.CrmClients.AsNoTracking().Where(c => c.ArchivedAt == null).Select(c => new { c.Status, c.ManagerId }).ToListAsync(ct);
         var deals = await db.CrmDeals.AsNoTracking().Select(d => new
         {
-            d.Id, d.Stage, d.Amount, d.Currency, d.Probability, d.CommissionPercent, d.ManagerId, d.ContractDate, d.RevenueMonth, d.ClosedOn, d.CreatedAt,
+            d.Id, d.Stage, d.Amount, d.Currency, d.Probability, d.Scheme, d.CommissionPercent, d.ManagerId, d.ContractDate, d.RevenueMonth, d.ClosedOn, d.CreatedAt,
             Direction = d.Direction == null ? null : d.Direction.Name,
             LossReason = d.LossReason == null ? null : d.LossReason.Name,
         }).ToListAsync(ct);
@@ -82,7 +82,7 @@ public sealed partial class CrmService
             Sum(open, d => d.Currency, d => d.Amount * d.Probability / 100m),
             won.Count,
             Sum(won, d => d.Currency, d => d.Amount),
-            Sum(won.Where(d => d.CommissionPercent is not null), d => d.Currency, d => d.Amount * d.CommissionPercent!.Value / 100m),
+            Sum(won.Where(d => d.Scheme == CrmDealScheme.Direct && d.CommissionPercent is not null), d => d.Currency, d => d.Amount * d.CommissionPercent!.Value / 100m),
             lost.Count,
             stages,
             revenue,

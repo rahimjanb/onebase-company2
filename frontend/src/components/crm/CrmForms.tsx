@@ -10,6 +10,8 @@ import {
   clientStatusLabels,
   dealHref,
   options,
+  schemeHints,
+  schemeLabels,
   stageLabels,
   stageOrder,
   todayIso,
@@ -20,6 +22,7 @@ import {
   type ClientStatus,
   type Contact,
   type DealCard,
+  type DealScheme,
   type DealStage,
   type EquipmentRow,
   type FormData,
@@ -260,6 +263,7 @@ type DealState = {
   probability: string;
   amount: string;
   currency: string;
+  scheme: DealScheme;
   commissionPercent: string;
   exchangeRate: string;
   managerId: string | null;
@@ -284,6 +288,7 @@ const dealState = (d: DealCard | null, form: FormData, client: Ref | null, stage
   probability: d ? String(d.probability) : "",
   amount: d ? String(d.amount) : "",
   currency: d?.currency ?? form.currencies[0] ?? "EUR",
+  scheme: d?.scheme ?? "ThroughUs",
   commissionPercent: d?.commissionPercent != null ? String(d.commissionPercent) : "",
   exchangeRate: d?.exchangeRate != null ? String(d.exchangeRate) : "",
   managerId: d ? (d.manager?.id ?? null) : defaultManager(form),
@@ -340,7 +345,8 @@ export function DealFormSheet({
       setError(t("Выберите клиента"));
       return;
     }
-    const wrong = notNumber([["Вероятность, %", state.probability], ["Сумма", state.amount], ["Комиссия производителя, %", state.commissionPercent], ["Курс к суму", state.exchangeRate]]);
+    const direct = state.scheme === "Direct";
+    const wrong = notNumber([["Вероятность, %", state.probability], ["Сумма", state.amount], ["Комиссия продавца, %", direct ? state.commissionPercent : ""], ["Курс к суму", state.exchangeRate]]);
     if (wrong) {
       setError(t("«{field}» — не число. Пишите цифрами: 1 200 000 или 1200000,50.", { field: t(wrong) }));
       return;
@@ -354,7 +360,9 @@ export function DealFormSheet({
       probability: numOrNull(state.probability),
       amount: numOrNull(state.amount) ?? 0,
       currency: state.currency,
-      commissionPercent: numOrNull(state.commissionPercent),
+      scheme: state.scheme,
+      // Комиссия продавца — только у прямого договора; через нас её нет.
+      commissionPercent: direct ? numOrNull(state.commissionPercent) : null,
       exchangeRate: numOrNull(state.exchangeRate),
       managerId: state.managerId,
       expectedCloseDate: date(state.expectedCloseDate),
@@ -424,9 +432,20 @@ export function DealFormSheet({
               ))}
             </select>
           </Field>
-          <Field label="Комиссия производителя, %">
-            <input value={state.commissionPercent} onChange={(e) => set({ commissionPercent: e.target.value })} className={input} inputMode="decimal" />
+          <Field label="Тип договора" hint={schemeHints[state.scheme]}>
+            <select value={state.scheme} onChange={(e) => set({ scheme: e.target.value as DealScheme })} className={input}>
+              {(["ThroughUs", "Direct"] as const).map((s) => (
+                <option key={s} value={s}>
+                  {t(schemeLabels[s])}
+                </option>
+              ))}
+            </select>
           </Field>
+          {state.scheme === "Direct" && (
+            <Field label="Комиссия продавца, %" hint="% от суммы сделки.">
+              <input value={state.commissionPercent} onChange={(e) => set({ commissionPercent: e.target.value })} className={input} inputMode="decimal" />
+            </Field>
+          )}
           <Field label="Курс к суму" hint="На дату договора или оплаты.">
             <input value={state.exchangeRate} onChange={(e) => set({ exchangeRate: e.target.value })} className={input} inputMode="decimal" />
           </Field>

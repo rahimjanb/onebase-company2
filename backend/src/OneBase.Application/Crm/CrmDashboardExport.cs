@@ -61,7 +61,7 @@ public static class CrmDashboardExport
         KpiMoney(L("С учётом вероятности", "Ehtimolni hisobga olgan holda"), d.Weighted);
         KpiMoney(L($"Выиграно за {d.Year}", $"{d.Year} yilda yutilgan"), d.Won);
         Kpi(L($"Выигранных сделок за {d.Year}", $"{d.Year} yilda yutilgan bitimlar"), d.WonDeals, L("сделок", "bitim"));
-        KpiMoney(L("Комиссия производителей", "Ishlab chiqaruvchilar komissiyasi"), d.WonCommission);
+        KpiMoney(L("Комиссия по прямым договорам", "To'g'ridan-to'g'ri shartnomalar bo'yicha komissiya"), d.WonCommission);
         Kpi(L($"Проиграно сделок за {d.Year}", $"{d.Year} yilda yutqazilgan bitimlar"), d.LostDeals, L("сделок", "bitim"));
         Kpi(L("Клиентов в базе", "Bazadagi mijozlar"), d.Clients, L("клиентов", "mijoz"));
         Kpi(L("Мои шаги: просрочено", "Mening qadamlarim: muddati o'tgan"), d.OverdueSteps, L("шагов", "qadam"));

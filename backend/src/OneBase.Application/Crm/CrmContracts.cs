@@ -139,6 +139,8 @@ public sealed record CrmDealRow(
     int Probability,
     decimal Amount,
     string Currency,
+    /// <summary>Тип договора: ThroughUs (через нас) или Direct (прямой договор с заводом).</summary>
+    string Scheme,
     decimal? Commission,
     CrmRef? Direction,
     CrmRef? Manufacturer,
@@ -172,7 +174,11 @@ public sealed record CrmDealInput(
     DateOnly? RevenueMonth,
     Guid? LossReasonId,
     string? LossComment,
-    string? Notes);
+    string? Notes,
+    /// <summary>
+    /// Тип договора: ThroughUs или Direct. Не задан — прежний; если при этом указана комиссия — прямой договор. Через нас комиссия не хранится.
+    /// </summary>
+    string? Scheme = null);
 
 public sealed record CrmStageInput(string? Stage, Guid? LossReasonId = null, string? LossComment = null);
 
@@ -188,6 +194,7 @@ public sealed record CrmDealCard(
     int Probability,
     decimal Amount,
     string Currency,
+    string Scheme,
     decimal? CommissionPercent,
     decimal? Commission,
     decimal? ExchangeRate,

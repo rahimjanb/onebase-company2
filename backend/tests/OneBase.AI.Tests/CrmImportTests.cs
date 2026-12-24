@@ -250,6 +250,9 @@ public class CrmImportDbTests(DataManagerDb fixture) : IClassFixture<DataManager
             var line = deals.Single(d => d.Title == $"Линия {s}");
             Assert.Equal((CrmDealStage.Contract, 90, 120000m, "USD", 23m, new DateOnly(2027, 3, 1), anna.Id),
                 (line.Stage, line.Probability, line.Amount, line.Currency, line.CommissionPercent, line.RevenueMonth, line.ManagerId));
+            // Комиссия в таблице — значит, прямой договор с заводом; без комиссии — через нас.
+            Assert.Equal(CrmDealScheme.Direct, line.Scheme);
+            Assert.Equal(CrmDealScheme.ThroughUs, deals.Single(d => d.Title == $"КП {s}").Scheme);
             var lost = deals.Single(d => d.Title == $"Шприц {s}");
             Assert.Equal((CrmDealStage.Lost, "Цена", new DateOnly(2026, 12, 10)), (lost.Stage, lost.LossReason!.Name, lost.ClosedOn));
             Assert.Equal((CrmDealStage.Proposal, 1500.5m), deals.Where(d => d.Title == $"КП {s}").Select(d => (d.Stage, d.Amount)).Single());

@@ -21,6 +21,8 @@ export const defaultManager = (form: Pick<FormData, "managers" | "userId">): str
 
 export type ClientStatus = "Lead" | "Active" | "Sleeping" | "Lost";
 export type DealStage = "Lead" | "Qualification" | "Proposal" | "Negotiation" | "Contract" | "Prepayment" | "Shipment" | "Installation" | "Completed" | "Lost";
+/** Тип договора: через нас (клиент покупает у нас) или прямой (клиент покупает у завода, завод платит нам комиссию продавца). */
+export type DealScheme = "ThroughUs" | "Direct";
 export type ActivityKind = "Call" | "Meeting" | "Visit" | "Email" | "Message" | "Note";
 export type WarrantyState = "none" | "expired" | "expiring" | "active";
 
@@ -88,6 +90,8 @@ export type DealRow = {
   probability: number;
   amount: number;
   currency: string;
+  scheme: DealScheme;
+  /** Комиссия продавца — только у прямого договора. */
   commission: number | null;
   direction: Ref | null;
   manufacturer: Ref | null;
@@ -111,6 +115,8 @@ export type DealCard = {
   probability: number;
   amount: number;
   currency: string;
+  scheme: DealScheme;
+  /** Комиссия продавца, % — только у прямого договора. */
   commissionPercent: number | null;
   commission: number | null;
   exchangeRate: number | null;
@@ -467,6 +473,17 @@ export const stageLabels: Record<DealStage, string> = {
   Installation: "Монтаж и запуск",
   Completed: "Завершена",
   Lost: "Проиграна",
+};
+
+export const schemeLabels: Record<DealScheme, string> = {
+  ThroughUs: "Через нас",
+  Direct: "Прямой договор",
+};
+
+/** Подсказка под выбором типа договора: кто у кого покупает. */
+export const schemeHints: Record<DealScheme, string> = {
+  ThroughUs: "Клиент покупает у нас, мы — у завода.",
+  Direct: "Клиент покупает у завода, завод платит нам комиссию.",
 };
 
 export const stageOrder: DealStage[] = ["Lead", "Qualification", "Proposal", "Negotiation", "Contract", "Prepayment", "Shipment", "Installation", "Completed", "Lost"];

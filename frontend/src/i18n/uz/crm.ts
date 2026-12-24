@@ -177,7 +177,8 @@ const dict: Dict = {
 
   // Карточка сделки
   "вероятность {p} %": "ehtimol {p} %",
-  "Комиссия производителя": "Ishlab chiqaruvchi komissiyasi",
+  "Комиссия продавца": "Sotuvchi komissiyasi",
+  "платит завод": "zavod to'laydi",
   "осталось {v}": "qoldi {v}",
   "не совпадает с суммой сделки": "bitim summasiga mos kelmaydi",
   "Ожидаемое закрытие": "Kutilayotgan yopilish",
@@ -202,7 +203,15 @@ const dict: Dict = {
   "Выберите клиента": "Mijozni tanlang",
   "Вероятность, %": "Ehtimol, %",
   "Пусто — по этапу: {n} %": "Bo'sh — bosqich bo'yicha: {n} %",
-  "Комиссия производителя, %": "Ishlab chiqaruvchi komissiyasi, %",
+  "Комиссия продавца, %": "Sotuvchi komissiyasi, %",
+  "% от суммы сделки.": "Bitim summasidan %.",
+  // Тип договора: через нас или прямой договор клиента с заводом
+  "Тип договора": "Shartnoma turi",
+  "Через нас": "Biz orqali",
+  "Прямой договор": "To'g'ridan-to'g'ri shartnoma",
+  "прямой договор": "to'g'ridan-to'g'ri shartnoma",
+  "Клиент покупает у нас, мы — у завода.": "Mijoz bizdan sotib oladi, biz — zavoddan.",
+  "Клиент покупает у завода, завод платит нам комиссию.": "Mijoz zavoddan sotib oladi, zavod bizga komissiya to'laydi.",
   "На дату договора или оплаты.": "Shartnoma yoki to'lov sanasiga.",
   "Договор и исполнение": "Shartnoma va bajarilishi",
   "Дата договора": "Shartnoma sanasi",

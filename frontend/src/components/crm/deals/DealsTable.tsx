@@ -58,7 +58,10 @@ export function DealsTable({ data, onMenu }: { data: Page<DealRow>; onMenu: (dea
                 <td className={`${td} whitespace-nowrap text-right tabular-nums`}>
                   {hasAmount(d) ? <span className="font-semibold text-ink">{fullMoney(d)}</span> : <span className="text-ink-3">{t("Сумма не указана")}</span>}
                 </td>
-                <td className={`${td} whitespace-nowrap text-right tabular-nums text-ink-2`}>{d.commission ? money(d.commission, d.currency) : "—"}</td>
+                <td className={`${td} whitespace-nowrap text-right tabular-nums text-ink-2`}>
+                  {d.commission ? money(d.commission, d.currency) : "—"}
+                  {d.scheme === "Direct" && <div className="mt-0.5 text-xs text-ink-3">{t("прямой договор")}</div>}
+                </td>
                 <td className={`${td} text-ink-2`}>{[d.direction?.name, d.manufacturer?.name].filter(Boolean).join(" · ") || "—"}</td>
                 <td className={`${td} text-ink-2`}>{d.manager?.name ?? "—"}</td>
                 <td className={`${td} whitespace-nowrap tabular-nums text-ink-2`}>
