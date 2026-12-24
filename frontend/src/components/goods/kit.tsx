@@ -85,8 +85,15 @@ export function FreshBadge({ syncedAt, hasData, file = null, className = "" }: {
 /**
  * Шапка страницы: крошки «OneBase / Товары / {экран}» (12 px), заголовок 28/600, подзаголовок 14 px с плашкой свежести 1С, справа — действия.
  * На телефоне заголовок только для экранного диктора: экран назван вкладкой верхней строки, первой строкой идут свежесть 1С и кнопка.
+ * section — раздел в крошках (по умолчанию «Товары»; «Склад» — свой).
  */
-export function ScreenHeader({ title, subtitle, badge, actions }: { title: string; subtitle: string; badge: ReactNode; actions?: ReactNode }) {
+export function ScreenHeader({ title, subtitle, badge, actions, section = { label: "Товары", href: "/goods" } }: {
+  title: string;
+  subtitle: string;
+  badge: ReactNode;
+  actions?: ReactNode;
+  section?: { label: string; href: string };
+}) {
   const t = useT();
   return (
     <header className="flex items-end justify-between gap-x-6 gap-y-3 max-lg:hidden">
@@ -96,13 +103,22 @@ export function ScreenHeader({ title, subtitle, badge, actions }: { title: strin
             OneBase
           </Link>
           <span aria-hidden>/</span>
-          <Link href="/goods" className={`rounded hover:text-ink ${focusRing}`}>
-            {t("Товары")}
-          </Link>
-          <span aria-hidden>/</span>
-          <span className="text-ink-2" aria-current="page">
-            {t(title)}
-          </span>
+          {/* Главная страница раздела («Склад» в «Складе»): без повтора крошки. */}
+          {title === section.label ? (
+            <span className="text-ink-2" aria-current="page">
+              {t(title)}
+            </span>
+          ) : (
+            <>
+              <Link href={section.href} className={`rounded hover:text-ink ${focusRing}`}>
+                {t(section.label)}
+              </Link>
+              <span aria-hidden>/</span>
+              <span className="text-ink-2" aria-current="page">
+                {t(title)}
+              </span>
+            </>
+          )}
         </nav>
         <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.5px] text-ink">{t(title)}</h1>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">

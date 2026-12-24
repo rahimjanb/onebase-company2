@@ -88,6 +88,8 @@ const titles: Record<string, string> = {
   "/goods": "Товары",
   "/goods/plan": "План закупок",
   "/goods/counts": "Пересчёт склада",
+  "/warehouse": "Склад",
+  "/warehouse/stock": "Остатки и операции",
   "/service": "Сервис",
   "/service/plan": "Плановое ТО",
   "/service/report": "Загрузка инженеров",
@@ -136,6 +138,8 @@ function crumbsOf(pathname: string, title: string | undefined): Crumb[] | undefi
   if (pathname.startsWith("/crm/")) return [ONEBASE, { label: "CRM", href: "/crm" }, ...last];
   if (pathname === "/goods") return [ONEBASE, { label: "Товары" }];
   if (pathname.startsWith("/goods/")) return [ONEBASE, { label: "Товары", href: "/goods" }, ...last];
+  if (pathname === "/warehouse") return [ONEBASE, { label: "Склад" }];
+  if (pathname.startsWith("/warehouse/")) return [ONEBASE, { label: "Склад", href: "/warehouse" }, ...last];
   if (pathname === "/service") return [ONEBASE, { label: "Сервис" }];
   if (pathname === "/manage") return [ONEBASE, { label: "Управление" }];
   if (pathname.startsWith("/manage/")) return [ONEBASE, { label: "Управление", href: "/manage" }, ...last];
@@ -573,7 +577,7 @@ function PageSkeleton({ pathname }: { pathname: string }) {
     pathname.startsWith("/tasks/") || pathname.startsWith("/settings/") || pathname.startsWith("/campaigns") || pathname.startsWith("/requests/") || pathname.startsWith("/procurement") ||
     pathname === "/crm/clients" || pathname === "/crm/equipment" || pathname === "/crm/activities" || pathname === "/crm/debts" || pathname === "/crm/requests" || pathname === "/crm/shipments" || pathname === "/crm/lots" ||
     pathname === "/crm/kpi" || pathname === "/manage" ||
-    pathname === "/goods" || pathname === "/goods/counts" || pathname === "/service" || pathname === "/service/plan";
+    pathname === "/goods" || pathname === "/goods/counts" || pathname.startsWith("/warehouse") || pathname === "/service" || pathname === "/service/plan";
   return (
     <Busy>
       <Header pathname={pathname} />

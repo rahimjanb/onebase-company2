@@ -411,6 +411,16 @@ const dict: Dict = {
   "до 5 МБ": "5 MB gacha",
   "Выставлено": "Berilgan",
   "Сумма строк совпала с итогом": "Qatorlar summasi jamiga mos keldi",
+  // Релиз 24.12.2: «Склад».
+  "Склад: всё, что есть, и все запчасти завода": "Ombor: bor narsaning hammasi va zavodning barcha ehtiyot qismlari",
+  "Новый раздел «Склад» в меню слева. В одной таблице — всё, что лежит на складе, и все запчасти из каталога завода, даже те, которых на складе нет. Ищите по артикулу, названию или русскому названию из каталога, отбирайте по категории, производителю и модели оборудования. В карточке позиции — остатки по складам, название в каталоге завода и на какие модели и узлы ставится деталь. Приход, выдача и списание — во вкладке «Остатки и операции».":
+    "Chap menyuda yangi «Ombor» bo'limi. Bitta jadvalda — omborda turgan hamma narsa va zavod katalogidagi barcha ehtiyot qismlar, hatto omborda yo'qlari ham. Artikul, nom yoki katalogdagi ruscha nom bo'yicha qidiring, toifa, ishlab chiqaruvchi va uskuna modeli bo'yicha saralang. Pozitsiya kartochkasida — omborlar bo'yicha qoldiqlar, zavod katalogidagi nomi va detal qaysi model va uzellarga o'rnatilishi. Kirim, berish va hisobdan chiqarish — «Qoldiqlar va operatsiyalar» yorlig'ida.",
+  "Склад и каталог запчастей завода — в одной таблице.": "Ombor va zavodning ehtiyot qismlar katalogi — bitta jadvalda.",
+  "Склад: позиции со статусами «На складе», «Ниже минимума», «Только в каталоге»": "Ombor: «Omborda», «Minimumdan past», «Faqat katalogda» holatlari bilan pozitsiyalar",
+  "Остаток, резерв, доступно и минимум": "Qoldiq, zaxira, mavjud va minimum",
+  "Запчасти каталога, которых нет на складе": "Omborda yo'q katalog ehtiyot qismlari",
+  "На какие модели и узлы ставится деталь": "Detal qaysi model va uzellarga o'rnatiladi",
+  "Цена закупки — только с правом": "Xarid narxi — faqat huquq bilan",
 };
 
 export default dict;

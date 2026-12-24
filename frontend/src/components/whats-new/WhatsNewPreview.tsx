@@ -66,6 +66,7 @@ import {
   FileInput,
   HandCoins,
   Percent,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { Fragment } from "react";
@@ -106,6 +107,7 @@ export const STEP_ICON: Record<WhatsNewIcon, LucideIcon> = {
   dealQuotes: Link2,
   quoteInvoice: FileInput,
   supplierPayments: HandCoins,
+  warehouse: Warehouse,
 };
 
 /** Цвет шага: текст и мягкий фон метки, переменная для свечения превью. */
@@ -1029,6 +1031,28 @@ export function WhatsNewPreview({ icon, color }: { icon: WhatsNewIcon; color: Wh
           <div className="flex flex-wrap items-center gap-1.5">
             <Chip icon={CalendarDays} tone={c.text}>{t("Из календаря")}</Chip>
             <Chip icon={Handshake} tone={c.text}>{t("Поставщику")}</Chip>
+          </div>
+        </Card>
+      );
+    case "warehouse":
+      // «Склад»: строки позиций со статусами — есть на складе, ниже минимума, только в каталоге завода; «Где стоит» и операции.
+      return (
+        <Card icon={Warehouse} color={color} title={t("Склад")}>
+          {[
+            { w: "46%", status: t("На складе"), tone: "bg-ok/15 text-ok" },
+            { w: "38%", status: t("Ниже минимума"), tone: "bg-warn/15 text-warn" },
+            { w: "42%", status: t("Только в каталоге"), tone: "bg-line-strong/60 text-ink-2" },
+          ].map((row, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] bg-muted px-3 py-1.5">
+              <Package aria-hidden className={`size-3.5 shrink-0 ${c.text}`} />
+              <Line w={row.w} className="flex-1" />
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.tone}`}>{row.status}</span>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip icon={Factory} tone={c.text}>{t("Каталог завода")}</Chip>
+            <Chip icon={MapPin} tone={c.text}>{t("Где стоит")}</Chip>
+            <Chip icon={Repeat} tone={c.text}>{t("Остатки и операции")}</Chip>
           </div>
         </Card>
       );

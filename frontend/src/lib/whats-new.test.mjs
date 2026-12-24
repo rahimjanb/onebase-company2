@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { CURRENT_RELEASE, compareVersions, pluralRu, seenRelease, shouldShow, visibleSteps } from "./whats-new.ts";
 
 const ids = (access) => visibleSteps(CURRENT_RELEASE, access).map((s) => s.id);
-const all = ["deal-scheme", "deal-files", "deal-quotes", "quote-invoice", "supplier-payments"];
+const crm = ["deal-scheme", "deal-files", "deal-quotes", "quote-invoice", "supplier-payments"];
+const all = ["warehouse", ...crm];
 
 test("релиз: карточки, у каждой заголовок, 2–4 пункта, путь и раздел", () => {
   assert.deepEqual(CURRENT_RELEASE.steps.map((s) => s.id), all);
@@ -18,17 +19,21 @@ test("релиз: карточки, у каждой заголовок, 2–4 п
 });
 
 test("карточки — только разделов, открытых пользователю", () => {
-  // Релиз 24.12: прямой договор, файлы договора, КП в сделке — всем с CRM; КП из инвойса — с правом на себестоимость; оплаты поставщику —
-  // с правом на себестоимость или «Финансы: план» (и CRM: без раздела CRM поставку не открыть).
+  // Релиз 24.12.2: «Склад» — всем, кому открыт раздел (продажи, сервис, товары, снабжение, склад, качество). Прямой договор, файлы договора,
+  // КП в сделке — всем с CRM; КП из инвойса — с правом на себестоимость; оплаты поставщику — с правом на себестоимость или «Финансы: план»
+  // (и CRM: без раздела CRM поставку не открыть).
   assert.deepEqual(ids({ permissions: ["crm.use", "crm.cost", "work.tasks"] }), all);
-  assert.deepEqual(ids({ permissions: ["crm.use"] }), ["deal-scheme", "deal-files", "deal-quotes"]);
-  assert.deepEqual(ids({ permissions: ["crm.use", "finance.plan"] }), ["deal-scheme", "deal-files", "deal-quotes", "supplier-payments"]);
+  assert.deepEqual(ids({ permissions: ["crm.use"] }), ["warehouse", "deal-scheme", "deal-files", "deal-quotes"]);
+  assert.deepEqual(ids({ permissions: ["crm.use", "finance.plan"] }), ["warehouse", "deal-scheme", "deal-files", "deal-quotes", "supplier-payments"]);
   assert.deepEqual(ids({ permissions: ["finance.read", "finance.plan"] }), []);
-  // Модуль выключен — карточек раздела нет.
-  assert.deepEqual(ids({ permissions: ["crm.use", "crm.cost", "module.off:/crm"] }), []);
-  // crm.manage без crm.use раздел CRM не открывает.
+  // Модуль выключен — карточек раздела нет; «Склад» — отдельный раздел.
+  assert.deepEqual(ids({ permissions: ["crm.use", "crm.cost", "module.off:/crm"] }), ["warehouse"]);
+  assert.deepEqual(ids({ permissions: ["goods.read", "module.off:/warehouse"] }), []);
+  // crm.manage без crm.use не открывает ни CRM, ни «Склад».
   assert.deepEqual(ids({ permissions: ["crm.manage", "crm.cost"] }), []);
-  assert.deepEqual(ids({ permissions: ["service.use", "goods.read"] }), []);
+  assert.deepEqual(ids({ permissions: ["service.use", "goods.read"] }), ["warehouse"]);
+  assert.deepEqual(ids({ permissions: ["procurement.warehouse"] }), ["warehouse"]);
+  assert.deepEqual(ids({ permissions: ["quality.check"] }), ["warehouse"]);
   assert.deepEqual(ids({ permissions: [] }), []);
 });
 
@@ -44,16 +49,17 @@ test("версии: по дню, затем по номеру за день", ()
 
 test("показ один раз: закрыто на сервере или в браузере — нет; этот релиз — и новым пользователям", () => {
   const r = CURRENT_RELEASE;
-  assert.equal(r.version, "2026-12-24");
+  assert.equal(r.version, "2026-12-24.2");
   const old = "2026-10-01T09:00:00Z";
   assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: old }, null, 3), true);
-  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-24", createdAt: old }, null, 3), false);
-  assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: old }, "2026-12-24", 3), false); // запрос не дошёл — окно не повторяется
+  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-24.2", createdAt: old }, null, 3), false);
+  assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: old }, "2026-12-24.2", 3), false); // запрос не дошёл — окно не повторяется
   assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-23", createdAt: old }, "2026-12-23", 3), true); // прошлое окно закрыто, это — нет
+  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-24", createdAt: old }, "2026-12-24", 3), true); // утреннее окно 24.12 закрыто — «Склад» покажется
   assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: old }, null, 0), false); // ни одной открытой карточки
   // Релиз для всех: сотрудник, заведённый после обновления, тоже видит окно (один раз).
   assert.equal(shouldShow(r, { whatsNewSeen: null, createdAt: "2026-12-26T09:00:00Z" }, null, 3), true);
-  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-24", createdAt: "2026-12-26T09:00:00Z" }, null, 3), false);
+  assert.equal(shouldShow(r, { whatsNewSeen: "2026-12-24.2", createdAt: "2026-12-26T09:00:00Z" }, null, 3), false);
   // Обычный релиз: пришёл в день релиза по Ташкенту (23.12 19:30 UTC = 24.12 00:30) — новый пользователь, окна нет; накануне вечером — есть.
   const usual = { ...r, forEveryone: false };
   assert.equal(shouldShow(usual, { whatsNewSeen: null, createdAt: "2026-12-23T19:30:00Z" }, null, 3), false);

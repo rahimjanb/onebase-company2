@@ -27,6 +27,7 @@ import homeOverview from "./homeOverview";
 import quotes from "./quotes";
 import sheetsImport from "./sheetsImport";
 import goods from "./goods";
+import warehouse from "./warehouse";
 import service from "./service";
 import financePlan from "./financePlan";
 import financeAgent from "./financeAgent";
@@ -65,6 +66,7 @@ export const uz: Dict = {
   ...quotes,
   ...sheetsImport,
   ...goods,
+  ...warehouse,
   ...service,
   ...financePlan,
   ...financeAgent,

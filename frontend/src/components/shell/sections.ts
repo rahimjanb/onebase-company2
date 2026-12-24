@@ -82,7 +82,7 @@ export type SectionTab = {
  * keepPeriod — переносить период и план между кнопками (только «Продажи»).
  */
 export type SectionDef = {
-  id: "sales" | "tasks" | "requests" | "procurement" | "analytik" | "finance" | "crm" | "goods" | "service" | "manage" | "financeAgent";
+  id: "sales" | "tasks" | "requests" | "procurement" | "analytik" | "finance" | "crm" | "goods" | "warehouse" | "service" | "manage" | "financeAgent";
   label: string;
   /** Название модуля в верхней панели: «Продажи», «Задачи»… */
   title: string;
@@ -230,6 +230,23 @@ export const goodsTabs: SectionTab[] = [
   { key: "counts", label: "Пересчёт", href: "/goods/counts", icon: ClipboardCheck, description: "пересчёт склада и расхождения с 1С" },
 ];
 
+/**
+ * «Склад»: все позиции — что есть на складе и все детали каталога завода (продажи, сервис, «Товары», склад снабжения); «Остатки» —
+ * экран склада снабжения с приходом, выдачей, списанием и инвентаризацией (кладовщик, снабжение, директор).
+ */
+export const warehouseTabs: SectionTab[] = [
+  { key: "all", label: "Все позиции", short: "Позиции", href: "/warehouse", icon: Boxes, description: "всё на складе и все запчасти каталога завода" },
+  {
+    key: "stock",
+    label: "Остатки и операции",
+    short: "Операции",
+    href: "/warehouse/stock",
+    icon: Warehouse,
+    permission: ["procurement.warehouse", "procurement.read", "procurement.manage"],
+    description: "остатки по складам, приход, выдача, списание, инвентаризация",
+  },
+];
+
 export const serviceTabs: SectionTab[] = [
   { key: "tickets", label: "Заявки", href: "/service", icon: Wrench, description: "заявки клиентов: ремонт, ТО, гарантия, пусконаладка" },
   { key: "plan", label: "Плановое ТО", short: "ТО", href: "/service/plan", icon: CalendarClock, description: "когда обслуживать оборудование клиентов" },
@@ -283,6 +300,14 @@ export const sections: SectionDef[] = [
     mark: Package,
     tabs: goodsTabs,
     active: (pathname) => (pathname === "/goods" ? "stock" : (goodsTabs.find((t) => t.key !== "stock" && under(pathname, t.href))?.key ?? null)),
+  },
+  {
+    id: "warehouse",
+    label: "Разделы склада",
+    title: "Склад",
+    mark: Warehouse,
+    tabs: warehouseTabs,
+    active: (pathname) => (under(pathname, "/warehouse/stock") ? "stock" : under(pathname, "/warehouse") ? "all" : null),
   },
   {
     id: "crm",
@@ -363,6 +388,7 @@ const sectionBase: Record<SectionDef["id"], string> = {
   manage: "/manage",
   crm: "/crm",
   goods: "/goods",
+  warehouse: "/warehouse",
   service: "/service",
   analytik: "/analytik",
   finance: "/finance",

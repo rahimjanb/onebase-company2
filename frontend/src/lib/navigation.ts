@@ -16,6 +16,8 @@ export const navPermissions: Record<string, string[]> = {
   "/crm": ["crm.use"],
   // «Товары»: остатки по 1С, когда заказать, план закупок, пересчёт склада — право goods.read (вести — goods.manage, вместе с ним).
   "/goods": ["goods.read"],
+  // «Склад»: всё, что есть на складе, и все запчасти каталога завода — продажам, сервису, «Товарам» и складу снабжения (что видно — решает backend).
+  "/warehouse": ["crm.use", "service.use", "goods.read", "procurement.warehouse", "procurement.read", "procurement.manage", "quality.check"],
   // «Сервис»: заявки по оборудованию, выезды, плановое ТО — право service.use (инженер и руководитель сервиса — вместе с ним).
   "/service": ["service.use"],
   // «Управление»: вопросы руководства и утренняя сводка — право issues.use (все вопросы и закрытие — issues.manage, вместе с ним).
@@ -40,7 +42,7 @@ export const navPermissions: Record<string, string[]> = {
 };
 
 /** Порядок разделов в меню — по нему выбирается стартовая страница, если «Обзор» недоступен. */
-const order = ["/", "/manage", "/crm", "/goods", "/service", "/departments", "/tasks", "/base", "/consultant", "/analytik", "/data-manager", "/finance-agent", "/campaigns", "/requests", "/procurement"];
+const order = ["/", "/manage", "/crm", "/goods", "/service", "/departments", "/tasks", "/base", "/consultant", "/analytik", "/data-manager", "/finance-agent", "/campaigns", "/requests", "/procurement", "/warehouse"];
 
 /** Метка страницы выключенного модуля в правах экрана (см. screenPermissions). */
 const offMark = (href: string) => `module.off:${href}`;
