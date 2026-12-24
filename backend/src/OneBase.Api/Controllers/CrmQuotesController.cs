@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OneBase.Api.Auth;
+using OneBase.Application.Abstractions;
 using OneBase.Application.Crm;
 using OneBase.Application.Field;
 using OneBase.Application.Security;
@@ -40,9 +41,10 @@ public sealed class CrmQuotesController(CrmService crm, IHttpClientFactory http)
         CancellationToken ct = default) =>
         crm.SearchQuotesAsync(Ctx, new CrmQuoteSearch(q, client, status, manager, mine, from, to, page, pageSize, equipment), ct);
 
-    /// <summary>Заготовка нового КП (client — для покупателя и его оборудования).</summary>
+    /// <summary>Заготовка нового КП (client — для покупателя и его оборудования; deal — сделка клиента, из карточки которой создают КП).</summary>
     [HttpGet("quotes/draft")]
-    public Task<CrmQuoteDraft> Draft([FromQuery] Guid? client, CancellationToken ct) => crm.QuoteDraftAsync(Ctx, client, ct, SeesCost);
+    public Task<CrmQuoteDraft> Draft([FromQuery] Guid? client, CancellationToken ct, [FromQuery] Guid? deal = null) =>
+        crm.QuoteDraftAsync(Ctx, client, ct, SeesCost, deal);
 
     [HttpGet("quotes/equipment")]
     public Task<List<CrmQuoteEquipment>> Equipment([FromQuery] Guid client, CancellationToken ct) => crm.QuoteEquipmentAsync(client, ct);
@@ -99,6 +101,34 @@ public sealed class CrmQuotesController(CrmService crm, IHttpClientFactory http)
         return new CrmQuoteRates(day, rates[0], rates[1]);
     }
 
+    /// <summary>
+    /// Распознать инвойс (предложение) поставщика в PDF: позиции с ценой после скидки, суммы, оборудование, расходы — для строк «под заказ».
+    /// В базе ничего не меняется: строки добавляет в КП сотрудник после проверки. Закупочные цены — только тому, кто видит себестоимость.
+    /// </summary>
+    [HttpPost("quotes/invoice")]
+    [RequestSizeLimit(CrmService.MaxInvoiceBytes + 1024 * 1024)]
+    public async Task<CrmQuoteInvoice> Invoice(IFormFile? file, [FromServices] IPdfWordReader pdf, CancellationToken ct)
+    {
+        if (!SeesCost)
+        {
+            throw new FieldForbiddenException("Распознать инвойс может тот, кто видит себестоимость в КП.");
+        }
+
+        if (file is not { Length: > 0 })
+        {
+            throw new FieldValidationException("Выберите PDF инвойса поставщика.");
+        }
+
+        if (file.Length > CrmService.MaxInvoiceBytes)
+        {
+            throw new FieldValidationException($"Файл больше {CrmService.MaxInvoiceBytes / 1024 / 1024} МБ.");
+        }
+
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, ct);
+        return await crm.QuoteInvoiceAsync(pdf.Read(buffer.ToArray(), CrmService.MaxInvoicePages), ct);
+    }
+
     [HttpGet("quotes/{id:guid}")]
     public Task<CrmQuoteView> Get(Guid id, CancellationToken ct) => crm.GetQuoteAsync(Ctx, id, ct, SeesCost);
 
@@ -132,6 +162,18 @@ public sealed class CrmQuotesController(CrmService crm, IHttpClientFactory http)
     /// <summary>Копия КП — новый черновик на сегодня.</summary>
     [HttpPost("quotes/{id:guid}/copy")]
     public async Task<IActionResult> Copy(Guid id, CancellationToken ct) => Ok(new { id = await crm.CopyQuoteAsync(Ctx, id, ct) });
+
+    /// <summary>Привязать КП к сделке его клиента, перенести в другую или отвязать (dealId = null); в журнале КП.</summary>
+    [HttpPut("quotes/{id:guid}/deal")]
+    public async Task<IActionResult> Deal(Guid id, CrmQuoteDealInput input, CancellationToken ct)
+    {
+        await crm.LinkQuoteDealAsync(Ctx, id, input, ct);
+        return NoContent();
+    }
+
+    /// <summary>КП по сделке: привязанные КП, их события для истории сделки и КП клиента, которые можно привязать.</summary>
+    [HttpGet("deals/{id:guid}/quotes")]
+    public Task<CrmDealQuotes> DealQuotes(Guid id, CancellationToken ct) => crm.DealQuotesAsync(Ctx, id, ct);
 
     [HttpGet("quote-settings")]
     public Task<CrmQuoteSettingsView> Settings(CancellationToken ct) => crm.QuoteSettingsAsync(Ctx, ct);

@@ -85,6 +85,9 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentTextExtractor, Knowledge.DocumentTextExtractor>();
         services.AddScoped<IKnowledgeFullTextSearch, Knowledge.KnowledgeFullTextSearch>();
 
+        // Слова PDF с координатами — разбор инвойсов поставщиков для КП.
+        services.AddSingleton<IPdfWordReader, Documents.PdfWordReader>();
+
         // Продажи: настройки и синхронизация с Linko SFA. Списки из настроек заменяют значения по умолчанию, а не дописываются к ним.
         var sales = SalesOptionsBinding.Load(config);
         services.AddSingleton(sales);

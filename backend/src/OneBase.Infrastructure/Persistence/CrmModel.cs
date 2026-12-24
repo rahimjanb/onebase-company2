@@ -246,6 +246,7 @@ internal static class CrmModel
             e.Property(x => x.Warranty).HasMaxLength(500);
             e.Property(x => x.Remark).HasMaxLength(2000);
             e.Property(x => x.Notes).HasMaxLength(2000);
+            e.Property(x => x.SupplierInvoice).HasMaxLength(500);
             e.Property(x => x.Subtotal).HasPrecision(18, 2);
             e.Property(x => x.VatAmount).HasPrecision(18, 2);
             e.Property(x => x.Total).HasPrecision(18, 2);
@@ -266,6 +267,8 @@ internal static class CrmModel
             e.HasIndex(x => x.ServiceTicketId).HasDatabaseName("IX_CrmQuotes_ServiceTicketId");
             e.HasOne<CrmServiceTicket>().WithMany().HasForeignKey(x => x.ServiceTicketId).OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_CrmQuotes_ServiceTickets_ServiceTicketId");
+            e.HasIndex(x => x.DealId).HasDatabaseName("IX_CrmQuotes_DealId");
+            e.HasOne(x => x.Deal).WithMany().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CrmQuotes_Deals_DealId");
             e.HasMany(x => x.Lines).WithOne(x => x.Quote).HasForeignKey(x => x.QuoteId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmQuoteLines_Quotes_QuoteId");
             e.HasMany(x => x.Units).WithOne(x => x.Quote).HasForeignKey(x => x.QuoteId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_CrmQuoteEquipment_Quotes_QuoteId");
         });

@@ -99,4 +99,7 @@ public static class CrmChanges
     public const string Correct = "correct";
     public const string Update = "update";
     public const string Status = "status";
+
+    /// <summary>КП привязано к сделке или отвязано: было и стало — { dealId, deal }.</summary>
+    public const string Deal = "deal";
 }

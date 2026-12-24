@@ -191,7 +191,7 @@ internal sealed partial class SheetsImportSession
         var own = machines.Where(m => m.ClientId == clientId).ToList();
         if (Regex.Match(text, @"S/?N\s*[:№.]?\s*([^,;]+)", RegexOptions.IgnoreCase) is { Success: true } sn)
         {
-            // Серийный номер пишут по-разному («3361 0624», «857.099»): сравниваются только буквы и цифры.
+            // Серийный номер пишут по-разному («1201 0125», «100.202»): сравниваются только буквы и цифры.
             var serial = ArticleKey(sn.Groups[1].Value);
             if (serial.Length > 0 && own.Where(m => ArticleKey(m.Serial) == serial).ToList() is [var bySerial])
             {

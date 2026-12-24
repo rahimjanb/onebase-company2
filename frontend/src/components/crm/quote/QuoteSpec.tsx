@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useId, useRef, useState } from "react";
-import { Cog, GripVertical, ListOrdered, PackageSearch, Plus, RotateCcw, Trash2, Truck, Wrench } from "lucide-react";
+import { Cog, FileUp, GripVertical, ListOrdered, PackageSearch, Plus, RotateCcw, Trash2, Truck, Wrench } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { costParts, groupedText, parseNum, unitHeads, unitLabel, type LineForm } from "@/lib/quote-form";
 import { marginTone, priceAt, qtyText, shortMoney, type LineSource } from "@/lib/quotes";
@@ -10,6 +10,8 @@ import { Card, fieldSm, focusRing, money, pct, secondaryButton, SourceChip, useQ
 
 export type SpecActions = {
   onAdd: (source: LineSource) => void;
+  /** «Из инвойса»: распознать PDF поставщика (только тому, кто видит себестоимость). */
+  onInvoice?: () => void;
   onRemove: (key: string) => void;
   onMove: (key: string, to: number) => void;
   onEdit: (key: string) => void;
@@ -67,7 +69,7 @@ export function QuoteSpec(actions: SpecActions) {
             ))}
           </ol>
           <div className="flex flex-wrap items-start justify-between gap-4 border-t border-[var(--kp-divider)] px-4 py-4 md:px-5">
-            {editable && !locked ? <AddButtons onAdd={actions.onAdd} /> : <span />}
+            {editable && !locked ? <AddButtons onAdd={actions.onAdd} onInvoice={actions.onInvoice} /> : <span />}
             <dl className="ml-auto min-w-[240px] space-y-1.5 text-[13.5px] max-md:hidden">
               <div className="flex justify-between gap-6">
                 <dt className="text-[var(--kp-ink3)]">{t("Сумма без НДС")}</dt>
@@ -112,7 +114,7 @@ function UnitHead({ index, mobile = false }: { index: number; mobile?: boolean }
   );
 }
 
-function EmptySpec({ onAdd }: SpecActions) {
+function EmptySpec({ onAdd, onInvoice }: SpecActions) {
   const t = useT();
   const { editable, locked } = useQuote();
   return (
@@ -126,14 +128,14 @@ function EmptySpec({ onAdd }: SpecActions) {
       </p>
       {editable && !locked && (
         <div className="mt-5">
-          <AddButtons onAdd={onAdd} />
+          <AddButtons onAdd={onAdd} onInvoice={onInvoice} />
         </div>
       )}
     </div>
   );
 }
 
-export function AddButtons({ onAdd, compact = false }: { onAdd: (source: LineSource) => void; compact?: boolean }) {
+export function AddButtons({ onAdd, onInvoice, compact = false }: { onAdd: (source: LineSource) => void; onInvoice?: () => void; compact?: boolean }) {
   const t = useT();
   const cls = `${secondaryButton} max-md:h-[42px] max-md:flex-1 max-md:px-2`;
   return (
@@ -147,6 +149,11 @@ export function AddButtons({ onAdd, compact = false }: { onAdd: (source: LineSou
       <button type="button" onClick={() => onAdd("Manual")} className={cls}>
         <Plus className="size-4" aria-hidden /> {t("Услуга")}
       </button>
+      {onInvoice && (
+        <button type="button" onClick={onInvoice} className={`${cls} max-md:basis-full`}>
+          <FileUp className="size-4" aria-hidden /> {t("Из инвойса")}
+        </button>
+      )}
     </div>
   );
 }

@@ -65,6 +65,13 @@ export type QuoteForm = {
   warranty: string;
   remark: string;
   notes: string;
+  /** Инвойсы поставщиков, по которым считана закупка (для своих, в PDF не печатается). */
+  supplierInvoice: string;
+  /**
+   * Сделка клиента, в ходе которой КП. У нового КП уходит вместе с созданием; у сохранённого меняется отдельным запросом (с записью в журнал),
+   * поэтому в «есть несохранённые правки» не входит.
+   */
+  dealId: string | null;
   lines: LineForm[];
 };
 
@@ -143,6 +150,8 @@ export function formFromQuote(q: Quote): QuoteForm {
     warranty: q.warranty ?? "",
     remark: q.remark ?? "",
     notes: q.notes ?? "",
+    supplierInvoice: q.supplierInvoice ?? "",
+    dealId: q.deal?.id ?? null,
     lines: q.lines.map((l) => ({
       key: `s${l.id}`, // от id строки: одинаковый на сервере и в браузере (счётчик давал разные id элементов — ошибка гидратации)
       id: l.id,
@@ -196,6 +205,8 @@ export function formFromDraft(d: QuoteDraft, unit: string | null = null): QuoteF
     warranty: s.warranty ?? "",
     remark: "",
     notes: "",
+    supplierInvoice: "",
+    dealId: d.deal?.id ?? null,
     lines: [],
   };
 }
@@ -395,6 +406,8 @@ export function quoteBody(f: QuoteForm, seesCost: boolean, reason: string | null
     warranty: f.warranty,
     remark: f.remark,
     notes: f.notes,
+    supplierInvoice: f.supplierInvoice,
+    dealId: f.dealId,
     reason,
     lines: f.lines.map((l) => ({
       id: l.id,
@@ -415,7 +428,7 @@ export function quoteBody(f: QuoteForm, seesCost: boolean, reason: string | null
 
 /** Снимок формы для «есть несохранённые изменения»: без ключей строк и сведений с сервера (остаток, цена и граница последнего сохранения). */
 export function formSnapshot(f: QuoteForm): string {
-  return JSON.stringify({ ...f, lines: f.lines.map((l) => ({ ...l, key: "", available: null, savedPrice: null, priceFloor: null, id: null })) });
+  return JSON.stringify({ ...f, dealId: null, lines: f.lines.map((l) => ({ ...l, key: "", available: null, savedPrice: null, priceFloor: null, id: null })) });
 }
 
 /**

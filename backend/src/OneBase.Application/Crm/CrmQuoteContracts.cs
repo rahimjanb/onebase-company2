@@ -23,7 +23,9 @@ public sealed record CrmQuoteLineInput(
 /// <summary>
 /// КП из формы. Number пусто — следующий за день («ДД/ММ-N»). Reason — обязательна при правке выставленного КП. Warranty и Remark —
 /// гарантия и примечание для клиента (печатаются в «Условиях»); Notes — заметка для своих (не печатается). EquipmentIds — единицы
-/// оборудования клиента, для которых КП, по порядку (null — прежняя форма: одна единица EquipmentId).
+/// оборудования клиента, для которых КП, по порядку (null — прежняя форма: одна единица EquipmentId). SupplierInvoice — инвойсы
+/// поставщиков, по которым считана закупка (для своих, не печатается); null — не менять, пусто — стереть. DealId — сделка клиента, в ходе
+/// которой КП (только при создании; у сохранённого КП привязка меняется отдельно — <c>PUT quotes/{id}/deal</c>, с записью в журнал).
 /// </summary>
 public sealed record CrmQuoteInput(
     Guid? ClientId,
@@ -50,7 +52,9 @@ public sealed record CrmQuoteInput(
     string? Reason = null,
     string? Warranty = null,
     string? Remark = null,
-    IReadOnlyList<Guid>? EquipmentIds = null);
+    IReadOnlyList<Guid>? EquipmentIds = null,
+    string? SupplierInvoice = null,
+    Guid? DealId = null);
 
 /// <summary>Смена статуса: Sent (выставлено), Accepted, Rejected, Draft (вернуть в черновик); Reason — для отказа и возврата.</summary>
 public sealed record CrmQuoteStatusInput(string? Status, string? Reason);
@@ -181,7 +185,9 @@ public sealed record CrmQuoteView(
     bool SeesCost = true,
     decimal? Profit = null,
     decimal? Markup = null,
-    IReadOnlyList<CrmQuoteEquipment>? Units = null);
+    IReadOnlyList<CrmQuoteEquipment>? Units = null,
+    string? SupplierInvoice = null,
+    CrmRef? Deal = null);
 
 public sealed record CrmQuoteRow(
     Guid Id,
@@ -194,7 +200,8 @@ public sealed record CrmQuoteRow(
     decimal Total,
     CrmRef? Manager,
     int Lines,
-    bool Expired);
+    bool Expired,
+    CrmRef? Deal = null);
 
 public sealed record CrmQuotePage(IReadOnlyList<CrmQuoteRow> Items, int Total, int Page, int PageSize);
 
@@ -241,7 +248,8 @@ public sealed record CrmQuoteDraft(
     IReadOnlyList<CrmQuoteEquipment> Equipment,
     CrmQuoteSettingsView Settings,
     CrmQuoteClient? ClientCard = null,
-    bool SeesCost = true);
+    bool SeesCost = true,
+    CrmRef? Deal = null);
 
 /// <summary>
 /// Клиент в шапке КП: название и юр. название (по умолчанию — «Покупатель в КП»), ИНН, город (регион), статус клиента, сколько единиц
@@ -256,7 +264,30 @@ public sealed record CrmQuoteClient(
     string Status,
     int EquipmentCount,
     DateOnly? LastQuote,
-    IReadOnlyList<CrmQuoteEquipment> Equipment);
+    IReadOnlyList<CrmQuoteEquipment> Equipment,
+    IReadOnlyList<CrmQuoteDeal>? Deals = null);
+
+/// <summary>Сделка клиента для привязки КП: название, этап, сумма; Closed — завершена или проиграна (в списке — в конце).</summary>
+public sealed record CrmQuoteDeal(Guid Id, string Title, string Stage, decimal Amount, string Currency, bool Closed);
+
+/// <summary>Привязать КП к сделке его клиента (DealId) или отвязать (null).</summary>
+public sealed record CrmQuoteDealInput(Guid? DealId);
+
+/// <summary>
+/// КП по сделке (карточка сделки): привязанные КП, события КП для «Истории по сделке» (новые — выше), КП клиента, которые можно привязать
+/// (кроме отменённых; Deal — к какой сделке привязано сейчас), и можно ли привязывать — менять КП клиента может его менеджер или руководитель.
+/// </summary>
+public sealed record CrmDealQuotes(IReadOnlyList<CrmDealQuoteRow> Quotes, IReadOnlyList<CrmDealQuoteEvent> Events, IReadOnlyList<CrmDealQuoteRow> Candidates, bool CanLink);
+
+/// <summary>КП в карточке сделки: номер, дата, срок, статус, итог с НДС в сумах, когда выставлено; Deal — сделка, к которой привязано.</summary>
+public sealed record CrmDealQuoteRow(Guid Id, string Number, DateOnly Date, DateOnly ValidUntil, string Status, decimal Total, DateTimeOffset? SentAt, bool Expired,
+    CrmRef? Deal = null);
+
+/// <summary>
+/// Событие КП в истории сделки. Kind: created (создано; Reason — номер КП-источника копии или пусто), sent, accepted, rejected, draft (возвращено в
+/// черновик), cancelled, updated (исправлено выставленное), linked (привязано к этой сделке), unlinked (отвязано от неё). Reason — причина из журнала.
+/// </summary>
+public sealed record CrmDealQuoteEvent(Guid QuoteId, string Number, DateTimeOffset At, string Kind, string? Reason, CrmRef? Actor);
 
 /// <summary>Курс ЦБ Узбекистана: сколько сумов за единицу валюты и на какую дату (в выходные и праздники — последний установленный).</summary>
 public sealed record CrmQuoteRate(decimal Rate, DateOnly Date);

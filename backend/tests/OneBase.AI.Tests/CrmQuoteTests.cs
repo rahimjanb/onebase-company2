@@ -235,14 +235,14 @@ public class CrmQuoteDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
 
         var client = await Crm(c => c.CreateClientAsync(Anna(p), new CrmClientInput($"Мясокомбинат {p.Tag}", null, null, null, null, region, null, null, null, null,
             null, null, null, null, null, null), default));
-        await Crm(c => c.AddEquipmentAsync(Anna(p), new CrmEquipmentInput(client, null, "TT 1512 Compact", "857.099", null, null, new DateOnly(2027, 6, 1), null, null),
+        await Crm(c => c.AddEquipmentAsync(Anna(p), new CrmEquipmentInput(client, null, "TT 1512 Compact", "100.202", null, null, new DateOnly(2027, 6, 1), null, null),
             default));
 
         // Заготовка: номер за день, срок — до конца месяца, покупатель и город — из карточки, оборудование — строкой.
         var draft = await Crm(c => c.QuoteDraftAsync(Anna(p), client, default));
         Assert.Equal(new DateOnly(2026, 12, 31), draft.ValidUntil);
         Assert.Equal(($"Мясокомбинат {p.Tag}", "г. Ташкент"), (draft.BuyerName, draft.BuyerCity));
-        Assert.Equal("TT 1512 Compact, S/N 857.099", Assert.Single(draft.Equipment).Text);
+        Assert.Equal("TT 1512 Compact, S/N 100.202", Assert.Single(draft.Equipment).Text);
 
         var first = await Crm(c => c.CreateQuoteAsync(Anna(p), Quote(client, draft, Parts), default));
         var second = await Crm(c => c.CreateQuoteAsync(Anna(p), Quote(client, draft, Parts), default));

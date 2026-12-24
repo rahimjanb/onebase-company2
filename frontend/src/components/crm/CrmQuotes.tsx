@@ -65,6 +65,11 @@ export function QuotesView({ data, form }: { data: Page<QuoteRow>; form: FormDat
                     <Link href={`/crm/clients/${q.client.id}`} className="hover:text-accent">
                       {q.client.name}
                     </Link>
+                    {q.deal && (
+                      <Link href={`/crm/deals/${q.deal.id}`} className="mt-0.5 block text-xs text-ink-3 hover:text-accent">
+                        {t("Сделка: {d}", { d: q.deal.name })}
+                      </Link>
+                    )}
                   </td>
                   <td className={`${td} text-ink-2`}>{q.equipmentText ?? "—"}</td>
                   <td className={`${td} text-right tabular-nums`}>{sum(q.total)}</td>
@@ -117,7 +122,9 @@ export function ClientQuotesPanel({ client }: { client: Ref }) {
                 {t("КП № {n}", { n: q.number })}
               </Link>
               <span className="text-ink-3">{dateLabel(q.date)}</span>
-              <span className="min-w-0 flex-1 truncate text-ink-2">{q.equipmentText}</span>
+              <span className="min-w-0 flex-1 truncate text-ink-2">
+                {[q.equipmentText, q.deal ? t("Сделка: {d}", { d: q.deal.name }) : null].filter(Boolean).join(" · ")}
+              </span>
               <span className="tabular-nums">{sum(q.total)}</span>
               <QuoteStatusBadge status={q.status} expired={q.expired} />
             </li>

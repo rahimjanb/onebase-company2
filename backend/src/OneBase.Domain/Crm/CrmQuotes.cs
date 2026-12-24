@@ -62,7 +62,7 @@ public class CrmQuote : Entity
     /// <summary>Строка под покупателем: «г. Ташкент».</summary>
     public string? BuyerCity { get; set; }
 
-    /// <summary>«Tipper Tie TT 1512 SWIPPER COMPACT, S/N 857.099» — после «Оборудование:».</summary>
+    /// <summary>«Tipper Tie TT 1512 SWIPPER COMPACT, S/N 100.202» — после «Оборудование:».</summary>
     public string? EquipmentText { get; set; }
 
     public CrmQuoteStatus Status { get; set; } = CrmQuoteStatus.Draft;
@@ -99,6 +99,12 @@ public class CrmQuote : Entity
     /// <summary>Заметка для своих — в КП не печатается.</summary>
     public string? Notes { get; set; }
 
+    /// <summary>
+    /// Инвойсы (предложения) поставщиков, по которым считана закупка: «REX-Technologie № AN-1000101, 03.11.2026; …». Для своих — в КП
+    /// не печатается; по нему ищется КП.
+    /// </summary>
+    public string? SupplierInvoice { get; set; }
+
     /// <summary>Итоги, сум: без НДС, НДС, с НДС; себестоимость позиций (с долей логистики и пошлиной).</summary>
     public decimal Subtotal { get; set; }
     public decimal VatAmount { get; set; }
@@ -126,6 +132,13 @@ public class CrmQuote : Entity
 
     /// <summary>КП по сервисной заявке (собирается из заявки; у заявки одно действующее КП, новая редакция отменяет прежнее).</summary>
     public Guid? ServiceTicketId { get; set; }
+
+    /// <summary>
+    /// Сделка, в ходе которой выставлено КП (того же клиента): КП и его события видны в карточке и истории сделки. Привязка и отвязка — в
+    /// журнале КП; удалили сделку — связь снимается.
+    /// </summary>
+    public Guid? DealId { get; set; }
+    public CrmDeal? Deal { get; set; }
 
     /// <summary>Предоплата до выдачи запчастей, % от итога КП (0 — выдача без предоплаты, долг — в дебиторке).</summary>
     public decimal PrepaymentPercent { get; set; } = 100m;

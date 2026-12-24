@@ -6,7 +6,7 @@
 import { createContext, useContext, useId, useState } from "react";
 import { Sheet } from "@/components/Sheet";
 import { useT } from "@/i18n/client";
-import { quoteSourceLabels, type CalcResult, type LineSource, type QuoteEquipment } from "@/lib/quotes";
+import { quoteSourceLabels, type CalcResult, type LineSource, type QuoteDealOption, type QuoteEquipment } from "@/lib/quotes";
 import { groupedText, parseNum, type LineForm, type Problem, type QuoteForm } from "@/lib/quote-form";
 import s from "./quote.module.css";
 
@@ -52,6 +52,13 @@ export type QuoteCtx = {
   flash: string | null;
   /** Оборудование клиента и единицы КП — для выбора и названий единиц. */
   equipment: QuoteEquipment[];
+  /** Сделки клиента для поля «Сделка» (открытые — выше). */
+  deals: QuoteDealOption[];
+  /** Можно ли менять сделку КП: у нового — да, у сохранённого — кто может менять КП клиента (и в просмотре выставленного). */
+  canLinkDeal: boolean;
+  dealBusy: boolean;
+  /** Выбрать сделку: у нового КП — в форму (уйдёт с созданием), у сохранённого — сразу на сервер, с записью в журнал. */
+  chooseDeal: (id: string | null) => void;
 };
 
 export const Ctx = createContext<QuoteCtx | null>(null);

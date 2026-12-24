@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Banknote, ChevronDown, ChevronRight, FileDown, FileText, Landmark, Loader2, Percent, Plus, ScrollText, Truck } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
-import { dateLabel } from "@/lib/crm";
+import Link from "next/link";
+import { dateLabel, stageLabels, type DealStage } from "@/lib/crm";
 import { addDays, daysBetween, groupedText, numText, parseNum } from "@/lib/quote-form";
 import { currencies, shortMoney, type Currency, type QuoteRates, type QuoteTerms } from "@/lib/quotes";
 import s from "./quote.module.css";
@@ -12,11 +13,11 @@ import { Card, Chips, field, Field, focusRing, ghostButton, KpSheet, money, NumI
 
 // ---------- Документ ----------
 
-/** Номер (пусто — следующий за день), дата, «Действует до» и быстрые сроки 10/14/30 дней. */
+/** Номер (пусто — следующий за день), дата, «Действует до» и быстрые сроки 10/14/30 дней, сделка клиента, инвойс поставщика. */
 export function DocFields({ autoNumber }: { autoNumber: string | null }) {
   const t = useT();
   const { form, set, editable, problems } = useQuote();
-  const ids = { number: useId(), date: useId(), until: useId() };
+  const ids = { number: useId(), date: useId(), until: useId(), invoice: useId() };
   const days = form.date && form.validUntil ? daysBetween(form.date, form.validUntil) : null;
   const untilError = problems.find((p) => p.field === "validUntil")?.text ?? null;
   return (
@@ -42,7 +43,64 @@ export function DocFields({ autoNumber }: { autoNumber: string | null }) {
         onChange={(n) => set({ validUntil: addDays(form.date, n) })}
         items={[10, 14, 30].map((n) => ({ value: n, label: t("{n} дн.", { n }) }))}
       />
+      <DealField />
+      <Field label={t("Инвойс поставщика")} htmlFor={ids.invoice} hint={t("Для своих — в PDF не печатается; по нему можно найти КП")}>
+        <input id={ids.invoice} value={form.supplierInvoice} onChange={(e) => set({ supplierInvoice: e.target.value })} className={field} maxLength={500}
+          disabled={!editable} placeholder={t("№ и дата инвойса поставщика")} />
+      </Field>
     </div>
+  );
+}
+
+/**
+ * «Сделка»: сделка клиента, в ходе которой КП, — КП и его события видны в карточке и истории сделки. Открытые сделки — выше, завершённые и
+ * проигранные — в группе «Закрытые». Меняется и у выставленного КП (это не правка документа), кроме отменённого.
+ */
+function DealField() {
+  const t = useT();
+  const { form, deals, canLinkDeal, dealBusy, chooseDeal } = useQuote();
+  const id = useId();
+  const label = (d: { title: string; stage: string }) => (d.stage in stageLabels ? `${d.title} · ${t(stageLabels[d.stage as DealStage])}` : d.title);
+  const open = deals.filter((d) => !d.closed);
+  const closed = deals.filter((d) => d.closed);
+  const hint = !form.client
+    ? t("Сначала выберите клиента")
+    : deals.length === 0
+      ? t("У клиента нет сделок")
+      : t("КП и его события будут видны в карточке и истории сделки");
+  return (
+    <Field label={t("Сделка")} htmlFor={id}
+      hint={
+        form.dealId ? (
+          <Link href={`/crm/deals/${form.dealId}`} className="font-medium text-[var(--kp-accent)] hover:underline">
+            {t("Открыть сделку")}
+          </Link>
+        ) : (
+          hint
+        )
+      }>
+      <div className="relative">
+        <select id={id} value={form.dealId ?? ""} onChange={(e) => chooseDeal(e.target.value || null)} className={field}
+          disabled={!canLinkDeal || dealBusy || (deals.length === 0 && !form.dealId)}>
+          <option value="">{t("Без сделки")}</option>
+          {open.map((d) => (
+            <option key={d.id} value={d.id}>
+              {label(d)}
+            </option>
+          ))}
+          {closed.length > 0 && (
+            <optgroup label={t("Закрытые")}>
+              {closed.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {label(d)}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+        {dealBusy && <Loader2 className="absolute right-8 top-1/2 size-4 -translate-y-1/2 animate-spin text-[var(--kp-ink3)]" aria-hidden />}
+      </div>
+    </Field>
   );
 }
 

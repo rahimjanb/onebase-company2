@@ -13,6 +13,7 @@ import {
   formFromDraft,
   formFromQuote,
   formSnapshot,
+  groupedText,
   lossLines,
   mergeUnits,
   newLine,
@@ -28,6 +29,7 @@ import { downloadQuotePdf, openQuotePdf } from "@/lib/quotePdfRender";
 import palette from "../CrmPalette.module.css";
 import { json } from "../CrmKit";
 import { AddSheet, LineSheet } from "./QuoteAdd";
+import { InvoiceSheet } from "./QuoteInvoice";
 import { QuoteBuyer } from "./QuoteBuyer";
 import { QuoteMargin } from "./QuoteMargin";
 import { AsideCards, MobileFooter, MobileParams, TermsCard, TotalBar, TotalCard, type TotalActions } from "./QuoteParams";
@@ -81,6 +83,7 @@ export function QuoteScreen({ quote, draft, unit = null }: { quote: Quote | null
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const [adding, setAdding] = useState<LineSource | null>(null);
+  const [invoicing, setInvoicing] = useState(false);
   // «Для оборудования» в шторке добавления: последний выбор (undefined — ещё не выбирали: первая единица КП).
   const [unitChoice, setUnitChoice] = useState<string | null | undefined>(undefined);
   const [editing, setEditing] = useState<string | null>(null);
@@ -135,6 +138,9 @@ export function QuoteScreen({ quote, draft, unit = null }: { quote: Quote | null
             idRef.current = id;
             // Новое КП сохранено: адрес — его, без перезагрузки страницы.
             window.history.replaceState(window.history.state, "", `/crm/quotes/${id}`);
+            // Сделку поменяли, пока КП создавалось, — досылаем привязку.
+            const latestDeal = formRef.current.dealId;
+            if (latestDeal !== sent.dealId) await bff(`crm/quotes/${id}/deal`, json("PUT", { dealId: latestDeal }));
           } else {
             await bff(`crm/quotes/${id}`, json("PUT", body));
           }
@@ -281,6 +287,7 @@ export function QuoteScreen({ quote, draft, unit = null }: { quote: Quote | null
       client: { id: c.id, name: c.name },
       buyerName: c.legalName?.trim() || c.name,
       buyerCity: c.region?.name ?? "",
+      dealId: null,
       equipmentIds: [],
       equipmentText: "",
       lines: f.lines.map((l) => ({ ...l, equipmentId: null })),
@@ -312,6 +319,52 @@ export function QuoteScreen({ quote, draft, unit = null }: { quote: Quote | null
       row?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       row?.querySelector<HTMLInputElement>("input:not([disabled])")?.focus({ preventScroll: true });
     }, 60);
+  };
+
+  // ---------- Сделка ----------
+
+  const [dealBusy, setDealBusy] = useState(false);
+  const deals = card?.deals ?? [];
+  const canLinkDeal = !!form.client && (server ? server.canEdit : true);
+  /** Сделка КП: у нового — в форму (уйдёт с созданием), у сохранённого — сразу на сервер (в журнал КП и историю сделки). */
+  const chooseDeal = async (dealId: string | null) => {
+    const id = idRef.current;
+    if (!id) {
+      set({ dealId });
+      return;
+    }
+    const title = deals.find((d) => d.id === dealId)?.title ?? "";
+    const moved = !!dealId && !!formRef.current.dealId;
+    setDealBusy(true);
+    try {
+      await bff(`crm/quotes/${id}/deal`, json("PUT", { dealId }));
+      set({ dealId });
+      setServer((q) => (q ? { ...q, deal: dealId ? { id: dealId, name: title } : null } : q));
+      setToast({
+        text: !dealId
+          ? t("КП отвязано от сделки")
+          : moved
+            ? t("КП перенесено в сделку «{d}»", { d: title })
+            : t("КП привязано к сделке «{d}»", { d: title }),
+      });
+    } catch (e) {
+      setToast({ text: errorText(e), tone: "bad" });
+    } finally {
+      setDealBusy(false);
+    }
+  };
+
+  /** «Из инвойса»: позиции, расходы и ссылка уже в форме — тост с тем, что добавилось; «Отменить» возвращает форму как была. */
+  const applyInvoice = (next: QuoteForm, added: number, overhead: number, currency: string) => {
+    const before = formRef.current;
+    setForm(next);
+    setToast({
+      text:
+        overhead > 0
+          ? t("Из инвойса: {n} поз., к «Сертификат и логистика» +{s} {c}", { n: added, s: groupedText(overhead), c: currency })
+          : t("Из инвойса: {n} поз.", { n: added }),
+      undo: () => setForm(before),
+    });
   };
 
   const removeLine = (key: string) => {
@@ -471,7 +524,13 @@ export function QuoteScreen({ quote, draft, unit = null }: { quote: Quote | null
 
   // ---------- Разметка ----------
 
-  const ctx: QuoteCtx = { form, calc, plan, seesCost, editable, locked, showErrors, problems: issues, set, setLine, flash, equipment };
+  const ctx: QuoteCtx = {
+    form, calc, plan, seesCost, editable, locked, showErrors, problems: issues, set, setLine, flash, equipment,
+    deals: server?.deal && !deals.some((d) => d.id === server.deal!.id)
+      ? [{ id: server.deal.id, title: server.deal.name, stage: "", amount: 0, currency: "", closed: false }, ...deals]
+      : deals,
+    canLinkDeal, dealBusy, chooseDeal: (id) => void chooseDeal(id),
+  };
   const number = server?.number ?? null;
   const autoNumber = number ?? draft?.number ?? null;
   const title = number ? t("КП № {n}", { n: number }) : t("Новое КП");
@@ -574,7 +633,7 @@ export function QuoteScreen({ quote, draft, unit = null }: { quote: Quote | null
                   setForm((f) => ({ ...f, client: null, equipmentIds: [], lines: f.lines.map((l) => ({ ...l, equipmentId: null })) }));
                   setCard(null);
                 }} />
-              <QuoteSpec onAdd={setAdding} onRemove={removeLine} onMove={moveLine} onEdit={setEditing} />
+              <QuoteSpec onAdd={setAdding} onRemove={removeLine} onMove={moveLine} onEdit={setEditing} onInvoice={seesCost ? () => setInvoicing(true) : undefined} />
               {seesCost && form.lines.length > 0 && <QuoteMargin onHighlight={highlight} onApplyPlan={onApplyPlan} />}
               <div className="max-md:hidden">
                 <TermsCard />
@@ -614,6 +673,7 @@ export function QuoteScreen({ quote, draft, unit = null }: { quote: Quote | null
         )}
 
         <AddSheet source={adding} onClose={() => setAdding(null)} onAdd={addLine} unit={addUnit} onUnit={setUnitChoice} />
+        {seesCost && <InvoiceSheet open={invoicing} onClose={() => setInvoicing(false)} onApplied={applyInvoice} />}
         <LineSheet lineKey={editing} onClose={() => setEditing(null)} />
         <AskSheet ask={ask} onClose={() => setAsk(null)} busy={busy || saving} quoteNumber={server?.number ?? ""}
           onLoss={() => {

@@ -120,6 +120,10 @@ export type Quote = {
   markup?: number | null;
   /** Оборудование клиента, для которого КП, — по порядку выбора. */
   units?: QuoteEquipment[] | null;
+  /** Инвойсы поставщиков, по которым считана закупка («REX-Technologie № AN-1000101, 03.11.2026»): для своих, в PDF не печатается. */
+  supplierInvoice?: string | null;
+  /** Сделка клиента, в ходе которой КП (видно в карточке и истории сделки). */
+  deal?: Ref | null;
 };
 
 export type QuoteRow = {
@@ -134,6 +138,7 @@ export type QuoteRow = {
   manager: Ref | null;
   lines: number;
   expired: boolean;
+  deal?: Ref | null;
 };
 
 /**
@@ -180,7 +185,32 @@ export type QuoteClientCard = {
   equipmentCount: number;
   lastQuote: string | null;
   equipment: QuoteEquipment[];
+  /** Сделки клиента для привязки КП: открытые — выше, закрытые (завершена, проиграна) — ниже. */
+  deals?: QuoteDealOption[];
 };
+
+export type QuoteDealOption = { id: string; title: string; stage: string; amount: number; currency: string; closed: boolean };
+
+/** КП в карточке сделки; deal — к какой сделке привязано (у КП для привязки). */
+export type DealQuoteRow = {
+  id: string;
+  number: string;
+  date: string;
+  validUntil: string;
+  status: QuoteStatus;
+  total: number;
+  sentAt: string | null;
+  expired: boolean;
+  deal?: Ref | null;
+};
+
+export type DealQuoteEventKind = "created" | "sent" | "accepted" | "rejected" | "draft" | "cancelled" | "updated" | "linked" | "unlinked";
+
+/** Событие КП в «Истории по сделке»: reason — причина из журнала КП (у created — номер КП, с которого сделана копия). */
+export type DealQuoteEvent = { quoteId: string; number: string; at: string; kind: DealQuoteEventKind; reason: string | null; actor: Ref | null };
+
+/** КП по сделке: привязанные, события для истории (новые — выше), КП клиента для привязки, можно ли привязывать. */
+export type DealQuotes = { quotes: DealQuoteRow[]; events: DealQuoteEvent[]; candidates: DealQuoteRow[]; canLink: boolean };
 
 export type QuoteRate = { rate: number; date: string };
 export type QuoteRates = { date: string; eur: QuoteRate | null; usd: QuoteRate | null };
@@ -197,6 +227,49 @@ export type QuoteCatalogItem = {
   note: string | null;
 };
 
+/** Вид строки распознанного инвойса: позиция или расход (фрахт, упаковка, сертификат, прочий сбор). */
+export type InvoiceKind = "Item" | "Freight" | "Packing" | "Certificate" | "Fee";
+
+/**
+ * Строка распознанного инвойса поставщика (POST crm/quotes/invoice): name — как в инвойсе, catalogName — русское название из каталога
+ * запчастей по артикулу; unit — единица КП; unitPrice — цена поставщика, discount — скидка, %; unitCost — закупка за единицу после скидки;
+ * total — сумма строки; mismatch — кол-во × цена со скидкой не равно сумме строки.
+ */
+export type InvoiceLine = {
+  pos: number;
+  group: number | null;
+  kind: InvoiceKind;
+  article: string | null;
+  name: string;
+  catalogName: string | null;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  discount: number | null;
+  unitCost: number;
+  total: number;
+  note: string | null;
+  mismatch: boolean;
+};
+
+/** Группа строк инвойса — оборудование («RVF 327») и его серийный номер. */
+export type InvoiceGroup = { index: number; label: string; serial: string | null };
+
+/** Распознанный инвойс: поставщик, номер, дата, валюта, итог по документу и сумма строк (должны совпасть), условия, группы, строки. */
+export type QuoteInvoice = {
+  format: string;
+  supplier: string | null;
+  number: string | null;
+  date: string | null;
+  currency: string | null;
+  total: number | null;
+  linesTotal: number;
+  paymentTerms: string | null;
+  deliveryTerms: string | null;
+  groups: InvoiceGroup[];
+  lines: InvoiceLine[];
+};
+
 export type QuoteDraft = {
   number: string;
   date: string;
@@ -208,6 +281,8 @@ export type QuoteDraft = {
   settings: QuoteSettings;
   clientCard?: QuoteClientCard | null;
   seesCost?: boolean;
+  /** Новое КП из карточки сделки. */
+  deal?: Ref | null;
 };
 
 export const quoteStatuses: QuoteStatus[] = ["Draft", "Sent", "Accepted", "Rejected", "Cancelled"];

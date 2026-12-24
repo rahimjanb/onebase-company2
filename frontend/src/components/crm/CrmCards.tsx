@@ -29,6 +29,8 @@ import { ActivityFormSheet, ClientFormSheet, ContactFormSheet, DealFormSheet, Eq
 import { ActivityItem, EquipmentTable } from "./CrmLists";
 import { ClientQuotesPanel } from "./CrmQuotes";
 import { ClientSalesPanel } from "./CrmSales";
+import { DealHistory, DealQuotesPanel } from "./DealQuotes";
+import type { DealQuotes } from "@/lib/quotes";
 
 const small = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft";
 
@@ -220,8 +222,11 @@ export function ClientCardView({ client, form }: { client: ClientCard; form: For
 
 // ---------- Карточка сделки ----------
 
-/** Карточка сделки: этап (смена в одно нажатие), суммы, даты договора и исполнения, график платежей, история, оборудование. */
-export function DealCardView({ deal, form }: { deal: DealCard; form: FormData }) {
+/**
+ * Карточка сделки: этап (смена в одно нажатие), суммы, даты договора и исполнения, график платежей, КП по сделке, история (записи о
+ * контактах и события КП), оборудование. quotes — КП по сделке (null — не загрузились).
+ */
+export function DealCardView({ deal, form, quotes = null }: { deal: DealCard; form: FormData; quotes?: DealQuotes | null }) {
   const t = useT();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -366,6 +371,8 @@ export function DealCardView({ deal, form }: { deal: DealCard; form: FormData })
             )}
           </Panel>
 
+          <DealQuotesPanel dealId={deal.id} client={deal.client} data={quotes} />
+
           {deal.equipment.length > 0 && (
             <Panel title="Оборудование по сделке">
               <EquipmentTable items={deal.equipment} showClient={false} />
@@ -373,15 +380,7 @@ export function DealCardView({ deal, form }: { deal: DealCard; form: FormData })
           )}
 
           <Panel title="История по сделке">
-            {deal.activities.length === 0 ? (
-              <Empty text="Записей пока нет." />
-            ) : (
-              <ul className="divide-y divide-line">
-                {deal.activities.map((a) => (
-                  <ActivityItem key={a.id} a={a} onEdit={(x) => setActivity(x)} />
-                ))}
-              </ul>
-            )}
+            <DealHistory activities={deal.activities} events={quotes?.events ?? []} onEdit={(x) => setActivity(x)} />
           </Panel>
         </div>
       </div>

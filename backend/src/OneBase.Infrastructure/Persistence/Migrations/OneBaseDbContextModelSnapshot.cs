@@ -4555,6 +4555,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<Guid?>("DealId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("DeliveryTerms")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -4644,6 +4647,10 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<string>("Supplier")
                         .HasColumnType("jsonb");
 
+                    b.Property<string>("SupplierInvoice")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -4678,6 +4685,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.HasIndex("CopiedFromId");
 
                     b.HasIndex("CreatedById");
+
+                    b.HasIndex("DealId")
+                        .HasDatabaseName("IX_CrmQuotes_DealId");
 
                     b.HasIndex("EquipmentId");
 
@@ -19392,6 +19402,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_CrmQuotes_Users_CreatedById");
 
+                    b.HasOne("OneBase.Domain.Crm.CrmDeal", "Deal")
+                        .WithMany()
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmQuotes_Deals_DealId");
+
                     b.HasOne("OneBase.Domain.Crm.CrmEquipment", "Equipment")
                         .WithMany()
                         .HasForeignKey("EquipmentId")
@@ -19415,6 +19431,8 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Client");
 
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("Deal");
 
                     b.Navigation("Equipment");
 
