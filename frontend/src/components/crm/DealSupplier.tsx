@@ -13,8 +13,9 @@ const box = "block rounded-xl border border-line bg-surface p-4";
 const amountOnly = (amount: number, currency: string) => money(amount, currency).slice(0, -(currency.length + 1));
 
 /**
- * Плитка «Поставщику» в ряду сумм сделки: оплачено заводу из всего (инвойсы поставок), ближайший платёж или просрочка, разница «получено от
- * клиента − оплачено поставщику» в сумах (меньше нуля — платим поставщику из своих). По нажатию — поставка (или список поставок сделки).
+ * Плитка «Поставщику» в ряду сумм сделки (только при договоре «Через нас» — поставщику платим мы): оплачено нами заводу из всего (инвойсы
+ * поставок), ближайший платёж или просрочка, «получили от клиента − заплатили поставщику» в сумах: «у нас остаётся» или, если меньше нуля,
+ * «доплатили из своих». По нажатию — поставка (или список поставок сделки).
  * Данные — из api/crm/deals/{id}/supplier; без права на суммы поставщика сервер отвечает 204 — плитки нет. Пока грузится — заглушка той же высоты.
  */
 export function DealSupplierTile({ dealId }: { dealId: string }) {
@@ -69,9 +70,9 @@ export function DealSupplierTile({ dealId }: { dealId: string }) {
           <div className="text-ink-3">{t("следующий платёж {date}", { date: dateLabel(data.next.date) })}</div>
         )}
         {diff != null && (diff !== 0 || main) && (
-          <div className={diff < 0 ? "text-bad" : "text-ink-3"}>
-            {t("от клиента − поставщику")}:{" "}
-            <span className="whitespace-nowrap">{t("{v} сум", { v: `${diff > 0 ? "+" : ""}${sum(diff)}` })}</span>
+          <div className={diff < 0 ? "text-bad" : "text-ink-3"} title={t("Получили от клиента минус заплатили поставщику, в сумах")}>
+            {t(diff < 0 ? "доплатили из своих" : "у нас остаётся")}:{" "}
+            <span className="whitespace-nowrap">{t("{v} сум", { v: sum(Math.abs(diff)) })}</span>
           </div>
         )}
         {diff == null && data.missingRates.length > 0 && (

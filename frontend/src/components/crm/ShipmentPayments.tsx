@@ -279,7 +279,7 @@ function PaymentSheet({ shipmentId, data, row, onClose, onDone }: {
           <input className={input} value={state.documentNumber} onChange={(e) => set({ documentNumber: e.target.value })} placeholder={data.invoiceNumber ?? t("Инвойс, проформа")} />
         </Field>
         {state.currency !== "UZS" && (
-          <Field label="Курс к суму" hint="Для разницы «от клиента − поставщику» в сумах; пусто — курс сделки или плана.">
+          <Field label="Курс к суму" hint="Для строки «у нас остаётся» в сделке, в сумах; пусто — курс сделки или плана.">
             <input className={input} inputMode="decimal" value={state.rate} onChange={(e) => set({ rate: e.target.value })} />
           </Field>
         )}
@@ -345,7 +345,7 @@ function PaySheet({ row, onClose, onDone }: { row: ShipmentPaymentRow | null; on
           </div>
         </Field>
         {row.currency !== "UZS" && (
-          <Field label="Курс к суму" hint="Курс оплаты — для разницы «от клиента − поставщику» в сумах.">
+          <Field label="Курс к суму" hint="Курс оплаты — для строки «у нас остаётся» в сделке, в сумах.">
             <input className={input} inputMode="decimal" value={state.rate} onChange={(e) => set({ rate: e.target.value })} />
           </Field>
         )}

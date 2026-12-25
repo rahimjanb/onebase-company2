@@ -2412,7 +2412,7 @@
      "after": 1500
     },
     {
-     "eval": "(() => {\nconst H=t=>[...document.querySelectorAll('h2,h3')].filter(__vis).find(h=>__norm(h.innerText)===t);\nconst P=t=>{const h=H(t);if(!h)throw new Error('нет блока: '+t);return h.closest('section');};\nconst B=(root,text,nth=0,exact=true)=>{const els=[...root.querySelectorAll('button,a,label')].filter(e=>__vis(e)&&(exact?__norm(e.innerText)===text:__norm(e.innerText).includes(text)));if(!els[nth])throw new Error('нет кнопки: '+text);return els[nth];};\nconst AL=(root,start,nth=0)=>{const els=[...root.querySelectorAll('[aria-label]')].filter(e=>__vis(e)&&e.getAttribute('aria-label').startsWith(start));if(!els[nth])throw new Error('нет: '+start);return els[nth];};\nconst TX=(root,start,nth=0)=>{const own=e=>__norm([...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '));const els=[...root.querySelectorAll('*')].filter(e=>__vis(e)&&own(e).startsWith(start));if(!els[nth])throw new Error('нет текста: '+start);return els[nth];};\nconst T=(el,n)=>{el.setAttribute('data-m',String(n));return el;};\nconst C=el=>{el.setAttribute('data-clip','1');el.scrollIntoView({block:'center'});return el;};\nconst tile=TX(document.body,'Поставщику').closest('a'); const g=tile.parentElement; g.style.margin='48px 0 56px'; C(g); T(tile,1); T(TX(tile,'от клиента'),2); let paid=TX(g,'Оплачено'); while(paid.parentElement!==g) paid=paid.parentElement; T(paid,3);\nreturn true; })()",
+     "eval": "(() => {\nconst H=t=>[...document.querySelectorAll('h2,h3')].filter(__vis).find(h=>__norm(h.innerText)===t);\nconst P=t=>{const h=H(t);if(!h)throw new Error('нет блока: '+t);return h.closest('section');};\nconst B=(root,text,nth=0,exact=true)=>{const els=[...root.querySelectorAll('button,a,label')].filter(e=>__vis(e)&&(exact?__norm(e.innerText)===text:__norm(e.innerText).includes(text)));if(!els[nth])throw new Error('нет кнопки: '+text);return els[nth];};\nconst AL=(root,start,nth=0)=>{const els=[...root.querySelectorAll('[aria-label]')].filter(e=>__vis(e)&&e.getAttribute('aria-label').startsWith(start));if(!els[nth])throw new Error('нет: '+start);return els[nth];};\nconst TX=(root,start,nth=0)=>{const own=e=>__norm([...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '));const els=[...root.querySelectorAll('*')].filter(e=>__vis(e)&&own(e).startsWith(start));if(!els[nth])throw new Error('нет текста: '+start);return els[nth];};\nconst T=(el,n)=>{el.setAttribute('data-m',String(n));return el;};\nconst C=el=>{el.setAttribute('data-clip','1');el.scrollIntoView({block:'center'});return el;};\nconst tile=TX(document.body,'Поставщику').closest('a'); const g=tile.parentElement; g.style.margin='48px 0 56px'; C(g); T(tile,1); T((()=>{try{return TX(tile,'у нас остаётся');}catch(e){return TX(tile,'доплатили из своих');}})(),2); let paid=TX(g,'Оплачено'); while(paid.parentElement!==g) paid=paid.parentElement; T(paid,3);\nreturn true; })()",
      "after": 700
     }
    ],
@@ -2424,13 +2424,13 @@
     {
      "n": 1,
      "sel": "[data-m='1']",
-     "say": "Оплачено заводу",
+     "say": "Мы оплатили заводу",
      "side": "top"
     },
     {
      "n": 2,
      "sel": "[data-m='2']",
-     "say": "Разница в сумах",
+     "say": "Осталось у нас, в сумах",
      "side": "bottom"
     },
     {
@@ -2681,7 +2681,7 @@
     {
      "n": 3,
      "sel": "[data-m='3']",
-     "say": "Для разницы в сумах",
+     "say": "Курс для суммы в сумах",
      "side": "right"
     }
    ]

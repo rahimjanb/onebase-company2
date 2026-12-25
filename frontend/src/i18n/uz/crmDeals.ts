@@ -48,7 +48,9 @@ const dict: Dict = {
   "Оплаты поставщику — в карточке поставки": "Yetkazib beruvchiga to'lovlar — yetkazib berish kartasida",
   "{paid} из {total}": "{total} dan {paid}",
   "следующий платёж {date}": "keyingi to'lov {date}",
-  "от клиента − поставщику": "mijozdan − yetkazib beruvchiga",
+  "у нас остаётся": "bizda qoladi",
+  "доплатили из своих": "o'zimizdan qo'shib to'ladik",
+  "Получили от клиента минус заплатили поставщику, в сумах": "Mijozdan olganimiz minus yetkazib beruvchiga to'laganimiz, so'mda",
   "график оплат не заведён": "to'lov jadvali kiritilmagan",
   "поставок нет — заведите в ВЭД": "yetkazib berishlar yo'q — TIFda kiriting",
 };
