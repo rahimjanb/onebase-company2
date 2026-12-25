@@ -79,17 +79,24 @@ const numberText = (n: number | null) => (n === null ? "" : String(n).replace(".
  * комментарий, вложения. Категории и товары каталога — по типу: сырьё только в заявке на сырьё. «Сохранить черновик» — без отправки,
  * «Отправить» — сразу на согласование. Повторное нажатие не создаёт вторую заявку (ключ формы). Сервер проверяет всё ещё раз.
  */
+/** Позиция заполненной заявки: из каталога (itemId) или просто название с единицей; количество и цена. */
+export type RequestPrefillItem = { itemId: string | null; sku: string | null; name: string; categoryId: string; unitCode: string; available: number | null; quantity: number; price: number | null };
+
 /**
- * Заполненная новая заявка (из «Аналитика»: «Создать заявку в снабжение»): название, причина, приоритет, желаемая дата и позиция каталога
- * с количеством и ценой. Всё можно поправить перед отправкой.
+ * Заполненная новая заявка: из «Аналитика» («Создать заявку в снабжение») — одна позиция каталога (item); из «Товаров → План закупок»
+ * («Создать заявку») — позиции поставщика (items). Название, причина, приоритет, желаемая дата. Всё можно поправить перед отправкой.
  */
 export type RequestPrefill = {
   title: string;
   reason: string;
   priority: RequestPriority;
   desiredDate: string;
-  item: { itemId: string | null; sku: string | null; name: string; categoryId: string; unitCode: string; available: number | null; quantity: number; price: number | null };
+  item?: RequestPrefillItem;
+  items?: RequestPrefillItem[];
 };
+
+/** Позиции заполненной заявки: items, иначе одна item. */
+const prefillItems = (prefill: RequestPrefill) => prefill.items ?? (prefill.item ? [prefill.item] : []);
 
 /** Пример названия заявки — по типу. */
 const titlePlaceholder: Partial<Record<RequestKind, string>> = {
@@ -150,26 +157,24 @@ export function RequestForm({
           purchaseReason: i.purchaseReason ?? "",
           issued: i.issuedQty,
         }))
-      : prefill
-        ? [
-            {
-              key: key(),
-              id: null,
-              name: prefill.item.name,
-              categoryId: prefill.item.categoryId,
-              unitCode: prefill.item.unitCode,
-              quantity: numberText(prefill.item.quantity),
-              price: numberText(prefill.item.price),
-              comment: "",
-              itemId: prefill.item.itemId,
-              sku: prefill.item.sku,
-              available: prefill.item.available,
-              // Количество — нехватка сверх остатка: со склада не берётся (иначе закупка станет меньше нужной).
-              fromStock: "0",
-              fromStockTouched: !!prefill.item.itemId,
-              purchaseReason: prefill.item.itemId && (prefill.item.available ?? 0) > 0 ? prefill.reason : "",
-            },
-          ]
+      : prefill && prefillItems(prefill).length
+        ? prefillItems(prefill).map((item) => ({
+            key: key(),
+            id: null,
+            name: item.name,
+            categoryId: item.categoryId,
+            unitCode: item.unitCode,
+            quantity: numberText(item.quantity),
+            price: numberText(item.price),
+            comment: "",
+            itemId: item.itemId,
+            sku: item.sku,
+            available: item.available,
+            // Количество — нехватка сверх остатка: со склада не берётся (иначе закупка станет меньше нужной).
+            fromStock: "0",
+            fromStockTouched: !!item.itemId,
+            purchaseReason: item.itemId && (item.available ?? 0) > 0 ? prefill.reason : "",
+          }))
         : [blankItem("")],
   );
   const [files, setFiles] = useState<File[]>([]);

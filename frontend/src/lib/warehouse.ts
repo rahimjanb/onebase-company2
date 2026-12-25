@@ -43,6 +43,8 @@ export type WarehouseCard = {
   parts: { id: string; maker: string | null; article: string; name: string | null; nameRu: string | null; partType: string | null; comment: string | null }[];
   usages: { model: string; maker: string | null; node: string; position: string; quantity: number | null; name: string | null }[];
   usagesTotal: number;
+  /** Товар 1С («Товары») с тем же артикулом — ссылка из карточки; нет — null. */
+  goodsItemId?: string | null;
 };
 
 export const warehouseBase = "/warehouse";

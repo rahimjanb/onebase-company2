@@ -1,12 +1,15 @@
 namespace OneBase.Application.Crm;
 
-/// <summary>Кто работает с товарами: Manages — ведёт цены, минимумы, поставщиков и пересчёт (goods.manage).</summary>
-/// <summary>Кто работает с товарами: Manages — цены, минимумы, поставщики и пересчёт (goods.manage); Counts — пересчёт склада (goods.count или goods.manage).</summary>
-public sealed record GoodsContext(Guid UserId, bool Manages, bool Counts = false);
+/// <summary>
+/// Кто работает с товарами: Manages — цены, минимумы, поставщики, заказы и пересчёт (goods.manage); Counts — пересчёт склада (goods.count или
+/// goods.manage); SeesMargin — цена продажи и маржа по позиции (себестоимость CRM или goods.manage).
+/// </summary>
+public sealed record GoodsContext(Guid UserId, bool Manages, bool Counts = false, bool SeesMargin = false);
 
 /// <summary>
-/// Отбор товаров: поиск (название, код, артикул), направление, состояние (order — заказать, soon — скоро, stale — залежалось, ok, none),
-/// склад 1С, только износные детали; Months — за сколько месяцев считать расход (1–24).
+/// Отбор товаров: поиск (название, код, артикул), направление, состояние (order — заказать, soon — скоро, stale — залежалось, ok, none;
+/// belowmin — ниже минимума, unrecorded — не списано в 1С, overstock — лишний запас, onorder — заказано), склад 1С, только износные детали,
+/// группа 1С (Group; «Без группы» — товары без группы); Months — за сколько месяцев считать расход (1–24).
 /// </summary>
 public sealed record GoodsSearch(
     string? Search = null,
@@ -18,12 +21,18 @@ public sealed record GoodsSearch(
     string? Sort = null,
     bool Desc = false,
     int Page = 1,
-    int PageSize = 100);
+    int PageSize = 100,
+    string? Group = null);
 
 /// <summary>
 /// Товар на складе: остаток и себестоимость по 1С, продано за Months месяцев и в среднем в месяц, на сколько месяцев хватит, минимум,
-/// срок поставки (LeadTimeSet — задан, иначе 60 дней), когда закончится (до минимума) и когда заказать, последние продажа и закупка,
+/// срок поставки (LeadTimeSet — задан, иначе 60 дней), когда закончится (до страхового запаса) и когда заказать, последние продажа и закупка,
 /// закупочная цена (PriceFrom1C — цена последней закупки в 1С), состояние.
+/// Планирование: OnOrder — заказано и ещё едет (OnOrderBy — ближайшая ожидаемая дата); Unrecorded — недостача пересчёта, ещё не списанная в
+/// 1С (и её себестоимость): «Хватит на», «Заказать до» и план считают по остатку без неё; PackQty — штук в коробке; SafetyMonths — страховой
+/// запас в месяцах (SafetySet — задан в настройках, иначе по умолчанию), SafetyQty — он в штуках (не меньше минимума); Excess — сколько сверх
+/// 6 месяцев расхода (лишний запас, Overstock) и его себестоимость. SalePrice — средняя цена продажи за период, CostPrice — себестоимость
+/// единицы, Margin — маржа, %, MarginSum — маржа за период, сум (только тому, кто видит маржу).
 /// </summary>
 public sealed record GoodsRow(
     string ItemId,
@@ -52,13 +61,36 @@ public sealed record GoodsRow(
     bool PriceFrom1C,
     bool WearPart,
     string Status,
-    bool HasSettings);
+    bool HasSettings,
+    decimal OnOrder = 0,
+    DateOnly? OnOrderBy = null,
+    decimal Unrecorded = 0,
+    decimal UnrecordedValue = 0,
+    decimal? PackQty = null,
+    decimal SafetyMonths = CrmGoodsMath.DefaultSafetyMonths,
+    bool SafetySet = false,
+    decimal SafetyQty = 0,
+    decimal Excess = 0,
+    decimal ExcessValue = 0,
+    bool Overstock = false,
+    decimal? SalePrice = null,
+    decimal? CostPrice = null,
+    decimal? Margin = null,
+    decimal? MarginSum = null);
 
 /// <summary>
-/// Итоги по отбору (поиск, направление, склад, износные — без состояния): позиций, стоимость запаса, заказать сейчас, скоро, залежалось
-/// (и на сколько), ниже минимума, в норме, без движения — счётчики вкладок состояний.
+/// Итоги по отбору (поиск, направление, склад, износные, группа — без состояния): позиций, стоимость запаса, заказать сейчас, скоро, залежалось
+/// (и на сколько), ниже минимума, в норме, без движения — счётчики вкладок состояний; не списано в 1С (позиций и себестоимость; фактический
+/// склад = стоимость − не списано), лишний запас (позиций и себестоимость сверх 6 месяцев), заказано (позиций).
 /// </summary>
-public sealed record GoodsTotals(int Items, decimal Value, int ToOrder, int Soon, int Stale, decimal StaleValue, int BelowMin, int Ok = 0, int None = 0);
+public sealed record GoodsTotals(int Items, decimal Value, int ToOrder, int Soon, int Stale, decimal StaleValue, int BelowMin, int Ok = 0, int None = 0,
+    int Unrecorded = 0, decimal UnrecordedValue = 0, int Overstock = 0, decimal OverstockValue = 0, int OnOrder = 0);
+
+/// <summary>Группа 1С в «Складе по категориям»: позиций, себестоимость остатка, доля во всём остатке, из неё не списано в 1С.</summary>
+public sealed record GoodsCategory(string Name, int Items, decimal Value, decimal Share, decimal UnrecordedValue);
+
+/// <summary>Продажи для расхода взяты из файла (в 1С продаж нет): с какой и по какую дату, строк, когда загружен последний файл.</summary>
+public sealed record GoodsFileSales(DateOnly From, DateOnly To, int Lines, DateTimeOffset LoadedAt);
 
 /// <summary>
 /// Страница товаров; BalancesMonth — месяц остатков 1С, от которого посчитано; HasData — есть ли номенклатура 1С вообще; SyncedAt — когда
@@ -80,7 +112,13 @@ public sealed record GoodsPage(
     DateTimeOffset? SyncedAt = null,
     GoodsFileStock? FileStock = null,
     bool MovementKnown = true,
-    bool StockFrom1C = false);
+    bool StockFrom1C = false,
+    IReadOnlyList<GoodsCategory>? Categories = null,
+    bool SeesMargin = false,
+    decimal SafetyMonths = CrmGoodsMath.DefaultSafetyMonths,
+    decimal OverstockMonths = CrmGoodsMath.OverstockMonths,
+    GoodsFileSales? FileSales = null,
+    bool SalesFrom1C = false);
 
 public sealed record GoodsRefItem(string Id, string Name);
 
@@ -96,11 +134,34 @@ public sealed record GoodsWarehouseQty(string? WarehouseId, string Warehouse, de
 public sealed record GoodsPurchase(DateOnly Date, string Number, string? Supplier, decimal Quantity, decimal? Price, string Currency);
 
 public sealed record GoodsSettings(Guid? DirectionId, Guid? SupplierId, decimal? PurchasePrice, string Currency, int? LeadTimeDays, decimal? MinQty, bool WearPart, string? Notes,
-    DateTimeOffset? UpdatedAt, CrmRef? UpdatedBy);
+    DateTimeOffset? UpdatedAt, CrmRef? UpdatedBy, decimal? PackQty = null, decimal? SafetyMonths = null);
 
-/// <summary>Карточка товара: строка списка, продажи и закупки по месяцам за год, остаток по складам, последние закупки, настройки.</summary>
+/// <summary>
+/// Заказ поставщику по товару («Заказано»): сколько, когда заказали и когда ждём, поставщик, примечание; Outstanding — сколько ещё едет
+/// (закупки 1С после даты заказа его гасят); Status — Open, Received (получен: вручную или закупками 1С), Cancelled.
+/// </summary>
+public sealed record GoodsOrderRow(Guid Id, string ItemId, decimal Quantity, decimal Outstanding, DateOnly OrderedOn, DateOnly? ExpectedOn, string? Supplier, string? Note,
+    string Status, CrmRef? CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset? ClosedAt);
+
+/// <summary>Позиция склада OneBase с тем же артикулом: на складе, в резерве под заявки, доступно (без резерва и непригодных партий).</summary>
+public sealed record GoodsStoreItem(Guid Id, string Sku, string Name, string? Unit, decimal OnHand, decimal Reserved, decimal Available);
+
+/// <summary>Последний проведённый пересчёт товара: дата, посчитано, по 1С, недостача, учтено ли в 1С — для «Не списано в 1С».</summary>
+public sealed record GoodsLastCount(Guid Id, DateOnly Date, decimal Counted, decimal Book, decimal Shortage, decimal WrittenOff, bool Recorded);
+
+/// <summary>
+/// Карточка товара: строка списка, продажи и закупки по месяцам за год, остаток по складам, последние закупки, настройки; заказы поставщику
+/// (открытые и последние закрытые), склад OneBase с тем же артикулом, последний пересчёт.
+/// </summary>
 public sealed record GoodsItemCard(GoodsRow Row, IReadOnlyList<GoodsMonth> Months, IReadOnlyList<GoodsWarehouseQty> Warehouses, IReadOnlyList<GoodsPurchase> Purchases,
-    GoodsSettings? Settings, bool CanEdit);
+    GoodsSettings? Settings, bool CanEdit, IReadOnlyList<GoodsOrderRow>? Orders = null, IReadOnlyList<GoodsStoreItem>? Store = null, GoodsLastCount? LastCount = null,
+    bool SeesMargin = false);
+
+/// <summary>Отметить «Заказано»: товар, сколько, когда ждём (пусто — сегодня + срок поставки), поставщик, примечание.</summary>
+public sealed record GoodsOrderInput(string? ItemId, decimal Quantity, DateOnly? ExpectedOn = null, string? Supplier = null, string? Note = null);
+
+/// <summary>Несколько отметок «Заказано» сразу (поставщик в плане закупок — все его позиции).</summary>
+public sealed record GoodsOrdersInput(IReadOnlyList<GoodsOrderInput>? Lines = null);
 
 public sealed record GoodsSettingsInput(
     Guid? DirectionId = null,
@@ -110,7 +171,9 @@ public sealed record GoodsSettingsInput(
     int? LeadTimeDays = null,
     decimal? MinQty = null,
     bool WearPart = false,
-    string? Notes = null);
+    string? Notes = null,
+    decimal? PackQty = null,
+    decimal? SafetyMonths = null);
 
 /// <summary>
 /// План закупок: Horizon — на сколько месяцев вперёд закупаем (после прихода), Months — за сколько месяцев считать расход; Supplier — только
@@ -138,7 +201,13 @@ public sealed record GoodsPlanRow(
     decimal? Amount,
     DateOnly? OrderBy,
     bool WearPart,
-    string Status);
+    string Status,
+    decimal OnOrder = 0,
+    decimal? PackQty = null,
+    decimal? Boxes = null,
+    decimal SafetyQty = 0,
+    string? Supplier = null,
+    decimal Unrecorded = 0);
 
 public sealed record GoodsPlanGroup(string Supplier, IReadOnlyList<GoodsPlanRow> Rows, IReadOnlyList<CrmMoney> Totals);
 
@@ -148,7 +217,8 @@ public sealed record GoodsPlanGroup(string Supplier, IReadOnlyList<GoodsPlanRow>
 /// номенклатура 1С; SyncedAt — последняя успешная загрузка из 1С.
 /// </summary>
 public sealed record GoodsPlan(DateOnly Date, int Horizon, int Months, IReadOnlyList<GoodsPlanGroup> Groups, IReadOnlyList<CrmMoney> Totals, int Rows, int NoPrice,
-    IReadOnlyList<string>? Suppliers = null, bool HasData = true, DateTimeOffset? SyncedAt = null, GoodsFileStock? FileStock = null, bool MovementKnown = true);
+    IReadOnlyList<string>? Suppliers = null, bool HasData = true, DateTimeOffset? SyncedAt = null, GoodsFileStock? FileStock = null, bool MovementKnown = true,
+    decimal SafetyMonths = CrmGoodsMath.DefaultSafetyMonths, int OnOrder = 0, GoodsFileSales? FileSales = null);
 
 /// <summary>Пересчёт в списке: позиций, посчитано, с расхождением, недостача и излишек по себестоимости.</summary>
 public sealed record GoodsCountRow(
@@ -166,7 +236,9 @@ public sealed record GoodsCountRow(
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt,
     CrmRef? CompletedBy,
-    string? Comment);
+    string? Comment,
+    DateTimeOffset? RecordedAt = null,
+    CrmRef? RecordedBy = null);
 
 /// <summary>Строка пересчёта: посчитано, по 1С на дату, разница (+ излишек, − недостача) и её себестоимость.</summary>
 public sealed record GoodsCountLine(
@@ -207,3 +279,11 @@ public sealed record GoodsStockImportResult(bool DryRun, string Sheet, IReadOnly
 
 /// <summary>Остатки «Товаров» взяты из файла (1С не подключена): на какую дату и когда файл загружен; позиций с остатком.</summary>
 public sealed record GoodsFileStock(DateOnly Date, DateTimeOffset LoadedAt, int Positions);
+
+/// <summary>
+/// Загрузка продаж из файла (журнал продаж), пока в 1С нет продаж: период файла (первая и последняя дата), строк, строк с продажей (повторы
+/// сложены — нет), товаров найдено и новых (добавлены в номенклатуру файла), итого количество и выручка; Replaced — продаж из прежних файлов
+/// за этот период, которые заменятся; ошибки (есть — файл не загружается).
+/// </summary>
+public sealed record GoodsSalesImportResult(bool DryRun, string Sheet, IReadOnlyList<string> Columns, DateOnly? From, DateOnly? To, int Rows, int Lines, int Matched,
+    int NewItems, decimal Quantity, decimal Revenue, int Replaced, IReadOnlyList<string> Errors);

@@ -1,4 +1,5 @@
-// «Товары»: остатки по 1С, когда заказать, план закупок, пересчёт склада. Типы ответов api/goods/* и подписи.
+// «Товары»: остатки по 1С, когда заказать, план закупок, пересчёт склада, «Заказано», «Не списано в 1С», продажи из файла, выгрузка в Excel.
+// Типы ответов api/goods/* и подписи.
 
 import type { Money, Page, Ref } from "./crm";
 
@@ -32,10 +33,55 @@ export type GoodsRow = {
   wearPart: boolean;
   status: GoodsStatus;
   hasSettings: boolean;
+  /** Заказано и ещё едет (закупки 1С после заказа его гасят); onOrderBy — ближайшая ожидаемая дата. */
+  onOrder?: number;
+  onOrderBy?: string | null;
+  /** Недостача последнего пересчёта, ещё не списанная в 1С, и её себестоимость: «Хватит на» и план — по остатку без неё. */
+  unrecorded?: number;
+  unrecordedValue?: number;
+  /** Штук в коробке (заказ — целыми коробками). */
+  packQty?: number | null;
+  /** Страховой запас в месяцах (safetySet — задан у товара, иначе по умолчанию) и в штуках (не меньше минимума). */
+  safetyMonths?: number;
+  safetySet?: boolean;
+  safetyQty?: number;
+  /** Лишний запас: сверх 6 месяцев расхода — штук и себестоимость. */
+  excess?: number;
+  excessValue?: number;
+  overstock?: boolean;
+  /** Только тому, кто видит маржу: средняя цена продажи, себестоимость единицы, маржа, % и за период, сум. */
+  salePrice?: number | null;
+  costPrice?: number | null;
+  margin?: number | null;
+  marginSum?: number | null;
 };
 
-/** Итоги по отбору без состояния — они же счётчики вкладок: всего, заказать, скоро, залежалось (и на сколько), ниже минимума, в норме, без движения. */
-export type GoodsTotals = { items: number; value: number; toOrder: number; soon: number; stale: number; staleValue: number; belowMin: number; ok: number; none: number };
+/**
+ * Итоги по отбору без состояния — они же счётчики вкладок: всего, заказать, скоро, залежалось (и на сколько), ниже минимума, в норме, без
+ * движения; не списано в 1С (позиций и себестоимость), лишний запас (позиций и себестоимость сверх 6 месяцев), заказано (позиций).
+ */
+export type GoodsTotals = {
+  items: number;
+  value: number;
+  toOrder: number;
+  soon: number;
+  stale: number;
+  staleValue: number;
+  belowMin: number;
+  ok: number;
+  none: number;
+  unrecorded?: number;
+  unrecordedValue?: number;
+  overstock?: number;
+  overstockValue?: number;
+  onOrder?: number;
+};
+
+/** Группа 1С в «Складе по категориям»: позиций, себестоимость, доля во всём остатке, %, из неё не списано в 1С. */
+export type GoodsCategory = { name: string; items: number; value: number; share: number; unrecordedValue: number };
+
+/** Расход посчитан по продажам из файла (в 1С продаж нет): период файла, строк, когда загружен последний файл. */
+export type GoodsFileSales = { from: string; to: string; lines: number; loadedAt: string };
 
 export type GoodsPage = Page<GoodsRow> & {
   totals: GoodsTotals;
@@ -53,6 +99,16 @@ export type GoodsPage = Page<GoodsRow> & {
   movementKnown?: boolean;
   /** Остатки приходят из 1С — загрузка остатков из файла не нужна. */
   stockFrom1C?: boolean;
+  /** «Склад по категориям» — группы 1С по отбору (без отбора по группе). */
+  categories?: GoodsCategory[] | null;
+  /** Видит цену продажи и маржу (себестоимость CRM или ведёт товары). */
+  seesMargin?: boolean;
+  safetyMonths?: number;
+  overstockMonths?: number;
+  /** Расход — по продажам из файла; продажи из 1С или файла нет — null. */
+  fileSales?: GoodsFileSales | null;
+  /** Продажи приходят из 1С — загрузка продаж из файла не нужна. */
+  salesFrom1C?: boolean;
 };
 
 /** Остатки из файла ведомости 1С: на какую дату, когда загружен (момент с поясом), позиций с остатком. */
@@ -76,7 +132,33 @@ export type GoodsSettings = {
   notes: string | null;
   updatedAt: string | null;
   updatedBy: Ref | null;
+  packQty?: number | null;
+  safetyMonths?: number | null;
 };
+
+export type GoodsOrderStatus = "Open" | "Received" | "Cancelled";
+
+/** Заказ поставщику («Заказано»): сколько, ещё едет (outstanding), когда заказали и ждём, поставщик, примечание, состояние. */
+export type GoodsOrderRow = {
+  id: string;
+  itemId: string;
+  quantity: number;
+  outstanding: number;
+  orderedOn: string;
+  expectedOn: string | null;
+  supplier: string | null;
+  note: string | null;
+  status: GoodsOrderStatus;
+  createdBy: Ref | null;
+  createdAt: string;
+  closedAt: string | null;
+};
+
+/** Позиция склада OneBase с тем же артикулом: на складе, в резерве, доступно. */
+export type GoodsStoreItem = { id: string; sku: string; name: string; unit: string | null; onHand: number; reserved: number; available: number };
+
+/** Последний проведённый пересчёт товара: посчитано, по 1С, недостача, уже списано в 1С, отмечен ли «Учтено в 1С». */
+export type GoodsLastCount = { id: string; date: string; counted: number; book: number; shortage: number; writtenOff: number; recorded: boolean };
 
 export type GoodsItemCard = {
   row: GoodsRow;
@@ -85,6 +167,10 @@ export type GoodsItemCard = {
   purchases: { date: string; number: string; supplier: string | null; quantity: number; price: number | null; currency: string }[];
   settings: GoodsSettings | null;
   canEdit: boolean;
+  orders?: GoodsOrderRow[] | null;
+  store?: GoodsStoreItem[] | null;
+  lastCount?: GoodsLastCount | null;
+  seesMargin?: boolean;
 };
 
 export type GoodsPlanRow = {
@@ -104,6 +190,13 @@ export type GoodsPlanRow = {
   orderBy: string | null;
   wearPart: boolean;
   status: GoodsStatus;
+  /** Уже заказано (вычтено из «Заказать»), штук в коробке и коробок, страховой запас в штуках, поставщик, не списано в 1С. */
+  onOrder?: number;
+  packQty?: number | null;
+  boxes?: number | null;
+  safetyQty?: number;
+  supplier?: string | null;
+  unrecorded?: number;
 };
 
 export type GoodsPlanGroup = { supplier: string; rows: GoodsPlanRow[]; totals: Money[] };
@@ -125,6 +218,10 @@ export type GoodsPlan = {
   syncedAt: string | null;
   fileStock?: GoodsFileStock | null;
   movementKnown?: boolean;
+  safetyMonths?: number;
+  /** Позиций с заказанным (отбор плана без поставщика). */
+  onOrder?: number;
+  fileSales?: GoodsFileSales | null;
 };
 
 export type CountStatus = "Draft" | "Done";
@@ -145,6 +242,9 @@ export type GoodsCountRow = {
   completedAt: string | null;
   completedBy: Ref | null;
   comment: string | null;
+  /** «Учтено в 1С»: недостача списана в 1С — «Не списано в 1С» её не показывает. */
+  recordedAt?: string | null;
+  recordedBy?: Ref | null;
 };
 
 export type GoodsCountLine = {
@@ -199,6 +299,29 @@ export type GoodsStockImportResult = {
   replaces: string | null;
   errors: string[];
 };
+
+/**
+ * Загрузка продаж из файла (пока в 1С продаж нет): период файла, строк, строк с продажами, товаров найдено и новых, количество и выручка,
+ * продаж прежних файлов за этот период (заменятся), ошибки.
+ */
+export type GoodsSalesImportResult = {
+  dryRun: boolean;
+  sheet: string;
+  columns: string[];
+  from: string | null;
+  to: string | null;
+  rows: number;
+  lines: number;
+  matched: number;
+  newItems: number;
+  quantity: number;
+  revenue: number;
+  replaced: number;
+  errors: string[];
+};
+
+/** Продажи из файла можно загрузить: ошибок нет и строки с продажами есть. */
+export const salesImportReady = (r: GoodsSalesImportResult): boolean => r.errors.length === 0 && r.lines > 0;
 
 /** Сумма до тийина: «5 452 946 705,57» — итог файла сверяют с ведомостью 1С. */
 export const exactSum = (amount: number): string =>
@@ -272,8 +395,11 @@ export function coverDays(qty: number, perMonth: number): number | null {
 /** Состояние строки для подписи: «Ниже минимума» — та же «Заказать сейчас», но остаток не выше минимума. */
 export type GoodsState = GoodsStatus | "belowmin";
 
-export const goodsState = (r: { status: GoodsStatus; qty: number; minQty: number | null }): GoodsState =>
-  r.status === "order" && r.minQty !== null && r.minQty > 0 && r.qty <= r.minQty ? "belowmin" : r.status;
+export const goodsState = (r: { status: GoodsStatus; qty: number; minQty: number | null; unrecorded?: number }): GoodsState =>
+  r.status === "order" && r.minQty !== null && r.minQty > 0 && actualQty(r) <= r.minQty ? "belowmin" : r.status;
+
+/** Фактический остаток: по 1С минус недостача пересчёта, ещё не списанная в 1С (по нему — «Хватит на» и «ниже минимума»). */
+export const actualQty = (r: { qty: number; unrecorded?: number }) => r.qty - (r.unrecorded ?? 0);
 
 /** Подписи плашки состояния: полная (таблица) и короткая (карточка на телефоне). */
 export const goodsStateLabels: Record<GoodsState, { full: string; short: string }> = {
@@ -359,6 +485,9 @@ export const stockTabs: { status: string | null; label: string; tone: Tone; coun
   { status: "belowmin", label: "Ниже минимума", tone: "bad", count: (t) => t.belowMin },
   { status: "soon", label: "Скоро заказать", tone: "warn", count: (t) => t.soon },
   { status: "stale", label: "Залежалось", tone: "muted", count: (t) => t.stale },
+  { status: "onorder", label: "Заказано", tone: "muted", count: (t) => t.onOrder ?? 0 },
+  { status: "unrecorded", label: "Не списано в 1С", tone: "bad", count: (t) => t.unrecorded ?? 0 },
+  { status: "overstock", label: "Лишний запас", tone: "warn", count: (t) => t.overstock ?? 0 },
   { status: "ok", label: "В норме", tone: "muted", count: (t) => t.ok },
 ];
 
@@ -372,8 +501,13 @@ export const stockSorts: { value: string; label: string }[] = [
   { value: "value", label: "стоимость запаса" },
   { value: "sold", label: "продажи" },
   { value: "lastSale", label: "последняя продажа" },
+  { value: "excess", label: "лишний запас" },
+  { value: "margin", label: "маржа" },
 ];
-export const descSorts = ["value", "sold", "lastSale"];
+export const descSorts = ["value", "sold", "lastSale", "excess", "margin"];
+
+/** Порядки «Остатков» для пользователя: «маржа» — только тому, кто её видит. */
+export const visibleSorts = (seesMargin: boolean) => stockSorts.filter((s) => s.value !== "margin" || seesMargin);
 
 /** Периоды расхода и горизонты плана — как раньше; по умолчанию: расход в «Остатках» — 6 мес, в плане — 12 мес, горизонт — 3 мес. */
 export const stockMonths = [3, 6, 12, 24];
@@ -458,7 +592,117 @@ export function stockQuery(get: Get) {
   const pick = (k: string) => get(k) || undefined;
   return {
     q: pick("q"), status: pick("status"), direction: pick("direction"), warehouse: pick("warehouse"), months: pick("months"), wear: pick("wear"),
-    sort, desc: descSorts.includes(sort) ? "true" : undefined, page: pick("page"), pageSize: STOCK_PAGE_SIZE,
+    group: pick("group"), sort, desc: descSorts.includes(sort) ? "true" : undefined, page: pick("page"), pageSize: STOCK_PAGE_SIZE,
+  };
+}
+
+/** Чистое имя файла: без знаков, которые нельзя в имени, и лишних пробелов. */
+export const fileName = (name: string) => name.replace(/[\\/:*?"<>|«»]/g, " ").replace(/\s+/g, " ").trim();
+
+/** Excel «Остатков» по отборам и вкладке (все строки): имя файла — в пути (iOS и браузеры его берут). */
+export function stockExportPath(get: Get, date: string) {
+  const { page: _page, pageSize: _size, ...query } = stockQuery(get);
+  const name = encodeURIComponent(`${fileName(`Остатки товаров ${date}`)}.xlsx`);
+  return `/bff/api/goods/export/${name}${toQuery(query)}`;
+}
+
+/** Excel плана закупок; supplier — бланк заказа этому поставщику. */
+export function planExportPath(get: Get, date: string, supplier?: string) {
+  const query = { ...planQuery(get), ...(supplier ? { supplier } : {}) };
+  const title = supplier ? `Заказ поставщику ${supplier} ${date}` : `План закупок ${date}`;
+  return `/bff/api/goods/plan/export/${encodeURIComponent(`${fileName(title)}.xlsx`)}${toQuery(query)}`;
+}
+
+const toQuery = (query: Record<string, string | number | undefined>) => {
+  const entries = Object.entries(query).filter((e): e is [string, string | number] => e[1] !== undefined && e[1] !== "");
+  return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)]))}` : "";
+};
+
+/** Скачать файл с сервера (Excel): ошибка — исключением с текстом сервера (ключ для перевода). */
+export async function downloadFile(path: string, name: string): Promise<void> {
+  const response = await fetch(path);
+  if (!response.ok) {
+    const text = await response.text();
+    let error = text;
+    try {
+      const json = JSON.parse(text);
+      error = json.error ?? json.detail ?? json.title ?? text;
+    } catch {
+      // не JSON
+    }
+    throw new Error(response.status === 403 ? "Недостаточно прав." : error || `Ошибка ${response.status}`);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Позиция для отметки «Заказано» из плана: товар, сколько, поставщик. */
+export const planOrderLines = (g: GoodsPlanGroup) =>
+  g.rows.filter((r) => r.need > 0).map((r) => ({ itemId: r.itemId, quantity: r.need, supplier: g.supplier === NO_SUPPLIER ? null : g.supplier }));
+
+/** Позиция заявки из плана: название (с артикулом), единица, количество и цена (в сумах — только если цена в сумах). */
+export type GoodsRequestLine = { name: string; sku: string | null; unitCode: string; quantity: number; price: number | null };
+
+/** Черновик заявки на закупку у поставщика из плана: название, причина, позиции; цену в валюте в заявку не переносим (там — сумы). */
+export function planRequest(g: GoodsPlanGroup, date: string, t: (s: string, v?: Record<string, string | number>) => string = (s) => s) {
+  const supplier = g.supplier === NO_SUPPLIER ? null : g.supplier;
+  const lines: GoodsRequestLine[] = g.rows
+    .filter((r) => r.need > 0)
+    .map((r) => ({
+      name: (r.article && !r.name.includes(r.article) ? `${r.name} (${r.article})` : r.name).slice(0, 200),
+      sku: r.article ?? r.code,
+      unitCode: r.unit ?? "шт",
+      quantity: r.need,
+      price: r.currency === "UZS" ? r.price : null,
+    }));
+  return {
+    title: (supplier ? t("Закупка товаров: {supplier}", { supplier }) : t("Закупка товаров по плану")).slice(0, 200),
+    reason: t("План закупок от {date}: позиций — {n}. Заказать до прихода, чтобы хватило на горизонт плана.", { date, n: lines.length }).slice(0, 1000),
+    lines,
+  };
+}
+
+/** Черновик заявки из плана (planRequest): переносится на «Новую заявку» (components/goods/GoodsRequest). */
+export type GoodsRequestDraft = { title: string; reason: string; lines: GoodsRequestLine[] };
+
+/** Единица товара (шт, кг…) — среди единиц заявки по коду или названию без регистра и точки; не нашлась — «шт» или первая. */
+export function requestUnit(unit: string, units: { code: string; name: string }[]): string {
+  const norm = (s: string) => s.trim().toLowerCase().replace(/\.$/, "");
+  const u = norm(unit);
+  const hit = units.find((x) => norm(x.code) === u || norm(x.name) === u);
+  return hit?.code ?? units.find((x) => x.code === "шт")?.code ?? units[0]?.code ?? "шт";
+}
+
+/**
+ * Заполнение новой заявки из черновика плана: обычная закупка, обычный приоритет, нужна сегодня; позиции не из каталога (название с
+ * артикулом); категория — если подходящая для обычной закупки одна, иначе выбрать у позиций. Не больше 200 позиций.
+ */
+export function goodsPrefill(
+  draft: GoodsRequestDraft,
+  form: { categories: { id: string; isActive: boolean; isProduction?: boolean }[]; units: { code: string; name: string }[] },
+  today: string,
+) {
+  const regular = form.categories.filter((c) => c.isActive && !c.isProduction);
+  const categoryId = regular.length === 1 ? regular[0].id : "";
+  return {
+    title: draft.title.slice(0, 200),
+    reason: draft.reason.slice(0, 1000),
+    priority: "Normal" as const,
+    desiredDate: today,
+    items: draft.lines.slice(0, 200).map((l) => ({
+      itemId: null,
+      sku: l.sku,
+      name: l.name.slice(0, 200),
+      categoryId,
+      unitCode: requestUnit(l.unitCode, form.units),
+      available: null,
+      quantity: l.quantity,
+      price: l.price,
+    })),
   };
 }
 
@@ -466,5 +710,5 @@ export function stockQuery(get: Get) {
 export const planQuery = (get: Get) => Object.fromEntries(["q", "horizon", "months", "direction", "supplier", "wear"].map((k) => [k, get(k) || undefined]));
 
 /** Отборы, которые сбрасывает «Сбросить фильтры» (вкладка состояния и порядок — тоже). */
-export const stockFilterKeys = ["q", "status", "direction", "warehouse", "months", "wear", "sort"];
+export const stockFilterKeys = ["q", "status", "direction", "warehouse", "months", "wear", "group", "sort"];
 export const planFilterKeys = ["q", "horizon", "months", "direction", "supplier", "wear"];

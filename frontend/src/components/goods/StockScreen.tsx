@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Archive, ArrowDownWideNarrow, ArrowRight, ChevronDown, Coins, Download, Layers, Loader2, PackageSearch, ShoppingCart, SlidersHorizontal, Timer, TrendingDown, Warehouse, X } from "lucide-react";
+import { Archive, ArrowDownWideNarrow, ArrowRight, Boxes, ChartPie, ChevronDown, Coins, FileSpreadsheet, Layers, Loader2, PackageMinus, PackageSearch, ShoppingCart, SlidersHorizontal, Timer, TrendingDown, Warehouse, X } from "lucide-react";
 import { Sheet } from "@/components/Sheet";
 import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/core";
@@ -11,8 +11,9 @@ import { bff } from "@/lib/bff";
 import { dateLabel, monthLabel, qty } from "@/lib/crm";
 import { plural } from "@/lib/format";
 import {
+  actualQty,
   coverDays,
-  downloadText,
+  downloadFile,
   goodsPlanHref,
   goodsState,
   goodsStateLabels,
@@ -21,19 +22,20 @@ import {
   millions,
   orderByView,
   STOCK_SORT_DEFAULT,
-  stockCsv,
+  stockExportPath,
   stockFilterKeys,
   stockMonths,
   stockQuery,
-  stockSorts,
   stockTabs,
+  visibleSorts,
+  type GoodsCategory,
   type GoodsOptions,
   type GoodsPage,
   type GoodsRow,
   type GoodsTotals,
 } from "@/lib/goods";
 import { qs } from "@/lib/tasks";
-import { GoodsImportButton, GoodsItemSheet, GoodsStockImportButton } from "./GoodsStock";
+import { GoodsImportButton, GoodsItemSheet, GoodsSalesImportButton, GoodsStockImportButton } from "./GoodsStock";
 import {
   card,
   ChipToggle,
@@ -69,9 +71,11 @@ import {
 } from "./kit";
 
 /*
- * «Товары → Остатки» (ТЗ редизайна). Десктоп: шапка, четыре показателя, вкладки состояний со счётчиками, отборы в одну строку, таблица с
- * полосой «Хватит на», «Показано N из M» и страницы, «Как считается». Телефон (< 1024): свежесть 1С и «Фильтры» (шторка), плитки 2×2, поиск,
- * чипы состояний, карточки товаров, «Показать ещё», пояснение к риске. Расчёты — сервера (api/goods), здесь только подача.
+ * «Товары → Остатки» (ТЗ редизайна). Десктоп: шапка, показатели (запас, заказать, скоро, залежалось; фактический склад, не списано в 1С,
+ * лишний запас), вкладки состояний со счётчиками, отборы в одну строку, «Склад по категориям», таблица с полосой «Хватит на», «Показано N
+ * из M» и страницы, «Как считается». Телефон (< 1024): свежесть 1С и «Фильтры» (шторка), плитки, поиск, чипы состояний, карточки товаров,
+ * «Показать ещё», пояснение к риске. Расчёты — сервера (api/goods), здесь только подача. «Хватит на» — по фактическому остатку (без
+ * недостачи, не списанной в 1С).
  */
 
 const DEFAULT_MONTHS = "6";
@@ -110,30 +114,25 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
     router.push(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
 
-  /** «Экспорт»: все товары по отборам и вкладке (страницами по 500) — CSV для Excel. */
-  const exportCsv = async () => {
-    if (exporting) return;
+  /** «Excel»: все товары по отборам и вкладке — таблица с оформлением и листом «По категориям» (сервер). */
+  const exportExcel = async () => {
+    if (exporting || !data) return;
     setExporting(true);
     setError(null);
     try {
-      const rows: GoodsRow[] = [];
-      for (let page = 1; page <= 40; page++) {
-        const part = await bff<GoodsPage>(`goods${qs({ ...stockQuery((k) => params.get(k)), page, pageSize: 500 })}`);
-        rows.push(...part.items);
-        if (rows.length >= part.total || part.items.length === 0) break;
-      }
-      downloadText(stockCsv(rows, t), `ostatki-${data?.date ?? "1c"}.csv`);
+      const path = stockExportPath((k) => params.get(k), data.date);
+      await downloadFile(path, decodeURIComponent(path.split("?")[0].split("/").pop()!));
     } catch (e) {
-      setError(t("Не удалось выгрузить остатки: {error}", { error: e instanceof Error ? e.message : String(e) }));
+      setError(t("Не удалось выгрузить остатки: {error}", { error: e instanceof Error ? t(e.message) : String(e) }));
     } finally {
       setExporting(false);
     }
   };
 
   const exportButton = (
-    <button type="button" onClick={exportCsv} disabled={exporting || !data || data.total === 0} className={secondaryButton}>
-      {exporting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
-      {t("Экспорт")}
+    <button type="button" onClick={exportExcel} disabled={exporting || !data || data.total === 0} className={secondaryButton}>
+      {exporting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FileSpreadsheet className="size-4" aria-hidden />}
+      {t("Excel")}
     </button>
   );
 
@@ -147,6 +146,7 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
         actions={
           <>
             {manages && data && !data.stockFrom1C && <GoodsStockImportButton />}
+            {manages && data && !data.salesFrom1C && <GoodsSalesImportButton />}
             {manages && <GoodsImportButton />}
             {exportButton}
           </>
@@ -169,24 +169,34 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
       )}
       {!hasData && <NoDataBanner />}
       {data?.fileStock && <FileStockBanner file={data.fileStock} />}
+      {data?.fileSales && (
+        <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-2">
+          {t("Расход — по продажам из файла за {from} – {to} (в 1С продаж пока нет). Загружайте свежий файл продаж раз в неделю или месяц.", {
+            from: dateLabel(data.fileSales.from),
+            to: dateLabel(data.fileSales.to),
+          })}
+        </p>
+      )}
       {data && hasData && data.balancesMonth === null && (
         <p className="rounded-xl border border-[var(--gd-warn-line)] bg-[var(--gd-warn-soft)] px-4 py-3 text-sm text-[var(--gd-warn-ink)]">
           {t("Оборотно-сальдовой ведомости 1С нет — остатки посчитаны только по проводкам.")}
         </p>
       )}
 
-      <Kpis totals={totals} staleDays={data?.staleDays ?? 180} status={status} onTab={setTab} pending={pending} />
+      <Kpis totals={totals} staleDays={data?.staleDays ?? 180} overstockMonths={data?.overstockMonths ?? 6} status={status} onTab={setTab} pending={pending} />
 
       {/* Десктоп: вкладки состояний и отборы. */}
       <div className="flex flex-col gap-[18px] max-lg:hidden">
         <StatusTabs totals={totals} status={status} onTab={setTab} />
-        <FiltersBar params={params} apply={apply} options={options} />
+        <FiltersBar params={params} apply={apply} options={options} seesMargin={!!data?.seesMargin} />
       </div>
+      {data?.categories && data.categories.length > 1 && <Categories categories={data.categories} group={params.get("group")} apply={apply} />}
 
       {/* Телефон: поиск и чипы состояний. */}
       <div className="flex min-w-0 flex-col gap-3 lg:hidden">
         <SearchField params={params} apply={apply} placeholder="Товар, код, артикул" inputClass="h-[42px] rounded-xl text-[15px]" />
         <StatusChips totals={totals} status={status} onTab={setTab} />
+        {params.get("group") && <GroupChip group={params.get("group")!} apply={apply} />}
       </div>
 
       <div id="goods-data" aria-busy={pending || undefined} className={`flex min-w-0 flex-col gap-3.5 transition-opacity lg:gap-[18px] ${pending ? "opacity-60" : ""}`}>
@@ -225,8 +235,14 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
         }
       >
         <p className="text-ink">
-          <span className="max-lg:hidden">{t("Как считается: «Хватит на» = остаток ÷ расход в день.")} </span>
+          <span className="max-lg:hidden">{t("Как считается: «Хватит на» = фактический остаток ÷ расход в день.")} </span>
           {t("Чёрная риска — срок поставки: если полоса не дотягивает до риски, товар закончится раньше, чем приедет новый.")}
+        </p>
+        <p className="max-lg:hidden">
+          {t("«Заказать до» — когда остаток вместе с заказанным дойдёт до страхового запаса ({n} мес. расхода или минимум, что больше) за вычетом срока поставки. «Не списано в 1С» — недостача последнего пересчёта, пока 1С её не списала. «Лишний запас» — остатка больше чем на {m} мес.", {
+            n: data?.safetyMonths ?? 1,
+            m: data?.overstockMonths ?? 6,
+          })}
         </p>
         {data?.fileStock ? (
           <p className="max-lg:hidden">
@@ -248,7 +264,7 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
         )}
       </HowNote>
 
-      <StockFiltersSheet open={sheet} onClose={() => setSheet(false)} params={params} apply={apply} options={options} exportButton={exportButton} />
+      <StockFiltersSheet open={sheet} onClose={() => setSheet(false)} params={params} apply={apply} options={options} exportButton={exportButton} seesMargin={!!data?.seesMargin} />
       <GoodsItemSheet itemId={opened} months={months} options={options} onClose={() => openItem(null)} manages={manages} focusPrice={params.get("focus") === "price"} />
     </GoodsFrame>
   );
@@ -256,11 +272,25 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
 
 // ---------- Показатели ----------
 
-/** Четыре показателя: десктоп — карточки в ряд, телефон — плитки 2×2. Клик — вкладка состояния. Данных нет — «—». */
-function Kpis({ totals, staleDays, status, onTab, pending }: { totals: GoodsTotals | null; staleDays: number; status: string | null; onTab: (s: string | null) => void; pending: boolean }) {
+/**
+ * Показатели: десктоп — четыре карточки в ряд и под ними три (фактический склад, не списано в 1С, лишний запас), телефон — плитки 2×3.
+ * Клик — вкладка состояния. Данных нет — «—».
+ */
+function Kpis({ totals, staleDays, overstockMonths, status, onTab, pending }: {
+  totals: GoodsTotals | null;
+  staleDays: number;
+  overstockMonths: number;
+  status: string | null;
+  onTab: (s: string | null) => void;
+  pending: boolean;
+}) {
   const t = useT();
   const stock = totals ? millions(totals.value) : null;
   const stale = totals ? millions(totals.staleValue) : null;
+  const actual = totals ? millions(totals.value - (totals.unrecordedValue ?? 0)) : null;
+  const unrecorded = totals ? millions(totals.unrecordedValue ?? 0) : null;
+  const overstock = totals ? millions(totals.overstockValue ?? 0) : null;
+  const missing = (totals?.unrecorded ?? 0) > 0;
   const unit = (m: { mn: boolean } | null) => (m ? (m.mn ? t("млн сум") : t("сум")) : undefined);
   const count = (n: number | undefined) => (n === undefined ? "—" : grouped(n));
   const order = totals?.toOrder ?? 0;
@@ -278,6 +308,16 @@ function Kpis({ totals, staleDays, status, onTab, pending }: { totals: GoodsTota
           note={totals ? `${positions(t, totals.stale)} · ${t("без движения {d}+ дн.", { d: staleDays })}` : t("без движения {d}+ дн.", { d: staleDays })}
           onClick={() => onTab("stale")} pressed={status === "stale"} />
       </div>
+      <div className="mt-4 grid grid-cols-3 gap-4 max-lg:hidden">
+        <KpiCard icon={Warehouse} tone="muted" label={t("Фактический склад")} value={actual?.value ?? "—"} unit={unit(actual)}
+          note={t("запас без недостачи, не списанной в 1С")} />
+        <KpiCard icon={PackageMinus} tone="bad" label={t("Не списано в 1С")} value={unrecorded?.value ?? "—"} unit={unit(unrecorded)}
+          note={totals ? `${positions(t, totals.unrecorded ?? 0)} · ${t("недостача пересчёта")}` : t("недостача пересчёта")}
+          alarm={missing ? "bad" : undefined} valueTone={missing ? "bad" : undefined} onClick={() => onTab("unrecorded")} pressed={status === "unrecorded"} />
+        <KpiCard icon={Boxes} tone="warn" label={t("Лишний запас")} value={overstock?.value ?? "—"} unit={unit(overstock)}
+          note={totals ? `${positions(t, totals.overstock ?? 0)} · ${t("больше чем на {n} мес.", { n: overstockMonths })}` : t("больше чем на {n} мес.", { n: overstockMonths })}
+          onClick={() => onTab("overstock")} pressed={status === "overstock"} />
+      </div>
       <div className="grid grid-cols-2 gap-2.5 lg:hidden">
         <KpiTile label={t("Запас")} value={stock?.value ?? "—"} unit={unit(stock)} note={totals ? positions(t, totals.items) : t("нет данных")}
           onClick={() => onTab(null)} pressed={!status} />
@@ -287,6 +327,11 @@ function Kpis({ totals, staleDays, status, onTab, pending }: { totals: GoodsTota
           valueTone={totals && totals.soon > 0 ? "warn" : undefined} onClick={() => onTab("soon")} pressed={status === "soon"} />
         <KpiTile label={t("Залежалось")} value={stale?.value ?? "—"} unit={unit(stale)}
           note={totals ? `${positions(t, totals.stale)} · ${staleDays}+ ${t("дн.")}` : `${staleDays}+ ${t("дн.")}`} onClick={() => onTab("stale")} pressed={status === "stale"} />
+        <KpiTile label={t("Не списано в 1С")} value={unrecorded?.value ?? "—"} unit={unit(unrecorded)}
+          note={totals ? `${t("факт. склад")} ${actual?.value ?? "—"} ${unit(actual) ?? ""}` : t("нет данных")}
+          alarm={missing ? "bad" : undefined} valueTone={missing ? "bad" : undefined} onClick={() => onTab("unrecorded")} pressed={status === "unrecorded"} />
+        <KpiTile label={t("Лишний запас")} value={overstock?.value ?? "—"} unit={unit(overstock)}
+          note={totals ? positions(t, totals.overstock ?? 0) : t("нет данных")} onClick={() => onTab("overstock")} pressed={status === "overstock"} />
       </div>
     </div>
   );
@@ -368,19 +413,20 @@ function StatusChips({ totals, status, onTab }: { totals: GoodsTotals | null; st
   );
 }
 
-function filterItems(t: T, options: GoodsOptions) {
+function filterItems(t: T, options: GoodsOptions, seesMargin = false) {
   return {
     directions: [{ value: "", label: t("Все направления") }, ...options.directions.map((d) => ({ value: d.id, label: d.name }))] as Option[],
     warehouses: [{ value: "", label: t("Все склады") }, ...options.warehouses.map((w) => ({ value: w.id, label: w.name }))] as Option[],
     months: stockMonths.map((m) => ({ value: String(m) === DEFAULT_MONTHS ? "" : String(m), label: t("Расход за {n} мес", { n: m }) })) as Option[],
-    sorts: stockSorts.map((s) => ({ value: s.value === STOCK_SORT_DEFAULT ? "" : s.value, label: t(s.label) })) as Option[],
+    sorts: visibleSorts(seesMargin).map((s) => ({ value: s.value === STOCK_SORT_DEFAULT ? "" : s.value, label: t(s.label) })) as Option[],
   };
 }
 
 /** Отборы десктопа в одну строку: поиск, направление, склад (если их несколько), период расхода, порядок, «Износные детали». */
-function FiltersBar({ params, apply, options }: { params: Params; apply: Apply; options: GoodsOptions }) {
+function FiltersBar({ params, apply, options, seesMargin }: { params: Params; apply: Apply; options: GoodsOptions; seesMargin: boolean }) {
   const t = useT();
-  const items = filterItems(t, options);
+  const items = filterItems(t, options, seesMargin);
+  const group = params.get("group");
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <SearchField params={params} apply={apply} placeholder="Товар, код, артикул, группа" className="min-w-[200px] max-w-[320px] flex-1 basis-[240px]" />
@@ -394,7 +440,81 @@ function FiltersBar({ params, apply, options }: { params: Params; apply: Apply; 
       <span className="inline-flex h-9 items-center rounded-[10px] border border-line bg-surface px-3">
         <Switch on={params.get("wear") === "true"} onChange={(on) => apply({ wear: on ? "true" : null })} label={t("Износные детали")} />
       </span>
+      {group && <GroupChip group={group} apply={apply} />}
     </div>
+  );
+}
+
+/** Отбор по группе 1С (из «Склада по категориям»): плашка с крестиком. */
+function GroupChip({ group, apply }: { group: string; apply: Apply }) {
+  const t = useT();
+  return (
+    <span className="inline-flex h-9 max-w-[320px] items-center gap-1.5 self-start rounded-[10px] border border-transparent bg-[var(--gd-chip)] pl-3 pr-1.5 text-sm font-medium text-[var(--gd-chip-ink)]">
+      <span className="truncate">{t("Группа: {name}", { name: t(group) })}</span>
+      <button type="button" onClick={() => apply({ group: null })} aria-label={t("Убрать отбор по группе")} className={`grid size-6 shrink-0 place-items-center rounded-md ${focusRing}`}>
+        <X className="size-3.5" aria-hidden />
+      </button>
+    </span>
+  );
+}
+
+/**
+ * «Склад по категориям»: группы 1С — себестоимость остатка, доля полосой, не списано в 1С (красным). Свёрнут до шести крупных групп;
+ * клик — отбор по группе (ещё раз — снять).
+ */
+function Categories({ categories, group, apply }: { categories: GoodsCategory[]; group: string | null; apply: Apply }) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  const shown = all ? categories : categories.slice(0, 6);
+  const max = Math.max(...categories.map((c) => c.share), 1);
+  return (
+    <section className={`${card} p-4 lg:p-5`} aria-labelledby="goods-categories">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="goods-categories" className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+          <ChartPie className="size-4 text-ink-3" aria-hidden />
+          {t("Склад по категориям")}
+        </h2>
+        {categories.length > 6 && (
+          <button type="button" onClick={() => setAll((v) => !v)} className={`text-sm ${linkClass}`}>
+            {all ? t("Свернуть") : t("Все группы ({n})", { n: categories.length })}
+          </button>
+        )}
+      </div>
+      <ul className="grid gap-x-8 gap-y-2 lg:grid-cols-2">
+        {shown.map((c) => {
+          const on = group === c.name;
+          const value = millions(c.value);
+          const lost = millions(c.unrecordedValue);
+          return (
+            <li key={c.name}>
+              <button type="button" aria-pressed={on} onClick={() => apply({ group: on ? null : c.name })}
+                className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1.5 text-left hover:bg-[var(--gd-head)] ${on ? "bg-[var(--gd-head)]" : ""} ${focusRing}`}>
+                <span className={`truncate text-[13.5px] text-ink ${on ? "font-semibold" : ""}`}>{t(c.name)}</span>
+                <span className="whitespace-nowrap text-[13px] tabular-nums text-ink-2">
+                  {value.value}
+                  {value.mn ? ` ${t("млн")}` : ""} · {grouped(c.share, 1)}%
+                </span>
+                <span className="col-span-2 flex items-center gap-2">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--gd-track)]">
+                    <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max((c.share / max) * 100, 2)}%` }} />
+                  </span>
+                  <span className="w-[150px] shrink-0 truncate text-right text-xs tabular-nums text-ink-3">
+                    {c.unrecordedValue > 0 ? (
+                      <span className="font-semibold text-[var(--gd-bad)]">
+                        {t("не списано")} {lost.value}
+                        {lost.mn ? ` ${t("млн")}` : ""}
+                      </span>
+                    ) : (
+                      positions(t, c.items)
+                    )}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -419,9 +539,17 @@ function FiltersButton({ params, onClick }: { params: Params; onClick: () => voi
 }
 
 /** Шторка фильтров телефона: направление, склад, период расхода, порядок, «Износные детали», экспорт; сброс и «Готово». */
-function StockFiltersSheet({ open, onClose, params, apply, options, exportButton }: { open: boolean; onClose: () => void; params: Params; apply: Apply; options: GoodsOptions; exportButton: React.ReactNode }) {
+function StockFiltersSheet({ open, onClose, params, apply, options, exportButton, seesMargin }: {
+  open: boolean;
+  onClose: () => void;
+  params: Params;
+  apply: Apply;
+  options: GoodsOptions;
+  exportButton: React.ReactNode;
+  seesMargin: boolean;
+}) {
   const t = useT();
-  const items = filterItems(t, options);
+  const items = filterItems(t, options, seesMargin);
   const field = "block text-[13px] font-medium text-ink-2";
   const select = `mt-1.5 h-[42px] w-full rounded-xl border border-line bg-surface px-3 text-[15px] text-ink ${focusRing}`;
   const choose = (name: string, label: string, value: string, list: Option[]) => (
@@ -465,12 +593,37 @@ function StockFiltersSheet({ open, onClose, params, apply, options, exportButton
 const th = "h-10 whitespace-nowrap border-b border-line px-3 text-xs font-medium text-ink-3";
 const td = "px-3 py-2.5 align-middle";
 
-/** «Остаток»: число и единица; минус — красным. */
-function QtyCell({ row }: { row: GoodsRow }) {
+/** «Остаток»: число и единица; минус — красным. Ниже — не списано в 1С (красным) и заказано (едет). */
+function QtyCell({ row, extras = true }: { row: GoodsRow; extras?: boolean }) {
+  const t = useT();
   return (
-    <span className={`whitespace-nowrap font-semibold tabular-nums ${row.qty < 0 ? "text-[var(--gd-bad)]" : "text-ink"}`}>
-      {qty(row.qty)}
-      {row.unit ? ` ${row.unit}` : ""}
+    <span className="inline-flex flex-col items-end">
+      <span className={`whitespace-nowrap font-semibold tabular-nums ${row.qty < 0 ? "text-[var(--gd-bad)]" : "text-ink"}`}>
+        {qty(row.qty)}
+        {row.unit ? ` ${row.unit}` : ""}
+      </span>
+      {extras && (row.unrecorded ?? 0) > 0 && (
+        <span className="whitespace-nowrap text-[11.5px] font-medium tabular-nums text-[var(--gd-bad)]" title={t("Недостача пересчёта, ещё не списанная в 1С")}>
+          {t("не списано {n}", { n: qty(row.unrecorded!) })}
+        </span>
+      )}
+      {extras && (row.onOrder ?? 0) > 0 && (
+        <span className="whitespace-nowrap text-[11.5px] tabular-nums text-[var(--gd-link)]" title={row.onOrderBy ? t("Ждём {date}", { date: dateLabel(row.onOrderBy) }) : undefined}>
+          {t("заказано {n}", { n: qty(row.onOrder!) })}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Маржа, %: красным — в минус, приглушённо — неизвестна. */
+function MarginCell({ row }: { row: GoodsRow }) {
+  const t = useT();
+  if (row.margin === null || row.margin === undefined) return <span className="text-ink-3">—</span>;
+  return (
+    <span className={`whitespace-nowrap tabular-nums ${row.margin < 0 ? "font-semibold text-[var(--gd-bad)]" : "text-ink-2"}`}
+      title={row.salePrice != null && row.costPrice != null ? t("Цена продажи {sale} · себестоимость {cost} сум", { sale: grouped(row.salePrice), cost: grouped(row.costPrice) }) : undefined}>
+      {grouped(row.margin, 1)}%
     </span>
   );
 }
@@ -506,7 +659,7 @@ function StockTable({ data, onOpen, apply }: { data: GoodsPage; onOpen: (id: str
   return (
     <div className="flex flex-col gap-4 max-lg:hidden">
       <div className={`${card} overflow-x-auto`}>
-        <table className="w-full min-w-[1040px] border-collapse text-left text-[13.5px]">
+        <table className={`w-full border-collapse text-left text-[13.5px] ${data.seesMargin ? "min-w-[1120px]" : "min-w-[1040px]"}`}>
           <thead className="bg-[var(--gd-head)]">
             <tr>
               <th className={`${th} pl-5`}>{t("Товар")}</th>
@@ -516,12 +669,13 @@ function StockTable({ data, onOpen, apply }: { data: GoodsPage; onOpen: (id: str
               <th className={`${th} text-right`}>{t("Срок поставки")}</th>
               <th className={th}>{t("Заказать до")}</th>
               <th className={`${th} text-right`}>{t("Запас, сум")}</th>
+              {data.seesMargin && <th className={`${th} text-right`}>{t("Маржа")}</th>}
               <th className={`${th} pr-5`}>{t("Статус")}</th>
             </tr>
           </thead>
           <tbody>
             {data.items.map((r) => {
-              const days = coverDays(r.qty, r.perMonth);
+              const days = coverDays(actualQty(r), r.perMonth);
               const state = goodsState(r);
               const value = millions(r.value);
               return (
@@ -550,6 +704,11 @@ function StockTable({ data, onOpen, apply }: { data: GoodsPage; onOpen: (id: str
                     <OrderByCell row={r} />
                   </td>
                   <td className={`${td} whitespace-nowrap text-right tabular-nums text-ink-2`}>{r.value ? `${value.value}${value.mn ? ` ${t("млн")}` : ""}` : "—"}</td>
+                  {data.seesMargin && (
+                    <td className={`${td} text-right`}>
+                      <MarginCell row={r} />
+                    </td>
+                  )}
                   <td className={`${td} pr-5`}>
                     <ToneBadge tone={goodsStateTone[state]}>{t(goodsStateLabels[state].full)}</ToneBadge>
                   </td>
@@ -624,7 +783,7 @@ function StockCards({ data, params, onOpen }: { data: GoodsPage; params: Params;
 
 function StockCard({ row: r, onOpen }: { row: GoodsRow; onOpen: (id: string) => void }) {
   const t = useT();
-  const days = coverDays(r.qty, r.perMonth);
+  const days = coverDays(actualQty(r), r.perMonth);
   const state = goodsState(r);
   const label = "text-xs text-ink-3";
   return (
@@ -641,11 +800,17 @@ function StockCard({ row: r, onOpen }: { row: GoodsRow; onOpen: (id: string) => 
         <ToneBadge tone={goodsStateTone[state]}>{t(goodsStateLabels[state].short)}</ToneBadge>
       </div>
       <CoverBar days={days} lead={r.leadTimeDays} status={r.status} className="mt-3 w-full" />
+      {((r.unrecorded ?? 0) > 0 || (r.onOrder ?? 0) > 0) && (
+        <p className="mt-2 flex flex-wrap gap-x-3 text-xs tabular-nums">
+          {(r.unrecorded ?? 0) > 0 && <span className="font-medium text-[var(--gd-bad)]">{t("не списано {n}", { n: qty(r.unrecorded!) })}</span>}
+          {(r.onOrder ?? 0) > 0 && <span className="text-[var(--gd-link)]">{t("заказано {n}", { n: qty(r.onOrder!) })}</span>}
+        </p>
+      )}
       <dl className="mt-3 grid grid-cols-[1fr_1.25fr_1fr] gap-2 text-[14px]">
         <div className="min-w-0">
           <dt className={label}>{t("Остаток")}</dt>
           <dd className="mt-0.5 truncate">
-            <QtyCell row={r} />
+            <QtyCell row={r} extras={false} />
           </dd>
         </div>
         <div className="min-w-0">

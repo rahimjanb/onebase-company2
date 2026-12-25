@@ -14,7 +14,8 @@ namespace OneBase.Infrastructure.Work;
 /// (отметка ставится условным обновлением в базе — см. WorkTaskService.RemindAsync), поэтому перезапуск и частые проверки не дублируют.
 /// Тем же проходом — снабжение (ProcurementReminderService): поставка завтра, поставка просрочена, остаток ниже минимума, ежедневная сводка
 /// руководству, эскалация просроченных задач снабжения. И «Управление» (CrmService.RemindManagementAsync): просроченные вопросы руководства и
-/// утренние сводки в Telegram (раз в день, пн–сб).
+/// утренние сводки в Telegram (раз в день, пн–сб). И «Товары» (CrmService.RemindGoodsAsync) — раз в день: заказы, погашенные закупками 1С,
+/// закрываются, а о товарах, попавших в «Заказать сейчас», уведомляются те, кто ведёт товары (каждый товар — один раз).
 /// Выключается Work:Reminders:Enabled = false.
 /// </summary>
 internal sealed class WorkTaskReminderWorker(IServiceScopeFactory scopes, IConfiguration config, ILogger<WorkTaskReminderWorker> logger) : BackgroundService
@@ -33,6 +34,7 @@ internal sealed class WorkTaskReminderWorker(IServiceScopeFactory scopes, IConfi
         {
             await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
             using var timer = new PeriodicTimer(Interval);
+            DateOnly? goodsDay = null;
             do
             {
                 var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(5));
@@ -83,6 +85,26 @@ internal sealed class WorkTaskReminderWorker(IServiceScopeFactory scopes, IConfi
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning(ex, "Управление: сводки и напоминания о вопросах не отправлены");
+                }
+
+                // Товары считаются по всей номенклатуре — раз в день (после перезапуска — ещё раз, отметки в базе не дадут повторов).
+                if (goodsDay != FieldClock.Today)
+                {
+                    try
+                    {
+                        using var scope = scopes.CreateScope();
+                        var result = await scope.ServiceProvider.GetRequiredService<CrmService>().RemindGoodsAsync(stoppingToken);
+                        goodsDay = FieldClock.Today;
+                        if (result.Closed + result.Alerts + result.Recovered > 0)
+                        {
+                            logger.LogInformation("Товары: заказов закрыто закупками 1С {Closed}, «пора заказать» {Alerts}, вышло из «пора заказать» {Recovered}",
+                                result.Closed, result.Alerts, result.Recovered);
+                        }
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        logger.LogWarning(ex, "Товары: ежедневная проверка не выполнена");
+                    }
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

@@ -1,3 +1,4 @@
+import { GoodsRequestForm } from "@/components/goods/GoodsRequest";
 import { RequestForm, type RequestPrefill } from "@/components/requests/RequestForm";
 import { requireRequests } from "@/components/requests/RequestListPage";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
@@ -12,7 +13,7 @@ export async function generateMetadata() {
   return { title: t("Новая заявка · OneBase") };
 }
 
-type Params = { kind?: string; item?: string; name?: string; unit?: string; qty?: string; price?: string; by?: string; reason?: string };
+type Params = { kind?: string; item?: string; name?: string; unit?: string; qty?: string; price?: string; by?: string; reason?: string; from?: string };
 
 const number = (s: string | undefined) => {
   const v = s ? Number(s.replace(",", ".")) : NaN;
@@ -22,7 +23,8 @@ const number = (s: string | undefined) => {
 /**
  * Новая заявка на закупку: тип, позиции, причина, приоритет, желаемая дата, вложения; черновик или сразу отправка. ?kind=raw — сразу
  * «Закупка сырья» (если она пользователю разрешена). Из «Аналитика» (?item=…&qty=…&price=…&by=…&reason=…) — заполнена: позиция каталога,
- * количество, цена, «нужно к» и причина; высокий приоритет. Позиция недоступна по правам — подставляется название и единица.
+ * количество, цена, «нужно к» и причина; высокий приоритет. Позиция недоступна по правам — подставляется название и единица. Из «Товары →
+ * План закупок» (?from=goods) — позиции поставщика из черновика этой вкладки (GoodsRequestForm).
  */
 export default async function NewRequestPage({ searchParams }: { searchParams: Promise<Params> }) {
   await requireRequests();
@@ -65,7 +67,11 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         breadcrumbs={[{ label: "OneBase", href: "/" }, { label: t("Заявки"), href: "/requests" }, { label: t("Новая заявка") }]}
       />
       <PageBody>
-        <RequestForm form={form} defaultKind={sp.kind === "raw" ? "Raw" : "Regular"} prefill={prefill} types={sp.kind === "raw" ? [] : (types ?? [])} />
+        {sp.from === "goods" && !raw ? (
+          <GoodsRequestForm form={form} types={types ?? []} />
+        ) : (
+          <RequestForm form={form} defaultKind={sp.kind === "raw" ? "Raw" : "Regular"} prefill={prefill} types={sp.kind === "raw" ? [] : (types ?? [])} />
+        )}
       </PageBody>
     </>
   );

@@ -4279,6 +4279,72 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmGoodsAlert", b =>
+                {
+                    b.Property<string>("ItemSourceId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ItemSourceId")
+                        .HasName("PK_CrmGoodsAlerts");
+
+                    b.ToTable("GoodsAlerts", "crm");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmGoodsFileSale", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Customer")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ItemSourceId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("LoadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LoadedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal?>("Revenue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmGoodsFileSales");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("IX_CrmGoodsFileSales_Date");
+
+                    b.HasIndex("LoadedById")
+                        .HasDatabaseName("IX_CrmGoodsFileSales_LoadedById");
+
+                    b.HasIndex("ItemSourceId", "Date")
+                        .HasDatabaseName("IX_CrmGoodsFileSales_ItemSourceId_Date");
+
+                    b.ToTable("GoodsFileSales", "crm");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Crm.CrmGoodsItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4312,9 +4378,17 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<decimal?>("PackQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
                     b.Property<decimal?>("PurchasePrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("SafetyMonths")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
 
                     b.Property<Guid?>("SupplierId")
                         .HasColumnType("uuid");
@@ -4347,7 +4421,78 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_CrmGoodsItems_MinQty", "\"MinQty\" IS NULL OR \"MinQty\" >= 0");
 
+                            t.HasCheckConstraint("CK_CrmGoodsItems_PackQty", "\"PackQty\" IS NULL OR \"PackQty\" > 0");
+
                             t.HasCheckConstraint("CK_CrmGoodsItems_PurchasePrice", "\"PurchasePrice\" IS NULL OR \"PurchasePrice\" >= 0");
+
+                            t.HasCheckConstraint("CK_CrmGoodsItems_SafetyMonths", "\"SafetyMonths\" IS NULL OR \"SafetyMonths\" BETWEEN 0 AND 24");
+                        });
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmGoodsOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ClosedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("ExpectedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ItemSourceId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("OrderedOn")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Supplier")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CrmGoodsOrders");
+
+                    b.HasIndex("ClosedById")
+                        .HasDatabaseName("IX_CrmGoodsOrders_ClosedById");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_CrmGoodsOrders_CreatedById");
+
+                    b.HasIndex("ItemSourceId", "Status")
+                        .HasDatabaseName("IX_CrmGoodsOrders_ItemSourceId_Status");
+
+                    b.ToTable("GoodsOrders", "crm", t =>
+                        {
+                            t.HasCheckConstraint("CK_CrmGoodsOrders_Quantity", "\"Quantity\" > 0");
                         });
                 });
 
@@ -6180,6 +6325,12 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<DateTimeOffset?>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RecordedById")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -6201,6 +6352,9 @@ namespace OneBase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Date")
                         .HasDatabaseName("IX_CrmStockCounts_Date");
+
+                    b.HasIndex("RecordedById")
+                        .HasDatabaseName("IX_CrmStockCounts_RecordedById");
 
                     b.ToTable("StockCounts", "crm");
                 });
@@ -19372,6 +19526,15 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Manufacturer");
                 });
 
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmGoodsFileSale", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("LoadedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmGoodsFileSales_Users_LoadedById");
+                });
+
             modelBuilder.Entity("OneBase.Domain.Crm.CrmGoodsItem", b =>
                 {
                     b.HasOne("OneBase.Domain.Crm.CrmDictionaryItem", "Direction")
@@ -19397,6 +19560,25 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                     b.Navigation("Supplier");
 
                     b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("OneBase.Domain.Crm.CrmGoodsOrder", b =>
+                {
+                    b.HasOne("OneBase.Domain.Identity.User", "ClosedBy")
+                        .WithMany()
+                        .HasForeignKey("ClosedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmGoodsOrders_Users_ClosedById");
+
+                    b.HasOne("OneBase.Domain.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmGoodsOrders_Users_CreatedById");
+
+                    b.Navigation("ClosedBy");
+
+                    b.Navigation("CreatedBy");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Crm.CrmLot", b =>
@@ -20034,9 +20216,17 @@ namespace OneBase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_CrmStockCounts_Users_CreatedById");
 
+                    b.HasOne("OneBase.Domain.Identity.User", "RecordedBy")
+                        .WithMany()
+                        .HasForeignKey("RecordedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_CrmStockCounts_Users_RecordedById");
+
                     b.Navigation("CompletedBy");
 
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("RecordedBy");
                 });
 
             modelBuilder.Entity("OneBase.Domain.Crm.CrmStockCountLine", b =>

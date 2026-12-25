@@ -56,7 +56,7 @@ public class CrmGoodsMathTests
 /// Товары на настоящем PostgreSQL (ONEBASE_TEST_POSTGRES, иначе пропускается): остатки по ведомости и проводкам 1С, расход по реализациям,
 /// настройки и состояние позиции, карточка, план закупок, пересчёт склада, загрузка настроек из таблицы.
 /// </summary>
-public class CrmGoodsDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
+public partial class CrmGoodsDbTests(DataManagerDb fixture) : IClassFixture<DataManagerDb>
 {
     /// <summary>«Сегодня» тестов — 10.12.2026 по Ташкенту.</summary>
     private static readonly DateOnly Today = new(2026, 12, 10);
@@ -141,7 +141,9 @@ public class CrmGoodsDbTests(DataManagerDb fixture) : IClassFixture<DataManagerD
         // Ноябрь 1000 + 25.11 уже в ведомости; 05.12 −200; 12.12 — после сегодня; счёт 9110 не склад; неподписанная реализация не считается.
         Assert.Equal((800m, 96_000m, 120m), (a.Qty, a.Value, a.UnitCost));
         Assert.Equal((600m, 100m, 8.0m), (a.Sold, a.PerMonth, a.CoverMonths));
-        Assert.Equal((60, false, Today.AddDays(243), Today.AddDays(183)), (a.LeadTimeDays, a.LeadTimeSet, a.RunOut, a.OrderBy));
+        // Страховой запас по умолчанию — месяц расхода (100): 800 − 100 = 700 — 7 месяцев (212 дней); заказать за 60 дней до этого.
+        Assert.Equal((60, false, Today.AddDays(212), Today.AddDays(152)), (a.LeadTimeDays, a.LeadTimeSet, a.RunOut, a.OrderBy));
+        Assert.Equal((1m, false, 100m), (a.SafetyMonths, a.SafetySet, a.SafetyQty));
         Assert.Equal((new DateOnly(2026, 12, 5), new DateOnly(2026, 11, 25)), (a.LastSale, a.LastPurchase));
         Assert.Equal((1.5m, "EUR", true, $"Завод {w.S}", "ok"), (a.PurchasePrice, a.Currency, a.PriceFrom1C, a.Supplier, a.Status));
         Assert.Equal((50m, "stale"), (rows[w.B].Qty, rows[w.B].Status));

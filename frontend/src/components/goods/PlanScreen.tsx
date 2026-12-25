@@ -1,26 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { CalendarRange, CircleAlert, CircleCheck, ChevronDown, Coins, Download, FileDown, Layers, ListChecks, PackageSearch, TrendingDown, Truck } from "lucide-react";
+import { CalendarRange, CircleAlert, CircleCheck, ChevronDown, ClipboardList, Coins, FileSpreadsheet, Layers, ListChecks, Loader2, PackageCheck, PackageSearch, TrendingDown, Truck } from "lucide-react";
+import { showTaskToast } from "@/components/tasks/TaskToast";
 import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/core";
+import { bff } from "@/lib/bff";
 import { qty } from "@/lib/crm";
 import { plural } from "@/lib/format";
 import {
+  actualQty,
   coverDays,
   currencyWord,
-  downloadText,
+  downloadFile,
   goodsItemHref,
   goodsItemPriceHref,
   grouped,
   NO_SUPPLIER,
-  planCsv,
-  planCsvName,
+  planExportPath,
   planGroupMeta,
   planHorizons,
   planMain,
   planMonths,
+  planOrderLines,
+  planRequest,
   shortAmount,
   unitPrice,
   type GoodsOptions,
@@ -56,11 +61,13 @@ import {
   type Option,
   type Params,
 } from "./kit";
+import { saveGoodsRequest } from "./GoodsRequest";
 
 /*
- * «Товары → План закупок» (ТЗ редизайна). Десктоп: шапка со «Скачать CSV», отборы, три показателя, поставщики карточками (шапка с суммой и
- * «Заказ CSV», мини-таблица позиций), «Как считается». Телефон (< 1024): свежесть 1С и CSV, чипы отборов, итоговая карточка, поставщики —
- * аккордеоны (первый раскрыт), короткая формула. Сколько заказать, цены и суммы — сервера (api/goods/plan), здесь только подача.
+ * «Товары → План закупок» (ТЗ редизайна). Десктоп: шапка с «Excel», отборы, три показателя, поставщики карточками (шапка с суммой, «Заказ
+ * Excel» — бланк заказа поставщику, «Отметить заказ» и «Создать заявку» тем, кто ведёт товары; мини-таблица позиций с «Заказано» и
+ * коробками), «Как считается». Телефон (< 1024): свежесть 1С и Excel, чипы отборов, итоговая карточка, поставщики — аккордеоны (первый
+ * раскрыт), короткая формула. Сколько заказать, цены и суммы — сервера (api/goods/plan), здесь только подача.
  */
 
 const SCREEN = "План закупок";
@@ -88,13 +95,47 @@ function groupSum(t: T, g: GoodsPlanGroup, short = false) {
   return parts.join(" + ");
 }
 
-export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options: GoodsOptions }) {
+/** Действия поставщика плана: бланк заказа в Excel, «Отметить заказ» (все позиции), «Создать заявку» (черновик с позициями). */
+type GroupActions = { excel: (g: GoodsPlanGroup) => Promise<void>; order: ((g: GoodsPlanGroup) => Promise<void>) | null; request: ((g: GoodsPlanGroup) => void) | null };
+
+export function PlanScreen({ plan, options, manages = false }: { plan: GoodsPlan | null; options: GoodsOptions; manages?: boolean }) {
   const t = useT();
+  const router = useRouter();
   const { params, apply, pending } = useGoodsFilters();
   const hasData = plan?.hasData ?? true;
   const filtered = searchKeys.some((k) => !!params.get(k));
   const reset = () => apply(Object.fromEntries([...searchKeys, "horizon", "months"].map((k) => [k, null])));
-  const download = (groups: GoodsPlanGroup[], supplier?: string) => plan && downloadText(planCsv(groups, t), planCsvName(plan.date, supplier));
+  const fail = (e: unknown) => showTaskToast({ tone: "error", text: e instanceof Error ? t(e.message) : String(e) });
+  /** Excel: весь план или бланк заказа поставщику (имя файла — из адреса). */
+  const download = async (supplier?: string) => {
+    if (!plan) return;
+    const path = planExportPath((k) => params.get(k), plan.date, supplier);
+    try {
+      await downloadFile(path, decodeURIComponent(path.split("?")[0].split("/").pop()!));
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const actions: GroupActions = {
+    excel: (g) => download(g.supplier),
+    order: manages
+      ? async (g) => {
+          try {
+            await bff("goods/orders", { method: "POST", body: JSON.stringify({ lines: planOrderLines(g) }) });
+            showTaskToast({ tone: "ok", text: t("Отмечено как заказанное: {n} поз. План пересчитан.", { n: planOrderLines(g).length }) });
+            router.refresh();
+          } catch (e) {
+            fail(e);
+          }
+        }
+      : null,
+    request: manages
+      ? (g) => {
+          saveGoodsRequest(planRequest(g, plan?.date ?? "", t));
+          router.push("/requests/new?from=goods");
+        }
+      : null,
+  };
   const horizon = plan?.horizon ?? Number(known(params.get("horizon"), planHorizons, DEFAULT_HORIZON));
   const months = plan?.months ?? Number(known(params.get("months"), planMonths, DEFAULT_MONTHS));
   const empty = !plan || plan.rows === 0;
@@ -107,9 +148,9 @@ export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options:
         subtitle="Что и сколько заказать у поставщиков"
         badge={plan && <FreshBadge syncedAt={plan.syncedAt} hasData={hasData} file={plan.fileStock} />}
         actions={
-          <button type="button" onClick={() => plan && download(plan.groups)} disabled={empty} className={secondaryButton}>
-            <Download className="size-4" aria-hidden />
-            {t("Скачать CSV")}
+          <button type="button" onClick={() => download()} disabled={empty} className={secondaryButton}>
+            <FileSpreadsheet className="size-4" aria-hidden />
+            {t("Excel")}
           </button>
         }
       />
@@ -117,14 +158,19 @@ export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options:
       {/* Телефон: свежесть 1С и CSV. */}
       <div className="flex items-center justify-between gap-3 lg:hidden">
         {plan && <FreshBadge syncedAt={plan.syncedAt} hasData={hasData} file={plan.fileStock} className="min-w-0" />}
-        <button type="button" onClick={() => plan && download(plan.groups)} disabled={empty} className={`${secondaryButton} ml-auto`}>
-          <Download className="size-4" aria-hidden />
-          CSV
+        <button type="button" onClick={() => download()} disabled={empty} className={`${secondaryButton} ml-auto`}>
+          <FileSpreadsheet className="size-4" aria-hidden />
+          Excel
         </button>
       </div>
 
       {!hasData && <NoDataBanner />}
       {plan?.fileStock && <FileStockBanner file={plan.fileStock} />}
+      {plan?.fileSales && (
+        <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-2">
+          {t("Расход — по продажам из файла (в 1С продаж пока нет).")}
+        </p>
+      )}
 
       <FiltersBar params={params} apply={apply} options={options} suppliers={plan?.suppliers ?? []} />
       <FilterChips params={params} apply={apply} options={options} suppliers={plan?.suppliers ?? []} />
@@ -149,10 +195,10 @@ export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options:
           <>
             <div className="flex flex-col gap-[18px] max-lg:hidden">
               {plan.groups.map((g) => (
-                <SupplierCard key={g.supplier} group={g} onCsv={() => download([g], g.supplier)} />
+                <SupplierCard key={g.supplier} group={g} actions={actions} />
               ))}
             </div>
-            <SupplierAccordions plan={plan} onCsv={(g) => download([g], g.supplier)} />
+            <SupplierAccordions plan={plan} actions={actions} />
           </>
         )}
       </div>
@@ -160,15 +206,21 @@ export function PlanScreen({ plan, options }: { plan: GoodsPlan | null; options:
       <div className="max-lg:hidden">
         <HowNote>
           <p className="text-ink">
-            {t("Заказать = расход в месяц × (горизонт {h} мес + срок поставки) + минимум − остаток, вверх до целых. Расход — продажи 1С за {m} мес. без возвратов. Поставщик и цена — из настроек товара, иначе из последней закупки в 1С.", {
+            {t("Заказать = расход в месяц × (горизонт {h} мес + срок поставки) + страховой запас − фактический остаток − уже заказанное, вверх до целых (или до целых коробок). Страховой запас — {s} мес. расхода или минимум, что больше. Расход — продажи 1С за {m} мес. без возвратов. Поставщик и цена — из настроек товара, иначе из последней закупки в 1С.", {
               h: horizon,
               m: months,
+              s: plan?.safetyMonths ?? 1,
             })}
           </p>
+          {manages && (
+            <p>
+              {t("«Отметить заказ» — позиции поставщика станут «заказано»: план и «Заказать сейчас» перестанут их предлагать, пока закупки 1С не погасят заказ или его не отметят «Пришло» в карточке товара.")}
+            </p>
+          )}
         </HowNote>
       </div>
       <p className="px-0.5 text-[13px] leading-relaxed text-ink-3 lg:hidden">
-        {t("Заказать = расход в месяц × ({h} мес + срок поставки) + минимум − остаток. Расход — продажи 1С за {m} мес.", { h: horizon, m: months })}
+        {t("Заказать = расход в месяц × ({h} мес + срок поставки) + страховой запас − остаток − заказано. Расход — продажи 1С за {m} мес.", { h: horizon, m: months })}
       </p>
     </GoodsFrame>
   );
@@ -247,7 +299,9 @@ function Kpis({ plan }: { plan: GoodsPlan | null }) {
     <>
       <div className="grid grid-cols-3 gap-4 max-lg:hidden">
         <KpiCard icon={ListChecks} tone="muted" label={t("Позиций к заказу")} value={plan ? grouped(rows) : "—"} unit={plan ? positionsWord(t, rows) : undefined}
-          note={plan && suppliers > 0 ? t("у {n} {word}", { n: suppliers, word: suppliersWord(t, suppliers) }) : "—"} />
+          note={plan && suppliers > 0
+            ? `${t("у {n} {word}", { n: suppliers, word: suppliersWord(t, suppliers) })}${plan.onOrder ? ` · ${t("заказано: {n} поз.", { n: plan.onOrder })}` : ""}`
+            : "—"} />
         <KpiCard icon={Coins} tone="muted" label={t("Сумма заказа")} value={main ? grouped(main.amount) : "—"} unit={main ? t(currencyWord(main.currency)) : undefined}
           note={restText ? `${restText} · ${t("по закупочным ценам")}` : t("по закупочным ценам")} />
         <KpiCard icon={CircleAlert} tone={noPrice > 0 ? "warn" : "muted"} label={t("Без цены")} value={plan ? grouped(noPrice) : "—"}
@@ -298,13 +352,71 @@ function SupplierIcon({ none, size = "size-10" }: { none: boolean; size?: string
   );
 }
 
-/** «К заказу»: количество с единицей на мягком акценте, 13.5/700. */
+/** «К заказу»: количество с единицей на мягком акценте, 13.5/700; задана коробка — ниже «N кор. по M». */
 function NeedPill({ row }: { row: GoodsPlanRow }) {
+  const t = useT();
   return (
-    <span className="inline-flex h-7 items-center whitespace-nowrap rounded-lg bg-accent-soft px-2.5 text-[13.5px] font-bold tabular-nums text-[var(--gd-link)]">
-      {qty(row.need)}
-      {row.unit ? ` ${row.unit}` : ""}
+    <span className="inline-flex flex-col items-end gap-0.5">
+      <span className="inline-flex h-7 items-center whitespace-nowrap rounded-lg bg-accent-soft px-2.5 text-[13.5px] font-bold tabular-nums text-[var(--gd-link)]">
+        {qty(row.need)}
+        {row.unit ? ` ${row.unit}` : ""}
+      </span>
+      {row.boxes ? <span className="whitespace-nowrap text-[11.5px] tabular-nums text-ink-3">{t("{n} кор. по {m}", { n: qty(row.boxes), m: qty(row.packQty ?? 0) })}</span> : null}
     </span>
+  );
+}
+
+/** Кнопки поставщика: «Заказ Excel», «Отметить заказ» (с подтверждением), «Создать заявку». compact — на телефоне, во всю ширину. */
+function GroupButtons({ group: g, actions, compact = false }: { group: GoodsPlanGroup; actions: GroupActions; compact?: boolean }) {
+  const t = useT();
+  const [busy, setBusy] = useState<"excel" | "order" | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const name = t(g.supplier);
+  const run = async (kind: "excel" | "order", action: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(kind);
+    try {
+      await action();
+    } finally {
+      setBusy(null);
+      setConfirm(false);
+    }
+  };
+  const button = `${secondaryButton} ${compact ? "h-10 flex-1 rounded-xl" : ""}`;
+  if (confirm && actions.order) {
+    const order = actions.order;
+    return (
+      <div role="group" className={`flex flex-wrap items-center gap-2 ${compact ? "w-full" : ""}`}>
+        <span className="text-[13px] text-ink-2">{t("Отметить {n} поз. как заказанные?", { n: g.rows.length })}</span>
+        <button type="button" onClick={() => run("order", () => order(g))} disabled={busy !== null} className={`${button} border-accent text-accent`}>
+          {busy === "order" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PackageCheck className="size-4" aria-hidden />}
+          {t("Да, заказано")}
+        </button>
+        <button type="button" onClick={() => setConfirm(false)} className={button}>
+          {t("Отмена")}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={`flex flex-wrap items-center gap-2 ${compact ? "w-full" : ""}`}>
+      <button type="button" onClick={() => run("excel", () => actions.excel(g))} disabled={busy !== null} className={button} aria-label={t("Заказ Excel: {name}", { name })}>
+        {busy === "excel" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FileSpreadsheet className="size-4" aria-hidden />}
+        {t("Заказ Excel")}
+      </button>
+      {actions.order && (
+        <button type="button" onClick={() => setConfirm(true)} disabled={busy !== null} className={button} aria-label={t("Отметить заказ: {name}", { name })}>
+          <PackageCheck className="size-4" aria-hidden />
+          {t("Отметить заказ")}
+        </button>
+      )}
+      {actions.request && (
+        <button type="button" onClick={() => actions.request!(g)} className={button} aria-label={t("Создать заявку: {name}", { name })}>
+          <ClipboardList className="size-4" aria-hidden />
+          {t("Заявка")}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -323,7 +435,7 @@ function NoPriceLink({ row, short = false }: { row: GoodsPlanRow; short?: boolea
 const th = "h-10 whitespace-nowrap border-b border-line px-3 text-xs font-medium text-ink-3";
 const td = "px-3 py-2.5 align-middle";
 
-function SupplierCard({ group: g, onCsv }: { group: GoodsPlanGroup; onCsv: () => void }) {
+function SupplierCard({ group: g, actions }: { group: GoodsPlanGroup; actions: GroupActions }) {
   const t = useT();
   const id = useId();
   const none = g.supplier === NO_SUPPLIER;
@@ -331,7 +443,7 @@ function SupplierCard({ group: g, onCsv }: { group: GoodsPlanGroup; onCsv: () =>
   const showCurrency = meta.currencies.length > 1;
   return (
     <section aria-labelledby={id} className={`${card} overflow-hidden ${none ? "border-[var(--gd-warn-line)]" : ""}`}>
-      <header className="flex items-center gap-4 border-b border-[var(--gd-divider)] px-5 py-4">
+      <header className="flex flex-wrap items-center gap-4 border-b border-[var(--gd-divider)] px-5 py-4">
         <SupplierIcon none={none} />
         <div className="min-w-0 flex-1">
           <h2 id={id} className="truncate text-[15px] font-semibold text-ink">
@@ -346,19 +458,17 @@ function SupplierCard({ group: g, onCsv }: { group: GoodsPlanGroup; onCsv: () =>
           <p className="text-xs text-ink-3">{t("Сумма заказа")}</p>
           <p className="mt-0.5 text-[17px] font-semibold tabular-nums text-ink">{groupSum(t, g) || "—"}</p>
         </div>
-        <button type="button" onClick={onCsv} className={secondaryButton} aria-label={t("Заказ CSV: {name}", { name: t(g.supplier) })}>
-          <FileDown className="size-4" aria-hidden />
-          {t("Заказ CSV")}
-        </button>
+        <GroupButtons group={g} actions={actions} />
       </header>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[880px] border-collapse text-left text-[13.5px]">
+        <table className="w-full min-w-[980px] border-collapse text-left text-[13.5px]">
           <thead className="bg-[var(--gd-head)]">
             <tr>
               <th className={`${th} pl-5`}>{t("Товар")}</th>
               <th className={`${th} w-[130px] text-right`}>{t("Остаток")}</th>
               <th className={`${th} w-[120px] text-right`}>{t("Расход / мес")}</th>
               <th className={`${th} w-[110px] text-right`}>{t("Хватит на")}</th>
+              <th className={`${th} w-[100px] text-right`}>{t("Заказано")}</th>
               <th className={`${th} w-[170px] text-right`}>{t("К заказу")}</th>
               <th className={`${th} w-[110px] text-right`}>{t("Цена")}</th>
               <th className={`${th} w-[130px] pr-5 text-right`}>{t("Сумма")}</th>
@@ -366,7 +476,7 @@ function SupplierCard({ group: g, onCsv }: { group: GoodsPlanGroup; onCsv: () =>
           </thead>
           <tbody>
             {g.rows.map((r) => {
-              const days = coverDays(r.qty, r.perMonth);
+              const days = coverDays(actualQty(r), r.perMonth);
               const late = days !== null && days < r.leadTimeDays;
               return (
                 <tr key={r.itemId} className="h-14 border-b border-[var(--gd-divider)] last:border-0">
@@ -379,11 +489,15 @@ function SupplierCard({ group: g, onCsv }: { group: GoodsPlanGroup; onCsv: () =>
                   <td className={`${td} whitespace-nowrap text-right tabular-nums text-ink-2`}>
                     {qty(r.qty)}
                     {r.unit ? ` ${r.unit}` : ""}
+                    {(r.unrecorded ?? 0) > 0 && <span className="block text-[11.5px] text-[var(--gd-bad)]">{t("не списано {n}", { n: qty(r.unrecorded!) })}</span>}
                   </td>
                   <td className={`${td} whitespace-nowrap text-right tabular-nums text-ink-2`}>{qty(r.perMonth)}</td>
                   <td className={`${td} whitespace-nowrap text-right tabular-nums ${days === null ? "text-ink-3" : late ? "font-semibold text-[var(--gd-bad)]" : "text-ink-2"}`}
                     title={t("Срок поставки {n} дн.", { n: r.leadTimeDays })}>
                     {coverText(t, days)}
+                  </td>
+                  <td className={`${td} whitespace-nowrap text-right tabular-nums ${(r.onOrder ?? 0) > 0 ? "text-[var(--gd-link)]" : "text-ink-3"}`}>
+                    {(r.onOrder ?? 0) > 0 ? qty(r.onOrder!) : "—"}
                   </td>
                   <td className={`${td} text-right`}>
                     <NeedPill row={r} />
@@ -417,7 +531,7 @@ function SupplierCard({ group: g, onCsv }: { group: GoodsPlanGroup; onCsv: () =>
 // ---------- Поставщики (телефон) ----------
 
 /** Аккордеоны поставщиков: по умолчанию раскрыт первый; новые данные с сервера — снова первый. */
-function SupplierAccordions({ plan, onCsv }: { plan: GoodsPlan; onCsv: (g: GoodsPlanGroup) => void }) {
+function SupplierAccordions({ plan, actions }: { plan: GoodsPlan; actions: GroupActions }) {
   const first = plan.groups[0]?.supplier;
   const [source, setSource] = useState(plan);
   const [open, setOpen] = useState<string[]>(first ? [first] : []);
@@ -429,13 +543,13 @@ function SupplierAccordions({ plan, onCsv }: { plan: GoodsPlan; onCsv: (g: Goods
   return (
     <div className="flex min-w-0 flex-col gap-2.5 lg:hidden">
       {plan.groups.map((g) => (
-        <SupplierAccordion key={g.supplier} group={g} open={open.includes(g.supplier)} onToggle={() => toggle(g.supplier)} onCsv={() => onCsv(g)} />
+        <SupplierAccordion key={g.supplier} group={g} open={open.includes(g.supplier)} onToggle={() => toggle(g.supplier)} actions={actions} />
       ))}
     </div>
   );
 }
 
-function SupplierAccordion({ group: g, open, onToggle, onCsv }: { group: GoodsPlanGroup; open: boolean; onToggle: () => void; onCsv: () => void }) {
+function SupplierAccordion({ group: g, open, onToggle, actions }: { group: GoodsPlanGroup; open: boolean; onToggle: () => void; actions: GroupActions }) {
   const t = useT();
   const id = useId();
   const none = g.supplier === NO_SUPPLIER;
@@ -463,7 +577,7 @@ function SupplierAccordion({ group: g, open, onToggle, onCsv }: { group: GoodsPl
       <div id={id} hidden={!open}>
         <ul>
           {g.rows.map((r) => {
-            const days = coverDays(r.qty, r.perMonth);
+            const days = coverDays(actualQty(r), r.perMonth);
             const late = days !== null && days < r.leadTimeDays;
             return (
               <li key={r.itemId} className="flex items-start gap-3 border-t border-[var(--gd-divider)] px-3.5 py-3">
@@ -473,6 +587,7 @@ function SupplierAccordion({ group: g, open, onToggle, onCsv }: { group: GoodsPl
                   </Link>
                   <p className={`mt-0.5 text-[13px] tabular-nums ${late ? "text-[var(--gd-bad)]" : "text-ink-3"}`}>
                     {t("остаток {qty}", { qty: `${qty(r.qty)}${r.unit ? ` ${r.unit}` : ""}` })} · {days === null ? t("нет расхода") : t("хватит {days}", { days: coverText(t, days) })}
+                    {(r.onOrder ?? 0) > 0 && <span className="text-[var(--gd-link)]"> · {t("заказано {n}", { n: qty(r.onOrder!) })}</span>}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
@@ -488,10 +603,7 @@ function SupplierAccordion({ group: g, open, onToggle, onCsv }: { group: GoodsPl
           })}
         </ul>
         <div className="border-t border-[var(--gd-divider)] px-3.5 py-2.5">
-          <button type="button" onClick={onCsv} className={`${secondaryButton} h-10 w-full rounded-xl`}>
-            <FileDown className="size-4" aria-hidden />
-            {t("Заказ CSV")}
-          </button>
+          <GroupButtons group={g} actions={actions} compact />
         </div>
       </div>
     </section>

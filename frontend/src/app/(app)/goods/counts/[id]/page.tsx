@@ -14,7 +14,7 @@ export async function generateMetadata() {
 /** Пересчёт склада: ввод фактических остатков, расхождения с 1С, проведение. */
 export default async function GoodsCountPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { counts } = await requireGoods(`/goods/counts/${id}`);
+  const { counts, manages } = await requireGoods(`/goods/counts/${id}`);
   const t = await getT();
   const data = await apiGet<GoodsCountCard>(`/api/goods/counts/${id}`, `/goods/counts/${id}`);
   const title = t("Пересчёт на {date}", { date: dateLabel(data.count.date) });
@@ -23,7 +23,7 @@ export default async function GoodsCountPage({ params }: { params: Promise<{ id:
       <PageHeader title={title} subtitle={[data.count.warehouse ?? t("Все склады"), t(countStatusLabels[data.count.status]), data.count.comment].filter(Boolean).join(" · ")}
         breadcrumbs={goodsCrumbs(t, { label: t("Пересчёт"), href: goodsCountsHref }, { label: dateLabel(data.count.date) })} />
       <PageBody>
-        <GoodsCountView data={data} manages={counts} />
+        <GoodsCountView data={data} manages={counts} records={manages} />
       </PageBody>
     </>
   );

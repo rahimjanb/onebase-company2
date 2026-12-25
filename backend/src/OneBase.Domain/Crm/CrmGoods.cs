@@ -35,6 +35,12 @@ public class CrmGoodsItem : Entity
     /// <summary>Износная деталь (ножи, решётки, уплотнения…): у клиентов меняется регулярно — держать в запасе.</summary>
     public bool WearPart { get; set; }
 
+    /// <summary>Сколько единиц в коробке (упаковке поставщика): план заказывает целыми коробками; пусто — поштучно.</summary>
+    public decimal? PackQty { get; set; }
+
+    /// <summary>Страховой запас в месяцах расхода (сверх срока поставки); пусто — один месяц, 0 — без страхового запаса.</summary>
+    public decimal? SafetyMonths { get; set; }
+
     public string? Notes { get; set; }
 
     public Guid? UpdatedById { get; set; }
@@ -69,6 +75,14 @@ public class CrmStockCount : Entity
     public Guid? CompletedById { get; set; }
     public User? CompletedBy { get; set; }
 
+    /// <summary>
+    /// Расхождения пересчёта учтены в 1С (списание или оприходование проведено) — отмечено вручную; пусто — недостача считается
+    /// «не списанной в 1С», пока её не покроют списания 1С после даты пересчёта.
+    /// </summary>
+    public DateTimeOffset? RecordedAt { get; set; }
+    public Guid? RecordedById { get; set; }
+    public User? RecordedBy { get; set; }
+
     public ICollection<CrmStockCountLine> Lines { get; set; } = [];
 }
 
@@ -91,4 +105,76 @@ public class CrmStockCountLine
     public decimal? UnitCost { get; set; }
 
     public string? Note { get; set; }
+}
+
+/// <summary>Заказ поставщику по товару: открыт → получен (вручную или по закупкам 1С после даты заказа) или отменён. Хранится строкой.</summary>
+public enum CrmGoodsOrderStatus
+{
+    Open,
+    Received,
+    Cancelled,
+}
+
+/// <summary>
+/// Отметка «Заказано» по товару 1С: сколько заказали у поставщика, когда и когда ждём. Открытый заказ уменьшает «сколько заказать» в плане
+/// закупок и не даёт товару снова попасть в «Заказать сейчас», пока он едет. Закупки 1С после даты заказа гасят его сами (по порядку
+/// заказов); без 1С приход отмечают вручную.
+/// </summary>
+public class CrmGoodsOrder : Entity
+{
+    /// <summary>Номенклатура 1С (SourceEntityId).</summary>
+    public required string ItemSourceId { get; set; }
+
+    public decimal Quantity { get; set; }
+
+    /// <summary>Дата заказа: закупки 1С с этой даты засчитываются в приход по заказу.</summary>
+    public DateOnly OrderedOn { get; set; }
+
+    /// <summary>Когда ждём на складе; пусто — не известно.</summary>
+    public DateOnly? ExpectedOn { get; set; }
+
+    /// <summary>Поставщик — как в плане закупок (название).</summary>
+    public string? Supplier { get; set; }
+
+    public string? Note { get; set; }
+
+    public CrmGoodsOrderStatus Status { get; set; } = CrmGoodsOrderStatus.Open;
+
+    public Guid? CreatedById { get; set; }
+    public User? CreatedBy { get; set; }
+
+    public DateTimeOffset? ClosedAt { get; set; }
+    public Guid? ClosedById { get; set; }
+    public User? ClosedBy { get; set; }
+}
+
+/// <summary>
+/// Продажа товара из файла (журнал продаж), пока 1С не подключена: дата, товар, количество (возврат — минус), выручка в сумах. Берётся для
+/// расхода, только пока в 1С нет проведённых продаж; файл заменяет продажи за свой период целиком.
+/// </summary>
+public class CrmGoodsFileSale
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    /// <summary>Номенклатура (SourceEntityId): товар 1С или из файла остатков.</summary>
+    public required string ItemSourceId { get; set; }
+
+    public DateOnly Date { get; set; }
+    public decimal Quantity { get; set; }
+
+    /// <summary>Выручка в сумах; пусто — в файле суммы нет.</summary>
+    public decimal? Revenue { get; set; }
+
+    public string? Number { get; set; }
+    public string? Customer { get; set; }
+
+    public DateTimeOffset LoadedAt { get; set; } = DateTimeOffset.UtcNow;
+    public Guid? LoadedById { get; set; }
+}
+
+/// <summary>Уведомление «пора заказать» по товару отправлено: одно на каждый раз, когда товар попал в «Заказать сейчас»; вышел — запись удаляется.</summary>
+public class CrmGoodsAlert
+{
+    public required string ItemSourceId { get; set; }
+    public DateTimeOffset NotifiedAt { get; set; } = DateTimeOffset.UtcNow;
 }

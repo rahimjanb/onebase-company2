@@ -18,7 +18,8 @@ public sealed partial class CrmService
     public static readonly string[] StockAccounts = [.. FinanceChart.Goods, .. FinanceChart.Materials];
 
     public static GoodsContext GoodsContextOf(Guid userId, IReadOnlySet<string> permissions) =>
-        new(userId, permissions.Contains(Permissions.GoodsManage), permissions.Contains(Permissions.GoodsManage) || permissions.Contains(Permissions.GoodsCount));
+        new(userId, permissions.Contains(Permissions.GoodsManage), permissions.Contains(Permissions.GoodsManage) || permissions.Contains(Permissions.GoodsCount),
+            permissions.Contains(Permissions.CrmCost) || permissions.Contains(Permissions.GoodsManage));
 
     private static void RequireGoods(GoodsContext ctx)
     {
@@ -210,6 +211,7 @@ public sealed partial class CrmService
                 Date = x.d.DocumentDate,
                 Quantity = x.d.Type == OneCDocumentTypes.SaleReturn ? -x.l.Quantity : x.l.Quantity,
                 Revenue = (x.d.Type == OneCDocumentTypes.SaleReturn ? -1 : 1) * (x.d.Amount != 0 ? x.l.Amount / x.d.Amount * x.d.AmountAccounting : x.l.Amount),
+                Priced = true,
             });
 
     // Классы со свойствами, а не позиционные записи: EF достраивает запрос (GroupBy, Where) поверх такой проекции.
@@ -219,6 +221,9 @@ public sealed partial class CrmService
         public DateOnly Date { get; init; }
         public decimal Quantity { get; init; }
         public decimal Revenue { get; init; }
+
+        /// <summary>Выручка строки известна (в продажах из файла её может не быть) — строка участвует в средней цене продажи.</summary>
+        public bool Priced { get; init; }
     }
 
     private sealed class PurchaseLine
@@ -244,38 +249,53 @@ public sealed partial class CrmService
                 Price = x.l.Price, Currency = x.d.Currency, Return = x.d.Type == OneCDocumentTypes.PurchaseReturn,
             });
 
-    private sealed record GoodsData(List<GoodsRow> Rows, DateOnly? Month, bool HasData, bool MovementKnown);
+    private sealed record GoodsData(List<GoodsRow> Rows, DateOnly? Month, bool HasData, bool MovementKnown, GoodsFileSales? FileSales = null);
 
-    /// <summary>Все товары с остатком, продажами за период или настройками — строки списка; only — один товар (даже без движения).</summary>
-    private async Task<GoodsData> GoodsRowsAsync(int months, string? warehouse, string? only, CancellationToken ct)
+    /// <summary>
+    /// Все товары с остатком, продажами за период, настройками или открытым заказом — строки списка; only — один товар (даже без движения).
+    /// Расход — продажи 1С, а пока их в 1С нет — продажи из файла (период короче выбранного — делится на месяцы, которые файл покрывает).
+    /// Остаток для «Хватит на» и плана — без недостачи последнего пересчёта, ещё не списанной в 1С; «Заказать до» — с учётом заказанного.
+    /// seesMargin — посчитать цену продажи и маржу.
+    /// </summary>
+    private async Task<GoodsData> GoodsRowsAsync(int months, string? warehouse, string? only, CancellationToken ct, bool seesMargin = false)
     {
         var today = Today;
         var (stock, month) = await StockAtAsync(today, warehouse, only, ct);
         var byItem = ByItem(stock);
-        var sold = await SaleLines(today.AddMonths(-months).AddDays(1), today, warehouse, only).GroupBy(x => x.Item)
-            .Select(g => new { g.Key, Qty = g.Sum(x => x.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Qty, ct);
-        var lastSale = await SaleLines(today.AddYears(-5), today, warehouse, only).Where(x => x.Quantity > 0).GroupBy(x => x.Item)
+        var fileSales = await FileSalesAsync(ct);
+        var fromFile = fileSales is not null;
+        var sold = await SalesQuery(fromFile, today.AddMonths(-months).AddDays(1), today, warehouse, only).GroupBy(x => x.Item)
+            .Select(g => new SoldAgg { Item = g.Key, Qty = g.Sum(x => x.Quantity), Revenue = g.Sum(x => x.Revenue), Priced = g.Sum(x => x.Priced ? x.Quantity : 0) })
+            .ToDictionaryAsync(x => x.Item, ct);
+        var lastSale = await SalesQuery(fromFile, today.AddYears(-5), today, warehouse, only).Where(x => x.Quantity > 0).GroupBy(x => x.Item)
             .Select(g => new { g.Key, Last = g.Max(x => x.Date) }).ToDictionaryAsync(x => x.Key, x => x.Last, ct);
-        var purchases = (await PurchaseLines(today.AddYears(-3), only).Where(x => !x.Return).ToListAsync(ct))
-            .GroupBy(x => x.Item).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Date).First());
+        var purchaseList = await PurchaseLines(today.AddYears(-3), only).Where(x => !x.Return).ToListAsync(ct);
+        var purchases = purchaseList.GroupBy(x => x.Item).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Date).First());
         var settings = await db.CrmGoodsItems.AsNoTracking().Where(x => only == null || x.ItemSourceId == only)
             .Select(x => new
             {
-                x.ItemSourceId, x.MinQty, x.LeadTimeDays, x.PurchasePrice, x.Currency, x.WearPart,
+                x.ItemSourceId, x.MinQty, x.LeadTimeDays, x.PurchasePrice, x.Currency, x.WearPart, x.PackQty, x.SafetyMonths,
                 Direction = x.Direction == null ? null : new CrmRef(x.Direction.Id, x.Direction.Name),
                 Supplier = x.Supplier == null ? null : x.Supplier.Name,
             })
             .ToDictionaryAsync(x => x.ItemSourceId, ct);
+        var orders = (await OutstandingOrdersAsync(only, purchaseList, ct)).Where(o => o.Outstanding > 0).GroupBy(o => o.Item)
+            .ToDictionary(g => g.Key, g => (Qty: g.Sum(o => o.Outstanding), By: g.Min(o => o.ExpectedOn)));
+        var counts = await CountShortagesAsync(warehouse, only, ct);
 
         var ids = byItem.Where(x => x.Value.Qty != 0 || x.Value.Value != 0).Select(x => x.Key)
-            .Concat(sold.Where(x => x.Value != 0).Select(x => x.Key)).Concat(settings.Keys).ToHashSet();
+            .Concat(sold.Where(x => x.Value.Qty != 0).Select(x => x.Key)).Concat(settings.Keys).Concat(orders.Keys).ToHashSet();
         if (only is not null)
         {
             ids.Add(only);
         }
 
         var idList = ids.ToList();
-        var movementKnown = await MovementKnownAsync(ct);
+        var movement1C = await MovementKnownAsync(ct);
+        var movementKnown = movement1C || fromFile;
+        // «Залежалось» по продажам из файла — только если файл покрывает весь срок (иначе «не продавалось» значит лишь «не было в файле»).
+        var staleKnown = movement1C || (fileSales is { } fs && fs.From <= today.AddDays(-CrmGoodsMath.StaleDays));
+        var effectiveMonths = SalesMonths(fileSales, today, months);
         var items = await (await CatalogAsync(ct)).Where(i => idList.Contains(i.SourceEntityId) && !i.IsGroup)
             .Select(i => new { i.SourceEntityId, i.Name, i.Code, i.Article, i.Unit, i.ParentSourceId, i.IsDeleted }).ToListAsync(ct);
         var parents = items.Select(i => i.ParentSourceId).Where(p => p != null).Distinct().ToList();
@@ -284,6 +304,7 @@ public sealed partial class CrmService
         var counterparties = purchases.Values.Select(p => p.CounterpartyId).Where(c => c != null).Distinct().ToList();
         var suppliers = await db.OneCCounterparties.AsNoTracking().Where(c => counterparties.Contains(c.SourceEntityId)).Select(c => new { c.SourceEntityId, c.Name })
             .ToDictionaryAsync(c => c.SourceEntityId, c => c.Name, ct);
+        var rates = seesMargin ? await RatesAsync(ct) : null;
 
         var rows = new List<GoodsRow>();
         foreach (var item in items.GroupBy(i => i.SourceEntityId).Select(g => g.OrderBy(i => i.IsDeleted).First()))
@@ -292,22 +313,54 @@ public sealed partial class CrmService
             var have = byItem.GetValueOrDefault(id) ?? new StockQty(0, 0);
             var set = settings.GetValueOrDefault(id);
             var buy = purchases.GetValueOrDefault(id);
-            var perMonth = CrmGoodsMath.PerMonth(sold.GetValueOrDefault(id), months);
+            var sale = sold.GetValueOrDefault(id);
+            var unitCost = have.Qty > 0 && have.Value > 0 ? have.Value / have.Qty : (decimal?)null;
+            var shortages = counts.GetValueOrDefault(id) ?? [];
+            var unrecorded = Math.Min(shortages.Sum(c => CrmGoodsMath.Unrecorded(c.Shortage, c.WrittenOff, have.Qty, c.Recorded)), Math.Max(have.Qty, 0));
+            var unrecordedValue = Math.Round(unrecorded * (unitCost ?? shortages.Select(c => c.UnitCost).FirstOrDefault(c => c != null) ?? 0), 2);
+            var actual = have.Qty - unrecorded;
+            var (onOrder, onOrderBy) = orders.TryGetValue(id, out var o) ? o : (0m, null);
+            var perMonth = CrmGoodsMath.PerMonth(sale?.Qty ?? 0, effectiveMonths);
             var lead = set?.LeadTimeDays ?? CrmGoodsMath.DefaultLeadDays;
-            var runOut = CrmGoodsMath.RunOut(today, have.Qty, set?.MinQty ?? 0, perMonth);
+            var safetyMonths = set?.SafetyMonths ?? CrmGoodsMath.DefaultSafetyMonths;
+            var safety = CrmGoodsMath.Safety(set?.MinQty, perMonth, safetyMonths);
+            var runOut = CrmGoodsMath.RunOut(today, actual + onOrder, safety, perMonth);
             var orderBy = CrmGoodsMath.OrderBy(runOut, lead);
             var last = lastSale.TryGetValue(id, out var ls) ? ls : (DateOnly?)null;
             var priceFrom1C = set?.PurchasePrice is null && buy?.Price is not null;
+            var price = set?.PurchasePrice ?? buy?.Price;
+            var currency = set?.PurchasePrice is not null ? set.Currency : buy?.Currency;
+            var excess = CrmGoodsMath.Excess(actual, perMonth);
+
+            decimal? salePrice = null, cost = null, margin = null, marginSum = null;
+            if (seesMargin)
+            {
+                salePrice = sale is { Priced: > 0, Revenue: > 0 } ? Math.Round(sale.Revenue / sale.Priced, 2) : null;
+                cost = unitCost is { } u ? Math.Round(u, 2) : price is { } pr && currency is not null && rates is not null ? Uzs(pr, currency, rates) is { } uzs ? Math.Round(uzs, 2) : null : null;
+                margin = CrmGoodsMath.Margin(salePrice, cost);
+                marginSum = salePrice is not null && cost is { } c ? Math.Round(sale!.Revenue - c * sale.Priced, 0) : null;
+            }
+
             rows.Add(new GoodsRow(id, item.Name, item.Code, item.Article, item.Unit, item.ParentSourceId is { } p ? groups.GetValueOrDefault(p) : null,
-                set?.Direction, set?.Supplier ?? (buy?.CounterpartyId is { } c ? suppliers.GetValueOrDefault(c) : null),
-                have.Qty, Math.Round(have.Value, 2), have.Qty > 0 ? Math.Round(have.Value / have.Qty, 2) : null,
-                sold.GetValueOrDefault(id), perMonth, CrmGoodsMath.Cover(have.Qty, perMonth), set?.MinQty, lead, set?.LeadTimeDays is not null, runOut, orderBy,
-                last, buy?.Date, set?.PurchasePrice ?? buy?.Price, set?.PurchasePrice is not null ? set.Currency : buy?.Currency, priceFrom1C, set?.WearPart ?? false,
-                CrmGoodsMath.Status(today, have.Qty, set?.MinQty, perMonth, orderBy, last, buy?.Date, movementKnown), set is not null));
+                set?.Direction, set?.Supplier ?? (buy?.CounterpartyId is { } cp ? suppliers.GetValueOrDefault(cp) : null),
+                have.Qty, Math.Round(have.Value, 2), unitCost is { } uc ? Math.Round(uc, 2) : null,
+                sale?.Qty ?? 0, perMonth, CrmGoodsMath.Cover(actual, perMonth), set?.MinQty, lead, set?.LeadTimeDays is not null, runOut, orderBy,
+                last, buy?.Date, price, currency, priceFrom1C, set?.WearPart ?? false,
+                CrmGoodsMath.Status(today, actual, set?.MinQty, perMonth, orderBy, last, buy?.Date, staleKnown, onOrder), set is not null,
+                onOrder, onOrderBy, unrecorded, unrecordedValue, set?.PackQty, safetyMonths, set?.SafetyMonths is not null, safety, excess,
+                Math.Round(excess * (unitCost ?? 0), 2), CrmGoodsMath.Overstock(actual, perMonth), salePrice, cost, margin, marginSum));
         }
 
         var hasData = month is not null || await db.OneCItems.AnyAsync(ct);
-        return new GoodsData(rows, month, hasData, movementKnown);
+        return new GoodsData(rows, month, hasData, movementKnown, fileSales);
+    }
+
+    private sealed class SoldAgg
+    {
+        public required string Item { get; init; }
+        public decimal Qty { get; init; }
+        public decimal Revenue { get; init; }
+        public decimal Priced { get; init; }
     }
 
     private static int Months(int months) => months is >= 1 and <= 24 ? months : throw new FieldValidationException("Период расхода — от 1 до 24 месяцев.");
@@ -331,24 +384,53 @@ public sealed partial class CrmService
 
     private static int StatusOrder(string status) => Array.IndexOf(CrmGoodsMath.Statuses, status);
 
-    public async Task<GoodsPage> SearchGoodsAsync(GoodsSearch s, CancellationToken ct)
+    /// <summary>Группа «Склада по категориям» для товаров без группы 1С.</summary>
+    public const string NoGroup = "Без группы";
+
+    private static readonly string[] ExtraStatuses = ["all", "belowmin", "unrecorded", "overstock", "onorder"];
+
+    /// <summary>Ниже минимума — по фактическому остатку (без недостачи, не списанной в 1С).</summary>
+    private static bool BelowMin(GoodsRow r) => r.MinQty is > 0 && r.Qty - r.Unrecorded <= r.MinQty;
+
+    /// <summary>
+    /// «Склад по категориям»: группы 1С с остатком — позиций, себестоимость, доля во всём остатке отбора, не списано в 1С; по себестоимости
+    /// по убыванию.
+    /// </summary>
+    private static List<GoodsCategory> Categories(IReadOnlyCollection<GoodsRow> rows)
+    {
+        var stocked = rows.Where(r => r.Qty > 0 || r.Value > 0).ToList();
+        var total = stocked.Sum(r => Math.Max(r.Value, 0));
+        return stocked.GroupBy(r => r.Group ?? NoGroup)
+            .Select(g => new GoodsCategory(g.Key, g.Count(), g.Sum(r => r.Value), total > 0 ? Math.Round(Math.Max(g.Sum(r => r.Value), 0) / total * 100, 1) : 0,
+                g.Sum(r => r.UnrecordedValue)))
+            .OrderByDescending(c => c.Value).ThenBy(c => c.Name).ToList();
+    }
+
+    /// <summary>seesMargin — в строках цена продажи и маржа (себестоимость CRM или goods.manage); all — все строки одной страницей (выгрузка в Excel).</summary>
+    public async Task<GoodsPage> SearchGoodsAsync(GoodsSearch s, CancellationToken ct, bool seesMargin = false, bool all = false)
     {
         var months = Months(s.Months);
         var status = s.Status?.Trim().ToLowerInvariant();
-        if (!string.IsNullOrEmpty(status) && status != "all" && status != "belowmin" && !CrmGoodsMath.Statuses.Contains(status))
+        if (!string.IsNullOrEmpty(status) && !ExtraStatuses.Contains(status) && !CrmGoodsMath.Statuses.Contains(status))
         {
             throw new FieldValidationException($"Состояние: неизвестное значение «{s.Status!.Trim()}».");
         }
 
-        var data = await GoodsRowsAsync(months, NullIfEmpty(s.WarehouseId), null, ct);
-        var rows = Filter(data.Rows, s.Search, s.DirectionId, s.WearOnly).ToList();
+        var data = await GoodsRowsAsync(months, NullIfEmpty(s.WarehouseId), null, ct, seesMargin);
+        var filtered = Filter(data.Rows, s.Search, s.DirectionId, s.WearOnly).ToList();
+        var categories = Categories(filtered);
+        var rows = NullIfEmpty(s.Group) is { } group ? filtered.Where(r => (r.Group ?? NoGroup) == group).ToList() : filtered;
         var totals = new GoodsTotals(rows.Count, rows.Sum(r => r.Value), rows.Count(r => r.Status == CrmGoodsMath.Order), rows.Count(r => r.Status == CrmGoodsMath.Soon),
-            rows.Count(r => r.Status == CrmGoodsMath.Stale), rows.Where(r => r.Status == CrmGoodsMath.Stale).Sum(r => r.Value), rows.Count(r => r.MinQty is > 0 && r.Qty <= r.MinQty),
-            rows.Count(r => r.Status == CrmGoodsMath.Ok), rows.Count(r => r.Status == CrmGoodsMath.None));
+            rows.Count(r => r.Status == CrmGoodsMath.Stale), rows.Where(r => r.Status == CrmGoodsMath.Stale).Sum(r => r.Value), rows.Count(BelowMin),
+            rows.Count(r => r.Status == CrmGoodsMath.Ok), rows.Count(r => r.Status == CrmGoodsMath.None),
+            rows.Count(r => r.Unrecorded > 0), rows.Sum(r => r.UnrecordedValue), rows.Count(r => r.Overstock), rows.Sum(r => r.ExcessValue), rows.Count(r => r.OnOrder > 0));
         rows = status switch
         {
             null or "" or "all" => rows,
-            "belowmin" => rows.Where(r => r.MinQty is > 0 && r.Qty <= r.MinQty).ToList(),
+            "belowmin" => rows.Where(BelowMin).ToList(),
+            "unrecorded" => rows.Where(r => r.Unrecorded > 0).ToList(),
+            "overstock" => rows.Where(r => r.Overstock).ToList(),
+            "onorder" => rows.Where(r => r.OnOrder > 0).ToList(),
             _ => rows.Where(r => r.Status == status).ToList(),
         };
 
@@ -362,14 +444,18 @@ public sealed partial class CrmService
             ("lastsale", var d) => d ? rows.OrderByDescending(r => r.LastSale ?? DateOnly.MinValue) : rows.OrderBy(r => r.LastSale ?? DateOnly.MinValue),
             ("status", var d) => d ? rows.OrderByDescending(r => StatusOrder(r.Status)) : rows.OrderBy(r => StatusOrder(r.Status)).ThenBy(r => r.OrderBy ?? DateOnly.MaxValue),
             ("urgency", _) => rows.OrderBy(r => UrgencyOrder(r.Status)).ThenBy(r => r.OrderBy ?? DateOnly.MaxValue),
+            ("margin", var d) when seesMargin => d ? rows.OrderByDescending(r => r.Margin ?? decimal.MinValue) : rows.OrderBy(r => r.Margin ?? decimal.MaxValue),
+            ("excess", var d) => d ? rows.OrderByDescending(r => r.ExcessValue) : rows.OrderBy(r => r.ExcessValue),
+            ("unrecorded", var d) => d ? rows.OrderByDescending(r => r.UnrecordedValue) : rows.OrderBy(r => r.UnrecordedValue),
             (_, true) => rows.OrderByDescending(r => r.Name),
             _ => rows.OrderBy(r => r.Name),
         };
-        var pageSize = Math.Clamp(s.PageSize, 5, 500);
-        var page = Math.Max(s.Page, 1);
+        var pageSize = all ? Math.Max(rows.Count, 1) : Math.Clamp(s.PageSize, 5, 500);
+        var page = all ? 1 : Math.Max(s.Page, 1);
         var items = sorted.ThenBy(r => r.Name).ThenBy(r => r.ItemId).Skip((page - 1) * pageSize).Take(pageSize).ToList();
         return new GoodsPage(items, rows.Count, page, pageSize, totals, Today, data.Month, data.HasData, months, CrmGoodsMath.StaleDays, CrmGoodsMath.DefaultLeadDays,
-            await OneCSyncedAtAsync(ct), await FileStockAsync(ct), data.MovementKnown, await GoodsStockFile.From1CAsync(db, ct));
+            await OneCSyncedAtAsync(ct), await FileStockAsync(ct), data.MovementKnown, await GoodsStockFile.From1CAsync(db, ct), categories, seesMargin,
+            CrmGoodsMath.DefaultSafetyMonths, CrmGoodsMath.OverstockMonths, data.FileSales, await SalesFrom1CAsync(ct));
     }
 
     /// <summary>
@@ -414,11 +500,11 @@ public sealed partial class CrmService
 
     public async Task<GoodsItemCard> GetGoodsItemAsync(GoodsContext ctx, string itemId, int months, CancellationToken ct)
     {
-        var data = await GoodsRowsAsync(Months(months), null, itemId, ct);
+        var data = await GoodsRowsAsync(Months(months), null, itemId, ct, ctx.SeesMargin);
         var row = data.Rows.FirstOrDefault() ?? throw new FieldNotFoundException("Товар 1С не найден.");
         var today = Today;
         var start = new DateOnly(today.Year, today.Month, 1).AddMonths(-11);
-        var sales = await SaleLines(start, today, null, itemId).ToListAsync(ct);
+        var sales = await SalesQuery(data.FileSales is not null, start, today, null, itemId).ToListAsync(ct);
         var purchases = await PurchaseLines(start.AddYears(-2), itemId).ToListAsync(ct);
         var monthsList = Enumerable.Range(0, 12).Select(i => start.AddMonths(i)).Select(m =>
         {
@@ -443,9 +529,13 @@ public sealed partial class CrmService
 
         var settings = await db.CrmGoodsItems.AsNoTracking().Where(x => x.ItemSourceId == itemId)
             .Select(x => new GoodsSettings(x.DirectionId, x.SupplierId, x.PurchasePrice, x.Currency, x.LeadTimeDays, x.MinQty, x.WearPart, x.Notes, x.UpdatedAt ?? x.CreatedAt,
-                x.UpdatedBy == null ? null : new CrmRef(x.UpdatedBy.Id, x.UpdatedBy.FullName)))
+                x.UpdatedBy == null ? null : new CrmRef(x.UpdatedBy.Id, x.UpdatedBy.FullName), x.PackQty, x.SafetyMonths))
             .FirstOrDefaultAsync(ct);
-        return new GoodsItemCard(row, monthsList, warehouses, list, settings, ctx.Manages);
+        var lastCount = (await CountShortagesAsync(null, itemId, ct)).GetValueOrDefault(itemId)?.OrderByDescending(c => c.Date).FirstOrDefault() is { } c
+            ? new GoodsLastCount(c.CountId, c.Date, c.Counted, c.Book, c.Shortage, c.WrittenOff, c.Recorded)
+            : null;
+        return new GoodsItemCard(row, monthsList, warehouses, list, settings, ctx.Manages, await GoodsOrdersAsync(itemId, ct), await StoreItemsAsync(row.Article, ct),
+            lastCount, ctx.SeesMargin);
     }
 
     /// <summary>Настройки товара: всё пусто — запись удаляется (товар снова только из 1С).</summary>
@@ -460,7 +550,7 @@ public sealed partial class CrmService
         var item = await db.CrmGoodsItems.FirstOrDefaultAsync(x => x.ItemSourceId == itemId, ct);
         var values = await GoodsValuesAsync(input, item, ct);
         var empty = values.DirectionId is null && values.SupplierId is null && values.PurchasePrice is null && values.LeadTimeDays is null && values.MinQty is null
-                    && !values.WearPart && values.Notes is null;
+                    && !values.WearPart && values.Notes is null && values.PackQty is null && values.SafetyMonths is null;
         var crm = new CrmContext(ctx.UserId, ctx.Manages);
         if (item is null)
         {
@@ -483,11 +573,13 @@ public sealed partial class CrmService
         Apply(item, values);
         item.UpdatedAt = clock.GetUtcNow();
         item.UpdatedById = ctx.UserId;
-        Audit(crm, "goods.item.settings", "goods.item", item.Id, new { Item = itemId, values.MinQty, values.LeadTimeDays, values.PurchasePrice, values.Currency, values.WearPart });
+        Audit(crm, "goods.item.settings", "goods.item", item.Id,
+            new { Item = itemId, values.MinQty, values.LeadTimeDays, values.PurchasePrice, values.Currency, values.WearPart, values.PackQty, values.SafetyMonths });
         await db.SaveChangesAsync(ct);
     }
 
-    private sealed record GoodsValues(Guid? DirectionId, Guid? SupplierId, decimal? PurchasePrice, string Currency, int? LeadTimeDays, decimal? MinQty, bool WearPart, string? Notes);
+    private sealed record GoodsValues(Guid? DirectionId, Guid? SupplierId, decimal? PurchasePrice, string Currency, int? LeadTimeDays, decimal? MinQty, bool WearPart, string? Notes,
+        decimal? PackQty = null, decimal? SafetyMonths = null);
 
     private async Task<GoodsValues> GoodsValuesAsync(GoodsSettingsInput input, CrmGoodsItem? item, CancellationToken ct)
     {
@@ -506,6 +598,16 @@ public sealed partial class CrmService
             throw new FieldValidationException("Минимальный остаток указан неверно.");
         }
 
+        if (input.PackQty is <= 0 or >= 1_000_000)
+        {
+            throw new FieldValidationException("В коробке — число больше нуля.");
+        }
+
+        if (input.SafetyMonths is < 0 or > 24)
+        {
+            throw new FieldValidationException("Страховой запас — от 0 до 24 месяцев.");
+        }
+
         var currency = input.Currency?.Trim().ToUpperInvariant() ?? item?.Currency ?? "EUR";
         if (!Currencies.Contains(currency))
         {
@@ -515,18 +617,20 @@ public sealed partial class CrmService
         var direction = await DictionaryAsync(input.DirectionId, CrmDictionaryKind.Direction, "Направление", item?.DirectionId, ct);
         var supplier = await DictionaryAsync(input.SupplierId, CrmDictionaryKind.Manufacturer, "Поставщик", item?.SupplierId, ct);
         return new GoodsValues(direction, supplier, input.PurchasePrice is { } p ? Math.Round(p, 2) : null, currency, input.LeadTimeDays,
-            input.MinQty is { } m ? Math.Round(m, 3) : null, input.WearPart, Text(input.Notes, 2000, "Примечание"));
+            input.MinQty is { } m ? Math.Round(m, 3) : null, input.WearPart, Text(input.Notes, 2000, "Примечание"),
+            input.PackQty is { } pack ? Math.Round(pack, 3) : null, input.SafetyMonths is { } safety ? Math.Round(safety, 2) : null);
     }
 
     private static void Apply(CrmGoodsItem item, GoodsValues v) =>
-        (item.DirectionId, item.SupplierId, item.PurchasePrice, item.Currency, item.LeadTimeDays, item.MinQty, item.WearPart, item.Notes) =
-        (v.DirectionId, v.SupplierId, v.PurchasePrice, v.Currency, v.LeadTimeDays, v.MinQty, v.WearPart, v.Notes);
+        (item.DirectionId, item.SupplierId, item.PurchasePrice, item.Currency, item.LeadTimeDays, item.MinQty, item.WearPart, item.Notes, item.PackQty, item.SafetyMonths) =
+        (v.DirectionId, v.SupplierId, v.PurchasePrice, v.Currency, v.LeadTimeDays, v.MinQty, v.WearPart, v.Notes, v.PackQty, v.SafetyMonths);
 
     // ---------- План закупок ----------
 
     /// <summary>
     /// План закупок на horizon месяцев: по каждому товару с расходом или минимумом — сколько заказать (расход × (горизонт + срок поставки) +
-    /// минимум − остаток), по поставщикам; цена — закупочная из настроек или последней закупки 1С.
+    /// страховой запас − фактический остаток − уже заказанное, до целых коробок), по поставщикам; цена — закупочная из настроек или последней
+    /// закупки 1С.
     /// </summary>
     public async Task<GoodsPlan> PlanAsync(GoodsPlanSearch s, CancellationToken ct)
     {
@@ -536,12 +640,14 @@ public sealed partial class CrmService
         }
 
         var data = await GoodsRowsAsync(Months(s.Months), null, null, ct);
-        var rows = Filter(data.Rows, s.Search, s.DirectionId, s.WearOnly)
+        var all = Filter(data.Rows, s.Search, s.DirectionId, s.WearOnly).ToList();
+        var rows = all
             .Select(r =>
             {
-                var need = CrmGoodsMath.Need(r.Qty, r.MinQty, r.PerMonth, r.LeadTimeDays, s.Horizon);
+                var need = CrmGoodsMath.Need(r.Qty - r.Unrecorded, r.MinQty, r.PerMonth, r.LeadTimeDays, s.Horizon, r.SafetyMonths, r.OnOrder, r.PackQty);
                 return (Row: r, Plan: new GoodsPlanRow(r.ItemId, r.Name, r.Code, r.Article, r.Unit, r.Qty, r.MinQty, r.PerMonth, r.LeadTimeDays, need, r.PurchasePrice,
-                    r.Currency, r.PurchasePrice is { } p ? Math.Round(p * need, 2) : null, r.OrderBy, r.WearPart, r.Status));
+                    r.Currency, r.PurchasePrice is { } p ? Math.Round(p * need, 2) : null, r.OrderBy, r.WearPart, r.Status, r.OnOrder, r.PackQty,
+                    CrmGoodsMath.Boxes(need, r.PackQty), r.SafetyQty, r.Supplier, r.Unrecorded));
             })
             .Where(x => x.Plan.Need > 0)
             .ToList();
@@ -563,7 +669,8 @@ public sealed partial class CrmService
             .OrderBy(g => g.Supplier == NoSupplier).ThenByDescending(g => g.Totals.Sum(m => Uzs(m.Amount, m.Currency, rates) ?? 0)).ThenBy(g => g.Supplier)
             .ToList();
         return new GoodsPlan(Today, s.Horizon, s.Months, groups, Money(rows.Select(x => x.Plan)), rows.Count, rows.Count(x => x.Plan.Amount is null), suppliers,
-            data.HasData, await OneCSyncedAtAsync(ct), await FileStockAsync(ct), data.MovementKnown);
+            data.HasData, await OneCSyncedAtAsync(ct), await FileStockAsync(ct), data.MovementKnown, CrmGoodsMath.DefaultSafetyMonths, all.Count(r => r.OnOrder > 0),
+            data.FileSales);
     }
 
     private static List<CrmMoney> Money(IEnumerable<GoodsPlanRow> rows) =>

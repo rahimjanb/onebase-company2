@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { BookCheck, Plus, Search } from "lucide-react";
 import { Sheet } from "@/components/Sheet";
 import { card, danger, Field, FormFooter, input, json, numOrNull, primary, secondary, td, th, useCrmAction } from "@/components/crm/CrmKit";
 import { Kpi } from "@/components/crm/CrmDashboard";
@@ -70,6 +70,9 @@ export function GoodsCountsView({ page, options, manages }: { page: Page<GoodsCo
                   <td className={td}>{c.warehouse ?? t("Все склады")}</td>
                   <td className={td}>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusTone[c.status]}`}>{t(countStatusLabels[c.status])}</span>
+                    {c.status === "Done" && c.shortage > 0 && (
+                      <div className={`mt-1 text-xs ${c.recordedAt ? "text-ink-3" : "text-bad"}`}>{c.recordedAt ? t("учтено в 1С") : t("не учтено в 1С")}</div>
+                    )}
                   </td>
                   <td className={num}>
                     {c.counted} / {c.lines}
@@ -129,8 +132,11 @@ function NewCountSheet({ open, onClose, options }: { open: boolean; onClose: () 
   );
 }
 
-/** Пересчёт: ввод фактических остатков, расхождения с 1С, проведение. */
-export function GoodsCountView({ data, manages }: { data: GoodsCountCard; manages: boolean }) {
+/**
+ * Пересчёт: ввод фактических остатков, расхождения с 1С, проведение. records (goods.manage) — отметка «Учтено в 1С» у проведённого: недостача
+ * списана в 1С вручную, «Не списано в 1С» её больше не показывает (списания 1С после даты пересчёта учитываются и без отметки).
+ */
+export function GoodsCountView({ data, manages, records = false }: { data: GoodsCountCard; manages: boolean; records?: boolean }) {
   const t = useT();
   const router = useRouter();
   const editable = manages && data.canEdit && data.count.status === "Draft";
@@ -218,6 +224,21 @@ export function GoodsCountView({ data, manages }: { data: GoodsCountCard; manage
         </div>
       </div>
       <ErrorNote text={error} />
+      {c.status === "Done" && (c.shortage > 0 || c.recordedAt) && (
+        <div className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${c.recordedAt ? "border-line bg-surface text-ink-2" : "border-[var(--gd-bad-line)] bg-[var(--gd-bad-soft)] text-[var(--gd-bad-ink)]"}`}>
+          <BookCheck className="size-4 shrink-0" aria-hidden />
+          <p className="min-w-0 flex-1">
+            {c.recordedAt
+              ? t("Учтено в 1С {at}{by}: недостача этого пересчёта в «Не списано в 1С» не показывается.", { at: momentLabel(c.recordedAt), by: c.recordedBy ? ` · ${c.recordedBy.name}` : "" })
+              : t("Недостача не списана в 1С: пока в 1С нет списания или инвентаризации после {date}, она видна в «Товары → Не списано в 1С», а план считает от фактического остатка.", { date: dateLabel(c.date) })}
+          </p>
+          {records && (
+            <button type="button" onClick={() => void run(`goods/counts/${c.id}/recorded?value=${!c.recordedAt}`, json("POST"))} disabled={busy} className={secondary}>
+              {c.recordedAt ? t("Снять отметку") : t("Учтено в 1С")}
+            </button>
+          )}
+        </div>
+      )}
       {lines.length === 0 ? (
         <p className={`${card} px-4 py-10 text-center text-sm text-ink-3`}>{t("Строк нет.")}</p>
       ) : (

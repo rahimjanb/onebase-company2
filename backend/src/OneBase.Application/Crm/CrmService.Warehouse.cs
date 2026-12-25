@@ -174,7 +174,8 @@ public sealed partial class CrmService
                     select new WarehouseBalance(w.Name, b.OnHand, b.Reserved))
                 .ToListAsync(ct);
             var (usages, count) = await WarehouseUsagesAsync(parts.Select(p => p.Id).ToList(), ct);
-            return new WarehouseCard(StockRowOf(line, parts, models, cost), balances, await CatalogPartsAsync(parts.Select(p => p.Id).ToList(), ct), usages, count);
+            return new WarehouseCard(StockRowOf(line, parts, models, cost), balances, await CatalogPartsAsync(parts.Select(p => p.Id).ToList(), ct), usages, count,
+                await GoodsItemIdForArticleAsync(line.Sku, ct));
         }
 
         if (partId is { } pid)

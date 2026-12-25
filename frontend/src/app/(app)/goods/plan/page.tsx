@@ -14,11 +14,11 @@ export async function generateMetadata() {
 
 /**
  * «Товары → План закупок»: что и сколько заказать у поставщиков, чтобы хватило на горизонт с учётом срока поставки; поставщики — карточками
- * (на телефоне — аккордеонами). Шапка — своя (ТЗ редизайна), верхняя строка модуля не меняется. План не загрузился — экран с шапкой и
+ * (на телефоне — аккордеонами); тем, кто ведёт товары (goods.manage), — «Отметить заказ» и «Создать заявку». Шапка — своя (ТЗ редизайна), верхняя строка модуля не меняется. План не загрузился — экран с шапкой и
  * отборами и «Повторить» на месте данных (null); загрузка — loading.tsx.
  */
 export default async function GoodsPlanPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { options } = await requireGoods("/goods/plan");
+  const { options, manages } = await requireGoods("/goods/plan");
   const sp = await searchParams;
   let plan: GoodsPlan | null = null;
   try {
@@ -27,5 +27,5 @@ export default async function GoodsPlanPage({ searchParams }: { searchParams: Pr
     // Переход на вход или «нет доступа» — дальше; ошибка сервера — сообщение на месте данных.
     unstable_rethrow(error);
   }
-  return <PlanScreen plan={plan} options={options} />;
+  return <PlanScreen plan={plan} options={options} manages={manages} />;
 }

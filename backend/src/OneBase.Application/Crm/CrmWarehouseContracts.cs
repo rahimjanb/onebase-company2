@@ -61,6 +61,9 @@ public sealed record WarehouseCatalogPart(Guid Id, string? Maker, string Article
 /// <summary>Применяемость: модель, узел, позиция на схеме, сколько на машину, название в каталоге этой модели.</summary>
 public sealed record WarehouseUsage(string Model, string? Maker, string Node, string Position, decimal? Quantity, string? Name);
 
-/// <summary>Карточка позиции: строка списка, остаток по складам, детали каталога с этим артикулом, где стоит (до MaxUsages строк) и всего мест.</summary>
+/// <summary>
+/// Карточка позиции: строка списка, остаток по складам, детали каталога с этим артикулом, где стоит (до MaxUsages строк) и всего мест;
+/// GoodsItemId — товар 1С («Товары») с тем же артикулом: продажи, расход и план закупок по нему.
+/// </summary>
 public sealed record WarehouseCard(WarehouseRow Row, IReadOnlyList<WarehouseBalance> Warehouses, IReadOnlyList<WarehouseCatalogPart> Parts, IReadOnlyList<WarehouseUsage> Usages,
-    int UsagesTotal);
+    int UsagesTotal, string? GoodsItemId = null);

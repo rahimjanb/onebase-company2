@@ -71,7 +71,7 @@ const partsWord = (t: T, n: number) => t(plural(n, ["деталь", "детал�
 /** Количество с единицей; нет карточки склада — прочерк. */
 const amount = (value: number | null, unit: string | null) => (value === null ? "—" : `${qty(value)}${unit ? ` ${unit}` : ""}`);
 
-export function WarehouseScreen({ data, options, seesStock }: { data: WarehousePage | null; options: WarehouseOptions; seesStock: boolean }) {
+export function WarehouseScreen({ data, options, seesStock, seesGoods = false }: { data: WarehousePage | null; options: WarehouseOptions; seesStock: boolean; seesGoods?: boolean }) {
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -164,7 +164,7 @@ export function WarehouseScreen({ data, options, seesStock }: { data: WarehouseP
       </HowNote>
 
       <FiltersSheet open={sheet} onClose={() => setSheet(false)} params={params} apply={apply} options={options} />
-      <WarehouseCardSheet item={params.get("item")} part={params.get("part")} seesStock={seesStock} onClose={() => open(null)} />
+      <WarehouseCardSheet item={params.get("item")} part={params.get("part")} seesStock={seesStock} seesGoods={seesGoods} onClose={() => open(null)} />
     </GoodsFrame>
   );
 }

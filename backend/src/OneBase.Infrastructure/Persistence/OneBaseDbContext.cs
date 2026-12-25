@@ -176,6 +176,9 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
     public DbSet<OneBase.Domain.Crm.CrmGoodsItem> CrmGoodsItems => Set<OneBase.Domain.Crm.CrmGoodsItem>();
     public DbSet<OneBase.Domain.Crm.CrmStockCount> CrmStockCounts => Set<OneBase.Domain.Crm.CrmStockCount>();
     public DbSet<OneBase.Domain.Crm.CrmStockCountLine> CrmStockCountLines => Set<OneBase.Domain.Crm.CrmStockCountLine>();
+    public DbSet<OneBase.Domain.Crm.CrmGoodsOrder> CrmGoodsOrders => Set<OneBase.Domain.Crm.CrmGoodsOrder>();
+    public DbSet<OneBase.Domain.Crm.CrmGoodsFileSale> CrmGoodsFileSales => Set<OneBase.Domain.Crm.CrmGoodsFileSale>();
+    public DbSet<OneBase.Domain.Crm.CrmGoodsAlert> CrmGoodsAlerts => Set<OneBase.Domain.Crm.CrmGoodsAlert>();
     public DbSet<OneBase.Domain.Crm.CrmServiceTicket> CrmServiceTickets => Set<OneBase.Domain.Crm.CrmServiceTicket>();
     public DbSet<OneBase.Domain.Crm.CrmServiceVisit> CrmServiceVisits => Set<OneBase.Domain.Crm.CrmServiceVisit>();
     public DbSet<OneBase.Domain.Crm.CrmServicePart> CrmServiceParts => Set<OneBase.Domain.Crm.CrmServicePart>();
@@ -350,6 +353,7 @@ public sealed class OneBaseDbContext(DbContextOptions<OneBaseDbContext> options)
         OneCModel.Configure(b);
         CrmModel.Configure(b);
         CrmDealFileModel.Configure(b);
+        CrmGoodsModel.Configure(b);
         FinancePlanModel.Configure(b);
         FinanceAgentModel.Configure(b);
         CashFlowModel.Configure(b);

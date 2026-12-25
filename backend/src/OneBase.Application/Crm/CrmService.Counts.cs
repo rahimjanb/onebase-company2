@@ -35,13 +35,13 @@ public sealed partial class CrmService
         var warehouse = count.WarehouseSourceId is { } w
             ? await db.OneCReferences.AsNoTracking().Where(r => r.SourceEntityId == w && r.SourceEntityType == OneCEntityTypes.Warehouse).Select(r => r.Name).FirstOrDefaultAsync(ct) ?? w
             : null;
-        var users = new[] { count.CreatedById, count.CompletedById }.Where(x => x != null).Distinct().ToList();
+        var users = new[] { count.CreatedById, count.CompletedById, count.RecordedById }.Where(x => x != null).Distinct().ToList();
         var names = await db.Users.AsNoTracking().Where(u => users.Contains(u.Id)).Select(u => new { u.Id, u.FullName }).ToDictionaryAsync(u => u.Id, u => u.FullName, ct);
         CrmRef? User(Guid? id) => id is { } x && names.TryGetValue(x, out var n) ? new CrmRef(x, n) : null;
         return new GoodsCountRow(count.Id, count.Date, count.WarehouseSourceId, warehouse, count.Status.ToString(), lines.Count, lines.Count(l => l.Counted is not null),
             diffs.Count, Math.Round(diffs.Where(x => x.Diff < 0).Sum(x => -x.Diff!.Value * (x.UnitCost ?? 0)), 2),
             Math.Round(diffs.Where(x => x.Diff > 0).Sum(x => x.Diff!.Value * (x.UnitCost ?? 0)), 2),
-            User(count.CreatedById), count.CreatedAt, count.CompletedAt, User(count.CompletedById), count.Comment);
+            User(count.CreatedById), count.CreatedAt, count.CompletedAt, User(count.CompletedById), count.Comment, count.RecordedAt, User(count.RecordedById));
     }
 
     public async Task<PageResult<GoodsCountRow>> SearchCountsAsync(string? status, int page, int pageSize, CancellationToken ct)
@@ -204,7 +204,10 @@ public sealed partial class CrmService
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Вернуть проведённый пересчёт в черновик: сохранённые остатки 1С сбрасываются, при показе снова считаются по 1С.</summary>
+    /// <summary>
+    /// Вернуть проведённый пересчёт в черновик: сохранённые остатки 1С сбрасываются, при показе снова считаются по 1С; отметка «Учтено в 1С»
+    /// снимается (после нового проведения недостача будет другой).
+    /// </summary>
     public async Task ReopenCountAsync(GoodsContext ctx, Guid id, CancellationToken ct)
     {
         RequireCount(ctx);
@@ -220,6 +223,7 @@ public sealed partial class CrmService
         }
 
         (count.Status, count.CompletedAt, count.CompletedById, count.UpdatedAt) = (CrmStockCountStatus.Draft, null, null, clock.GetUtcNow());
+        (count.RecordedAt, count.RecordedById) = (null, null);
         Audit(new CrmContext(ctx.UserId, ctx.Manages), "goods.count.reopen", "goods.count", count.Id, new { count.Date });
         await db.SaveChangesAsync(ct);
     }

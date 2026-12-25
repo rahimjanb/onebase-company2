@@ -7,7 +7,7 @@ import { Sheet } from "@/components/Sheet";
 import { useT } from "@/i18n/client";
 import { bff } from "@/lib/bff";
 import { qty } from "@/lib/crm";
-import { grouped } from "@/lib/goods";
+import { goodsItemHref, grouped } from "@/lib/goods";
 import { rowState, rowStateLabels, warehouseStockHref, type WarehouseCard } from "@/lib/warehouse";
 import { linkClass, ToneBadge } from "@/components/goods/kit";
 
@@ -28,9 +28,9 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 /**
  * Карточка позиции «Склада» (шторка): item — позиция склада, part — деталь каталога без карточки склада. Остаток, резерв, доступно, минимум
  * и последняя закупка (если видна); по складам; детали каталога завода с этим артикулом; где стоит (модель, узел, позиция, сколько на машину).
- * seesStock — ссылка на «Остатки и операции» (приход, выдача).
+ * seesStock — ссылка на «Остатки и операции» (приход, выдача); seesGoods — на товар 1С с тем же артикулом («Товары», если он есть).
  */
-export function WarehouseCardSheet({ item, part, seesStock, onClose }: { item: string | null; part: string | null; seesStock: boolean; onClose: () => void }) {
+export function WarehouseCardSheet({ item, part, seesStock, seesGoods = false, onClose }: { item: string | null; part: string | null; seesStock: boolean; seesGoods?: boolean; onClose: () => void }) {
   const t = useT();
   const query = item ? `item=${encodeURIComponent(item)}` : part ? `part=${encodeURIComponent(part)}` : null;
   const [card, setCard] = useState<WarehouseCard | null>(null);
@@ -162,10 +162,19 @@ export function WarehouseCardSheet({ item, part, seesStock, onClose }: { item: s
             )}
           </section>
 
-          {seesStock && r.itemId && (
-            <Link href={`${warehouseStockHref}?q=${encodeURIComponent(r.article)}`} className={`inline-flex items-center gap-1 text-sm font-medium ${linkClass}`}>
-              {t("Приход, выдача и списание")} <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
+          {((seesStock && r.itemId) || (seesGoods && shown.goodsItemId)) && (
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {seesStock && r.itemId && (
+                <Link href={`${warehouseStockHref}?q=${encodeURIComponent(r.article)}`} className={`inline-flex items-center gap-1 text-sm font-medium ${linkClass}`}>
+                  {t("Приход, выдача и списание")} <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              )}
+              {seesGoods && shown.goodsItemId && (
+                <Link href={goodsItemHref(shown.goodsItemId)} className={`inline-flex items-center gap-1 text-sm font-medium ${linkClass}`}>
+                  {t("Товар в 1С: остаток, расход, план")} <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              )}
+            </div>
           )}
         </div>
       )}

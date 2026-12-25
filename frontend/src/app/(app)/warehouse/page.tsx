@@ -18,7 +18,7 @@ export async function generateMetadata() {
  * загрузился — экран с шапкой и отборами и «Повторить» на месте данных (null); загрузка — loading.tsx.
  */
 export default async function WarehousePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { seesStock } = await requireWarehouse();
+  const { seesStock, seesGoods } = await requireWarehouse();
   const sp = await searchParams;
   const options = await apiGet<WarehouseOptions>("/api/warehouse/options", "/warehouse");
   let data: WarehousePage | null = null;
@@ -28,5 +28,5 @@ export default async function WarehousePage({ searchParams }: { searchParams: Pr
     // Переход на вход или «нет доступа» — дальше; ошибка сервера — сообщение на месте данных.
     unstable_rethrow(error);
   }
-  return <WarehouseScreen data={data} options={options} seesStock={seesStock} />;
+  return <WarehouseScreen data={data} options={options} seesStock={seesStock} seesGoods={seesGoods} />;
 }

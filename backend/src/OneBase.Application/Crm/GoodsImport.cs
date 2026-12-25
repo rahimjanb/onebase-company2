@@ -10,7 +10,7 @@ namespace OneBase.Application.Crm;
 
 /// <summary>
 /// Загрузка настроек товаров из таблицы (Excel, CSV): минимум, срок поставки, закупочная цена и валюта, поставщик, направление, износная
-/// деталь, примечание. Товар 1С ищется по коду, затем артикулу, затем названию (без регистра) — только если найден ровно один. Меняются только
+/// деталь, примечание, штук в коробке, страховой запас в месяцах. Товар 1С ищется по коду, затем артикулу, затем названию (без регистра) — только если найден ровно один. Меняются только
 /// заполненные ячейки: пустая ячейка настройку не стирает. Поставщик и направление ищутся в справочниках CRM, нового — добавляется.
 /// Загружает сотрудник с правом goods.manage; dryRun — только проверка.
 /// </summary>
@@ -30,9 +30,11 @@ public sealed partial class GoodsImportService(IAppDbContext db, IReportReader r
         ("supplier", "Поставщик", ["поставщик", "производитель"]),
         ("direction", "Направление", ["направление"]),
         ("wear", "Износная деталь", ["износная", "износная деталь", "износ", "расходная деталь"]),
-        ("notes", "Примечание", ["примечание", "комментарий"]));
+        ("notes", "Примечание", ["примечание", "комментарий"]),
+        ("pack", "В коробке", ["в коробке", "в коробке шт", "шт в коробке", "штук в коробке", "в упаковке", "упаковка", "кратность", "кратность заказа"]),
+        ("safety", "Страховой запас, мес", ["страховой запас мес", "страховой запас месяцев", "страховой запас в месяцах", "страховой месяц", "запас мес"]));
 
-    private static readonly string[] Settings = ["min", "lead", "price", "supplier", "direction", "wear", "notes"];
+    private static readonly string[] Settings = ["min", "lead", "price", "supplier", "direction", "wear", "notes", "pack", "safety"];
 
     private static readonly HashSet<string> Yes = ["да", "+", "1", "x", "х", "yes", "true", "ха", "ha", "v", "✓", "✔", "износная"];
 
@@ -57,7 +59,7 @@ public sealed partial class GoodsImportService(IAppDbContext db, IReportReader r
                         found => (found.ContainsKey("code") || found.ContainsKey("article") || found.ContainsKey("name")) && Settings.Any(found.ContainsKey))
                     ?? throw new FieldValidationException(
                         "Не найдена строка заголовков: нужен столбец товара («Код», «Артикул» или «Наименование») и хотя бы один из «Минимум», «Срок поставки», " +
-                        "«Закупочная цена», «Поставщик», «Направление», «Износная деталь», «Примечание».");
+                        "«Закупочная цена», «Поставщик», «Направление», «Износная деталь», «Примечание», «В коробке», «Страховой запас, мес».");
 
         // Остатки уже из 1С — товары прежних файлов остатков не участвуют (иначе тот же товар нашёлся бы дважды).
         var from1C = await GoodsStockFile.From1CAsync(db, ct);
@@ -167,6 +169,20 @@ public sealed partial class GoodsImportService(IAppDbContext db, IReportReader r
                 lead = null;
             }
 
+            var pack = Number("pack", "В коробке");
+            if (pack is 0 or >= 1_000_000)
+            {
+                Error(line, "в коробке — число больше нуля; не загружено.");
+                pack = null;
+            }
+
+            var safety = Number("safety", "Страховой запас");
+            if (safety is > 24)
+            {
+                Error(line, "страховой запас больше 24 месяцев — не загружен.");
+                safety = null;
+            }
+
             var price = Number("price", "Закупочная цена");
             var currency = CrmImportService.ParseCurrency(Cell("currency")) ?? (price is not null ? CrmImportService.ParseCurrency(Cell("price")) : null);
             var wearText = Cell("wear");
@@ -216,6 +232,16 @@ public sealed partial class GoodsImportService(IAppDbContext db, IReportReader r
                 item.Notes = notes.Length <= 2000 ? notes : notes[..2000];
             }
 
+            if (pack is { } box)
+            {
+                item.PackQty = Math.Round(box, 3);
+            }
+
+            if (safety is { } months)
+            {
+                item.SafetyMonths = Math.Round(months, 2);
+            }
+
             if (before == Snapshot(item))
             {
                 unchanged++;
@@ -250,8 +276,8 @@ public sealed partial class GoodsImportService(IAppDbContext db, IReportReader r
         return new GoodsImportResult(dryRun, table.Sheet.Name, TableImport.Mapped(Columns, table), rows, matched, updated, unchanged, notFound, errors);
 
         // Кортеж, а не JSON: 100,000 из базы и 100 из файла — одно число.
-        static (decimal?, int?, decimal?, string, Guid?, Guid?, bool, string?) Snapshot(CrmGoodsItem item) =>
-            (item.MinQty, item.LeadTimeDays, item.PurchasePrice, item.Currency, item.SupplierId, item.DirectionId, item.WearPart, item.Notes);
+        static (decimal?, int?, decimal?, string, Guid?, Guid?, bool, string?, decimal?, decimal?) Snapshot(CrmGoodsItem item) =>
+            (item.MinQty, item.LeadTimeDays, item.PurchasePrice, item.Currency, item.SupplierId, item.DirectionId, item.WearPart, item.Notes, item.PackQty, item.SafetyMonths);
 
         void Error(int line, string text)
         {
