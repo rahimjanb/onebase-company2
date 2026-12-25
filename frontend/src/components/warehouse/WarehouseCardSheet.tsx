@@ -11,14 +11,14 @@ import { goodsItemHref, grouped } from "@/lib/goods";
 import { rowState, rowStateLabels, warehouseStockHref, type WarehouseCard } from "@/lib/warehouse";
 import { linkClass, ToneBadge } from "@/components/goods/kit";
 
-const td = "border-b border-[var(--gd-divider)] px-2 py-1.5 text-sm text-ink-2";
+const td = "border-b border-line px-2 py-1.5 text-sm text-ink-2";
 const num = `${td} whitespace-nowrap text-right tabular-nums`;
 const head = "border-b border-line px-2 py-1.5 text-left text-xs font-medium text-ink-3";
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   const t = useT();
   return (
-    <div className="min-w-0 rounded-lg bg-[var(--gd-note)] px-3 py-2">
+    <div className="min-w-0 rounded-lg bg-muted px-3 py-2">
       <div className="text-xs text-ink-3">{t(label)}</div>
       <div className="mt-0.5 truncate text-sm font-medium text-ink">{children}</div>
     </div>
@@ -53,7 +53,7 @@ export function WarehouseCardSheet({ item, part, seesStock, seesGoods = false, o
   return (
     <Sheet open={query !== null} onClose={onClose} title={r?.name ?? t("Позиция")} subtitle={r ? [r.article, r.maker].filter(Boolean).join(" · ") : undefined} size="xl">
       {error && (
-        <p role="alert" className="rounded-lg border border-[var(--gd-bad-line)] bg-[var(--gd-bad-soft)] px-3 py-2 text-sm text-[var(--gd-bad-ink)]">
+        <p role="alert" className="rounded-lg border border-bad/40 bg-bad-soft px-3 py-2 text-sm text-bad">
           {error}
         </p>
       )}
@@ -68,7 +68,7 @@ export function WarehouseCardSheet({ item, part, seesStock, seesGoods = false, o
           <div className="flex flex-wrap items-center gap-2">
             <ToneBadge tone={state.tone}>{t(state.full)}</ToneBadge>
             {r.partType && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{r.partType}</span>}
-            {r.category && <span className="rounded-full bg-[var(--gd-track)] px-2 py-0.5 text-xs font-medium text-ink-2">{r.category}</span>}
+            {r.category && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-ink-2">{r.category}</span>}
           </div>
           {(r.catalogName || r.original) && (
             <p className="text-sm text-ink-2">
@@ -85,7 +85,7 @@ export function WarehouseCardSheet({ item, part, seesStock, seesGoods = false, o
               {r.unitCost !== null && <Info label="Последняя закупка, сум">{grouped(r.unitCost)}</Info>}
             </div>
           ) : (
-            <p className="rounded-lg bg-[var(--gd-note)] px-3 py-2.5 text-sm text-ink-2">{t("Этой детали нет на складе: карточки склада с таким артикулом нет.")}</p>
+            <p className="rounded-lg bg-muted px-3 py-2.5 text-sm text-ink-2">{t("Этой детали нет на складе: карточки склада с таким артикулом нет.")}</p>
           )}
 
           {shown.warehouses.length > 0 && (
