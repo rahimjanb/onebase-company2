@@ -168,7 +168,7 @@ export function StockScreen({ data, options, manages }: { data: GoodsPage | null
         </div>
       )}
       {!hasData && <NoDataBanner />}
-      {data?.fileStock && <FileStockBanner file={data.fileStock} />}
+      {data?.fileStock && <FileStockBanner file={data.fileStock} sales={!!data.fileSales} />}
       {data?.fileSales && (
         <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-2">
           {t("Расход — по продажам из файла за {from} – {to} (в 1С продаж пока нет). Загружайте свежий файл продаж раз в неделю или месяц.", {

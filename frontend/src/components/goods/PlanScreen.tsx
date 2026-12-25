@@ -165,7 +165,7 @@ export function PlanScreen({ plan, options, manages = false }: { plan: GoodsPlan
       </div>
 
       {!hasData && <NoDataBanner />}
-      {plan?.fileStock && <FileStockBanner file={plan.fileStock} />}
+      {plan?.fileStock && <FileStockBanner file={plan.fileStock} sales={!!plan.fileSales} />}
       {plan?.fileSales && (
         <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-2">
           {t("Расход — по продажам из файла (в 1С продаж пока нет).")}

@@ -89,7 +89,7 @@ export function GoodsItemSheet({ itemId, months, options, onClose, manages, focu
             <Info label="Остаток">{`${qty(r.qty)} ${r.unit ?? ""}`}</Info>
             {(r.unrecorded ?? 0) > 0 && (
               <Info label="Фактически">
-                {qty(actualQty(r))} <span className="text-xs text-[var(--gd-bad)]">{t("не списано {n}", { n: qty(r.unrecorded!) })}</span>
+                {qty(actualQty(r))} <span className="text-xs text-bad">{t("не списано {n}", { n: qty(r.unrecorded!) })}</span>
               </Info>
             )}
             <Info label="Себестоимость, сум">{sum(r.value)}</Info>
@@ -112,7 +112,7 @@ export function GoodsItemSheet({ itemId, months, options, onClose, manages, focu
                 <Info label="Цена продажи, сум">{r.salePrice != null ? sum(r.salePrice) : "—"}</Info>
                 <Info label="Маржа">
                   {r.margin != null ? (
-                    <span className={r.margin < 0 ? "font-semibold text-[var(--gd-bad)]" : ""}>{`${qty(r.margin)}%`}</span>
+                    <span className={r.margin < 0 ? "font-semibold text-bad" : ""}>{`${qty(r.margin)}%`}</span>
                   ) : (
                     "—"
                   )}
@@ -425,7 +425,7 @@ function GoodsStockImportReport({ result: r }: { result: GoodsStockImportResult 
         </p>
       )}
       {r.replaces && (
-        <p className="rounded-xl bg-[var(--gd-warn-soft)] px-3 py-2 text-[var(--gd-warn-ink)]">
+        <p className="rounded-xl bg-warn-soft px-3 py-2 text-warn">
           {r.dryRun
             ? t("Остатки на {date} этого месяца заменятся: позиций, которых нет в файле, на складе не останется.", { date: dateLabel(r.replaces) })
             : t("Остатки на {date} заменены.", { date: dateLabel(r.replaces) })}
@@ -434,7 +434,7 @@ function GoodsStockImportReport({ result: r }: { result: GoodsStockImportResult 
       {r.errors.length === 0 && r.dryRun && changes === 0 && r.positions > 0 && <p className="text-ink-2">{t("Эти остатки уже загружены — менять нечего.")}</p>}
       <ImportColumns columns={r.columns} />
       {r.errors.length > 0 && (
-        <p className="font-medium text-[var(--gd-bad-ink)]">{t("В файле ошибки — пока их не исправить, остатки не загрузятся: неполные остатки хуже никаких.")}</p>
+        <p className="font-medium text-bad">{t("В файле ошибки — пока их не исправить, остатки не загрузятся: неполные остатки хуже никаких.")}</p>
       )}
       <ImportErrors errors={r.errors} />
     </div>
@@ -532,7 +532,7 @@ function GoodsOrders({ card, manages, onChanged }: { card: GoodsItemCard; manage
                   {o.status === "Open" && o.outstanding < o.quantity && <span className="block text-xs text-ink-3">{t("едет {n}", { n: qty(o.outstanding) })}</span>}
                 </td>
                 <td className={`${td} whitespace-nowrap text-xs`}>
-                  <span className={o.status === "Open" ? "text-[var(--gd-link)]" : "text-ink-3"}>{t(orderStatusLabels[o.status] ?? o.status)}</span>
+                  <span className={o.status === "Open" ? "text-accent" : "text-ink-3"}>{t(orderStatusLabels[o.status] ?? o.status)}</span>
                   {o.status === "Open" && o.expectedOn && <span className="block text-ink-3">{t("ждём {date}", { date: dateLabel(o.expectedOn) })}</span>}
                 </td>
                 <td className={`${td} whitespace-nowrap text-right`}>
@@ -578,7 +578,7 @@ function LastCount({ card, manages, onChanged }: { card: GoodsItemCard; manages:
     }
   };
   return (
-    <section className={`rounded-xl border p-3 ${left > 0 ? "border-[var(--gd-bad-line)] bg-[var(--gd-bad-soft)]" : "border-line"}`}>
+    <section className={`rounded-xl border p-3 ${left > 0 ? "border-bad/40 bg-bad-soft" : "border-line"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-semibold text-ink-3">
           <Link href={goodsCountHref(c.id)} className="hover:underline">
@@ -597,7 +597,7 @@ function LastCount({ card, manages, onChanged }: { card: GoodsItemCard; manages:
         {c.writtenOff > 0 && <> · {t("1С списала {n}", { n: qty(c.writtenOff) })}</>}
       </p>
       {left > 0 && (
-        <p className="mt-1 text-sm font-medium text-[var(--gd-bad-ink)]">
+        <p className="mt-1 text-sm font-medium text-bad">
           {t("Не списано в 1С: {n} на {sum} сум — «Хватит на» и план считают без них.", { n: qty(left), sum: sum(card.row.unrecordedValue ?? 0) })}
         </p>
       )}
@@ -654,14 +654,14 @@ function GoodsSalesImportReport({ result: r }: { result: GoodsSalesImportResult 
         {t("Строк: {n}", { n: r.rows })} · {t("товаров найдено: {n}", { n: r.matched })} · {t("новых товаров: {n}", { n: r.newItems })}
       </p>
       {r.replaced > 0 && (
-        <p className="rounded-xl bg-[var(--gd-warn-soft)] px-3 py-2 text-[var(--gd-warn-ink)]">
+        <p className="rounded-xl bg-warn-soft px-3 py-2 text-warn">
           {r.dryRun
             ? t("Продажи прежних файлов за этот период ({n} строк) заменятся.", { n: r.replaced })
             : t("Продажи прежних файлов за этот период заменены ({n} строк).", { n: r.replaced })}
         </p>
       )}
       <ImportColumns columns={r.columns} />
-      {r.errors.length > 0 && <p className="font-medium text-[var(--gd-bad-ink)]">{t("В файле ошибки — пока их не исправить, продажи не загрузятся.")}</p>}
+      {r.errors.length > 0 && <p className="font-medium text-bad">{t("В файле ошибки — пока их не исправить, продажи не загрузятся.")}</p>}
       <ImportErrors errors={r.errors} />
     </div>
   );

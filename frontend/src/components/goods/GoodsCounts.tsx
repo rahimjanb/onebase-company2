@@ -225,7 +225,7 @@ export function GoodsCountView({ data, manages, records = false }: { data: Goods
       </div>
       <ErrorNote text={error} />
       {c.status === "Done" && (c.shortage > 0 || c.recordedAt) && (
-        <div className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${c.recordedAt ? "border-line bg-surface text-ink-2" : "border-[var(--gd-bad-line)] bg-[var(--gd-bad-soft)] text-[var(--gd-bad-ink)]"}`}>
+        <div className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${c.recordedAt ? "border-line bg-surface text-ink-2" : "border-bad/40 bg-bad-soft text-bad"}`}>
           <BookCheck className="size-4 shrink-0" aria-hidden />
           <p className="min-w-0 flex-1">
             {c.recordedAt

@@ -5,7 +5,8 @@
 
 supply      — поставщики, заявки (согласованы), «Куплено», тендеры, поставки, операции склада.
 goods-file  — только вымышленный файл остатков для «Товары → Загрузить остатки» (DIR/goods-stock.xlsx).
-goods       — загрузка этого файла, настройки товаров, пересчёты.
+goods       — загрузка этого файла, продажи из файла (DIR/goods-sales.xlsx), настройки товаров (с коробкой и страховым запасом),
+              заказ поставщику, пересчёты.
 all         — всё по порядку (по умолчанию — supply).
 
 Повторный запуск ничего не задваивает: у всех операций постоянный ClientKey, поставщики и тендеры ищутся по названию.
@@ -290,6 +291,47 @@ def goods_file() -> Path:
     return path
 
 
+# Продажи из файла (вымышленные): артикул → продано в месяц, цена продажи за единицу, сум. Нет в списке — продаж не было.
+GOODS_SALES = {
+    "KA-1501": (5, 1_500_000), "KA-1502": (4, 1_540_000), "KA-1811": (2, 1_720_000), "KA-1813": (3, 1_740_000),
+    "PL-120": (10, 520_000), "PL-160": (3, 590_000), "PL-200U": (2, 720_000), "NK-40": (0.5, 8_900_000),
+    "US-12": (6, 125_000), "BR-6205": (2, 160_000), "OB-PA45": (4, 980_000), "OB-PA60": (2, 1_150_000), "SH-V01": (5, 78_000),
+}
+BUYERS = ["ООО «Мясной двор»", "ИП «Колбасный цех»", "ООО «Деликатес-Сервис»"]
+# Коробка и страховой запас (месяцев сверх срока поставки): артикул → (в коробке, страховой запас).
+GOODS_PACK = {"KA-1502": (5, None), "PL-160": (4, None), "NK-40": (None, 2)}
+
+
+def goods_sales_file() -> Path:
+    """Вымышленный журнал продаж за 190 дней до вчера: «Дата», «Документ», «Покупатель», «Номенклатура», «Артикул», «Количество», «Сумма»."""
+    import openpyxl
+    from openpyxl.styles import Font
+    path = S.DEMO_DIR / "goods-sales.xlsx"
+    names = {row[1]: row[0] for row in GOODS}
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Продажи"
+    ws.append(["Дата", "Документ", "Покупатель", "Номенклатура", "Артикул", "Количество", "Сумма"])
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    today = date.today()
+    n = 0
+    for month in range(7):
+        for i, (art, (per_month, price)) in enumerate(GOODS_SALES.items()):
+            qty = per_month if per_month >= 1 else (1 if month % 2 == 0 else 0)
+            if not qty:
+                continue
+            day = today - timedelta(days=190 - month * 27 - (i % 9) * 2)
+            if day >= today:
+                continue
+            n += 1
+            ws.append([f"{day:%d.%m.%Y}", f"РТ-{n:05d}", BUYERS[(i + month) % len(BUYERS)], names[art], art, qty, qty * price])
+    for col, w in zip("ABCDEFG", (12, 12, 26, 44, 12, 12, 16)):
+        ws.column_dimensions[col].width = w
+    wb.save(path)
+    return path
+
+
 def upload(path: str, file: Path, who: str):
     import mimetypes
     import urllib.request
@@ -320,10 +362,21 @@ def seed_goods():
             print(f"  нет товара {art}")
             continue
         direction = "Запчасти" if art[:2] in ("NK", "PD", "US", "BR", "DI") else "Клипсы и петли"
+        pack, safety = GOODS_PACK.get(art, (None, None))
         S.call("PUT", "/api/goods/item?id=" + urlq(g["itemId"]), {"directionId": dirs.get(direction), "supplierId": makers.get(maker) if maker else None,
                                                              "purchasePrice": price, "currency": cur, "leadTimeDays": lead, "minQty": mn,
-                                                             "wearPart": wear, "notes": None}, who="supply")
+                                                             "wearPart": wear, "notes": None, "packQty": pack, "safetyMonths": safety},
+               who="supply")
     print(f"  настройки товаров: {len(GOODS_SETTINGS)}")
+    sales = goods_sales_file()
+    r = upload("/api/goods/sales-import?dryRun=false", sales, "supply")
+    print(f"  продажи из файла: строк {r['lines']}, период {r['from']} – {r['to']}, ошибки {r['errors']}")
+    # Заказ поставщику: клипсы 15-02 заказаны, едут (ждём через 35 дней) — план и «Заказать сейчас» их учитывают.
+    row = next((x for x in S.call("GET", "/api/goods?pageSize=100&q=KA-1502", who="supply")["items"] if x.get("article") == "KA-1502"), None)
+    if row and not row.get("onOrder"):
+        S.call("POST", "/api/goods/orders", {"lines": [{"itemId": row["itemId"], "quantity": 10, "supplier": "ТехноКлип", "expectedOn": d(35),
+                                                        "note": "Счёт ТК-2041"}]}, who="supply")
+        print("  заказ поставщику: KA-1502 × 10")
     counts = S.call("GET", "/api/goods/counts?pageSize=50", who="storekeeper")["items"]
     comments = {c.get("comment") for c in counts}
     done_c, draft_c = "Пересчёт стеллажа клипс и петель", "Пересчёт запчастей"

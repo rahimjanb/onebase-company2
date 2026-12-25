@@ -336,7 +336,8 @@ export function NoDataBanner() {
  * Остатки взяты из файла-ведомости 1С, пока 1С не подключена: дата и число позиций, что ещё не считается (расход, продажи)
  * и что после подключения 1С файл больше не нужен. action — «Загрузить остатки» для того, кто ведёт товары.
  */
-export function FileStockBanner({ file, action }: { file: GoodsFileStock; action?: ReactNode }) {
+/** sales — продажи уже загружены из файла: про «расход появится после 1С» не пишем. */
+export function FileStockBanner({ file, action, sales = false }: { file: GoodsFileStock; action?: ReactNode; sales?: boolean }) {
   const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--color-accent)_22%,transparent)] bg-accent-soft p-4">
@@ -348,7 +349,9 @@ export function FileStockBanner({ file, action }: { file: GoodsFileStock; action
           date: dateLabel(file.date),
           n: `${grouped(file.positions)} ${t(plural(file.positions, ["позиция", "позиции", "позиций"]))}`,
         })}{" "}
-        {t("Расход, продажи и даты заказа появятся после подключения 1С — тогда остатки будут приходить сами, файл станет не нужен.")}
+        {sales
+          ? t("Когда подключится 1С, остатки будут приходить сами — файл станет не нужен.")
+          : t("Расход, продажи и даты заказа появятся после подключения 1С — тогда остатки будут приходить сами, файл станет не нужен.")}
       </p>
       {action}
     </div>
